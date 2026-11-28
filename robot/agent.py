@@ -15,7 +15,7 @@ import threading
 import time
 
 from robot import (
-    api, chats, costs, history, memory, meta, models, power, prompts, speaking)
+    api, chats, costs, hearing, history, memory, meta, models, power, prompts, speaking)
 from robot.console import INTERRUPTED, LABEL, convo_end_word
 from robot.tools import Tool, available_tools
 
@@ -61,6 +61,22 @@ USER_PROMPT_TOOL = {
         },
         "required": ["message"],
     },
+}
+
+CONVERSATION_COST_TOOL = {
+    "name": "conversation_cost",
+    "description": (
+        "Say what this conversation has cost so far, in US dollars. Call it whenever the "
+        "person asks what the conversation, the chat or this run has cost, or is costing: "
+        "never work a cost out yourself and never guess one. The result has two parts and "
+        "their sum: what the model's calls have cost (with their number and tokens), and "
+        "an estimate of what hearing and speaking have cost through the speech service, "
+        "which is billed separately. The figure runs up to and including the call in "
+        "which you ask for it: your reply that reports it comes after and is not in it, "
+        "and neither is what remembering the conversation will cost when it ends. It "
+        "knows this conversation only, not earlier ones."
+    ),
+    "input_schema": {"type": "object", "properties": {}},
 }
 
 
@@ -123,6 +139,7 @@ class Agent:
         self.client_tool_defs = []
         self.web_search = True
         self.run_cost = costs.RunCost()
+        self._speech_before = (hearing.spent(), speaking.spent())
         self.chat_stem = ""
         self._transcript = None
         self._stop_run = False  # set when a reply to user_prompt ends the run
@@ -157,6 +174,9 @@ class Agent:
         registry = dict(available_tools())
         registry["user_prompt"] = Tool(
             definition=USER_PROMPT_TOOL, run=self._do_user_prompt, is_available=lambda: True)
+        registry["conversation_cost"] = Tool(
+            definition=CONVERSATION_COST_TOOL, run=self.do_conversation_cost,
+            is_available=lambda: True)
         on_demand = self.skills.on_demand_names() if self.skills is not None else []
         if on_demand:
             registry["get_skill"] = Tool(
@@ -165,6 +185,61 @@ class Agent:
         if self.settings.meta:
             registry.update(meta.meta_tools(self))
         return registry
+
+    def do_conversation_cost(self, tool_input=None) -> str:
+        """The conversation_cost tool: what this run has cost up to now.
+
+        The model's part is the run's own account (costs.RunCost). A call is
+        put on it when it has ended and before its tools are run, so the call
+        that asked for this tool is in the figure and the reply that follows
+        is not. The speech part is an estimate from what was sent to the
+        service since the run began, at the prices the two speech tools
+        state; it is billed by xAI and is in no log.
+        """
+        spent = self.run_cost
+        parts = []
+        if not spent.had_usage:
+            model_cost = 0.0
+            parts.append("The model: no call of this conversation has reported what it "
+                         "used, so nothing can be said about its cost yet.")
+        else:
+            model_cost = spent.total_cost
+            tokens_in, tokens_out, cache_write, cache_read = spent.tokens()
+            calls = spent.calls
+            parts.append(
+                f"The model: ${model_cost:.4f} for {calls} call{'s' if calls != 1 else ''} "
+                f"({tokens_in:,} input, {tokens_out:,} output, {cache_write:,} cache-write "
+                f"and {cache_read:,} cache-read tokens), the call that asked this "
+                "included. The reply that follows is not in it yet.")
+            if len(spent.per_model) > 1:
+                split = ", ".join(f"{name} ${entry[0]:.4f}"
+                                  for name, entry in spent.per_model.items())
+                parts.append(f"By model: {split}.")
+            unpriced = [name for name in spent.per_model
+                        if models.get_pricing(name) is None]
+            if unpriced:
+                parts.append("No price is known for " + ", ".join(unpriced) + ", so its "
+                             "calls are in the token counts and not in the dollars.")
+
+        heard_seconds, heard_calls = (now - before for now, before
+                                      in zip(hearing.spent(), self._speech_before[0]))
+        spoken_chars, spoken_calls = (now - before for now, before
+                                      in zip(speaking.spent(), self._speech_before[1]))
+        heard_cost = heard_seconds * hearing.STT_DOLLARS_PER_SECOND
+        spoken_cost = spoken_chars * speaking.TTS_DOLLARS_PER_CHAR
+        speech_cost = heard_cost + spoken_cost
+        if heard_calls or spoken_calls:
+            parts.append(
+                f"Speech (xAI, an estimate, billed separately): ${speech_cost:.4f}: hearing "
+                f"${heard_cost:.4f} for {heard_seconds:.0f} seconds of sound in {heard_calls} "
+                f"piece{'s' if heard_calls != 1 else ''}, speaking ${spoken_cost:.4f} for "
+                f"{spoken_chars:,} characters in {spoken_calls} "
+                f"sentence{'s' if spoken_calls != 1 else ''} or longer texts.")
+        else:
+            parts.append("Speech: nothing heard or spoken through the speech service in "
+                         "this conversation.")
+        parts.append(f"Together so far: about ${model_cost + speech_cost:.4f}.")
+        return "\n".join(parts)
 
     def do_upgrade_model(self, tool_input=None) -> str:
         """The upgrade_model tool: move the rest of this run to a stronger model.
@@ -283,6 +358,9 @@ class Agent:
         console = self.console
         console.input_wait_secs = 0.0
         self._started = time.monotonic()
+        # The interface runs one run after another in one program: this run's
+        # speech is what is sent from here on.
+        self._speech_before = (hearing.spent(), speaking.spent())
         self.messages = [{"role": "user", "content": self.settings.text}]
         try:
             if self.memory is not None and not self.dry_run:

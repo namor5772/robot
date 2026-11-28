@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import urllib.error
 import urllib.request
 import wave
@@ -170,7 +171,24 @@ def synthesize(text: str, voice_id=None, pace=None) -> bytes:
             "output_format": {"codec": "wav", "sample_rate": TTS_RATE}}
     if pace != DEFAULT_SPEED:
         body["speed"] = pace
-    return _ask(TTS_URL, body, voice_id=voice_id)
+    answer = _ask(TTS_URL, body, voice_id=voice_id)
+    # The service answered, so the text was spoken and is billed.
+    with _spent_lock:
+        _spent[0] += len(text)
+        _spent[1] += 1
+    return answer
+
+
+# What this program has had spoken since it started: characters of text and
+# the number of requests. Only a tally, for the conversation_cost tool.
+_spent = [0, 0]
+_spent_lock = threading.Lock()
+
+
+def spent() -> tuple:
+    """(characters spoken, requests made) since the program started."""
+    with _spent_lock:
+        return _spent[0], _spent[1]
 
 
 def list_voices() -> list:

@@ -852,6 +852,7 @@ the cost log.
 | `speak` | if the Pi has a sound player and an xAI key | Says a text out loud through the Pi's speakers, and keeps the speech as a WAV file. |
 | `voice_settings` | with `speak` | Lists the voices there are, and saves the voice and the speed that `speak` uses. |
 | `user_prompt` | always | Asks you a question and waits for the answer. |
+| `conversation_cost` | always | Says what this conversation has cost so far: the model's calls, and an estimate for hearing and speaking. |
 | `get_skill` | if a skill is on demand | Fetches an on-demand skill's text. |
 | `web_search` | always | Searches the web on Anthropic's servers, up to 5 searches per request. |
 | `manage_instructions` | Meta on | Lists, reads, creates, updates and deletes instructions. |
@@ -863,7 +864,7 @@ the cost log.
 Meta is the only group of tools. It is one switch on an instruction, and it
 turns the last five on together: the tools with which the robot works on its
 own setup. Their descriptions add about 3,500 tokens to every request. The
-first nine are not grouped: each is offered on its own, whenever it can work.
+first ten are not grouped: each is offered on its own, whenever it can work.
 The start banner of every run lists the tools that run has.
 
 The model can ask for several tools in one turn. Several `run_instruction`
@@ -1012,7 +1013,7 @@ speaking, so it does not hear itself.
 
 ### Switching tools off for one instruction
 
-Any of the fourteen can be switched off for one instruction. In the Instruction
+Any of the fifteen can be switched off for one instruction. In the Instruction
 Editor the Tools button shows this list, in this order, with a tick beside
 each tool the instruction may use. A cleared tool is blocked for that
 instruction only (`blocked_tools` in the file), and a Meta tool needs both
@@ -1229,6 +1230,14 @@ own, and a line of its own in the cost log.
 |---|---|---|
 | Speech to text (`microphone_listen`, hands-free) | $0.10 for an hour of sound | About a hundredth of a cent for a spoken message. Silence is never sent. |
 | Text to speech (`speak`) | $15 for a million characters | About a tenth of a cent for a sentence. |
+
+**Asking the robot.** "What has this conversation cost so far?" has it call
+its `conversation_cost` tool and tell you: the model's part (the calls so
+far, with their tokens), an estimate of the speech part (seconds heard and
+characters spoken, at xAI's prices), and the two together. It is the cost of
+the conversation you are in, up to the call in which it asked; its reply to
+you comes after that and is not in the figure, and neither is the
+remembering at the end. For earlier conversations there is the cost log.
 
 **The cost log** is `~/robot-data/APICostLog_<host>.txt`, one line per run:
 when it ended, the model, the cost in dollars, the thinking level, how long

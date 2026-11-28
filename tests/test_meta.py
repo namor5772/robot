@@ -220,7 +220,7 @@ class MetaInARun(unittest.TestCase):
         made = self.make([reply(text_block("ok"))])
         made.run()
         self.assertEqual(self.tool_names(self.client.requests[0]),
-                         ["user_prompt", "manage_instructions", "manage_skills",
+                         ["user_prompt", "conversation_cost", "manage_instructions", "manage_skills",
                           "manage_memories", "run_instruction", "upgrade_model",
                           "web_search"])
 
@@ -228,7 +228,7 @@ class MetaInARun(unittest.TestCase):
         made = self.make([reply(text_block("ok"))], meta=False)
         made.run()
         self.assertEqual(self.tool_names(self.client.requests[0]),
-                         ["user_prompt", "web_search"])
+                         ["user_prompt", "conversation_cost", "web_search"])
 
     def test_only_a_run_that_can_upgrade_is_told_about_upgrading(self):
         made = self.make([reply(text_block("ok"))])

@@ -174,7 +174,7 @@ def load_skills(datadir, settings, console) -> SkillStore:
 
 def offered_tool_names(settings, skills) -> list:
     """The tools this run will offer, in the order the agent declares them."""
-    names = list(available_tools()) + ["user_prompt"]
+    names = list(available_tools()) + ["user_prompt", "conversation_cost"]
     if skills is not None and skills.on_demand_names():
         names.append("get_skill")
     if settings.meta:

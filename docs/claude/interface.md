@@ -137,7 +137,8 @@ interface").
     numbered windows on 2026-11-28; the README has the answer under "What
     an interface remembers, and what it does not".
   - A headless copy reads its file and never writes it.
-- The Tools dialog lists `editor.TOOL_NAMES`: the nine ordinary tools first,
+- The Tools dialog lists `editor.TOOL_NAMES`: the ten ordinary tools first
+  (nine until 2026-11-29, when `conversation_cost` came),
   the five Meta tools last, then any blocked name the program does not know
   (one copied in from MyAgent, or one of a tool since removed), so that such a block is not lost on saving.
   The README's tool table is in the same order. Nothing marks where the Meta

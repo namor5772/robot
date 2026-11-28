@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -31,6 +32,22 @@ STT_DOLLARS_PER_SECOND = 0.10 / 3600  # xAI bills by the hour of audio
 STT_TIMEOUT = 90
 
 RATE = 16000  # samples a second, mono, 16 bit: what speech models are fed
+_WAV_HEADER_BYTES = 44
+
+# What this program has had transcribed since it started: seconds of sound
+# and the number of requests. Hands-free and the tool both come through
+# transcribe(), on different threads. Only a tally, for the conversation_cost
+# tool: nothing is billed or logged from it.
+_spent = [0.0, 0]
+_spent_lock = threading.Lock()
+
+
+def spent() -> tuple:
+    """(seconds of sound transcribed, requests made) since the program started."""
+    with _spent_lock:
+        return _spent[0], _spent[1]
+
+
 DEFAULT_SECONDS = 5
 MAX_SECONDS = 120  # 3.8 MB of sound; the whole of it is held in memory
 # A USB microphone that has been resting starts with a thump. The first second
@@ -174,6 +191,10 @@ def transcribe(wav: bytes) -> str:
     except (urllib.error.URLError, TimeoutError, OSError) as error:
         raise RuntimeError(f"xAI could not be reached, so nothing was transcribed: "
                            f"{getattr(error, 'reason', error)}") from None
+    # The service answered, so the sound was taken in and is billed.
+    with _spent_lock:
+        _spent[0] += max(0, len(wav) - _WAV_HEADER_BYTES) / (RATE * 2)
+        _spent[1] += 1
     try:
         text = json.loads(answer).get("text")
     except (ValueError, AttributeError):

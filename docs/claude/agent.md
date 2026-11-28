@@ -177,7 +177,34 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   path when the skill has bundled files, so they can be run with the shell.
 - With Meta on: `manage_instructions`, `manage_skills`, `manage_memories`
   (see "Memory"), `run_instruction`, `upgrade_model` (about 3,500 more
-  tokens). Fourteen tools in all, in the order of `editor.TOOL_NAMES`.
+  tokens). Fifteen tools in all, in the order of `editor.TOOL_NAMES`.
+- `conversation_cost` (always offered, since 2026-11-29, at the owner's
+  request: "so that the AI (Otto) could tell me the current total costs of
+  a conversation ... not just the speech costs"). It is in `agent.py`
+  beside `user_prompt`, because it needs the run: `Agent.do_conversation_cost`.
+  - The model's part is `run_cost` as it stands. `_account` puts a call on
+    it when the call has ended and BEFORE its tools run, so the call that
+    asked is in the figure and the reply that reports it is not. Neither
+    is the remembering at the run's end. After an upgrade it gives the
+    split by model, and a model with no price is said to be in the tokens
+    and not in the dollars.
+  - The speech part is an estimate. `hearing.transcribe` and
+    `speaking.synthesize` each keep a tally for the whole program
+    (`hearing.spent()`: seconds and requests; `speaking.spent()`:
+    characters and requests), counted only when the service answered. The
+    agent notes both at the start of `run()` and reports the difference,
+    since the interface runs one run after another in one program.
+    Hands-free's pieces, `microphone_listen`, `speak` and the spoken
+    goodbye all come through those two functions. Listing the voices is
+    not counted (it is not billed by the character).
+  - The standing rule holds: xAI's costs are still not in the cost log.
+    The tallies are for this tool's answer only.
+  - A child run's cost is the child's own and is not in its parent's
+    answer.
+  - It is not `parallel_safe` and takes no input. Its description adds
+    about 150 tokens to every request (an estimate). The wording was
+    written with the feature and shown to the owner afterwards.
+  - `tests/test_conversation_cost.py` (12 tests, on every machine).
 - What a request weighs, measured on the Pi on 2026-11-28 from the first
   call's cache write: 13,756 tokens with Meta on, 9,803 with Meta off,
   6,815 with Meta off and five tools blocked (see "State on 2026-11-28"

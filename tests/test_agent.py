@@ -97,7 +97,7 @@ class SingleTaskRuns(LoopCase):
         self.assertIn("server-side-fallback-2026-07-01", request["betas"])
         self.assertEqual(request["system"][0]["cache_control"], {"type": "ephemeral"})
         names = [tool["name"] for tool in request["tools"]]
-        self.assertEqual(names, ["user_prompt", "web_search"])
+        self.assertEqual(names, ["user_prompt", "conversation_cost", "web_search"])
         # The task is the first user message, carrying the newest cache marker.
         first = request["messages"][0]
         self.assertEqual(first["role"], "user")
@@ -160,7 +160,7 @@ class SingleTaskRuns(LoopCase):
                          blocked_tools=["echo", "web_search"])
         made.run()
         names = [tool["name"] for tool in self.client.requests[0]["tools"]]
-        self.assertEqual(names, ["user_prompt"])
+        self.assertEqual(names, ["user_prompt", "conversation_cost"])
         self.assertEqual(self.calls, [])
         self.assertIn("HARD-BLOCKED", made.messages[2]["content"][0]["content"])
 
