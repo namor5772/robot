@@ -452,7 +452,8 @@ class OtherPrograms(EditorCase):
 
     def test_it_cannot_be_saved_or_used(self):
         self.editor("o", "alt+x", typed("x"), "alt+s",
-                    self.shows("It can be read here, but not changed or run."), "enter",
+                    self.shows("This instruction is set up for OpenAI by another program.",
+                               "read here, but not changed or run."), "enter",
                     "alt+n", typed("copy"), "alt+s", "enter", "alt+u", "enter")
         library = instructions.load_instructions(self.datadir)
         self.assertEqual(library["Other"], self.entry)

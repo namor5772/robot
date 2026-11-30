@@ -5,7 +5,7 @@ Save reads the library afresh first, so a change made meanwhile by a run (its
 manage_instructions tool) to another instruction is kept.
 """
 
-from robot import instructions, memory, models
+from robot import instructions, memory, models, system_prompts
 from robot import skills as skill_library
 from robot.datastore import StoreUnreadableError
 from robot.tui.dialogs import ChecklistDialog, _place_buttons_right
@@ -16,10 +16,14 @@ from robot.tui.widgets import (
 MEMORY_OFF = "off"
 MEMORY_NEW = "new name..."
 
+# In the Prompt list, after the prompts themselves: the way to the window
+# where they are written. Its dots keep it from being a prompt's name.
+PROMPT_EDIT = "write prompts..."
+
 # The tools that the Meta switch offers together. Without it none of them is
 # offered, whatever the instruction's own list of blocked tools says.
 META_TOOL_NAMES = ("manage_instructions", "manage_skills", "manage_memories",
-                   "run_instruction", "upgrade_model")
+                   "manage_system_prompts", "run_instruction", "upgrade_model")
 
 # Every tool a run can be offered, for the list of tools an instruction may use.
 TOOL_NAMES = (
@@ -187,6 +191,8 @@ class InstructionEditor(Window):
         self.convo = self.add(Checkbox("&Convo"))
         self.memory = self.add(Choice("&Memory", on_change=self._memory_changed))
         self._memory_was = MEMORY_OFF
+        self.prompt = self.add(Choice("&Prompt", on_change=self._prompt_changed))
+        self._prompt_was = system_prompts.DEFAULT_LABEL
         self.extras = [
             self.add(Button("No&tes", self._edit_notes)),
             self.add(Button("Too&ls", self._edit_tools)),
@@ -217,7 +223,7 @@ class InstructionEditor(Window):
             "name": self.name.text.strip(), "text": self.text.text(),
             "model": self.model.value, "thinking": self.thinking.value,
             "fast": self.fast.value, "meta": self.meta.value, "convo": self.convo.value,
-            "memory": self.memory.value,
+            "memory": self.memory.value, "prompt": self.prompt.value,
             "notes": self.notes, "blocked": list(self.blocked),
             "skill_modes": dict(self.skill_modes),
             "upgrade": dict(self.upgrade) if self.upgrade is not None else None,
@@ -267,6 +273,7 @@ class InstructionEditor(Window):
         self.meta.value = bool(entry.get("meta"))
         self.convo.value = bool(entry.get("conversational"))
         self._set_memory(bool(entry.get("memory")), str(entry.get("memory_name") or ""))
+        self._set_prompt(system_prompts.prompt_of(entry))
         self.notes = str(entry.get("notes") or "")
         blocked = entry.get("blocked_tools")
         self.blocked = (sorted({str(tool) for tool in blocked})
@@ -287,6 +294,8 @@ class InstructionEditor(Window):
             self._set_model(models.DEFAULT_MODEL, "low")
         if not self.memory.options:
             self._set_memory(False)
+        if not self.prompt.options:
+            self._set_prompt(system_prompts.DEFAULT)
         self.name.set("")
         self.text.set_text("")
         self.notes = ""
@@ -334,6 +343,33 @@ class InstructionEditor(Window):
             return
         self.memory.set_options(self._memory_options(name), name)
         self._memory_was = name
+
+    # -- which system prompt ----------------------------------------------------
+
+    def _prompt_name(self, value=None) -> str:
+        """The prompt the list shows, as an entry names it: '' the built-in one."""
+        value = self.prompt.value if value is None else value
+        return system_prompts.DEFAULT if value == system_prompts.DEFAULT_LABEL else value
+
+    def _set_prompt(self, name):
+        """Show a prompt in the list: Default, every named prompt there is,
+        this one even when its file is gone (the list shows what the
+        instruction says), and the way to the window that writes them."""
+        found = system_prompts.names(self.app.datadir.prompts_dir)
+        if name and name.lower() not in (other.lower() for other in found):
+            found = sorted(found + [name], key=str.lower)
+        value = system_prompts.label(name)
+        self.prompt.set_options([system_prompts.DEFAULT_LABEL] + found + [PROMPT_EDIT], value)
+        self._prompt_was = value
+
+    def _prompt_changed(self, picked):
+        if picked != PROMPT_EDIT:
+            self._prompt_was = picked
+            return
+        before = self._prompt_name(self._prompt_was)
+        self.prompt.value = self._prompt_was  # the window chooses nothing
+        self.app.open_prompts(select=before, conversational=bool(self.convo.value))
+        self._set_prompt(before)  # what was written there is in the list now
 
     def _refresh_summary(self):
         if self.foreign:
@@ -454,6 +490,11 @@ class InstructionEditor(Window):
         })
         if "thinking_enabled" in entry:
             entry["thinking_enabled"] = form["thinking"] != "off"
+        own_prompt = self._prompt_name(form["prompt"])
+        if own_prompt:
+            entry["system_prompt"] = own_prompt
+        else:
+            entry.pop("system_prompt", None)  # the built-in one is no key at all
         if form["skill_modes"]:
             entry["skill_modes"] = form["skill_modes"]
         else:
@@ -534,8 +575,10 @@ class InstructionEditor(Window):
         self.model.w = min(width, 41)
         self.thinking.w = 22
         self.memory.w = 34
+        self.prompt.w = 34
         y = flow([self.model], 2, x, width)
-        y = flow([self.thinking, self.fast, self.meta, self.convo, self.memory], y, x, width)
+        y = flow([self.thinking, self.fast, self.meta, self.convo, self.memory, self.prompt],
+                 y, x, width)
         y = flow(self.extras, y, x, width)
         for label in self.summary:
             label.place(y, x, width)

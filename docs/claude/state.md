@@ -165,6 +165,11 @@ Read from the Pi that morning, and from the code.
   ("Cost, chats, records"), and the README brought up to date: it has a
   section "Every way to start a run", and sections on the models, the
   costs, the files and the environment's settings.
+- 2026-11-30: an instruction's own system prompt ("System prompts",
+  `docs/claude/prompts.md`): named prompts in `~/robot-data/agent_prompts`,
+  the editor's Prompt list, the System Prompts window (F7) and
+  `manage_system_prompts`, the sixth Meta tool. 1,783 tests on the laptop
+  that day (75 skipped), 85 of them in `test_system_prompts`.
 - The Pi could not be reached on the evening of 2026-11-27 (see "Reaching
   the Pi") and answered again the next morning at its old address. Why is
   not known: nothing was looked at before it was back.

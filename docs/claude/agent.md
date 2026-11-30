@@ -176,8 +176,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `get_skill` when a skill is on demand. Its result adds the skill's folder
   path when the skill has bundled files, so they can be run with the shell.
 - With Meta on: `manage_instructions`, `manage_skills`, `manage_memories`
-  (see "Memory"), `run_instruction`, `upgrade_model` (about 3,500 more
-  tokens). Fifteen tools in all, in the order of `editor.TOOL_NAMES`.
+  (see "Memory"), `manage_system_prompts` (since 2026-11-30, see "System
+  prompts"), `run_instruction`, `upgrade_model` (about 3,500 more tokens
+  when they were five). Sixteen tools in all, in the order of
+  `editor.TOOL_NAMES`.
 - `conversation_cost` (always offered, since 2026-11-29, at the owner's
   request: "so that the AI (Otto) could tell me the current total costs of
   a conversation ... not just the speech costs"). It is in `agent.py`

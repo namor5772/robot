@@ -180,10 +180,13 @@ class Store:
         state.update(changes)
         save_store(self.state_file, state)
 
-    def begin(self, transcript, pid, boot_id="", now=None) -> dict:
-        """Note that a run has started whose conversation is to be remembered."""
+    def begin(self, transcript, pid, boot_id="", now=None, prompt="") -> dict:
+        """Note that a run has started whose conversation is to be remembered.
+        `prompt` is the named system prompt the run was sent, if it had one."""
         entry = {"transcript": str(transcript), "pid": int(pid), "boot_id": str(boot_id),
                  "started": _text(now or datetime.datetime.now())}
+        if prompt:
+            entry["prompt"] = str(prompt)
         self._save_state(pending=self._pending() + [entry])
         return entry
 
@@ -385,9 +388,11 @@ The conversation that has just ended ran from {started} to {ended}. Its transcri
 </transcript>"""
 
 
-def request_texts(store, transcript, started, ended) -> tuple:
-    """(system prompt, user message) of the call that does the remembering."""
-    system = _KEEPER.format(character=prompts.character(), words=MAX_WORDS)
+def request_texts(store, transcript, started, ended, character=None) -> tuple:
+    """(system prompt, user message) of the call that does the remembering.
+    `character` is how the robot was told who it is in that conversation,
+    when that was not the built-in text's way."""
+    system = _KEEPER.format(character=character or prompts.character(), words=MAX_WORDS)
     diary = "\n\n".join(store.diary()[-DIARY_SHOWN:])
     user = _MATERIAL.format(
         memory=store.memory() or "(empty: the robot remembers nothing yet)",
@@ -471,7 +476,7 @@ def ask_model(client, console, interrupts, model, system, user, learned=None):
 
 
 def remember(store, entry, client, console, interrupts, *, ended=None, learned=None,
-             model=None, keep=True):
+             model=None, keep=True, character=None):
     """Put the conversation of one noted run into memory.
 
     Returns (usage, model): the call's usage for the run's cost, or None when
@@ -492,7 +497,7 @@ def remember(store, entry, client, console, interrupts, *, ended=None, learned=N
             store.settle(entry, ended)
         return None, None
     model = model or store.model()
-    system, user = request_texts(store, transcript, started, ended)
+    system, user = request_texts(store, transcript, started, ended, character)
     result = ask_model(client, console, interrupts, model, system, user, learned)
     if result.interrupted:
         raise MemoryFailed("it was stopped")

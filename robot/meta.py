@@ -6,7 +6,7 @@ MyAgent's, without the parts that belong to its windows.
 
 import json
 
-from robot import instructions, memory, models, skills, spawn
+from robot import instructions, memory, models, skills, spawn, system_prompts
 from robot.tools import Tool
 
 _MODE_CHOICES = list(models.THINKING_MODES)
@@ -77,6 +77,16 @@ MANAGE_INSTRUCTIONS_TOOL = {
                     "default) is the shared one, a name is a memory of its own. "
                     "Instructions that give the same name share that memory; a new "
                     "name starts an empty one"
+                ),
+            },
+            "system_prompt": {
+                "type": "string",
+                "description": (
+                    "The named system prompt runs of this instruction are sent in place "
+                    "of the built-in one: the name of a prompt that EXISTS (see "
+                    "manage_system_prompts, which also makes them). '' or 'default' is "
+                    "the built-in prompt, which is what an instruction has when this is "
+                    "left out"
                 ),
             },
             "model": {
@@ -202,6 +212,61 @@ MANAGE_MEMORIES_TOOL = {
                 "description": (
                     "For copy: the name of the copy (letters, digits, spaces, - and _)"
                 ),
+            },
+        },
+        "required": ["action"],
+    },
+}
+
+MANAGE_SYSTEM_PROMPTS_TOOL = {
+    "name": "manage_system_prompts",
+    "description": (
+        "Look at, write, copy and delete the named system prompts. A system prompt is "
+        "the text a run is sent before its instruction: who the robot is and how it "
+        "behaves. Every instruction is sent the built-in one, called 'default', unless "
+        "it names another (system_prompt in manage_instructions). A named prompt "
+        "REPLACES the whole built-in text for that instruction's runs; the "
+        "instruction's enabled skills and its memory are still added after it. Actions: "
+        "list (every prompt, its size and the instructions that use it), read (a "
+        "prompt's text; 'default' reads the built-in one as a run of this kind is sent "
+        "it, and no name reads this run's own), create (a new prompt from name and "
+        "content), update (replace a prompt's whole text: read it first and change "
+        "only what was asked), copy (a second prompt with the same text under "
+        "new_name; from 'default' it is the way to start from the built-in rules), "
+        "delete. The built-in prompt cannot be changed or deleted. The text a prompt "
+        "had before an update or a delete is kept on disk. A change reaches the NEXT "
+        "run of each instruction that names the prompt, never a run in progress, this "
+        "one included. The built-in prompt has two forms: a single task run is told "
+        "that a question to the person must go through the user_prompt tool, a "
+        "conversation that it may simply reply. A named prompt is sent as it is to "
+        "either kind of run, and one that drops the rule its runs need leaves a single "
+        "task run unable to ask anything: keep those rules unless told to remove them. "
+        "Never put a password, a key or any other secret into a prompt. Never change "
+        "or delete a prompt unless the person asked for that change."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "action": {
+                "type": "string",
+                "enum": list(system_prompts.ACTIONS),
+                "description": "What to do",
+            },
+            "name": {
+                "type": "string",
+                "description": (
+                    "Which prompt: a prompt's name (1 to 40 letters, digits, spaces, - "
+                    "or _), or 'default' for the built-in one (read and copy only). Left "
+                    "out for read and copy, it is the prompt of this run"
+                ),
+            },
+            "content": {
+                "type": "string",
+                "description": "For create and update: the prompt's whole text",
+            },
+            "new_name": {
+                "type": "string",
+                "description": "For copy: the name of the copy",
             },
         },
         "required": ["action"],
@@ -377,8 +442,8 @@ RUN_INSTRUCTION_TOOL = {
 }
 
 # The fields `update` can change, in the order its error message names them.
-_UPDATABLE = ("text", "notes", "meta", "conversational", "memory", "memory_name", "model",
-              "thinking_mode",
+_UPDATABLE = ("text", "notes", "meta", "conversational", "memory", "memory_name",
+              "system_prompt", "model", "thinking_mode",
               "thinking_budget", "fast_mode", "upgrade_target", "blocked_tools", "skill_modes")
 _PLAIN_FIELDS = ("text", "notes", "meta", "conversational", "memory", "memory_name",
                  "model", "thinking_budget",
@@ -387,7 +452,7 @@ _PLAIN_FIELDS = ("text", "notes", "meta", "conversational", "memory", "memory_na
 
 def _check_fields(params) -> str:
     """An error text for a field of the wrong kind, or ''."""
-    for key in ("text", "notes", "model", "thinking_mode", "memory_name"):
+    for key in ("text", "notes", "model", "thinking_mode", "memory_name", "system_prompt"):
         if params.get(key) is not None and not isinstance(params[key], str):
             return f"Error: '{key}' must be a string."
     for key in ("meta", "conversational", "memory", "fast_mode"):
@@ -423,6 +488,30 @@ def _check_fields(params) -> str:
     if target is not None and not isinstance(target, dict):
         return "Error: 'upgrade_target' must be an object with model, level and fast."
     return ""
+
+
+def _named_prompt(datadir, params) -> tuple:
+    """The system prompt a call gives an instruction: (name, ''), where '' is
+    the built-in one; (None, '') when the call says nothing about it; (None,
+    an error text) for a name that will not do or that no prompt has. An
+    instruction is never left naming a prompt that was not there."""
+    name, problem = system_prompts.given_name(params, "system_prompt")
+    if problem or not name:
+        return name, problem
+    existing = system_prompts.find(datadir.prompts_dir, name)
+    if not existing:
+        return None, (f"Error: there is no system prompt named '{name}'. Make it first "
+                      "(manage_system_prompts, action create), or give 'default' for the "
+                      "built-in one.")
+    return existing, ""
+
+
+def _set_prompt(entry, name):
+    """Put a prompt's name into an entry. The built-in one is no key at all."""
+    if name:
+        entry["system_prompt"] = name
+    else:
+        entry.pop("system_prompt", None)
 
 
 def _level_note(entry) -> str:
@@ -467,6 +556,7 @@ def manage_instructions(datadir, run_settings, params) -> str:
             "conversational": bool(entry.get("conversational", False)),
             "memory": bool(entry.get("memory", False)),
             "memory_name": str(entry.get("memory_name") or ""),
+            "system_prompt": system_prompts.prompt_of(entry),
             "provider": entry.get("provider", instructions.PROVIDER),
             "model": entry.get("model", ""),
             "thinking_mode": entry.get("thinking_mode") or models.mode_from_legacy(entry),
@@ -483,6 +573,9 @@ def manage_instructions(datadir, run_settings, params) -> str:
         if not params.get("text"):
             return "Error: 'text' is required when creating an instruction."
         problem = _check_fields(params)
+        if problem:
+            return problem
+        own_prompt, problem = _named_prompt(datadir, params)
         if problem:
             return problem
         entry = {
@@ -511,6 +604,7 @@ def manage_instructions(datadir, run_settings, params) -> str:
         # it does not name, including ones created later.
         if params.get("skill_modes") is not None:
             entry["skill_modes"] = dict(params["skill_modes"])
+        _set_prompt(entry, own_prompt)
         library[name] = entry
         instructions.save_instructions(datadir, library)
         return f"Instruction '{name}' created successfully." + _level_note(entry)
@@ -524,10 +618,15 @@ def manage_instructions(datadir, run_settings, params) -> str:
         problem = _check_fields(params)
         if problem:
             return problem
+        own_prompt, problem = _named_prompt(datadir, params)
+        if problem:
+            return problem
         entry = library[name]
         for key in _PLAIN_FIELDS:
             if params.get(key) is not None:
                 entry[key] = params[key]
+        if own_prompt is not None:
+            _set_prompt(entry, own_prompt)
         if params.get("thinking_mode") is not None:
             entry["thinking_mode"] = params["thinking_mode"].strip().lower()
         if params.get("blocked_tools") is not None:
@@ -577,6 +676,14 @@ def meta_tools(agent) -> dict:
     tools["manage_memories"] = Tool(
         definition=MANAGE_MEMORIES_TOOL,
         run=lambda params: memory.manage_memories(agent.datadir, agent.settings, params),
+        is_available=lambda: True)
+    # "This run's prompt" is the one the run was sent as it started, whatever
+    # the instruction's entry has been made to say since.
+    tools["manage_system_prompts"] = Tool(
+        definition=MANAGE_SYSTEM_PROMPTS_TOOL,
+        run=lambda params: system_prompts.manage_system_prompts(
+            agent.datadir, agent.prompt_name, params,
+            conversational=agent.settings.conversational),
         is_available=lambda: True)
     # Waiting on a child only watches a process, so several can be waited on
     # at once: it is safe to run alongside other calls.

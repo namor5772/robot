@@ -179,7 +179,7 @@ def offered_tool_names(settings, skills) -> list:
         names.append("get_skill")
     if settings.meta:
         names += ["manage_instructions", "manage_skills", "manage_memories",
-                  "run_instruction", "upgrade_model"]
+                  "manage_system_prompts", "run_instruction", "upgrade_model"]
     names.append("web_search")
     blocked = set(settings.blocked_tools or ())
     return [name for name in names if name not in blocked]
@@ -204,6 +204,8 @@ def show_banner(console, settings, skills):
             parts.append("on demand: " + ", ".join(on_demand))
         if parts:
             console.note("Skills: " + "; ".join(parts))
+    if settings.system_prompt:
+        console.note(f"System prompt: '{settings.system_prompt}', in place of the built-in one.")
     if settings.memory:
         which = f" ('{settings.memory_name}')" if settings.memory_name else ""
         console.note(f"Memory: on{which}. This conversation is remembered when it ends.")

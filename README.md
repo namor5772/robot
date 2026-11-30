@@ -176,7 +176,7 @@ What the main window has:
 - **The top line** names the instruction that START will run, with its model,
   its thinking level and whether it is a conversation or a single task. `meta`
   at the end means the instruction's Meta switch is on, which gives its runs
-  the group of five Meta tools (see [Tools](#tools)). No other tool is shown
+  the group of six Meta tools (see [Tools](#tools)). No other tool is shown
   here. A name too long for the window is shortened with `...`, so that the
   settings after it always stay in view.
 - **START** (F2) runs it. What the run shows appears under *Output*, the same
@@ -190,14 +190,18 @@ What the main window has:
   asked a question the run stops.
 - **Instruction** (F4) opens the Instruction Editor: a list of the saved
   instructions and a form for the one selected (name, model, thinking level,
-  Fast, Meta, Convo, Memory, notes, blocked tools, skills, upgrade model,
-  text). Memory is a list: off, shared, each named memory, or a new name
-  (see "Memory").
+  Fast, Meta, Convo, Memory, Prompt, notes, blocked tools, skills, upgrade
+  model, text). Memory is a list: off, shared, each named memory, or a new
+  name (see "Memory"). Prompt is a list too: Default, or a system prompt of
+  the instruction's own (see "A system prompt of its own").
   *Save* stores the form under the name in the Name box, so a new name makes a
   new instruction. *Use* makes it the one START runs.
 - **Memories** (F6) opens the Memories window: what the robot remembers,
   memory by memory (see "Memory"). In a window under 78 columns wide the
   Help button gives up its place to this one; F1 still opens the help.
+- **F7** opens the System Prompts window, where system prompts of your own
+  are written (see "A system prompt of its own"). It has no button on the
+  main window; the last row of the editor's Prompt list opens it too.
 - **Skills** (F5) opens the Skills Manager: every skill with its mode, text,
   description and bundled files. Space on the list switches a skill between
   off, ON (in every prompt) and OD (on demand).
@@ -752,8 +756,9 @@ it. `--dry-run` shows what a given run gets (see the next section).
 ## What the robot is told: the system prompt
 
 Every run starts with a system prompt: the standing text the model is given
-before the task. Its wording is the same for every instruction, and a few
-parts of it are filled in from the instruction's settings. The instruction's
+before the task. Its wording is the same for every instruction (unless the
+instruction has a prompt of its own, see "A system prompt of its own"
+below), and a few parts of it are filled in from the instruction's settings. The instruction's
 own text is not in it: that is sent as the first message, the task.
 
 It is sent in two blocks.
@@ -789,7 +794,7 @@ Nothing in the prompt changes during a run: a skill or an instruction made
 in the middle of one takes effect from the next.
 
 Not in the system prompt, but sent with it and different per instruction:
-the list of tools with their descriptions (Meta adds five, and an
+the list of tools with their descriptions (Meta adds six, and an
 instruction's blocked tools are left out), and the model, thinking level and
 fast mode, which are settings of the request.
 
@@ -806,6 +811,50 @@ It prints the banner and then the whole first request: the two `system`
 blocks, the tools and the first message. On 2026-11-28 a plain chat's block 1
 was 3,470 characters, most of it the seven on-demand skills' descriptions,
 and its block 2 was 279.
+
+### A system prompt of its own
+
+Everything above describes the built-in prompt. An instruction can be given
+a system prompt of its own instead: a text with a name, which **replaces the
+whole built-in prompt** for that instruction's runs, as in MyAgent. The
+skills and block 2 (the memory, "About this run") are still added after it.
+
+- **Choosing one.** In the Instruction Editor, the **Prompt** list (Alt+P):
+  *Default* is the built-in prompt, and every named prompt follows. Several
+  instructions can choose the same one. It takes effect at the next run.
+- **Writing one.** **F7** on the main window, or the last row of that list
+  ("write prompts..."), opens the **System Prompts** window. *New* starts a
+  prompt from the built-in text, so it keeps the built-in rules unless you
+  take them out. *Edit* changes one, *Copy* makes a second from the one
+  shown, *Delete* removes one. *Default* is shown to be read and copied; it
+  cannot be changed or deleted.
+- **Mind the kind of run.** The built-in prompt has two forms. A single task
+  run is told that a question to you must go through the `user_prompt` tool;
+  a conversation is told that it can simply reply. A named prompt is sent
+  as it is to either. The window shows and copies the form that fits the
+  instruction in use.
+- **A prompt that is gone.** If an instruction names a prompt whose file is
+  missing or empty, the run says so and uses the built-in prompt. Nothing
+  stops.
+- **By tool.** With Meta on, the robot can do all of this itself with
+  `manage_system_prompts` (list, read, create, update, copy, delete), and
+  give an instruction an existing prompt with `manage_instructions`
+  (`system_prompt`; `default` takes it away). It cannot change the built-in
+  prompt, and a change never reaches the run that made it. To keep an
+  instruction's runs from touching prompts, block that tool for it.
+- **Earlier texts.** Before a prompt is replaced or deleted, by you or by
+  the robot, the text it had is copied to `agent_prompts/versions/` (the
+  last 20 of each prompt). To get one back, copy that file over the
+  prompt's.
+- **The files.** `~/robot-data/agent_prompts/<Name>.md`, plain text. A name
+  is up to 40 letters, digits, spaces, `-` and `_`.
+
+```bash
+cd ~/robot
+.venv/bin/python -m robot.system_prompts list         # the prompts, and who uses each
+.venv/bin/python -m robot.system_prompts show Name    # one prompt's text
+.venv/bin/python -m robot.system_prompts show         # the built-in one
+```
 
 ## Models and thinking levels
 
@@ -858,12 +907,14 @@ the cost log.
 | `manage_instructions` | Meta on | Lists, reads, creates, updates and deletes instructions. |
 | `manage_skills` | Meta on | The same for skills and their bundled files. |
 | `manage_memories` | Meta on | Lists and reads the memories, adds a thing to one at once, corrects one, copies one. It cannot delete one (see "Memory"). |
+| `manage_system_prompts` | Meta on | Lists, reads, writes, copies and deletes the named system prompts (see "A system prompt of its own"). It cannot change the built-in one. |
 | `run_instruction` | Meta on | Runs another instruction as a child run. |
 | `upgrade_model` | Meta on | Moves the rest of the run to a stronger model. |
 
 Meta is the only group of tools. It is one switch on an instruction, and it
-turns the last five on together: the tools with which the robot works on its
-own setup. Their descriptions add about 3,500 tokens to every request. The
+turns the last six on together: the tools with which the robot works on its
+own setup. Their descriptions added about 3,500 tokens to every request when
+they were five. The
 first ten are not grouped: each is offered on its own, whenever it can work.
 The start banner of every run lists the tools that run has.
 
@@ -1013,12 +1064,12 @@ speaking, so it does not hear itself.
 
 ### Switching tools off for one instruction
 
-Any of the fifteen can be switched off for one instruction. In the Instruction
+Any of the sixteen can be switched off for one instruction. In the Instruction
 Editor the Tools button shows this list, in this order, with a tick beside
 each tool the instruction may use. A cleared tool is blocked for that
 instruction only (`blocked_tools` in the file), and a Meta tool needs both
 the Meta switch and its tick. While the instruction's Meta box is not ticked,
-the five Meta tools show `[-]` and "(needs Meta)" there in place of a box and
+the six Meta tools show `[-]` and "(needs Meta)" there in place of a box and
 cannot be ticked or cleared: no run would get them either way. A block set on
 one of them earlier is kept, and shows again once Meta is ticked.
 
@@ -1258,6 +1309,7 @@ On the Pi, outside this repository, in `~/robot-data`:
 | `APICostLog_<host>.txt` | One line per run: time, model, cost, tokens (see "What it costs"). On this Pi `APICostLog_robot.txt`. |
 | `tui_state.json` | What the windowed interface remembers: the instruction in use and the boxes of the bottom row (Hands-free among them). An interface started with `--session 2` has `tui_state_2.json`. |
 | `memory/` | What the robot remembers from one run to the next: `memory.md`, `diary.md`, earlier versions, and a folder per named memory (see "Memory"). `memory/settings.json`, if there, names the model that does the remembering. |
+| `agent_prompts/` | The named system prompts, one `<Name>.md` each, and in `versions/` the texts they had before (see "A system prompt of its own"). There once the first prompt is written. |
 | `voice_settings.json` | The voice and the speed `speak` uses, once one has been chosen. |
 | `autostart_on` | An empty file: the switch of `autostart.sh`. There while the Pi is to start the interface by itself. |
 | `runs/` | One small file per run in progress, removed when the run ends. An empty folder means nothing is running. A file left by a killed run is how its cost gets logged later. |
@@ -1489,9 +1541,11 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
 - `robot/instructions.py`, `robot/skills.py`: the library and the skills.
 - `robot/memory.py`: what the robot remembers from one run to the next, the
   call that does the remembering, and the `python -m robot.memory` commands.
-- `robot/prompts.py`: the system prompt's wording.
+- `robot/prompts.py`: the built-in system prompt's wording.
+  `robot/system_prompts.py`: the named system prompts, their tool, and the
+  `python -m robot.system_prompts` commands.
 - `robot/models.py`: model and price tables. `robot/costs.py`, `robot/chats.py`, `robot/history.py`, `robot/datastore.py`, `robot/relay.py`: supporting parts.
-- `robot/tui/`: the windowed interface. `app.py`: the main window and how a run and the screen work side by side. `editor.py`, `skillsui.py`, `memoryui.py`: the Instruction Editor, the Skills Manager and the Memories window. `widgets.py`, `dialogs.py`: buttons, lists, text boxes and small windows. `screen.py`: the screen and the keyboard (curses). `text.py`: wrapping and editing text.
+- `robot/tui/`: the windowed interface. `app.py`: the main window and how a run and the screen work side by side. `editor.py`, `skillsui.py`, `memoryui.py`, `promptsui.py`: the Instruction Editor, the Skills Manager, the Memories window and the System Prompts window. `widgets.py`, `dialogs.py`: buttons, lists, text boxes and small windows. `screen.py`: the screen and the keyboard (curses). `text.py`: wrapping and editing text.
 - `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`: the tmux launchers for the chat and the windowed interface. `scripts/child-window.sh`: what a child run's window runs (started by `run_instruction`, not by hand). `scripts/deploy.sh`: run on the Pi to update it. `scripts/wifi-reconnect.sh`: the `robot-wifi` service, which puts the Pi back on the Wi-Fi. `scripts/autostart.sh`: the switch for starting the interface and its run when the Pi starts, and what the `robot-autostart` service runs. `scripts/pi_photo.py`: run on a PC, fetches a photo from the Pi and opens it. `scripts/pi_sound.py`: the same for a sound recording, which it plays.
 - `tests/`: the test suite. `CLAUDE.md`: the rules and the layout for Claude Code sessions; `docs/claude/`: their detailed notes, one file per topic.
 - `requirements.txt`: the two packages the program needs beyond Python itself, `anthropic` and `python-dotenv`, each pinned to one version. `.gitattributes`: Unix line endings for the scripts.

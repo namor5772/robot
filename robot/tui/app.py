@@ -29,6 +29,7 @@ from robot.tui.dialogs import MessageBox, PickDialog, TextDialog
 from robot.tui.editor import InstructionEditor
 from robot.tui.screen import Paste
 from robot.tui.memoryui import MemoriesWindow
+from robot.tui.promptsui import SystemPromptsWindow
 from robot.tui.skillsui import SkillsManager
 from robot.tui.text import clip, text_width, wrap_line
 from robot.tui.widgets import (
@@ -94,6 +95,7 @@ THE MAIN WINDOW
   F4   Instruction choose, change, create and delete instructions
   F5   Skills      change skills, and switch them on and off
   F6   Memories    what the robot remembers from earlier runs
+  F7   Prompts     the system prompts an instruction can be given
   F10  Quit        (or Ctrl+Q)
   Ctrl+L           draw the screen again
 
@@ -136,6 +138,9 @@ THE INSTRUCTION EDITOR
   instructions use together; "new name..." starts an empty one
   under a name of its own. Two instructions that have the same
   memory both know what either was told.
+  Prompt: the system prompt the instruction's runs are sent.
+  Default is the built-in one; a named one takes its place.
+  "write prompts..." opens the System Prompts window.
 
 THE SKILLS MANAGER
   Space on the list, or Cycle mode, switches a skill between off,
@@ -150,6 +155,16 @@ THE MEMORIES WINDOW
   earlier states that are kept, and Delete makes the robot
   forget. A memory is not made here: it appears when an
   instruction that names it has had its first conversation.
+
+THE SYSTEM PROMPTS WINDOW
+  The system prompt is what a run is sent before its instruction:
+  who the robot is and how it behaves. Default is the built-in
+  one and cannot be changed. New starts a prompt of your own from
+  the built-in text, Edit changes one, Copy makes a second from
+  the one shown, Delete removes one. A named prompt replaces the
+  whole built-in text for the instructions that choose it; their
+  skills and memory are still added. A change takes effect from
+  the next run, and the text a prompt had before is kept on disk.
 
 INSIDE TMUX
   Ctrl+B then D leaves everything running and returns to the
@@ -618,7 +633,8 @@ class MainWindow(Window):
                                 ("hands_free", "&Hands-free"))]
         self.keys = {
             "f1": app.open_help, "f2": app.start, "f3": app.stop, "f4": app.open_editor,
-            "f5": app.open_skills, "f6": app.open_memories, "f10": app.quit, "ctrl+c": app.stop, "ctrl+q": app.quit,
+            "f5": app.open_skills, "f6": app.open_memories, "f7": app.open_prompts,
+            "f10": app.quit, "ctrl+c": app.stop, "ctrl+q": app.quit,
             "ctrl+l": app.redraw,
         }
         self.stop.enabled = False
@@ -725,6 +741,8 @@ def describe_instruction(datadir, name) -> list:
         parts.append("meta")
     if settings.memory:
         parts.append(instructions.memory_flag(settings))
+    if settings.system_prompt:
+        parts.append(instructions.prompt_flag(settings))
     return parts
 
 
@@ -1028,6 +1046,9 @@ class App:
 
     def open_memories(self):
         self.run_modal(MemoriesWindow(self))
+
+    def open_prompts(self, select=None, conversational=None):
+        self.run_modal(SystemPromptsWindow(self, select, conversational))
 
     # -- runs ----------------------------------------------------------------------------------
 

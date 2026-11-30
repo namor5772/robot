@@ -15,7 +15,8 @@ import threading
 import time
 
 from robot import (
-    api, chats, costs, hearing, history, memory, meta, models, power, prompts, speaking)
+    api, chats, costs, hearing, history, memory, meta, models, power, prompts, speaking,
+    system_prompts)
 from robot.console import INTERRUPTED, LABEL, convo_end_word
 from robot.tools import Tool, available_tools
 
@@ -134,6 +135,9 @@ class Agent:
         self.error = ""
         self.messages = []
         self.system_prompt = ""
+        # The named system prompt this run was really sent: '' is the
+        # built-in one, also when the instruction's own could not be read.
+        self.prompt_name = ""
         self.run_facts = ""
         self.tools = {}
         self.client_tool_defs = []
@@ -161,10 +165,34 @@ class Agent:
 
     # -- set-up ------------------------------------------------------------
 
+    def _own_prompt_text(self):
+        """The text of the instruction's named system prompt, or None for the
+        built-in one. A prompt that is gone or cannot be read never stops a
+        run: it is a warning, and the run is sent the built-in one."""
+        self.prompt_name = ""
+        wanted = self.settings.system_prompt
+        if not wanted:
+            return None
+        root = self.datadir.prompts_dir
+        try:
+            text = system_prompts.read(root, wanted).strip()
+        except (OSError, ValueError) as error:
+            self.console.warn(f"The system prompt '{wanted}' could not be used: {error}. "
+                              "This run uses the built-in one.")
+            return None
+        if not text:
+            self.console.warn(f"The system prompt '{wanted}' is empty. "
+                              "This run uses the built-in one.")
+            return None
+        self.prompt_name = system_prompts.find(root, wanted) or wanted
+        return text
+
     def compose_system_prompt(self) -> str:
-        """The base prompt, then every enabled skill, then the list of skills
-        the model can fetch on demand."""
-        base = prompts.base_system_prompt(self.settings.conversational)
+        """The base prompt (the instruction's own system prompt when it names
+        one, else the built-in one), then every enabled skill, then the list
+        of skills the model can fetch on demand."""
+        base = prompts.base_system_prompt(self.settings.conversational,
+                                          self._own_prompt_text())
         if self.skills is None:
             return base
         return self.skills.compose_system_prompt(base)
@@ -340,7 +368,8 @@ class Agent:
         if self.memory is not None:
             try:
                 self._memory_entry = self.memory.begin(
-                    self._transcript.path, os.getpid(), costs.current_boot_id())
+                    self._transcript.path, os.getpid(), costs.current_boot_id(),
+                    prompt=self.prompt_name)
             except OSError as error:
                 self.console.warn(
                     f"This conversation cannot be noted for the memory: {error}")
@@ -813,10 +842,20 @@ class Agent:
     def _remember(self, entry, ended=None) -> bool:
         """One noted conversation into the memory. Its cost joins this run's."""
         console = self.console
+        # The keeper is told who the robot was told it is. A conversation held
+        # under a named system prompt was told that prompt's first paragraph;
+        # with the prompt gone since, the built-in lines have to do.
+        character = None
+        if entry.get("prompt"):
+            try:
+                character = prompts.character(
+                    system_prompts.read(self.datadir.prompts_dir, entry["prompt"]))
+            except (OSError, ValueError):
+                pass
         try:
             usage, model = memory.remember(
                 self.memory, entry, self._client, console, console.interrupts,
-                ended=ended, learned=self.learned)
+                ended=ended, learned=self.learned, character=character)
         except memory.MemoryFailed as error:
             console.warn(f"The conversation was not put into memory: {error}. "
                          "The next start tries again.")

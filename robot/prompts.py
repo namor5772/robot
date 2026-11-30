@@ -42,15 +42,30 @@ Use plain text only, with no Markdown formatting, because your replies are
 shown in a plain terminal."""
 
 
-def character() -> str:
-    """The lines that tell the robot who it is: the prompt's first paragraph."""
-    return _IDENTITY.split("\n\n")[0]
+def character(text=None) -> str:
+    """The lines that tell the robot who it is: the first paragraph of the
+    built-in prompt, or of the named prompt whose `text` is given."""
+    return (text or "").strip().split("\n\n")[0] or _IDENTITY.split("\n\n")[0]
 
 
-def base_system_prompt(conversational: bool) -> str:
-    """The prompt before any skills are appended. Fixed for the whole run."""
+def default_text(conversational: bool) -> str:
+    """The built-in prompt, whole. It has two forms: the paragraph about how
+    the run works differs between a conversation and a single task."""
     mode = _CONVERSATION if conversational else _SINGLE_TASK
     return "\n\n".join((_IDENTITY, mode, _FORMAT))
+
+
+def base_system_prompt(conversational: bool, own_text=None) -> str:
+    """The prompt before any skills are appended. Fixed for the whole run.
+
+    `own_text` is the text of the instruction's named system prompt
+    (robot/system_prompts.py). It takes the place of the whole built-in
+    prompt, the paragraphs about how the run works and about plain text
+    included: it is sent as it is, whichever kind of run it is.
+    """
+    if own_text and own_text.strip():
+        return own_text.strip()
+    return default_text(conversational)
 
 
 def run_paragraph(name: str, model: str, can_upgrade: bool = False) -> str:

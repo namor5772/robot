@@ -49,6 +49,8 @@ was tried and how, what failed and why, and the owner's decisions.
   spoken goodbye and the power-off.
 - `docs/claude/memory.md`: "Memory". The files, waking and falling asleep,
   named memories, the Memories window, `manage_memories`.
+- `docs/claude/prompts.md`: "System prompts". An instruction's own system
+  prompt: the files, the System Prompts window, `manage_system_prompts`.
 - `docs/claude/speaking.md`: "Speaking". `speak`, `voice_settings` and
   xAI's text to speech.
 - `docs/claude/sound.md`: "Sound". Recording and playing files, the
@@ -378,6 +380,9 @@ show the user the output. The user does not want to be asked to test things.
   waits). See "Hands-free". Standard library only.
 - `robot/memory.py`: what the robot remembers from one run to the next,
   and the call that does the remembering (see "Memory").
+- `robot/system_prompts.py`: the named system prompts an instruction can
+  ask for in place of the built-in one, and the tool that writes them (see
+  "System prompts"). Standard library only.
 - `robot/power.py`: `power_off`, which switches the Pi off after a spoken
   goodbye (see "Hands-free").
 - `robot/speaking.py`: having xAI turn a text into a WAV file, and playing
@@ -401,6 +406,7 @@ show the user the output. The user does not want to be asked to test things.
   - `dialogs.py`: `MessageBox`, `PickDialog`, `TextDialog`, `ChecklistDialog`.
   - `editor.py`: `InstructionEditor` and its two small windows.
     `skillsui.py`: `SkillsManager`. `memoryui.py`: `MemoriesWindow`.
+    `promptsui.py`: `SystemPromptsWindow`.
   - `app.py`: `App` and `MainWindow`, the output pane, and the three classes
     that join a run to the screen (`UiConsole`, `UiInterrupts`, `Runner`).
 - `scripts/deploy.sh` (runs on the Pi: pull, pip install, install tmux, set
@@ -459,6 +465,10 @@ topic's file.
   Hands-free hears whoever speaks.
 - `manage_memories` has no `delete` and no `roll_back`, at the owner's
   word. Do not add the two actions unasked.
+- An instruction's named system prompt replaces the WHOLE built-in prompt,
+  as in MyAgent, at the owner's word (2026-11-30). The built-in prompt is
+  not a file: neither the window nor `manage_system_prompts` can change or
+  delete it, and a run without a named prompt is sent what it always was.
 - Not built, and not to be built unasked: a key that dictates a reply
   (MyAgent's Mike button), and a mouse at the Pi's own screen.
 - In the windowed interface the focus is never left on START: a stray

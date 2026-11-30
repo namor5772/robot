@@ -42,6 +42,9 @@ class DataDir:
         self.instructions_file = self.root / "agent_instructions.json"
         self.skills_dir = self.root / "skills"
         self.chats_dir = self.root / "saved_chats"
+        # The named system prompts, under the folder name MyAgent uses. It is
+        # made when the first prompt is written.
+        self.prompts_dir = self.root / "agent_prompts"
         # The machine's name is part of the file name so that logs collected
         # from several machines can sit in one folder.
         self.costlog_file = self.root / f"APICostLog_{_host_label()}.txt"

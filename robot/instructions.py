@@ -43,6 +43,7 @@ class RunSettings:
     upgrade_target: dict | None = None
     memory: bool = False  # remember this run's conversation, and be told the earlier ones
     memory_name: str = ""  # which memory: '' is the shared one
+    system_prompt: str = ""  # a named system prompt: '' is the built-in one
 
 
 def default_entry() -> dict:
@@ -151,18 +152,33 @@ def settings_from_entry(name: str, entry: dict) -> tuple[RunSettings, list]:
             warnings.append(f"{problem} This run has no memory.")
             uses_memory, memory_name = False, ""
 
+    own_prompt = entry.get("system_prompt")
+    own_prompt = own_prompt if isinstance(own_prompt, str) else ""
+    if own_prompt:
+        from robot import system_prompts
+
+        problem = system_prompts.name_problem(own_prompt)
+        if problem:
+            warnings.append(f"{problem} This run uses the built-in system prompt.")
+            own_prompt = ""
+
     settings = RunSettings(
         name=name, text=str(entry.get("text") or ""), model=model, thinking_mode=coerced,
         thinking_budget=budget, fast_mode=fast, meta=bool(entry.get("meta")),
         conversational=bool(entry.get("conversational")), blocked_tools=blocked,
         skill_modes=skill_modes, upgrade_target=target, memory=uses_memory,
-        memory_name=memory_name)
+        memory_name=memory_name, system_prompt=own_prompt)
     return settings, warnings
 
 
 def memory_flag(settings) -> str:
     """How a listing says that an instruction has memory, and which."""
     return f"memory: {settings.memory_name}" if settings.memory_name else "memory"
+
+
+def prompt_flag(settings) -> str:
+    """How a listing says that an instruction has a system prompt of its own."""
+    return f"prompt: {settings.system_prompt}"
 
 
 def describe(name: str, entry: dict) -> str:
@@ -173,7 +189,8 @@ def describe(name: str, entry: dict) -> str:
         return f"- {name}  [{entry.get('provider')}: cannot be run here]"
     flags = [flag for flag, on in (("meta", settings.meta), ("convo", settings.conversational),
                                    ("fast", settings.fast_mode),
-                                   (memory_flag(settings), settings.memory)) if on]
+                                   (memory_flag(settings), settings.memory),
+                                   (prompt_flag(settings), settings.system_prompt)) if on]
     mode = models.mode_label(settings.model, settings.thinking_mode,
                              thinking_budget=settings.thinking_budget)
     line = f"- {name}  [{settings.model}, {mode}]"

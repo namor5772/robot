@@ -139,12 +139,15 @@ interface").
   - A headless copy reads its file and never writes it.
 - The Tools dialog lists `editor.TOOL_NAMES`: the ten ordinary tools first
   (nine until 2026-11-29, when `conversation_cost` came),
-  the five Meta tools last, then any blocked name the program does not know
+  the six Meta tools last (five until 2026-11-30, when
+  `manage_system_prompts` came), then any blocked name the program does not know
   (one copied in from MyAgent, or one of a tool since removed), so that such a block is not lost on saving.
   The README's tool table is in the same order. Nothing marks where the Meta
-  group starts. `meta` in the top row stands for that group of five.
+  group starts. `meta` in the top row stands for that group of six.
+- The editor's Prompt list and the System Prompts window (F7) are in
+  "System prompts" (`docs/claude/prompts.md`).
 - A tick in that dialog says only "not blocked". With the form's Meta box
-  clear, the five Meta tools (`editor.META_TOOL_NAMES`) are therefore shown
+  clear, the six Meta tools (`editor.META_TOOL_NAMES`) are therefore shown
   as `[-] name  (needs Meta)` and are locked (`ChecklistDialog`'s `locked`):
   until 2026-11-20 they showed ticked, which the owner took, fairly, for
   "offered". They are not shown unticked, because a cleared box is saved as
