@@ -12,7 +12,7 @@ from robot.meta import MANAGE_SYSTEM_PROMPTS_TOOL, manage_instructions
 from robot.skills import SkillStore, manage_skills
 from robot.system_prompts import manage_system_prompts
 from tests.fakes import FakeClient, piped_console, reply, text_block, tool_use
-from tests.tui_fakes import AppCase, Check, typed
+from tests.tui_fakes import AppCase, Check, FakeScreen, typed
 
 PIRATE = "You are a pirate.\n\nBegin every reply with ARRR."
 
@@ -673,6 +673,51 @@ class TheWindow(WindowCase):
     def test_the_top_line_names_the_prompt_of_the_instruction_in_use(self):
         self.make_app(instruction="Talk")
         self.drive(self.shows("prompt: Pirate"))
+
+
+class TheButton(WindowCase):
+    """The main window's Prompts button, which needs 81 columns."""
+
+    def sized(self, cols):
+        self.screen = FakeScreen(24, cols)
+
+    def press(self):
+        """Tab from Instruction (where the focus starts) to Prompts, and Enter."""
+        return ["tab", "tab", "tab", "enter"]
+
+    def test_a_wide_window_has_the_button_and_it_opens_the_window(self):
+        self.sized(100)
+        self.drive(self.shows("[ Memories ] [ Prompts ]", "[ Help ]", "[ Quit ]"),
+                   self.press(), self.shows("System Prompts: Default"), "esc",
+                   self.lacks("System Prompts"), self.shows("[ Prompts ]"))
+
+    def test_the_button_is_where_a_click_looks_for_it(self):
+        self.sized(100)
+        self.drive(self.shows("[ Prompts ]"))
+        y, x = self.screen.find("[ Prompts ]")
+        self.assertTrue(self.app.main.prompts.contains(y, x))
+        self.assertTrue(self.app.main.prompts.can_focus())
+
+    def test_at_eighty_columns_there_is_no_room_and_f7_still_works(self):
+        self.drive(self.shows("[ Memories ]", "[ Help ]", "[ Quit ]"),
+                   self.lacks("[ Prompts ]"), "f7", self.shows("System Prompts: Default"))
+        self.assertFalse(self.app.main.prompts.can_focus())
+
+    def test_from_eighty_one_columns_help_gives_up_its_place_to_it(self):
+        for cols, help_shows in ((81, False), (89, False), (90, True)):
+            self.sized(cols)
+            self.app = None
+            wanted = ["[ Prompts ]", "[ Quit ]", "F1 Help"] + (["[ Help ]"] if help_shows
+                                                              else [])
+            self.drive(self.shows(*wanted),
+                       self.shows() if help_shows else self.lacks("[ Help ]"))
+            y, x = self.screen.find("[ Prompts ]")
+            self.assertEqual(self.screen.line(y)[x + 11], " ", cols)
+
+    def test_it_has_no_alt_letter_of_its_own(self):
+        self.sized(100)
+        self.drive(self.shows("[ Prompts ]"))
+        self.assertEqual(self.app.main.prompts.hotkey, "")
 
 
 class TheEditor(WindowCase):

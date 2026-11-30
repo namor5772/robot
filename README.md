@@ -201,9 +201,12 @@ What the main window has:
 - **Memories** (F6) opens the Memories window: what the robot remembers,
   memory by memory (see "Memory"). In a window under 78 columns wide the
   Help button gives up its place to this one; F1 still opens the help.
-- **F7** opens the System Prompts window, where system prompts of your own
-  are written (see "A system prompt of its own"). It has no button on the
-  main window; the last row of the editor's Prompt list opens it too.
+- **Prompts** (F7) opens the System Prompts window, where system prompts of
+  your own are written (see "A system prompt of its own"). The button is
+  there in a window of 81 columns or more, and under 90 columns Help gives
+  up its place to it; F7 opens the window at any width, and so does the
+  last row of the editor's Prompt list. The button has no Alt letter: every
+  letter of its name belongs to another control of the main window.
 - **Skills** (F5) opens the Skills Manager: every skill with its mode, text,
   description and bundled files. Space on the list switches a skill between
   off, ON (in every prompt) and OD (on demand).
@@ -911,7 +914,7 @@ skills and block 2 (the memory, "About this run") are still added after it.
 - **Choosing one.** In the Instruction Editor, the **Prompt** list (Alt+P):
   *Default* is the built-in prompt, and every named prompt follows. Several
   instructions can choose the same one. It takes effect at the next run.
-- **Writing one.** **F7** on the main window, or the last row of that list
+- **Writing one.** **Prompts** (F7) on the main window, or the last row of that list
   ("write prompts..."), opens the **System Prompts** window. *New* starts a
   prompt from the built-in text, so it keeps the built-in rules unless you
   take them out. *Edit* changes one, *Copy* makes a second from the one

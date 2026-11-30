@@ -107,18 +107,31 @@ functionality in this repo". MyAgent's record is
   "write prompts..." that opens the System Prompts window and chooses
   nothing (the idiom of Memory's "new name..."). There is no button for
   the window in the editor: a fifth would not fit the row at 80 columns.
+  The main window has one (below).
 - **The window.** `robot/tui/promptsui.py`, `SystemPromptsWindow`, F7 on
-  the main window (no button there either: the row is full at 72
-  columns). New (from the built-in text), Edit, Copy, Delete; the built-in
-  prompt is shown read-only. It opens on the prompt of the instruction in
-  use. It may be used while a run is going: the run has its text already.
+  the main window, and a Prompts button there after Memories.
+  - The first version had F7 alone, the top row being full at 72 columns.
+    The owner asked the same day for a button "analagously to [Memories]"
+    and whether that was a problem. It is one of room only:
+    `MainWindow.layout` shows the button when it fits with one cell before
+    Quit, which is from 81 columns, and Help gives up its place to it
+    under 90. At 80 columns and under there is no button and F7 opens the
+    window as before. The Pi's own screen is 240 columns wide.
+  - The button has no Alt letter. P, r, o, m, t and s are all taken on the
+    main window (STOP, Memories, Output, Your message, Thinking, START).
+    Tab, a click and F7 reach it.
+  - New (from the built-in text), Edit, Copy, Delete; the built-in
+    prompt is shown read-only. It opens on the prompt of the instruction
+    in use. It may be used while a run is going: the run has its text
+    already.
 - `python -m robot.system_prompts list` and `show NAME` (`show` alone, or
   `show default`, prints the built-in prompt as a conversation is sent it;
   `--single-task` the other form).
 
 ## What was checked
 
-- Unit tests: `tests/test_system_prompts.py` (85): the names, the files
+- Unit tests: `tests/test_system_prompts.py` (90, the last 5 for the main
+  window's button at 80, 81, 89, 90 and 100 columns): the names, the files
   and the earlier texts in temp folders, every action and refusal of the
   tool, the settings, `manage_instructions`, what a run's requests hold
   (the named text alone in block 1's place, the skills after it, a prompt

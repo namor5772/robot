@@ -95,7 +95,9 @@ THE MAIN WINDOW
   F4   Instruction choose, change, create and delete instructions
   F5   Skills      change skills, and switch them on and off
   F6   Memories    what the robot remembers from earlier runs
-  F7   Prompts     the system prompts an instruction can be given
+  F7   Prompts     the system prompts an instruction can be given.
+                   Its button needs a window 81 columns wide; F7
+                   works at any width.
   F10  Quit        (or Ctrl+Q)
   Ctrl+L           draw the screen again
 
@@ -620,6 +622,9 @@ class MainWindow(Window):
         self.instruction = self.add(Button("&Instruction", app.open_editor))
         self.skills = self.add(Button("S&kills", app.open_skills))
         self.memories = self.add(Button("Memo&ries", app.open_memories))
+        # No Alt letter: every letter of the word is another control's here.
+        # F7 is its key.
+        self.prompts = self.add(Button("Prompts", app.open_prompts))
         self.help = self.add(Button("H&elp", app.open_help))
         self.quit = self.add(Button("&Quit", app.quit))
         self.output = self.add(OutputPane("&Output"))
@@ -654,11 +659,17 @@ class MainWindow(Window):
             right -= button.w
             button.place(1, right)
             right -= 1
-        # A narrow window has no room for Help beside the rest: F1 is still
-        # there, and the bottom line says so.
+        # A narrow window has no room for every button. Prompts is the first
+        # to go (under 81 columns), and Help gives up its place to it (under
+        # 90): F7 and F1 are still there, and the bottom line names F1.
+        self.prompts.place(1, left_end + 1)
+        self.prompts.visible = self.prompts.x + self.prompts.w < self.quit.x
+        if self.prompts.visible:
+            left_end = self.prompts.x + self.prompts.w
         self.help.visible = self.help.x > left_end
-        if not self.help.visible and self.focus is self.help:
-            self.focus = self.instruction
+        for button in (self.prompts, self.help):
+            if not button.visible and self.focus is button:
+                self.focus = self.instruction
         reply_height = 5
         # The boxes take a second row where one is too narrow for them all.
         check_rows = flow(self.checks, 0, 1, cols)
