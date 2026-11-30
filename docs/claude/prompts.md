@@ -126,6 +126,52 @@ functionality in this repo". MyAgent's record is
   the memory, and the window and the editor's list driven by keys.
   One test pins that a run WITHOUT a named prompt is sent the same text as
   before, for both kinds of run.
+- On the Pi, 2026-11-30, after the deploy: 1,783 tests pass (2 skipped),
+  in 94 s with a run of the owner's in progress.
+- Paid checks on the Pi the same day, single-task instructions named
+  `ZZ ...` on `claude-haiku-5-5` with the sound tools, the shell,
+  `view_image` and `web_search` blocked, the task "Say hello in one short
+  sentence. Use no tools.":
+  - A named prompt ("Begin every reply with the single word ARRR...."):
+    `ARRR Hello there, it's nice to meet you!`. The first call wrote 931
+    tokens to the cache, where the built-in prompt's wrote 1,471: the
+    built-in text was not sent.
+  - No named prompt: "Hello, I'm Otto, and I seem to have woken up in a
+    jail cell...".
+  - A prompt that is not there: the warning (`The system prompt 'ZZ
+    Vanished' could not be used: there is no system prompt named 'ZZ
+    Vanished'. This run uses the built-in one.`) and Otto's hello, with
+    1,339 tokens READ from the cache the run before it had written: the
+    built-in prompt is byte for byte what it was.
+  - The robot writing a prompt. A Meta run told to read `default`, copy it
+    to `ZZ Parrot`, add the line "End every reply with the words YO HO.",
+    give it to the instruction `ZZ Plain` and list the prompts:
+    - **Haiku declined it twice, before any tool was called**
+      (`stop_reason=refusal, category=cyber`, no output), in two wordings
+      of the task. It is the task that does it, not the tool: the same
+      instruction with the hello task ran, with and without
+      `manage_system_prompts` offered. (The tool's definition is 728
+      tokens: 3,757 against 3,029 written.)
+    - On `claude-sonnet-5-5` (Low) the same task went through in five
+      calls for 3 cents: read, copy, update, `manage_instructions`, list.
+      `versions/ZZ Parrot.20261130T021928Z-001.md` held the copy's text
+      before the update. The next run of `ZZ Plain` (Haiku): "Hello, Roman,
+      Otto here, stuck in this cell but ready to chat. YO HO."
+    - So: where the robot is to write prompts itself, the instruction
+      wants a model above Haiku. Nothing was changed for it.
+- The real windows on the Pi, in a tmux of the check's own (`zz-ui`, 100 x
+  30): F7 showed the System Prompts window with Default and the two `ZZ`
+  prompts, "Built in (conversation form), 335 words." and, one row down,
+  "Used by: ZZ Plain" and "Earlier texts kept: 1."; F4 and Alt+P showed
+  the editor's Prompt row and its list ending in "write prompts...".
+  Nobody has pressed New, Edit, Copy or Delete in a real terminal: those
+  are driven by the unit tests alone.
+- Everything the checks made was removed again (the `ZZ` instructions,
+  the prompts, their earlier texts and the `agent_prompts` folder itself,
+  which the checks had made). Their chats and cost-log lines stay.
+- Not run: a named prompt together with a memory, live (the keeper being
+  told the named prompt's first paragraph is covered by unit tests); a
+  conversation under a named prompt; hands-free.
 - Three older tests changed with it: the Meta tools are six, the help text
   is a page longer, and a message box in the editor covers a line it did
   not cover before the form grew a row.
