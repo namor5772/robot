@@ -42,9 +42,11 @@ What it can do, in short:
   headless, child runs
 - [Saved instructions](#saved-instructions)
 - [Skills](#skills)
-- [What the robot is told: the system prompt](#what-the-robot-is-told-the-system-prompt)
+- [What the robot is told: the system prompt](#what-the-robot-is-told-the-system-prompt):
+  what it is for, everything a run's first request holds, how it grows, a
+  system prompt of an instruction's own
 - [Models and thinking levels](#models-and-thinking-levels)
-- [Tools](#tools): seeing, sound, hearing, speaking, hands-free, child runs
+- [Tools](#tools): how a tool works, seeing, sound, hearing, speaking, hands-free, child runs
 - [Memory](#memory)
 - [What you see](#what-you-see) and [What it costs](#what-it-costs)
 - [Where things are kept](#where-things-are-kept)
@@ -812,6 +814,93 @@ blocks, the tools and the first message. On 2026-11-28 a plain chat's block 1
 was 3,470 characters, most of it the seven on-demand skills' descriptions,
 and its block 2 was 279.
 
+### What the system prompt is for
+
+The system prompt sets who the model is and how it behaves for the whole
+run. The model treats it as the standing frame for everything that follows.
+The built-in one holds four kinds of thing:
+
+- **Who the robot is**: the name Otto, the character, speaking in the first
+  person, staying in the part.
+- **Rules that hold for every reply**: never invent a sensor reading, say
+  plainly what it cannot do, plain text with no Markdown.
+- **The situation**: that it is on a Raspberry Pi, that the tools are its
+  only way to sense or act, whether this is a conversation or a single task.
+- **How to go about the work**: carry the task out fully, chain tools
+  without asking.
+
+It does not describe the tools. Each tool brings its own description, which
+is sent with every request (see "How a tool works" under
+[Tools](#tools)). What belongs where:
+
+| Kind of information | Where it goes |
+|---|---|
+| What a tool does and what inputs it takes | The tool's own definition |
+| How to do a particular job with the tools (which command takes a photo) | A skill |
+| Who the robot is and how it always behaves | The system prompt |
+| What the robot knows of earlier conversations | The memory |
+| What to do in this run | The instruction's text |
+
+The system prompt mentions a tool only for a rule about when to use it,
+which the tool's definition cannot know. The built-in prompt has two such
+rules: "use a tool to get the real value" instead of inventing a reading,
+and the rule about `user_prompt`. A single task run is told that a question
+written as plain text will never be answered, so it must ask through
+`user_prompt`; a conversation is told that it may simply reply. A system
+prompt of your own does not need to list the tools, but it replaces these
+rules along with everything else, so keep the ones its runs need.
+
+### Everything the model is given when a run starts
+
+The system prompt is one part of the first request. This is all of it, in
+the order the model reads it:
+
+| # | Part | What is in it |
+|---|---|---|
+| 1 | The tool definitions | Every tool this run is offered: its name, a description and its inputs. Meta adds six; the instruction's blocked tools are left out. It is the largest part: the web search definition alone is about 6,000 tokens. |
+| 2 | System block 1 | The system prompt (the built-in one, or the instruction's own), then the full text of every skill that is ON, each under a heading `## Skill: name`, then the list of OD skills under `## On-Demand Skills`, one line each with its name and description. |
+| 3 | System block 2 | The memory, if Memory is on: an introduction, when the robot was last awake and what time it is now, what it remembers, the newest seven entries of its diary, and where the full transcripts are. Then "About this run": which instruction and which model. |
+| 4 | The first message | The instruction's text, as if you had typed it. With no text (Default has none) it is what you type or say first. A child run's parent can add text before and after it. |
+
+Sent beside these, as settings and not as text: the model, the thinking
+level and fast mode.
+
+Parts 1 and 2 are what is written to the prompt cache. Part 3 differs from
+run to run, so it is kept out of the cached part on purpose.
+
+One thing can happen before this first request. With Memory on, a
+conversation that ended without being remembered (the power went, the
+program was killed) is remembered first, so that it is part of the memory
+this run is told.
+
+### As the run goes on
+
+The model keeps nothing between calls. Every call sends everything again:
+
+- **Parts 1 to 3 are sent again unchanged.** They are fixed when the run
+  starts. A skill, a system prompt, a memory or an instruction changed in
+  the middle of a run takes effect from the next run, also when the run
+  itself made the change. After the first call these parts are read from
+  the cache, at a small fraction of the price of sending them fresh (see
+  "What it costs").
+- **The conversation grows.** After the first message come the model's
+  reply, then, if it asked for tools, the results of those tools, then its
+  next reply, and so on. In a conversation your next message is added the
+  same way. Each call sends the whole conversation so far, and the newest
+  part of it is cached too, so only what was added since the last call is
+  paid for in full.
+- **The model's replies are kept whole**, its thinking and its web search
+  results included. A reply that was cut off, refused or interrupted is kept
+  as its text.
+- **A conversation too long for the model** has its oldest rounds dropped,
+  and the run goes on.
+- **After `upgrade_model`** the later calls go to the stronger model. The
+  system prompt still names the model the run started on, which is why
+  "About this run" tells the robot to go by what the tool said.
+
+`--debug` on the chat program, or the Debug box in the windowed interface,
+prints every request as it is sent.
+
 ### A system prompt of its own
 
 Everything above describes the built-in prompt. An instruction can be given
@@ -917,6 +1006,45 @@ own setup. Their descriptions added about 3,500 tokens to every request when
 they were five. The
 first ten are not grouped: each is offered on its own, whenever it can work.
 The start banner of every run lists the tools that run has.
+
+### How a tool works
+
+A tool has two halves. One is its **definition**, which is sent to the model
+with every request and is the only way the model knows the tool exists:
+
+- a **name**, such as `run_shell_command`;
+- a **description** in plain language: what the tool does, when to use it
+  and when not to. The model decides from this whether the tool fits the
+  moment;
+- its **inputs**: what each is called, what kind of value it is, which are
+  required.
+
+The other half is a **Python function inside the robot program**, which does
+the work. A call goes like this:
+
+1. The model runs nothing itself. When it wants a tool, its reply holds a
+   request: the tool's name, and the inputs filled in as the definition says.
+2. The program looks the name up among the tools this run has and calls that
+   tool's function with those inputs.
+3. What the function returns, always text (for `view_image`, the image),
+   goes back to the model as the next message, and the model carries on
+   from there. An error is text too, beginning "Error:"; the model reads it
+   and reacts.
+
+What the functions do differs. Some do everything themselves
+(`manage_instructions` reads and writes the instruction file). Some start
+another program on the Pi (`run_shell_command` starts bash,
+`microphone_listen` the recorder, `speak` the player). Some send something
+to another service (hearing and speaking go to xAI). `run_instruction`
+starts a second copy of the robot program.
+
+`web_search` is the exception: it has no function here. The search is run on
+Anthropic's servers while the model is answering, and the results come back
+inside the same reply.
+
+A tool that is not in the list does not exist for the model. Blocking a tool
+for an instruction takes its definition out of the request; a call to it
+would be refused as well.
 
 The model can ask for several tools in one turn. Several `run_instruction`
 calls then run side by side (that is how a run starts children that work at

@@ -52,6 +52,17 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 
 ## The system prompt
 
+- For the owner, the README explains what the system prompt is for and
+  what belongs in it, everything a run's first request holds and in which
+  order, how the request grows during a run, and how a tool works ("What
+  the robot is told: the system prompt" and "How a tool works"). Written
+  on 2026-11-30 after the owner's questions that day ("when a robot
+  instruction is first run, it is given the following text ...", "what is
+  the purpose of the system-prompt and does it need to mention tools in
+  detail?"). When the order of a request or what a block holds changes
+  (`api.build_request`, `api.cache_system`, `Agent._freeze_run`,
+  `SkillStore.compose_system_prompt`, `memory.Store.prompt_block`), those
+  README sections change with it.
 - `robot/prompts.py`. The owner approved its wording on 2026-11-16: show any
   proposed change before implementing it. It has the robot's identity, a task
   paragraph, one paragraph that depends on Convo (in a conversation: just
