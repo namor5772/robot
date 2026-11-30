@@ -146,6 +146,15 @@ interface").
   group starts. `meta` in the top row stands for that group of six.
 - The editor's Prompt list and the System Prompts window (F7) are in
   "System prompts" (`docs/claude/prompts.md`).
+- Skills, memories and system prompts get the same treatment on the main
+  window: a button and a window each (F5, F6, F7). The owner's reason, on
+  2026-11-30: "they are files that are associated with an Instruction
+  'package', they are independent from it but can be associated/attached
+  to it". Each exists by itself, is looked after in its own window, and
+  is attached to an instruction in the editor (the Skills button, the
+  Memory list, the Prompt list). A further thing of that kind gets the
+  same three: a window of its own, a button on the main window, and a
+  control in the editor that attaches it.
 - A tick in that dialog says only "not blocked". With the form's Meta box
   clear, the six Meta tools (`editor.META_TOOL_NAMES`) are therefore shown
   as `[-] name  (needs Meta)` and are locked (`ChecklistDialog`'s `locked`):
