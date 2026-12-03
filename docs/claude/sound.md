@@ -179,3 +179,88 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     above the quiet level in a narrow filter, and a burst once 39 dB,
     where the test tones stood at 52 to 63. The times at which a pitch
     should and should not sound tell more.
+
+## Planned: an amplifier on the GPIO pins and one speaker
+
+Planned by the owner on 2026-12-04, NOT built and nothing of it tried: no
+part is wired, and no setting of the Pi was changed. What follows is from
+the parts' documentation and from reading the code, to be checked when the
+parts are there. Until then everything above still holds: the USB-powered
+stereo speakers on the headphone socket are what the robot has.
+
+- The parts: Adafruit's "I2S 3W Class D Amplifier Breakout - MAX98357A"
+  and its "Mono Enclosed Speaker with Plain Wires - 3W 4 Ohm". They would
+  take the place of the stereo speakers, and of their USB power lead.
+- I2S is sound as numbers on three wires: a bit clock, a left/right clock
+  and the data. The chip turns the numbers into sound AND amplifies it, so
+  the Pi's own headphone circuit is no longer used. The three pins are the
+  Pi's fixed I2S pins, not a choice.
+- The wiring. The breakout comes with its header pins and its screw
+  terminal loose: they are soldered on first.
+
+  | Amplifier | Pi's header | What it is |
+  |---|---|---|
+  | Vin | pin 2 or 4 (5V) | Power. 5V, not 3.3V: that rail cannot give the current, and 5V gives the full 3 W. |
+  | GND | pin 6 (GND) | Ground |
+  | BCLK | pin 12 (GPIO18) | Bit clock |
+  | LRC | pin 35 (GPIO19) | Left/right clock |
+  | DIN | pin 40 (GPIO21) | The data |
+  | GAIN | not connected | 9 dB as it comes |
+  | SD | not connected | The board's own pull-up keeps the chip on and mixes left and right into one |
+
+  The speaker's two wires go into the screw terminal. Neither may touch
+  ground: the chip drives both, there is no ground side.
+- Power: the 5V pins come from the Pi's own supply. Speech at an ordinary
+  volume should take a few hundred mA at most, with peaks towards 0.8 A
+  at full volume. If loud peaks bring under-voltage warnings or restarts
+  (`vcgencmd get_throttled`, see "Target device"), a capacitor of 220 to
+  470 uF across Vin and GND at the amplifier is the usual cure.
+- Software: nothing is installed. It is a kernel driver switched on in
+  `/boot/firmware/config.txt`, with a restart after (mind the autostart,
+  see "Running and testing"). These are settings of the Pi, the owner's:
+  changed only when asked.
+  - `dtoverlay=max98357a,no-sdmode`. Without `no-sdmode` the overlay takes
+    a GPIO pin (4, as remembered) to drive SD, which is not wired here.
+    Check both against `/boot/firmware/overlays/README` on the Pi.
+    Adafruit's own guide uses `dtoverlay=hifiberry-dac` instead.
+  - `dtparam=audio=on` becomes `off`: the headphone socket is then no sound
+    card any more.
+  - Perhaps `dtoverlay=vc4-kms-v3d` becomes `vc4-kms-v3d,noaudio`, if HDMI
+    shows as a sound card of its own.
+  - Why the last two matter: `speak` plays through the FIRST playback
+    device `aplay -l` lists (`speaking.find_speakers`, see "Speaking"), and
+    the headphone socket is card 0. Left on, the robot would most likely go
+    on talking into the empty socket. After the restart `aplay -l` should
+    list the amplifier first, or alone. `ROBOT_SPEAKER_DEVICE` overrules
+    the choice, should the socket have to stay.
+  - To go back: the old lines in `config.txt`, a restart, and the old
+    speakers in the socket.
+- What changes for the robot:
+  - `speak` needs no change in the code: it plays through `plughw`, which
+    turns its mono files into what the card takes.
+  - The `play-sound` skill's command names the card (`plughw:CARD=
+    Headphones,DEV=0`, above). The skill is in `~/robot-data` on the Pi and
+    was not read for this plan: if it names the card so, it needs the new
+    card's name, by `manage_skills` as it was made.
+  - There is no volume to set: the chip has no mixer, so `amixer -c
+    Headphones sset PCM ...` has nothing in its place, and the speaker has
+    no knob. Two ways: the GAIN pin (3, 6, 9, 12 or 15 dB, by wiring it to
+    GND or Vin, directly or through 100 kOhm: the steps are in Adafruit's
+    guide), or a volume in software (ALSA's `softvol` in
+    `/etc/asound.conf`), which works only for sound sent to that named
+    device. `ROBOT_SPEAKER_DEVICE` can name it for `speak`; the skill's
+    command would have to as well.
+  - It may click softly where a play starts and ends, as the clocks start
+    and stop. Listen first. The cure, if wanted: SD wired to a GPIO pin and
+    the overlay without `no-sdmode`, which quiets the chip between plays.
+    A GPIO's 3.3 V straight on SD selects one channel, not the mix of both
+    (as remembered from the chip's data sheet: check it then).
+  - The kernel's line about `bcm2835-audio` after a killed play (above)
+    belongs to the headphone socket and should be gone with it.
+  - One small speaker: mono, clear for speech, thinner than the pair and
+    probably less loud. How strong it is at the microphone is to be
+    measured again as above (the pattern of beeps), and the notes on the
+    speakers' strength and on the left and right channel will not hold.
+- When it is built: this section becomes what was done and measured, and
+  the speakers are named anew in `CLAUDE.md` ("Target device",
+  "Conventions"), `README.md`, "Speaking" and "Target device" in full.

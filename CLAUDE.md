@@ -55,7 +55,8 @@ was tried and how, what failed and why, and the owner's decisions.
   xAI's text to speech.
 - `docs/claude/sound.md`: "Sound". Recording and playing files, the
   `record-sound` and `play-sound` skills, the speakers,
-  `scripts/pi_sound.py`.
+  `scripts/pi_sound.py`, and a planned change of the speakers (an I2S
+  amplifier on the GPIO pins, not built).
 - `docs/claude/interface.md`: "The windowed interface". "A run and the
   screen", "The screen and the keys", "The windows", "Starting by itself"
   (the autostart), "A headless interface" (`ui.sh --headless`), "Several
