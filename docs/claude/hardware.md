@@ -125,8 +125,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 
 ## Planned: running from a battery
 
-Thought about by the owner on 2026-12-04, NOT built, nothing bought and
-nothing tried. The figures are typical ones from the parts' documentation,
+Thought about by the owner on 2026-12-04, NOT built, nothing bought (the
+adjustable module below apart, which the owner may have) and nothing
+tried. What is suggested here was suggested by a session and is not the
+owner's decision until the owner says so. The figures are typical ones from the parts' documentation,
 not measured on this Pi. Which supply the Pi runs from today is not
 written down anywhere in these notes. It goes together with the planned
 amplifier (see "Sound", its section "Planned").
@@ -138,38 +140,127 @@ amplifier (see "Sound", its section "Planned").
 - The 5V pins of the Pi's header are no output of the Pi's: they are a tap
   on the wire from the supply. What is fed in there does NOT pass the Pi's
   input protection, so a wrong voltage on them destroys the Pi.
-- The owner's idea: one big LiPo battery, and step-down modules ("DC-DC
-  Adjustable Step-Down Module 5A 75W") that feed the Pi and the amplifier
-  separately.
-- Which battery depends on a question that is OPEN: whether motors are to
-  come. It was asked and not yet answered.
-  - No motors: a USB power bank with an output of 5 V and 3 A. Protection,
-    charging and the 5 V are built in, and no module is needed. One of
-    10,000 mAh should last 5 to 6 hours.
-  - Motors: a pack of three cells (3S, 11.1 V nominal) of 2,200 to
-    5,000 mAh. That voltage suits common 12 V motors as it is and leaves
-    the step-down modules room to make 5 V. For the electronics alone,
-    2,200 mAh should last about 4 hours and 5,000 mAh about 9.
-  - For such a pack, a lithium-ion one with a protection board (BMS) built
-    in is preferred to a bare hobby LiPo. A bare one has no protection of
-    its own: below about 3 V a cell it is damaged for good and nothing
-    stops it getting there, it needs a balance charger, and a short
-    circuit can start a fire. With a bare one: a low-voltage alarm on its
-    balance plug, and a fuse of 5 A in the battery's lead.
+- The owner's idea: one battery, and step-down modules ("DC-DC Adjustable
+  Step-Down Module 5A 75W") that feed the Pi and the amplifier separately.
+- What the owner said in the course of that day: the robot is to get
+  wheels, so motors ARE to come (none is chosen, and nothing in the code
+  knows a motor). A Starlink Mini was thought of and dropped: the owner's
+  Wi-Fi reaches outdoors.
+- The battery suggested for that: a 12.8 V LiFePO4 battery of about 12 Ah
+  with a protection board (BMS) built in, of the kind sold in the case of
+  a sealed lead-acid battery as its replacement. About 150 Wh and 1.5 kg.
+  - What it should give, with motors ASSUMED (a robot of 3 to 6 kg, two
+    geared 12 V motors of 0.5 to 1.5 A each while driving): about a day
+    standing, listening and talking (5 W), 3 to 5 hours driving without a
+    stop (25 to 45 W), 10 to 12 hours with a fifth of the time driving.
+  - Four cells in a row: 14.6 V full, about 10 V empty, near 13 V for most
+    of the way. So a voltmeter says little about what is left: a meter
+    that counts the current (a shunt with a display) does.
+  - 12.8 V suits common 12 V motors as it is. The motors are fed from the
+    battery through their driver, after the fuse, never from the Pi's
+    5 V. When they start and the battery's voltage drops, a step-down
+    module still gives its 5 V: that is what a 12 V battery has over a
+    shared 5 V source.
+  - The BMS's limit matters more than the capacity. Motors take several
+    times their running current when they start, turn round or are held:
+    two could ask for 10 to 20 A for a moment, and a BMS that is asked
+    for more than it allows cuts everything, the Pi too. On the listing:
+    "built-in BMS", and a continuous discharge current of 15 to 20 A at
+    least (small packs often allow less, which speaks against 7 Ah).
+  - What comes with a power station and not with a battery: a charger for
+    LiFePO4 (14.4 to 14.6 V; one for lead-acid only with a lithium mode;
+    no charging below 0 degrees), a fuse of 15 to 20 A in the positive
+    lead near the battery, the switch, the modules, and the meter.
+  - Weight goes with energy, about 1 kg per 100 Wh, whatever the form: a
+    battery is lighter than a power station by holding less.
+  - No shop's listing was read for this: sizes and limits are to be
+    checked on the one that is bought.
+- What was considered and set aside:
+  - A bare hobby LiPo (three cells, 11.1 V, 2,200 to 5,000 mAh). It has no
+    protection of its own: below about 3 V a cell it is damaged for good
+    and nothing stops it getting there, it needs a balance charger, and a
+    short circuit can start a fire. With one: a low-voltage alarm on its
+    balance plug and a fuse in its lead.
+  - A USB power bank (5 V, 3 A, 10,000 mAh for 5 to 6 hours): the least
+    work with no motors, and of no use to motors.
+  - A power station (the owner named Bluetti's AC70P, 864 Wh; its figures
+    as remembered, not looked up). More than enough: days for the
+    electronics, and its 5 V USB ports could feed the Pi and the amplifier
+    with no module at all. But about 10 kg, which makes the robot a rover
+    of 15 to 20 kg; its 12 V socket gives 10 A, which motors for that
+    weight may exceed; and such stations switch an output off when little
+    is drawn from it (a setting, to be off). It made sense with the
+    Starlink Mini (25 to 40 W, 12 to 48 V), which is no longer planned.
+- A board with more USB ports: a Pi 4 with 4 GB was suggested when the
+  owner asked, and nothing is decided.
+  - Power, as published: the 3 A+ about 1.5 W idle and 4 W busy, a Pi 4
+    about 3 W and 6 to 7 W (its supply: 3 A), a Pi 5 about 3 W and 8 to
+    12 W (5 A). On the 12 Ah battery that is about 20 hours standing in
+    place of a day; driving, the motors count.
+  - What it would bring: memory, which is what limits this Pi (see the
+    top of this file), and four USB ports. The header and its I2S pins are
+    the same, so the amplifier's wiring holds. The SD card should move as
+    it did before (see above), and the Pi gets another address.
+  - What it would need: a 5 V module that really gives 3 A, cooling (it
+    runs warmer, and the 3 A+ already reaches its soft limit), and
+    another screen cable (its sockets are micro-HDMI).
+  - Short of that: a small USB hub on the 3 A+ gives ports and no memory.
+  - The Wi-Fi's far end is the Pi: its aerial is on the board, low down
+    and beside motors, on a Pi 4 as on the 3 A+. If the reach
+    disappoints, a USB Wi-Fi adapter with an aerial of its own is the
+    usual cure, and it needs a port. Out of reach the robot can neither
+    think, hear nor speak: try the reach before it drives off.
 - The two step-down modules:
   - One each for the Pi and the amplifier is a good idea: the amplifier's
     peaks then cannot pull the Pi's voltage down, which was the one real
     risk of feeding the amplifier from the Pi's 5V pins.
-  - For the Pi, a module with a FIXED output of 5 V (3 A or 5 A; sold as
-    "UBEC", or Pololu's 5 V modules), not an adjustable one: the screw of
-    an adjustable one can give 12 V and more, and one slip destroys the
-    Pi.
-  - An adjustable one, where it is used all the same: set to 5.1 V with a
-    multimeter BEFORE anything is connected, and the screw then fixed with
-    a drop of glue. The amplifier's limit is 5.5 V, so the same goes there.
-  - The "5A 75W" on such modules is not to be trusted: about 3 A
-    continuously without more cooling. Enough for either load, and one
-    module could feed both.
+  - For the Pi, a module with a FIXED output of 5 V, not an adjustable
+    one: the screw of an adjustable one can give 12 V and more, and one
+    slip destroys the Pi.
+  - The one suggested: Pololu's "5V, 5A Step-Down Voltage Regulator
+    D24V50F5", at Core Electronics for $49.95 with GST (its page as a
+    search showed it on 2026-12-04; whether it was in stock was not
+    looked at). Fixed 5 V, 6 to 38 V in, 5 A continuously as a typical
+    figure, about 18 by 20 mm, protected against a battery connected the
+    wrong way round, a short circuit, heat and too low a voltage. Its
+    page warns that it can get hot enough to burn; at the Pi's 1.5 to 2 A
+    it is far from that. A bare board: its wires are soldered on.
+    Pololu's D36V50F5 (5 V, 5.5 A) is there as well and would do.
+  - The owner's adjustable module, by the specifications the owner gave:
+    built on the XL4015, 4 to 38 V in, 1.25 to 36 V out, "0.16-5A",
+    "75W", 62 by 26 by 12 mm, and it needs 3 V between input and output
+    to limit the current reliably. They say nothing of what it gives
+    continuously or of cooling. The 5 A is the chip's limit; about 3 A
+    without more cooling is an estimate for boards of this kind, and the
+    75 W is for high output voltages (5 V and 5 A are 25 W).
+  - It limits the current as well, so it has TWO screws. The limit works
+    by lowering the voltage: set too low, the Pi would fail whenever it
+    is busy, and it would look like a fault in the software. That screw
+    goes to its highest.
+  - Where that module is enough: the amplifier (under 1 A) with room to
+    spare, the 3 A+ with the webcam (1 to 1.5 A), and a Pi 4 with the
+    webcam (1.5 to 2 A, up to 3 A with more on its USB ports) with a small
+    heatsink stuck on the chip. The suggestion stands all the same: this
+    module for the amplifier, the fixed one for the Pi.
+  - An adjustable one that feeds the Pi: the voltage set to 5.1 V with a
+    multimeter BEFORE anything is connected, the current's screw at its
+    highest and tried with a load, both screws then fixed with a drop of
+    glue. The amplifier's limit is 5.5 V, so the same goes there.
+  - As remembered of such boards, not from the specifications: they
+    measure the current in the negative line, so with two of them on one
+    battery and the ground wire between the Pi and the amplifier, what
+    they take for the current is off. With both limits at their highest
+    that does no harm.
+  - 5.0 V or 5.1 V: the Pi takes 5 V within 5% (4.75 to 5.25 V) and warns
+    of under-voltage at about 4.63 V. The official supplies give 5.1 V
+    to make up for what their cable and plug lose, and a module a few
+    centimetres away loses next to nothing, so a fixed 5.0 V is enough.
+    What counts is the voltage at the Pi's pins under load: wire of
+    22 AWG or thicker, short and soldered (20 cm of it loses about 0.04 V
+    at 2 A), both 5V pins and two GND pins when it goes through the
+    header, and no thin push-on jumper leads for power (one can lose 0.1
+    to 0.2 V at 2 A). How exact the Pololu's 5 V is was not looked up:
+    measure it once.
   - The two supplies must share a ground, or the three I2S wires between
     the Pi and the amplifier have nothing in common to be measured
     against. On one battery they do; a GND wire from the Pi to the
