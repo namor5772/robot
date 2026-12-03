@@ -214,7 +214,12 @@ stereo speakers on the headphone socket are what the robot has.
   volume should take a few hundred mA at most, with peaks towards 0.8 A
   at full volume. If loud peaks bring under-voltage warnings or restarts
   (`vcgencmd get_throttled`, see "Target device"), a capacitor of 220 to
-  470 uF across Vin and GND at the amplifier is the usual cure.
+  470 uF across Vin and GND at the amplifier is the usual cure. With a
+  supply of 2.5 A, which the 3 A+ is meant for, the sum stays within it
+  even at the worst (about 2.3 A); a weaker one would be marginal. The
+  risk is a short dip of the voltage at a loud peak, more so with a thin
+  or long power lead. A supply of the amplifier's own is planned too (see
+  "Target device", its section "Planned: running from a battery").
 - Software: nothing is installed. It is a kernel driver switched on in
   `/boot/firmware/config.txt`, with a restart after (mind the autostart,
   see "Running and testing"). These are settings of the Pi, the owner's:

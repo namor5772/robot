@@ -122,3 +122,70 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   29 GB with 3.0 GB used, tmux 3.5a, 263 MB available with nothing of the
   robot running, and 182 MB with the owner's interface up and one run
   going.
+
+## Planned: running from a battery
+
+Thought about by the owner on 2026-12-04, NOT built, nothing bought and
+nothing tried. The figures are typical ones from the parts' documentation,
+not measured on this Pi. Which supply the Pi runs from today is not
+written down anywhere in these notes. It goes together with the planned
+amplifier (see "Sound", its section "Planned").
+
+- What there is to feed: the Pi, the webcam and the planned amplifier.
+  About 5 W on average and peaks of about 12 W: the Pi up to about 1 A at
+  5 V with all cores busy, the webcam 0.3 to 0.5 A, the amplifier 0.1 to
+  0.2 A for loud speech and 0.7 to 0.8 A at the very worst.
+- The 5V pins of the Pi's header are no output of the Pi's: they are a tap
+  on the wire from the supply. What is fed in there does NOT pass the Pi's
+  input protection, so a wrong voltage on them destroys the Pi.
+- The owner's idea: one big LiPo battery, and step-down modules ("DC-DC
+  Adjustable Step-Down Module 5A 75W") that feed the Pi and the amplifier
+  separately.
+- Which battery depends on a question that is OPEN: whether motors are to
+  come. It was asked and not yet answered.
+  - No motors: a USB power bank with an output of 5 V and 3 A. Protection,
+    charging and the 5 V are built in, and no module is needed. One of
+    10,000 mAh should last 5 to 6 hours.
+  - Motors: a pack of three cells (3S, 11.1 V nominal) of 2,200 to
+    5,000 mAh. That voltage suits common 12 V motors as it is and leaves
+    the step-down modules room to make 5 V. For the electronics alone,
+    2,200 mAh should last about 4 hours and 5,000 mAh about 9.
+  - For such a pack, a lithium-ion one with a protection board (BMS) built
+    in is preferred to a bare hobby LiPo. A bare one has no protection of
+    its own: below about 3 V a cell it is damaged for good and nothing
+    stops it getting there, it needs a balance charger, and a short
+    circuit can start a fire. With a bare one: a low-voltage alarm on its
+    balance plug, and a fuse of 5 A in the battery's lead.
+- The two step-down modules:
+  - One each for the Pi and the amplifier is a good idea: the amplifier's
+    peaks then cannot pull the Pi's voltage down, which was the one real
+    risk of feeding the amplifier from the Pi's 5V pins.
+  - For the Pi, a module with a FIXED output of 5 V (3 A or 5 A; sold as
+    "UBEC", or Pololu's 5 V modules), not an adjustable one: the screw of
+    an adjustable one can give 12 V and more, and one slip destroys the
+    Pi.
+  - An adjustable one, where it is used all the same: set to 5.1 V with a
+    multimeter BEFORE anything is connected, and the screw then fixed with
+    a drop of glue. The amplifier's limit is 5.5 V, so the same goes there.
+  - The "5A 75W" on such modules is not to be trusted: about 3 A
+    continuously without more cooling. Enough for either load, and one
+    module could feed both.
+  - The two supplies must share a ground, or the three I2S wires between
+    the Pi and the amplifier have nothing in common to be measured
+    against. On one battery they do; a GND wire from the Pi to the
+    amplifier stays in all the same.
+- What a battery changes for the robot:
+  - A switch in the battery's lead is needed. A spoken "bye" powers the Pi
+    off, and it stays off until its power is taken away and given back
+    (see "Hands-free"): the switch does that.
+  - A Pi that has powered off still draws a little. Left connected for
+    days it would empty a pack without protection below its safe voltage:
+    it is switched off at the battery.
+  - A battery that runs empty cuts the power with no warning, which can
+    damage what is on the SD card (its backup: see above). The Pi cannot
+    measure the battery by itself, so the warning is the alarm or the
+    protection board, not the robot. Nothing in the code knows about a
+    battery.
+- When it is built: this section becomes what was done and measured
+  (`vcgencmd get_throttled` under load says whether the voltage held: bit
+  0 and bit 16 are under-voltage, now and since the start).

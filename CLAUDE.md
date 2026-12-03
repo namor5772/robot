@@ -23,7 +23,8 @@ was tried and how, what failed and why, and the owner's decisions.
 
 - `docs/claude/hardware.md`: "Target device" in full. The move from the Pi
   Zero 2 W to the 3 A+, temperature and throttling, the swap, the SD card,
-  its backup image and how a card is copied and enlarged.
+  its backup image and how a card is copied and enlarged. At its end, a
+  planned change: running from a battery (not built).
 - `docs/claude/testing.md`: the rest of "Running and testing". The three
   kinds of test of the windowed interface and how to drive it by hand in a
   tmux of the check's own, PowerShell on the desktop, detached jobs on the
