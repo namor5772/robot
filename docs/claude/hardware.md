@@ -309,7 +309,9 @@ amplifier (see "Sound", its section "Planned").
     servos are the exception: they can have a 5 V module.
   - The second 5 V module: the owner's XL4015 one is enough for the
     amplifier; a second Pololu is the better one if servos or other 5 V
-    loads come.
+    loads come. Two small servos did come into the plan the same day, for
+    a head, and the XL4015 module is enough for them and the amplifier
+    together (see "The head").
   - More than one battery: side by side (more capacity and current) is
     usually fine with two of the same kind at the same charge, if the
     maker allows it, each having its own BMS. One after the other

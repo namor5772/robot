@@ -58,6 +58,8 @@ was tried and how, what failed and why, and the owner's decisions.
   `record-sound` and `play-sound` skills, the speakers,
   `scripts/pi_sound.py`, and a planned change of the speakers (an I2S
   amplifier on the GPIO pins, not built).
+- `docs/claude/head.md`: "The head". A planned change, not built: the
+  webcam on a pan-tilt kit, two servos and their driver board on I2C.
 - `docs/claude/interface.md`: "The windowed interface". "A run and the
   screen", "The screen and the keys", "The windows", "Starting by itself"
   (the autostart), "A headless interface" (`ui.sh --headless`), "Several
