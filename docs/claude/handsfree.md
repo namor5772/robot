@@ -240,12 +240,24 @@ be written down here.
   After the last word it stays on for the pause that ends a message (15
   chunks) and then goes out: the message is taken. A piece without words
   puts it back on, as the listening goes on.
-- The parts: one 5 mm diffused LED, red or amber (these need about 2 V
-  and are bright on a pin's 3.3 V); one resistor of 330 Ohm (220 to 470
+- The colour is the owner's decision, made the same day: green ("A green
+  led for listening!"). Red or amber had been suggested.
+- The parts: one green 5 mm LED; one resistor of 330 Ohm (220 to 470
   will do, not below 150); two jumper leads with female ends, long
-  enough for the light to sit beside the webcam. Blue, white and the
-  bright kind of green need about 3 V and stay faint on a pin: they
-  want the second circuit below.
+  enough for the light to sit beside the webcam.
+- There are two kinds of green LED, and which one the owner has is not
+  known. The figures are typical ones as remembered, nothing was
+  measured:
+  - The ordinary kind, mostly with a green lens and a yellowish green
+    light, needs about 2.1 V. It suits the wiring below as it is. It is
+    the fainter kind: should it be too faint, 220 Ohm gives 5.5 mA and
+    150 Ohm 8 mA.
+  - The bright kind ("pure" or "true" green, mostly with a clear lens
+    and a bluish green light) needs 3.0 to 3.4 V, which a pin's 3.3 V
+    barely reaches: on the wiring below it lights weakly or not at all.
+    It wants the second circuit further down, on 5 V.
+  - The try by hand (step 2 of the order) shows which kind it is and
+    whether it is bright enough: nothing has to be known beforehand.
 - The wiring:
 
   | From | To | What it is |
@@ -253,9 +265,9 @@ be written down here.
   | Pi's pin 18 (GPIO24) | the resistor, then the LED's long leg | The pin gives 3.3 V when the light is to be on. The resistor may be on either side of the LED. |
   | the LED's short leg (the flat side of its rim) | Pi's pin 20 (GND) | Ground |
 
-  - About 4 mA: (3.3 V - 2.0 V) / 330 Ohm. A pin is good for more (16 mA
-    a pin and 50 mA for all of them together, as remembered). Never
-    without the resistor.
+  - About 3.6 mA with the ordinary kind of green: (3.3 V - 2.1 V) / 330
+    Ohm. A pin is good for more (16 mA a pin and 50 mA for all of them
+    together, as remembered). Never without the resistor.
   - Pins 18 and 20 are the 9th and 10th of the row at the board's edge,
     counted from the SD card's end (pin 2 is the first there; the USB
     port is at the other end). Pin 17, opposite pin 18, is 3.3 V.
@@ -269,14 +281,15 @@ be written down here.
     all the same.
   - The robot's own photos are taken between waits, when the light is
     off: beside the lens it does not shine into them.
-- A brighter light, or another colour, should the first be too faint
-  across the room: the pin switches a transistor, and the LED runs from
-  a 5V pin at about 20 mA. GPIO24 through 2.2 kOhm to the base of a
-  small NPN transistor (BC547, 2N2222, 2N3904), its emitter to GND, the
-  LED's short leg to its collector, the LED's long leg through 150 Ohm
-  to pin 2 or 4 (100 Ohm for blue, white or bright green). High is
-  still on, so the code is the same. The 5V pins are a tap on the
-  supply (see "Target device"): 20 mA taken there is nothing.
+- The second circuit, for the bright kind of green, or should the
+  ordinary kind be too faint across the room: the pin switches a
+  transistor, and the LED runs from a 5V pin at about 20 mA. GPIO24
+  through 2.2 kOhm to the base of a small NPN transistor (BC547, 2N2222,
+  2N3904), its emitter to GND, the LED's short leg to its collector,
+  the LED's long leg through a resistor to pin 2 or 4: 100 Ohm for the
+  bright kind of green, 150 Ohm for the ordinary kind. High is still
+  on, so the code is the same. The 5V pins are a tap on the supply (see
+  "Target device"): 20 mA taken there is nothing.
 - Read on the Pi on 2026-12-04, nothing set:
   - `pinctrl` is there, and `gpioset`, `gpioget` and `gpioinfo` (libgpiod
     2.2.1). The venv can import `lgpio`, `gpiozero`, `RPi.GPIO` and
@@ -362,7 +375,9 @@ be written down here.
   2. By hand at the Pi's prompt, before any code: `pinctrl set 24 op dh`
      lights it, `pinctrl set 24 op dl` puts it out, and `pinctrl set 24
      ip` leaves the pin as it was. That settles which way round the LED
-     goes (dark: turn it), how bright it is and where it sits.
+     goes (dark: turn it), which kind of green it is (still dark or
+     weak: the bright kind, for the second circuit), how bright it is
+     and where it sits.
   3. The code and its unit tests on a PC.
   4. On the Pi in a scratch copy, in a tmux of the check's own. A
      session cannot see the light, but it can read the pin (`pinctrl get
@@ -375,10 +390,10 @@ be written down here.
 - What it does not do: it does not shorten the wait, it shows it. How
   far apart the robot's last word and the light are can be measured once
   it is built.
-- Not decided on 2026-12-04, and the owner's to decide: the colour and
-  the place (suggested: red, beside the webcam); steady only, or the
-  flicker as well (suggested: steady first); whether `microphone_listen`
-  lights it too; the wording of the bottom line's new state.
+- Not decided on 2026-12-04, and the owner's to decide: the place
+  (suggested: beside the webcam); steady only, or the flicker as well
+  (suggested: steady first); whether `microphone_listen` lights it too;
+  the wording of the bottom line's new state.
 - When it is built: this section becomes what was done and measured, and
   the light is named in `CLAUDE.md` ("Conventions", which says today
   that the code knows two pieces of hardware, and "Layout") and in
