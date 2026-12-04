@@ -287,6 +287,60 @@ amplifier (see "Sound", its section "Planned").
     the Pi and the amplifier have nothing in common to be measured
     against. On one battery they do; a GND wire from the Pi to the
     amplifier stays in all the same.
+- What goes where, as suggested when the owner asked whether two of the
+  Pololu modules could feed the Pi 4 and the motors:
+
+  ```
+  12.8 V battery -- fuse -- main switch -+- Pololu 5 V / 5 A ---- the Pi (and its USB devices)
+                                         |
+                                         +- motor driver ------- 12 V motors (no module)
+                                         |
+                                         +- a second 5 V module - amplifier, servos, 5 V sensors
+  ```
+
+  - All grounds meet at the battery's negative pole.
+  - The Pi has a module to itself: its supply is the one that must stay
+    clean.
+  - 12 V motors get NO module. One that starts or is held takes several
+    times its running current; a module asked for that protects itself
+    and lets its voltage drop, so the motors falter just when they need
+    the most. The battery has no such limit short of its BMS, and
+    nothing is lost in converting. Small motors of 5 to 6 V and hobby
+    servos are the exception: they can have a 5 V module.
+  - The second 5 V module: the owner's XL4015 one is enough for the
+    amplifier; a second Pololu is the better one if servos or other 5 V
+    loads come.
+  - More than one battery: side by side (more capacity and current) is
+    usually fine with two of the same kind at the same charge, if the
+    maker allows it, each having its own BMS. One after the other
+    (25.6 V) suits the modules (up to 38 V) and rules out 12 V motors.
+- First on a bench supply: the owner will stand a variable laboratory
+  power supply in for the battery while testing (said on 2026-12-04).
+  - About 13 V, where such a battery is for most of its charge.
+  - New wiring is first powered with the supply's current limit low (0.3
+    to 0.5 A): a short circuit or a wire the wrong way round then harms
+    nothing.
+  - Each module's output is measured BEFORE its load is connected (5.0 V
+    at the Pololu, 5.1 V set on the adjustable one).
+  - Then the limit goes well above the load (2 to 3 A for the Pi and the
+    amplifier). A limit that is too low lowers the voltage at a peak and
+    the Pi fails, as with the module's own limit above.
+  - Once all works: 10 V and 14.6 V as well, the two ends of the
+    battery's range.
+  - The supply's display turns the estimates of this section into
+    measurements: the current while the robot waits, talks loudly and
+    later drives. They size the battery and the fuse, and they belong
+    here when they are taken. `vcgencmd get_throttled` after a busy
+    spell says whether the 5 V ever dipped.
+  - Where a bench supply is not a battery, once there are motors: one of
+    3 to 5 A reaches its limit when motors start and its voltage drops,
+    where a battery gives 15 to 20 A for a moment, so motors may seem
+    weaker on the bench than they will be. And a motor that slows down
+    pushes current back: a battery takes it, most bench supplies cannot,
+    and the voltage can rise for a moment (little with small motors:
+    watch the display the first time).
+  - The fuse stays in on the bench: the wiring that is tested is then
+    the wiring that will run.
 - What a battery changes for the robot:
   - A switch in the battery's lead is needed. A spoken "bye" powers the Pi
     off, and it stays off until its power is taken away and given back
