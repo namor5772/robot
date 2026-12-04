@@ -240,56 +240,84 @@ be written down here.
   After the last word it stays on for the pause that ends a message (15
   chunks) and then goes out: the message is taken. A piece without words
   puts it back on, as the listening goes on.
-- The colour is the owner's decision, made the same day: green ("A green
-  led for listening!"). Red or amber had been suggested.
-- The parts: one green 5 mm LED; one resistor of 330 Ohm (220 to 470
-  will do, not below 150); two jumper leads with female ends, long
-  enough for the light to sit beside the webcam.
+- The owner's decisions, made the same day. The light is green ("A green
+  led for listening!"; red or amber had been suggested). And it is built
+  with a transistor, on 5 V, for a bright light ("i want the bright
+  transistor circuit").
+- How that circuit works: the pin does not feed the LED. It opens a
+  transistor, and the transistor lets the LED's current run from a 5V
+  pin to ground. So the LED can have up to 20 mA where the pin itself
+  would give it a few, and a green LED of the bright kind gets the
+  voltage it needs. The pin gives only the 1 mA that opens the
+  transistor. High is still on: the code is the same as for an LED
+  straight on the pin.
 - There are two kinds of green LED, and which one the owner has is not
-  known. The figures are typical ones as remembered, nothing was
-  measured:
-  - The ordinary kind, mostly with a green lens and a yellowish green
-    light, needs about 2.1 V. It suits the wiring below as it is. It is
-    the fainter kind: should it be too faint, 220 Ohm gives 5.5 mA and
-    150 Ohm 8 mA.
-  - The bright kind ("pure" or "true" green, mostly with a clear lens
-    and a bluish green light) needs 3.0 to 3.4 V, which a pin's 3.3 V
-    barely reaches: on the wiring below it lights weakly or not at all.
-    It wants the second circuit further down, on 5 V.
-  - The try by hand (step 2 of the order) shows which kind it is and
-    whether it is bright enough: nothing has to be known beforehand.
+  known. The ordinary kind, mostly with a green lens and a yellowish
+  green light, needs about 2.1 V. The bright kind ("pure" or "true"
+  green, mostly with a clear lens and a bluish green light) needs 3.0
+  to 3.4 V, which a pin's 3.3 V barely reaches. On this circuit both
+  work, with the same resistor (below). The figures here and below are
+  typical ones as remembered, nothing was measured.
+- The parts:
+  - One green LED. A diffused lens is seen from all sides; a clear one
+    throws its light forward like a torch and is weak from the side. A
+    10 mm LED works on the same circuit.
+  - One small NPN transistor: BC547, BC337, 2N3904 or 2N2222.
+  - One resistor of 150 Ohm for the LED and one of 2.2 kOhm for the
+    transistor's base.
+  - Three jumper leads with female ends for the Pi's pins, two leads
+    long enough for the light to sit beside the webcam, and a small
+    piece of stripboard for the transistor and the two resistors (a
+    breadboard for the first try).
 - The wiring:
 
   | From | To | What it is |
   |---|---|---|
-  | Pi's pin 18 (GPIO24) | the resistor, then the LED's long leg | The pin gives 3.3 V when the light is to be on. The resistor may be on either side of the LED. |
-  | the LED's short leg (the flat side of its rim) | Pi's pin 20 (GND) | Ground |
+  | Pi's pin 4 (5V) | the 150 Ohm resistor, then the LED's long leg | The LED's power |
+  | the LED's short leg (the flat side of its rim) | the transistor's collector | The transistor opens and shuts the LED's way to ground |
+  | Pi's pin 18 (GPIO24) | the 2.2 kOhm resistor, then the transistor's base | The pin opens the transistor when it is high |
+  | the transistor's emitter | Pi's pin 20 (GND) | Ground |
 
-  - About 3.6 mA with the ordinary kind of green: (3.3 V - 2.1 V) / 330
-    Ohm. A pin is good for more (16 mA a pin and 50 mA for all of them
-    together, as remembered). Never without the resistor.
+  - With 150 Ohm the bright kind of green (about 3.2 V) gets about 11 mA
+    and the ordinary kind (about 2.1 V) about 19 mA, so 150 Ohm suits
+    either. 100 Ohm gives the bright kind about 17 mA and is too little
+    for the ordinary kind (28 mA, where 20 is the usual limit). Should
+    it glare: a larger resistor, 330 Ohm for about 5 mA.
+  - The base: (3.3 V - 0.7 V) / 2.2 kOhm is about 1.2 mA from the pin,
+    which opens such a transistor fully for 20 mA. 1 kOhm will do too.
+  - The transistor's legs. The base is the middle leg in all four
+    types. Which outer leg is the collector differs: with the flat side
+    towards you and the legs down, a BC547 or BC337 has collector, base,
+    emitter from left to right, and a 2N3904 emitter, base, collector;
+    a 2N2222 in plastic goes by its maker. All as remembered: check the
+    part's sheet. The wrong way round, collector and emitter are
+    swapped: the light is weak or dark and nothing is harmed. Turn the
+    transistor round.
+  - While the pin is low the transistor is shut and the light dark, and
+    so before the program has set the pin: it rests low (read on the
+    Pi, below).
   - Pins 18 and 20 are the 9th and 10th of the row at the board's edge,
-    counted from the SD card's end (pin 2 is the first there; the USB
-    port is at the other end). Pin 17, opposite pin 18, is 3.3 V.
-  - Why these: clear of the amplifier's pins (2 or 4, 6, 12, 35 and 40,
-    see "Sound") and of the head's (1, 3, 5 and 9, see "The head"), and
-    GPIO24 has no second job that anything here uses. Pin 22 (GPIO25) is
-    on the other side of the same ground: a second light could share a
-    plug of three.
-  - With the resistor in the lead no wrong pair of pins does harm: at
-    the worst 9 mA flow (5 V - 2 V over 330 Ohm). Wired with the Pi off
-    all the same.
+    counted from the SD card's end, and pins 2 and 4 the first two of
+    that row (the USB port is at the other end). Pin 17, opposite
+    pin 18, is 3.3 V.
+  - Why these: GPIO24 and the ground beside it are clear of the
+    amplifier's pins (6, 12, 35 and 40, see "Sound") and of the head's
+    (1, 3, 5 and 9, see "The head"), and GPIO24 has no second job that
+    anything here uses. The amplifier's plan has "pin 2 or 4" for its
+    5 V: the light takes pin 4, which leaves it pin 2. Pin 22 (GPIO25)
+    is on the other side of the same ground, for a second light.
+  - The 5V lead goes to the LED's resistor and nowhere else. 5 V
+    straight on a GPIO pin can destroy the pin or the Pi: the pins are
+    for 3.3 V. Wired with the Pi off, and looked over before it is
+    powered. The 5V pins are a tap on the supply (see "Target device"):
+    20 mA taken there is nothing.
   - The robot's own photos are taken between waits, when the light is
     off: beside the lens it does not shine into them.
-- The second circuit, for the bright kind of green, or should the
-  ordinary kind be too faint across the room: the pin switches a
-  transistor, and the LED runs from a 5V pin at about 20 mA. GPIO24
-  through 2.2 kOhm to the base of a small NPN transistor (BC547, 2N2222,
-  2N3904), its emitter to GND, the LED's short leg to its collector,
-  the LED's long leg through a resistor to pin 2 or 4: 100 Ohm for the
-  bright kind of green, 150 Ohm for the ordinary kind. High is still
-  on, so the code is the same. The 5V pins are a tap on the supply (see
-  "Target device"): 20 mA taken there is nothing.
+- Not chosen: the LED straight on the pin (pin 18, a resistor of 330
+  Ohm, the LED, pin 20), with no transistor. An ordinary green LED gets
+  about 3.6 mA that way ((3.3 V - 2.1 V) / 330 Ohm; a pin is good for
+  16 mA and all of them together for 50 mA, as remembered) and the
+  bright kind next to nothing: the fainter light.
 - Read on the Pi on 2026-12-04, nothing set:
   - `pinctrl` is there, and `gpioset`, `gpioget` and `gpioinfo` (libgpiod
     2.2.1). The venv can import `lgpio`, `gpiozero`, `RPi.GPIO` and
@@ -370,14 +398,13 @@ be written down here.
     It would show at once whether a voice is picked up, which was never
     measured for the owner's (above). Or a second light on GPIO25.
 - The order suggested:
-  1. The LED wired, with the Pi off. With autostart on, powering up
-     starts the owner's run (see "Starting by itself").
+  1. The circuit built and wired, with the Pi off. With autostart on,
+     powering up starts the owner's run (see "Starting by itself").
   2. By hand at the Pi's prompt, before any code: `pinctrl set 24 op dh`
      lights it, `pinctrl set 24 op dl` puts it out, and `pinctrl set 24
-     ip` leaves the pin as it was. That settles which way round the LED
-     goes (dark: turn it), which kind of green it is (still dark or
-     weak: the bright kind, for the second circuit), how bright it is
-     and where it sits.
+     ip` leaves the pin as it was. That settles which way round the
+     transistor goes (weak or dark: turn it; the LED goes by its long
+     leg), how bright the light is and where it sits.
   3. The code and its unit tests on a PC.
   4. On the Pi in a scratch copy, in a tmux of the check's own. A
      session cannot see the light, but it can read the pin (`pinctrl get
