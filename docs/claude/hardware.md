@@ -205,6 +205,19 @@ amplifier (see "Sound", its section "Planned").
     runs warmer, and the 3 A+ already reaches its soft limit), and
     another screen cable (its sockets are micro-HDMI).
   - Short of that: a small USB hub on the 3 A+ gives ports and no memory.
+  - A Pi 5 was asked about as well. The Pololu module below would feed
+    one, with this to mind (from memory of Raspberry Pi's documentation,
+    to be checked there): a Pi 5 allows itself 5 A only when a USB-C
+    supply announces that much, which a plain module cannot. Otherwise it
+    takes the supply for one of 3 A, gives its USB ports 0.6 A between
+    them and shows a warning, until a setting says otherwise
+    (`usb_max_current_enable=1` in `config.txt`). At its full 5 A the
+    module is at its typical limit, which this robot's load (the webcam,
+    perhaps a Wi-Fi adapter) does not come near. At 4 to 5 A thin or long
+    wires lose enough for under-voltage: a short USB-C lead or thick
+    wires, not the header through thin leads. The suggestion stayed the
+    Pi 4: the thinking is done elsewhere, so a Pi 5's speed would lie
+    idle, for more power, more heat (it wants a fan) and the above.
   - The Wi-Fi's far end is the Pi: its aerial is on the board, low down
     and beside motors, on a Pi 4 as on the 3 A+. If the reach
     disappoints, a USB Wi-Fi adapter with an aerial of its own is the
@@ -226,6 +239,15 @@ amplifier (see "Sound", its section "Planned").
     page warns that it can get hot enough to burn; at the Pi's 1.5 to 2 A
     it is far from that. A bare board: its wires are soldered on.
     Pololu's D36V50F5 (5 V, 5.5 A) is there as well and would do.
+  - For a Pi 4 it has room to spare (3 A wanted, 1.5 to 2 A drawn with
+    the webcam). The owner read its page on 2026-12-04: "a typical
+    continuous output current of up to 5 A", efficiencies of 85% to 95%,
+    and "an optional shutdown pin" that puts it into a state drawing "a
+    few hundred microamps". That pin could be the Pi's switch: a small
+    switch that carries next to no current, in place of a heavy one in
+    the Pi's supply. It switches the Pi's 5 V only: the motors and the
+    amplifier stay on the battery, and the module still draws its
+    trickle, so the switch at the battery is needed all the same.
   - The owner's adjustable module, by the specifications the owner gave:
     built on the XL4015, 4 to 38 V in, 1.25 to 36 V out, "0.16-5A",
     "75W", 62 by 26 by 12 mm, and it needs 3 V between input and output
