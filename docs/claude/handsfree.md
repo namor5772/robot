@@ -191,3 +191,195 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `tests/test_handsfree.py` (51 tests on 2026-11-28; 7 need `select` and are skipped on
   Windows): the segmenter on made-up sound, the ear on a stand-in recorder
   that writes through a real pipe, and both consoles with a stand-in ear.
+
+## Planned: a light that shows when it listens
+
+Asked for by the owner on 2026-12-04 and planned by a session that day,
+NOT built and nothing of it tried: no part is wired, no code was changed,
+and no setting of the Pi was changed (on the Pi things were only read,
+below). What is suggested here was suggested by a session and is not the
+owner's decision until the owner says so. The owner asked for the plan to
+be written down here.
+
+- What the owner asked for. A spoken reply sometimes loses its first
+  words, because the robot "does not start to listen straight away". An
+  LED is to light when the robot is in listening mode, so that the owner
+  can speak "without the start of my message being missed, or ignored
+  completely".
+- Why words are lost, from reading the code. No time was measured.
+  - The microphone is closed while the robot thinks, talks and uses
+    tools (above: "The microphone is open only during the wait").
+    `speak` returns when `aplay` has ended. Its result then goes back to
+    the model, which is called once more to end its turn, and only then
+    does the wait begin. That is seconds, and how many is not known.
+  - `Ear.start` then lists the microphones and starts `arecord`, and the
+    segmenter does not look at the first ten chunks (`LEAD_IN_CHUNKS`).
+  - The eleventh chunk sets `floor`. Somebody who is already talking
+    then is taken for the room: speech counts only above 2.5 times that
+    level, so not until a pause has let the floor sink. A short message
+    with no pause in it is never cut out at all: "ignored completely".
+  - The half second kept from before the speech does not help: nothing
+    of the first ten chunks is kept.
+  - The screen says it too early. `Ear.state` is `listening` from
+    `__init__` on, before the microphone is open. So the interface's
+    bottom line says "Listening: speak, or type your message" a second
+    or more before it is true, and the chat prints `(listening: speak,
+    or type)` as the wait begins.
+- So the light comes on when the eleventh chunk has been taken in, not
+  when the wait begins. Only the ear's own thread knows that moment.
+- What the light shows:
+
+  | The robot | The ear's state | Light |
+  |---|---|---|
+  | thinks, talks, uses a tool, or hands-free is off | there is no ear | off |
+  | opens the microphone and lets it settle, a good second | `opening` (new) | off |
+  | listens | `listening` | ON |
+  | hears somebody speak | `hearing` | ON |
+  | has what was said turned into words | `working` | off |
+
+  After the last word it stays on for the pause that ends a message (15
+  chunks) and then goes out: the message is taken. A piece without words
+  puts it back on, as the listening goes on.
+- The parts: one 5 mm diffused LED, red or amber (these need about 2 V
+  and are bright on a pin's 3.3 V); one resistor of 330 Ohm (220 to 470
+  will do, not below 150); two jumper leads with female ends, long
+  enough for the light to sit beside the webcam. Blue, white and the
+  bright kind of green need about 3 V and stay faint on a pin: they
+  want the second circuit below.
+- The wiring:
+
+  | From | To | What it is |
+  |---|---|---|
+  | Pi's pin 18 (GPIO24) | the resistor, then the LED's long leg | The pin gives 3.3 V when the light is to be on. The resistor may be on either side of the LED. |
+  | the LED's short leg (the flat side of its rim) | Pi's pin 20 (GND) | Ground |
+
+  - About 4 mA: (3.3 V - 2.0 V) / 330 Ohm. A pin is good for more (16 mA
+    a pin and 50 mA for all of them together, as remembered). Never
+    without the resistor.
+  - Pins 18 and 20 are the 9th and 10th of the row at the board's edge,
+    counted from the SD card's end (pin 2 is the first there; the USB
+    port is at the other end). Pin 17, opposite pin 18, is 3.3 V.
+  - Why these: clear of the amplifier's pins (2 or 4, 6, 12, 35 and 40,
+    see "Sound") and of the head's (1, 3, 5 and 9, see "The head"), and
+    GPIO24 has no second job that anything here uses. Pin 22 (GPIO25) is
+    on the other side of the same ground: a second light could share a
+    plug of three.
+  - With the resistor in the lead no wrong pair of pins does harm: at
+    the worst 9 mA flow (5 V - 2 V over 330 Ohm). Wired with the Pi off
+    all the same.
+  - The robot's own photos are taken between waits, when the light is
+    off: beside the lens it does not shine into them.
+- A brighter light, or another colour, should the first be too faint
+  across the room: the pin switches a transistor, and the LED runs from
+  a 5V pin at about 20 mA. GPIO24 through 2.2 kOhm to the base of a
+  small NPN transistor (BC547, 2N2222, 2N3904), its emitter to GND, the
+  LED's short leg to its collector, the LED's long leg through 150 Ohm
+  to pin 2 or 4 (100 Ohm for blue, white or bright green). High is
+  still on, so the code is the same. The 5V pins are a tap on the
+  supply (see "Target device"): 20 mA taken there is nothing.
+- Read on the Pi on 2026-12-04, nothing set:
+  - `pinctrl` is there, and `gpioset`, `gpioget` and `gpioinfo` (libgpiod
+    2.2.1). The venv can import `lgpio`, `gpiozero`, `RPi.GPIO` and
+    `gpiod`. The user is in the group `gpio`, which `/dev/gpiochip0` and
+    `/dev/gpiomem` belong to.
+  - `pinctrl get 16,17,22,23,24,25,26,27` worked without `sudo`: all
+    eight are inputs and low. One such call took 4 ms. `pinctrl set` was
+    NOT tried: should it want root, `sudo -n` is there.
+  - `gpioinfo` names no user for any line of the header, and
+    `config.txt` switches on nothing that takes header pins.
+  - `/sys/module/pinctrl_bcm2835/parameters/persist_gpio_outputs` says
+    `Y`: as understood (not tried), a pin that a program drove through
+    the kernel keeps its level when the program is gone. So no way of
+    driving the pin puts the light out by itself when the program dies.
+  - The board's own LEDs are `ACT` (it follows the card, `mmc0`) and
+    `PWR` in `/sys/class/leds`. With root rights `ACT` could stand in
+    for the light before a part is there. Not planned.
+  - Kernel `6.18.60+rpt-rpi-v8`. Autostart was on.
+- The software, as planned. No code was changed.
+  - What lights it: `pinctrl set 24 op dh`, and `pinctrl set 24 op dl`
+    puts it out. `pinctrl` comes with Raspberry Pi OS and sets a pin of
+    the header directly. It counts by GPIO number, not by the place on
+    the header: GPIO24 is pin 18, and the header's pin 24 is GPIO8. `op
+    dh` makes the pin an output and high in one step, and the pin keeps
+    its level after the command has ended.
+  - Why that and not a Python library: the code knows its hardware
+    through the Pi's own programs (`arecord`, `aplay`), it costs no
+    import in every run, and a PC simply has no `pinctrl`. `gpiozero`
+    and `lgpio` would be a third-party import that Windows cannot do
+    (the treatment `curses` gets).
+  - `robot/light.py`, new, standard library only: on and off by running
+    that command. Nothing happens where there is no `pinctrl`. A light
+    that cannot be switched is said once and never ends the listening.
+    The pin is a constant, and the environment can name another pin or
+    none (as `ROBOT_MIC_DEVICE` overrules the microphone).
+  - `robot/handsfree.py`: the segmenter says when it is ready (the
+    lead-in over, the floor set). The ear gets a first state `opening`
+    and is `listening` only from then on. It switches the light itself,
+    in `_listen`, where its state changes.
+  - Why in the ear and not in the two consoles: both make a
+    `handsfree.Ear()` for every wait, so one change serves the chat and
+    the interface, and the consoles look at the ear only every tenth of
+    a second.
+  - Only an ear that HAS the microphone touches the light. One whose
+    start fails ("Device or resource busy") never does. One recorder can
+    hold the microphone at a time, so two interfaces cannot fight over
+    the light, and it needs no lock of its own.
+  - An ear that has the microphone puts the light out first: that
+    clears a light left on by a run that died. In `stop()` the light
+    goes out BEFORE the recorder is killed, while the microphone is
+    still this ear's. It goes out as well when the thread ends for any
+    other reason.
+  - The ends, as the code is: `Interrupts` turns SIGTERM and a hang-up
+    into a KeyboardInterrupt inside the wait, whose `finally` calls
+    `ear.stop()`. So a shutdown, a killed tmux, STOP and Quit put the
+    light out. After a spoken "bye" the ear has stopped before the
+    goodbye: the Pi powers off dark. Only a process that dies while it
+    listens (`kill -9`, a crash) leaves the light on, until the next ear
+    opens or the Pi restarts.
+  - `robot/tui/app.py`: `EAR_NOTICES` gets a line for `opening`, so the
+    bottom line stops saying "Listening" too early. The wording is the
+    owner's to approve; suggested was " Opening the microphone... ".
+    The chat's `(listening: speak, or type)` line was left as it is in
+    the plan.
+  - Tests: `tests/__init__.py` switches the light off for every test, as
+    it does the power-off. On the stand-in recorder: dark for the first
+    ten chunks, on after the eleventh, on while hearing, off before the
+    transcribing is called, on again after a piece without words, off
+    after `stop()`, off when the recorder ends by itself, and never
+    touched by an ear that cannot start. For `light.py`: the command,
+    nothing without `pinctrl`, and a failing command raises nothing.
+  - A second step, if wanted: `microphone_listen` lights the same light
+    for the seconds it keeps. It throws its first second away too
+    (`hearing.LEAD_IN_SECONDS`), and `hearing.record` would have to read
+    the sound as it comes instead of all at the end.
+  - Thought of for later: a flicker while the state is `hearing` (the
+    ear's loop turns every tenth of a second, and one call takes 4 ms).
+    It would show at once whether a voice is picked up, which was never
+    measured for the owner's (above). Or a second light on GPIO25.
+- The order suggested:
+  1. The LED wired, with the Pi off. With autostart on, powering up
+     starts the owner's run (see "Starting by itself").
+  2. By hand at the Pi's prompt, before any code: `pinctrl set 24 op dh`
+     lights it, `pinctrl set 24 op dl` puts it out, and `pinctrl set 24
+     ip` leaves the pin as it was. That settles which way round the LED
+     goes (dark: turn it), how bright it is and where it sits.
+  3. The code and its unit tests on a PC.
+  4. On the Pi in a scratch copy, in a tmux of the check's own. A
+     session cannot see the light, but it can read the pin (`pinctrl get
+     24`), with or without an LED on it: the pin's level logged against
+     the ear's state. Then a paid hands-free chat on Haiku with the
+     speakers as the person, as in the checks above, and only when no
+     run is in progress.
+  5. Commit, push, deploy. An interface that is open keeps the old code
+     until it is started again.
+- What it does not do: it does not shorten the wait, it shows it. How
+  far apart the robot's last word and the light are can be measured once
+  it is built.
+- Not decided on 2026-12-04, and the owner's to decide: the colour and
+  the place (suggested: red, beside the webcam); steady only, or the
+  flicker as well (suggested: steady first); whether `microphone_listen`
+  lights it too; the wording of the bottom line's new state.
+- When it is built: this section becomes what was done and measured, and
+  the light is named in `CLAUDE.md` ("Conventions", which says today
+  that the code knows two pieces of hardware, and "Layout") and in
+  `README.md`.

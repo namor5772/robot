@@ -47,7 +47,8 @@ was tried and how, what failed and why, and the owner's decisions.
 - `docs/claude/hearing.md`: "Hearing". `microphone_listen` and xAI's speech
   to text.
 - `docs/claude/handsfree.md`: "Hands-free". The segmenter, the ear, the
-  spoken goodbye and the power-off.
+  spoken goodbye and the power-off. At its end, a planned change: a light
+  that shows when it listens (an LED on a GPIO pin, not built).
 - `docs/claude/memory.md`: "Memory". The files, waking and falling asleep,
   named memories, the Memories window, `manage_memories`.
 - `docs/claude/prompts.md`: "System prompts". An instruction's own system
