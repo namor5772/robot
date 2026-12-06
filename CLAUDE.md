@@ -363,10 +363,10 @@ show the user the output. The user does not want to be asked to test things.
   progress (see "Getting back on the Wi-Fi").
 - An interface that was open before a deploy keeps the old code until it
   has been quit and started again. Asked to restart one for new code,
-  look first at when it started (`ps -o lstart=`) and at when the
-  checkout moved (`git reflog --date=iso`): it may have the code already
-  (see "Starting by itself"). The deploy that first brings a new step to
-  `deploy.sh` does not run it: deploy twice.
+  look first at when it started (`ps -o lstart=`) and at whether any
+  code file is newer (`find robot scripts -newermt "that time"`): it may
+  have the code already (see "Starting by itself"). The deploy that
+  first brings a new step to `deploy.sh` does not run it: deploy twice.
 - More in `docs/claude/testing.md`: the three kinds of test of the windowed
   interface and how to drive it by hand, PowerShell on the desktop (how a
   script is fed to the Pi there), a job on the Pi that outlasts an ssh

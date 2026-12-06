@@ -246,6 +246,15 @@ interface").
   in an ssh terminal. It had the new code, so nothing was restarted.
   Look first every time: a restart ends the run in progress and closes
   the screen of whoever has joined.
+  - The checkout also moves for a deploy that brings only notes: the
+    one that brought this point did so at 18:11, after the program had
+    started, and changed no code. So ask about the code itself: `find
+    robot scripts -newermt "2026-12-06 17:45:17"`, with the program's
+    start time, lists the code files that are newer than the program,
+    and listed none after that deploy. The deploy's own last line, "the
+    robot program is running and keeps the old code until it is
+    restarted", is printed whenever a program is running, whatever was
+    pulled.
   - What was running was an ordinary `ui.sh`: no `--start`, so no run
     until START is pressed (`~/robot-data/runs` was empty), and not on
     the Pi's own screen, where console 8 still showed `[exited]` from
