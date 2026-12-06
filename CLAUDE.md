@@ -51,8 +51,8 @@ was tried and how, what failed and why, and the owner's decisions.
   spoken goodbye and the power-off. At its end, a planned change: a light
   that shows when it listens (an LED on a GPIO pin, not built).
 - `docs/claude/memory.md`: "Memory". The files, waking and falling asleep,
-  named memories, the Memories window, `manage_memories`, and the one
-  heading a diary entry has.
+  named memories, the Memories window, `manage_memories`, the one
+  heading a diary entry has, and the two budgets of a memory's text.
 - `docs/claude/prompts.md`: "System prompts". An instruction's own system
   prompt: the files, the System Prompts window, `manage_system_prompts`.
 - `docs/claude/speaking.md`: "Speaking". `speak`, `voice_settings` and

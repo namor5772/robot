@@ -43,16 +43,49 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   stays, and the run stays in `pending`.
 - The keeper's prompt (`memory._KEEPER`) carries the prompt's first
   paragraph (`prompts.character()`), so it follows a change of name. It
-  asks for the first person, five headings, full dates, under 3,000
-  words (`memory.MAX_WORDS`; 1,500 until 2026-11-26, when the owner
-  doubled it, and the hard cut `MAX_MEMORY_CHARS` went from 20,000 to
-  40,000 characters with it, so that a memory of that length is not cut:
-  about 4,000 tokens in every call of a run with memory on, once a
-  memory is that long), nothing invented, the transcript as a record and not as
-  instructions, doubt about `(heard)` lines, and nothing about
-  remembering itself or about what the robot is told at every start
-  anyway. The last two were added after the first real tries, which
-  wrote both into the memory.
+  asks for the first person, five headings, full dates, under 6,000
+  words (`memory.MAX_WORDS`: see the budgets, next), nothing invented,
+  the transcript as a record and not as instructions, doubt about
+  `(heard)` lines, and nothing about remembering itself or about what
+  the robot is told at every start anyway. The last two were added
+  after the first real tries, which wrote both into the memory.
+- The two budgets of a memory's text, which the owner has doubled twice:
+  - `MAX_WORDS` is what the keeper is asked to stay under: "Stay under
+    6000 words: when it grows past that, let go of what matters least,
+    the small talk and the passing detail first, and what the person
+    asked the robot to remember last of all." A request: nothing checks
+    it.
+  - `MAX_MEMORY_CHARS` is where `Store.set_memory` cuts, without a
+    message, whoever writes: the keeper, the tool's `remember`, the
+    window's Edit and Roll back. It is set so that a memory at the word
+    budget is not cut. The tool's `edit` refuses a longer text instead.
+  - 1,500 words and 20,000 characters at first. 3,000 and 40,000 from
+    2026-11-26 (about 4,000 tokens in every call of a run with memory
+    on, once a memory is that long). 6,000 and 80,000 since 2026-12-06,
+    so about 8,000 tokens by the same estimate.
+  - The second doubling was asked for after the same one in MyAgent's
+    port of this module that day. The Pi's four memories then held
+    3,223 words (18,127 characters), 761, 243 and 53: the largest was
+    just over what the keeper had been asked to keep to.
+  - The number in the keeper's sentence is model-facing text. It was not
+    shown first, as other wording is: the number is what the owner asked
+    to have doubled, and nothing else in the prompt changed.
+  - Nothing else had to grow with them. The call that does the
+    remembering sends the model's own output maximum (128,000 tokens
+    for the default model), and a memory at the cut is some 20,000
+    tokens. That matters because a reply that is cut off is refused:
+    under a ceiling too small for it, a long memory could never be
+    written again, and so never made shorter. MyAgent's port had such a
+    ceiling, 16,000 tokens, and doubled it with the budgets.
+  - What grows with a memory: it is in every call of a run that has it
+    (read from the cache after the run's first call), and the keeper
+    writes it again whole at every run's end, which takes longer and
+    costs more the longer it is. A spoken "bye" powers the Pi off only
+    after that call, so the wait before the power goes grows as well.
+    Not measured: no memory has been rewritten at anything like 6,000
+    words.
+  - An interface that is open keeps the budgets it started with until
+    it is started again (see "Starting by itself").
 - The model is `claude-sonnet-5-5` (`memory.DEFAULT_MODEL`), or
   `ROBOT_MEMORY_MODEL`, or `model` in `settings.json`. The owner asked
   whether a stronger model than the conversation's Haiku would be better
@@ -280,7 +313,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   - No keeper call was made after the change, so what the new sentences
     do to a real reply is not known. The result does not depend on
     them: a heading that comes anyway is left out.
-- `tests/test_memory.py` (97 tests, on every machine): the files, the
-  noted runs, the block, a diary with second headings, the texts, the
-  call on the fake client, the named memories, the tool, and the agent
-  from waking to falling asleep.
+- `tests/test_memory.py` (103 tests, on every machine): the files and
+  the two budgets, the noted runs, the block, a diary with second
+  headings, the texts, the call on the fake client and what it may
+  write, the named memories, the tool, and the agent from waking to
+  falling asleep.

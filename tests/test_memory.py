@@ -11,7 +11,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from robot import costs, memory, prompts
+from robot import costs, memory, models, prompts
 from robot.agent import Agent
 from robot.datastore import DataDir, load_store
 from robot.instructions import (
@@ -118,6 +118,17 @@ class FilesTest(StoreCase):
     def test_a_memory_far_too_long_is_cut(self):
         self.store.write("x" * (memory.MAX_MEMORY_CHARS + 500), "", NOON, NOON)
         self.assertEqual(len(self.store.memory()), memory.MAX_MEMORY_CHARS)
+
+    def test_the_two_budgets_are_the_ones_the_owner_asked_for(self):
+        # 3,000 words and 40,000 characters until 2026-12-06.
+        self.assertEqual((memory.MAX_WORDS, memory.MAX_MEMORY_CHARS), (6000, 80_000))
+
+    def test_a_memory_the_earlier_limit_would_have_cut_is_kept_whole(self):
+        text = ("word " * 12_000).strip()
+        self.assertEqual(len(text), 59_999)
+        self.store.write(text, "", NOON, NOON)
+        self.assertEqual(self.store.memory(), text)
+        self.assertEqual(self.store.words(), 12_000)
 
     def test_the_model_is_the_default_the_setting_or_the_environment(self):
         with mock.patch.dict("os.environ", {}, clear=False) as env:
@@ -330,6 +341,19 @@ class TextsTest(StoreCase):
         self.assertIn("<transcript>\nyou> hello\n</transcript>", user)
         self.assertIn("Wednesday 25 November 2026, 12:00", user)
 
+    def test_the_keeper_is_asked_to_stay_under_the_budget_in_words(self):
+        system, _user = memory.request_texts(self.store, "you> hello", NOON, LATER)
+        self.assertIn("Stay under 6000 words: when it grows past that,", system)
+        self.assertNotIn("3000", system)
+
+    def test_a_large_memory_reaches_the_run_and_the_keeper_whole(self):
+        # Nothing between the file and the two requests shortens the text.
+        text = ("word " * 12_000).strip()
+        self.store.write(text, "", NOON, NOON)
+        self.assertIn(text, self.store.prompt_block(now=LATER))
+        _system, user = memory.request_texts(self.store, "you> hello", NOON, LATER)
+        self.assertIn(f"<old_memory>\n{text}\n</old_memory>", user)
+
     def test_the_character_is_the_prompts_first_paragraph(self):
         self.assertTrue(prompts.base_system_prompt(True).startswith(prompts.character() + "\n\n"))
         self.assertIn("Your name is", prompts.character())
@@ -395,6 +419,18 @@ class RememberTest(StoreCase):
             self.remember([reply(text_block("Sorry."))], entry, ended=LATER)
         self.assertEqual(self.store.memory(), "old")
         self.assertEqual(self.store.unfinished(lambda pid: False), [entry])
+
+    def test_the_call_may_write_as_much_as_the_model_can(self):
+        # The request carries the model's own output maximum. A reply that is
+        # cut off is not used (the next test), so a ceiling too small for the
+        # memory would leave a long memory unwritable for good. A memory at
+        # the cut is some 20,000 tokens, and far fewer at 2.5 characters each
+        # than the ceiling allows.
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        self.remember([reply(text_block(REMEMBERED))], entry, ended=LATER)
+        sent = self.client.requests[0]
+        self.assertEqual(sent["max_tokens"], models.output_cap_for(memory.DEFAULT_MODEL))
+        self.assertGreaterEqual(sent["max_tokens"] * 2.5, memory.MAX_MEMORY_CHARS)
 
     def test_a_reply_that_was_cut_off_is_not_used(self):
         entry = self.store.begin(self.transcript(), 1, now=NOON)
@@ -676,6 +712,20 @@ class ToolTest(StoreCase):
         self.assertIn("at most", self.call(action="edit",
                                            content="x" * (memory.MAX_MEMORY_CHARS + 1)))
         self.assertIn("Roman likes tea.", self.store.memory())
+
+    def test_edit_takes_a_text_up_to_the_limit_and_none_longer(self):
+        # 60,000 characters: refused until 2026-12-06, when the limit went
+        # from 40,000 to 80,000.
+        text = ("word " * 12_000).strip()
+        self.assertIn("The memory 'shared' now reads as you gave it (12000 words).",
+                      self.call(action="edit", content=text))
+        self.assertEqual(self.store.memory(), text)
+        at_the_limit = "y" * memory.MAX_MEMORY_CHARS
+        self.assertIn("now reads as you gave it",
+                      self.call(action="edit", content=at_the_limit))
+        self.assertIn("'content' is 80,001 characters; a memory holds 80,000 at most",
+                      self.call(action="edit", content=at_the_limit + "y"))
+        self.assertEqual(self.store.memory(), at_the_limit)
 
     def test_a_run_without_memory_must_say_which_one_it_means(self):
         plain = RunSettings(name="Plain")

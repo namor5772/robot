@@ -188,3 +188,7 @@ Read from the Pi that morning, and from the code.
   interface was started again at 17:45 that evening, by hand over ssh,
   after the change had arrived, and has it since: the restart the owner
   then asked for was not needed (see "Starting by itself").
+- 2026-12-06, later that evening: the two budgets of a memory doubled at
+  the owner's request ("Memory"): the keeper is asked for under 6,000
+  words, and a memory is cut at 80,000 characters. 1,810 tests on the
+  laptop (75 skipped), 6 of them new in `test_memory`.
