@@ -183,3 +183,5 @@ Read from the Pi that morning, and from the code.
   program's. 1,804 tests on the laptop (75 skipped), 16 of them new in
   `test_memory`. The Pi could not be reached at first; that evening it
   was back: deployed, and the same 1,804 tests pass there (2 skipped).
+  The four second headings in the Pi's diaries were then taken out by
+  hand, at the owner's request (a backup is on the Pi).

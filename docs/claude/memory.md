@@ -260,11 +260,19 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     beside the owner's interface, which was running. That interface had
     started with the Pi and keeps the code it started with until its
     next start.
-  - The diaries on the Pi, looked at and not changed: four entries with
-    two headings, two in each of two of the four memories there. They
-    read as one entry each now: `python -m robot.memory list` counts 36
-    and 13 conversations where the files have 38 and 15 heading lines.
-    The lines are still in the files.
+  - The diaries on the Pi held four entries with two headings, two in
+    each of two of the four memories there: 38 and 15 heading lines for
+    36 and 13 conversations. With the new code they read as one entry
+    each. The owner then asked for the four lines to go, and they were
+    taken out by hand that evening, once. Only a `## ` line straight
+    under a `## ` line was removed, which is what the reader skips, and
+    nothing else in a file changed. Each file was copied first to
+    `~/robot-diary-backup-20261206_174130` on the Pi, written whole with
+    `atomic_write_text` (its mode kept) while no run was noted in
+    `pending` for any memory, and read back: the entries were the same
+    before and after, and the reader as it was before the change reads
+    them the same way. The program itself still only ever adds to a
+    diary: nothing in the code rewrites one.
   - No keeper call was made after the change, so what the new sentences
     do to a real reply is not known. The result does not depend on
     them: a heading that comes anyway is left out.
