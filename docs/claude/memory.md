@@ -258,8 +258,12 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     went out marked untried. Then: deployed, and the 97 tests of
     `test_memory` and all 1,804 of the suite pass there (2 skipped),
     beside the owner's interface, which was running. That interface had
-    started with the Pi and keeps the code it started with until its
-    next start.
+    started with the Pi, at 17:07, and kept the code it started with;
+    the change reached the checkout at 17:33. At 17:45 it was started
+    again, by hand in an ssh terminal (no session did that), and has the
+    change since. Soon after, the owner asked for a restart "so it runs
+    the new code": the two times showed that it did already, and nothing
+    was restarted (see "Starting by itself").
   - The diaries on the Pi held four entries with two headings, two in
     each of two of the four memories there: 38 and 15 heading lines for
     36 and 13 conversations. With the new code they read as one entry

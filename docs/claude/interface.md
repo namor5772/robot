@@ -235,6 +235,33 @@ interface").
   the feature.
 - No rehearsal on a console of the check's own came before it: the owner
   was using the Pi, and the script always puts the screen on its console.
+- Which code a running interface has (2026-12-06). After that day's
+  deploy the owner asked for the Pi's interface to be restarted "so it
+  runs the new code". A look came first, reading only: `pgrep -f 'python
+  -m robot.tu[i]'` for the program, `ps -o lstart= -p PID` for when it
+  started, `git reflog --date=iso` in the checkout for when the code
+  arrived. The program had started at 17:45:17 and the change had
+  arrived at 17:33:10. The interface that came up with the Pi (17:07 in
+  the autostart's log) was gone, and this one had been started by hand
+  in an ssh terminal. It had the new code, so nothing was restarted.
+  Look first every time: a restart ends the run in progress and closes
+  the screen of whoever has joined.
+  - What was running was an ordinary `ui.sh`: no `--start`, so no run
+    until START is pressed (`~/robot-data/runs` was empty), and not on
+    the Pi's own screen, where console 8 still showed `[exited]` from
+    the earlier interface. Whether to put it back the way a start of the
+    Pi leaves it was put to the owner, and nothing was done.
+  - How a restart would go, read from the code and NOT tried, and only
+    when the owner asks for it, the interface being theirs: SIGTERM to
+    that program sets the stop flag, so a run in progress is wound down
+    (cost logged, chat saved; with Memory on it is remembered at the
+    next start), the program ends with 0 and `chat.sh` closes the
+    session. Once it is gone, `sudo bash ~/robot/scripts/autostart.sh
+    boot` does what the service does when the Pi starts: it waits for
+    the clock and the network, then puts the interface on console 8
+    with `--start`. So a paid run begins at once, and listens if
+    Hands-free is ticked. A `ui.sh` that still finds the session only
+    joins it and ignores `--start`.
 - `tests/test_autostart.py` (20 tests, 16 of them bash and skipped on
   Windows): the interface's `--start` on the screen in memory, the script
   with stand-ins for `openvt`, the clock and the network, and the service

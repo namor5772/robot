@@ -1332,6 +1332,10 @@ diary, and `versions/` holds the earlier states of `memory.md`. That folder
 is the shared memory; a named one has the same files in a folder of its
 name inside it (`~/robot-data/memory/NAME/`).
 
+In `diary.md` every conversation is one entry under a line `## start to
+end` that the program writes. Those lines are what divides the diary into
+entries: leave them as they are when you correct an entry by hand.
+
 ```bash
 .venv/bin/python -m robot.memory list            # the memories, and who uses each
 .venv/bin/python -m robot.memory show            # what a run would be told now

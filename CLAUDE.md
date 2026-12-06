@@ -31,7 +31,8 @@ was tried and how, what failed and why, and the owner's decisions.
   Pi, trying unfinished work in a scratch copy, a race on Windows.
 - `docs/claude/state.md`: "State on 2026-11-18". The instructions and the
   skills on the Pi and how each was made, the test count, and what
-  changed on which day, up to "State on 2026-11-28" at its end.
+  changed on which day, up to "State on 2026-11-28" at its end, which
+  also has a point for each day of work since.
 - `docs/claude/wifi.md`: "Getting back on the Wi-Fi". NetworkManager, the
   `robot-wifi` service, the saved networks, power saving, the Pi's clock.
 - `docs/claude/terminal.md`: "The scripts by name" (the Pi's search path),
@@ -50,7 +51,8 @@ was tried and how, what failed and why, and the owner's decisions.
   spoken goodbye and the power-off. At its end, a planned change: a light
   that shows when it listens (an LED on a GPIO pin, not built).
 - `docs/claude/memory.md`: "Memory". The files, waking and falling asleep,
-  named memories, the Memories window, `manage_memories`.
+  named memories, the Memories window, `manage_memories`, and the one
+  heading a diary entry has.
 - `docs/claude/prompts.md`: "System prompts". An instruction's own system
   prompt: the files, the System Prompts window, `manage_system_prompts`.
 - `docs/claude/speaking.md`: "Speaking". `speak`, `voice_settings` and
@@ -63,8 +65,9 @@ was tried and how, what failed and why, and the owner's decisions.
   webcam on a pan-tilt kit, two servos and their driver board on I2C.
 - `docs/claude/interface.md`: "The windowed interface". "A run and the
   screen", "The screen and the keys", "The windows", "Starting by itself"
-  (the autostart), "A headless interface" (`ui.sh --headless`), "Several
-  screens, several interfaces".
+  (the autostart, and how to tell which code a running interface has),
+  "A headless interface" (`ui.sh --headless`), "Several screens, several
+  interfaces".
 
 Keeping it that way:
 
@@ -359,8 +362,11 @@ show the user the output. The user does not want to be asked to test things.
   back at its end whatever happened, and does not start while a run is in
   progress (see "Getting back on the Wi-Fi").
 - An interface that was open before a deploy keeps the old code until it
-  has been quit and started again. The deploy that first brings a new step
-  to `deploy.sh` does not run it: deploy twice.
+  has been quit and started again. Asked to restart one for new code,
+  look first at when it started (`ps -o lstart=`) and at when the
+  checkout moved (`git reflog --date=iso`): it may have the code already
+  (see "Starting by itself"). The deploy that first brings a new step to
+  `deploy.sh` does not run it: deploy twice.
 - More in `docs/claude/testing.md`: the three kinds of test of the windowed
   interface and how to drive it by hand, PowerShell on the desktop (how a
   script is fed to the Pi there), a job on the Pi that outlasts an ssh
