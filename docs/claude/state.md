@@ -176,3 +176,10 @@ Read from the Pi that morning, and from the code.
 - The Pi could not be reached on the evening of 2026-11-27 (see "Reaching
   the Pi") and answered again the next morning at its old address. Why is
   not known: nothing was looked at before it was back.
+- 2026-12-06: a diary entry has one heading ("Memory",
+  `docs/claude/memory.md`). The keeper's own heading is kept out of its
+  entry, a diary that already holds such lines reads as one entry per
+  conversation, and the keeper's prompt says that the heading is the
+  program's. 1,804 tests on the laptop (75 skipped), 16 of them new in
+  `test_memory`. The Pi could not be reached that day: not deployed, and
+  the tests not run there.

@@ -74,6 +74,47 @@ class FilesTest(StoreCase):
         self.store.write("one", "  ", NOON, NOON)
         self.assertEqual(self.store.diary(), [])
 
+    def test_a_heading_the_model_put_on_its_entry_is_left_out(self):
+        # The model is shown earlier entries under their headings and heads
+        # its own the same way; the heading is the program's to write.
+        later = NOON + datetime.timedelta(minutes=8)
+        tops = ("## 2026-11-25 12:00 to 2026-11-25 12:08",      # the program's line again
+                "## 2026-11-25 12:00 to 12:08",                 # with its end shortened
+                "## 2026-11-25 12:00",                          # with one time for both
+                "# Diary\n\n## 2026-11-25 12:00 to 12:08\n",    # two headings, a blank line between
+                "2026-11-25 12:00 to 2026-11-25 12:08",         # the times without a mark
+                "**2026-11-25 12:00 to 12:08**",                # the times in bold
+                "### Wednesday's talk")                         # a heading in words
+        for number, top in enumerate(tops):
+            with self.subTest(top=top):
+                store = memory.Store(self.datadir, f"M{number}")
+                store.write("m", f"{top}\nWe met. It went well.", NOON, later)
+                self.assertEqual(store.diary_file.read_text(encoding="utf-8"),
+                                 "## 2026-11-25 12:00 to 2026-11-25 12:08\nWe met. It went well.\n")
+                self.assertEqual(len(store.diary()), 1)
+
+    def test_a_heading_inside_an_entry_starts_no_other_entry(self):
+        self.store.write("m", "We met.\n## What I learned\nRoman likes tea.\n#\nThat is all.",
+                         NOON, NOON)
+        self.assertEqual(self.store.diary(), [
+            "## 2026-11-25 12:00 to 2026-11-25 12:00\n"
+            "We met.\nWhat I learned\nRoman likes tea.\n\nThat is all."])
+
+    def test_an_entry_that_is_only_a_heading_adds_nothing(self):
+        self.store.write("one", "## 2026-11-25 12:00 to 12:08\n\n2026-11-25 12:00\n", NOON, NOON)
+        self.assertFalse(self.store.diary_file.exists())
+        self.assertEqual(self.store.memory(), "one")    # the memory is written all the same
+
+    def test_what_only_looks_like_a_heading_or_a_date_line_stays(self):
+        for text in ("2026-11-25 12:00: we began late. It went well.",
+                     "#1 on Roman's list was tea.",
+                     "On 2026-11-25 12:00 to 12:08 we talked.",
+                     "It went well.\n2026-11-25 12:08 was when Roman left."):
+            with self.subTest(text=text):
+                self.assertEqual(memory.diary_body(text), text)
+        self.assertEqual(memory.diary_body(None), "")
+        self.assertEqual(memory.diary_body("  \n It went well. \n\n"), "It went well.")
+
     def test_a_memory_far_too_long_is_cut(self):
         self.store.write("x" * (memory.MAX_MEMORY_CHARS + 500), "", NOON, NOON)
         self.assertEqual(len(self.store.memory()), memory.MAX_MEMORY_CHARS)
@@ -148,7 +189,102 @@ class PromptBlockTest(StoreCase):
         self.assertIn(f"talk number {memory.DIARY_SHOWN + 1}.", block)
 
 
+class DoubledHeadingTest(StoreCase):
+    """A diary written before `diary_body` holds a second heading under the
+    program's on some entries. Read back, each is one conversation."""
+
+    ON_DISK = ("## 2026-12-01 22:13 to 2026-12-01 22:20\n"
+               "First.\n\n"
+               "## 2026-12-02 06:30 to 2026-12-02 06:30\n"
+               "## 2026-12-02 06:30\n"
+               "Second.\n\n"
+               "## 2026-12-02 11:42 to 2026-12-02 11:43\n"
+               "## 2026-12-02 11:42 to 11:43\n"
+               "Third.\n\n"
+               "## 2026-12-03 08:04 to 2026-12-03 08:06\n"
+               "## 2026-12-03 08:04 to 2026-12-03 08:06\n"
+               "Fourth, in two lines.\nIt went well.\n")
+
+    def doubled(self, text=None, store=None):
+        store = store or self.store
+        store.folder.mkdir(parents=True, exist_ok=True)
+        store.diary_file.write_bytes((self.ON_DISK if text is None else text).encode("utf-8"))
+        return store
+
+    def test_each_conversation_is_one_entry_under_the_programs_heading(self):
+        self.assertEqual(self.doubled().diary(), [
+            "## 2026-12-01 22:13 to 2026-12-01 22:20\nFirst.",
+            "## 2026-12-02 06:30 to 2026-12-02 06:30\nSecond.",
+            "## 2026-12-02 11:42 to 2026-12-02 11:43\nThird.",
+            "## 2026-12-03 08:04 to 2026-12-03 08:06\nFourth, in two lines.\nIt went well."])
+
+    def test_reading_does_not_change_the_file(self):
+        store = self.doubled()
+        store.diary()
+        store.prompt_block(LATER)
+        self.assertEqual(store.diary_file.read_bytes(), self.ON_DISK.encode("utf-8"))
+
+    def test_a_blank_line_between_the_two_headings_changes_nothing(self):
+        store = self.doubled("## 2026-12-02 06:30 to 2026-12-02 06:30\n\n## 2026-12-02 06:30\nSecond.\n")
+        self.assertEqual(store.diary(), ["## 2026-12-02 06:30 to 2026-12-02 06:30\n\nSecond."])
+
+    def test_a_run_is_told_the_newest_seven_conversations_whole(self):
+        text = "".join(f"## 2026-11-{day:02d} 09:00 to 2026-11-{day:02d} 09:05\n"
+                       f"## 2026-11-{day:02d} 09:00 to 09:05\ntalk {day}.\n\n"
+                       for day in range(1, 11))
+        store = self.doubled(text)
+        self.assertEqual(len(store.diary()), 10)
+        block = store.prompt_block(LATER)
+        for day in range(4, 11):
+            self.assertIn(f"## 2026-11-{day:02d} 09:00 to 2026-11-{day:02d} 09:05\ntalk {day}.", block)
+        self.assertNotIn("talk 3.", block)
+        self.assertNotIn("09:00 to 09:05", block)       # the second heading is in none of them
+        self.assertEqual(block.count("## 2026-11-"), memory.DIARY_SHOWN)
+
+    def test_the_remembering_model_is_not_shown_the_second_headings(self):
+        _system, user = memory.request_texts(self.doubled(), "you> hello", NOON, LATER)
+        shown = user[user.index("<recent_diary>"):user.index("</recent_diary>")]
+        self.assertEqual(shown.count("## "), 4)
+        self.assertNotIn("## 2026-12-02 06:30\n", shown)
+        self.assertNotIn("to 11:43", shown)
+
+    def test_the_tool_counts_conversations(self):
+        self.doubled()
+        listed = memory.manage_memories(self.datadir, RunSettings(name="Talk", memory=True),
+                                        {"action": "list"})
+        self.assertIn("- shared: 0 words, 4 conversations in the diary;", listed)
+        shown = memory.manage_memories(self.datadir, RunSettings(name="Talk", memory=True),
+                                       {"action": "read"})
+        self.assertEqual(shown.count("## 2026-12-"), 4)
+
+    def test_the_next_entry_is_added_clean_and_the_earlier_lines_stay(self):
+        store = self.doubled()
+        store.write("m", "## 2026-11-25 12:00\nFifth.", NOON, NOON)
+        self.assertEqual(store.diary_file.read_bytes().decode("utf-8"),
+                         self.ON_DISK + "\n## 2026-11-25 12:00 to 2026-11-25 12:00\nFifth.\n")
+        self.assertEqual(len(store.diary()), 5)
+
+    def test_a_copy_reads_the_same(self):
+        store = self.doubled()
+        other = memory.Store(self.datadir, "Copy")
+        store.copy_to(other)
+        self.assertEqual(other.diary(), store.diary())
+        self.assertEqual(len(other.diary()), 4)
+
+    def test_text_before_any_heading_is_still_an_entry_of_its_own(self):
+        store = self.doubled("a note written by hand\n\n"
+                             "## 2026-12-01 22:13 to 2026-12-01 22:20\nFirst.\n")
+        self.assertEqual(store.diary(), ["a note written by hand",
+                                         "## 2026-12-01 22:13 to 2026-12-01 22:20\nFirst."])
+
+
 class TextsTest(StoreCase):
+    def test_the_keeper_is_told_that_the_program_writes_the_heading(self):
+        system, _user = memory.request_texts(self.store, "you> hello", NOON, LATER)
+        self.assertIn("Begin with the first sentence.", system)
+        self.assertIn("Put no heading and no line of dates or times in front of it", system)
+        self.assertIn('the "## ..." line', system)
+
     def test_the_reply_is_taken_apart(self):
         self.assertEqual(memory.parse_reply("noise " + REMEMBERED),
                          ("The people I know\nRoman likes tea.", "Roman told me he likes tea."))
@@ -217,6 +353,24 @@ class RememberTest(StoreCase):
                          ["## 2026-11-25 12:00 to 2026-11-26 09:12\nRoman told me he likes tea."])
         self.assertEqual(self.store.unfinished(lambda pid: False), [])
         self.assertEqual(self.store.last_awake(), "2026-11-26T09:12:00")
+
+    def test_a_heading_in_the_models_diary_entry_is_not_written(self):
+        self.store.write("old", "We met.", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        headed = REMEMBERED.replace("<diary>\n", "<diary>\n## 2026-11-25 12:00 to 09:12\n")
+        self.remember([reply(text_block(headed))], entry, ended=LATER)
+        self.assertEqual(self.store.diary(), [
+            "## 2026-11-25 12:00 to 2026-11-25 12:00\nWe met.",
+            "## 2026-11-25 12:00 to 2026-11-26 09:12\nRoman told me he likes tea."])
+        self.assertEqual(self.store.diary_file.read_text(encoding="utf-8").count("## "), 2)
+
+    def test_a_trial_shows_the_entry_as_it_would_be_written(self):
+        entry = {"transcript": str(self.transcript()), "started": ""}
+        headed = REMEMBERED.replace("<diary>\n", "<diary>\n## 2026-11-25 12:00\n\n")
+        _usage, _model, texts = self.remember(
+            [reply(text_block(headed))], entry, model="claude-haiku-5-5", keep=False)
+        self.assertEqual(texts[1], "Roman told me he likes tea.")
+        self.assertFalse(self.store.folder.exists())
 
     def test_the_call_offers_no_tools_and_shows_nothing(self):
         entry = self.store.begin(self.transcript(), 1, now=NOON)

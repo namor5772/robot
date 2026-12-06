@@ -53,6 +53,13 @@ KEPT_VERSIONS = 30          # earlier memory files kept, newest last
 
 _DIARY_HEADING = "## "
 _STAMP = "%Y-%m-%d %H:%M"
+# A line that a reader takes for a heading, and a line that is nothing but a
+# date and a time, or a span of them. Neither belongs to the text of a diary
+# entry (see `diary_body`).
+_HEADING_LINE = re.compile(r"\s*#{1,6}(\s|\Z)")
+_STAMP_LINE = re.compile(
+    r"[\s*_>-]*\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?"
+    r"(\s*(to|until|-|–|—)\s*(\d{4}-\d{2}-\d{2}[ T])?\d{2}:\d{2}(:\d{2})?)?[\s*_:.]*\Z")
 
 
 # The shared memory has no name. A named one is a folder, so its name is kept
@@ -111,6 +118,30 @@ class MemoryFailed(Exception):
     """The conversation could not be put into memory; the message says why."""
 
 
+def diary_body(entry) -> str:
+    """The text of a diary entry as the file takes it: sentences only.
+
+    The diary file has one piece of structure, the `## start to end` line
+    that `Store.write` puts over each entry, and `Store.diary` splits the
+    file at those lines. The model that writes an entry is shown earlier
+    entries with their headings, and it tends to head its own the same way.
+    Kept in the entry, such a line would sit under the program's heading and
+    be read as the start of another entry: one conversation would count as
+    two, and a run would be told about half as many of them.
+
+    So heading lines at the top of the entry go, and so do lines there that
+    are only a date and a time; blank lines between them go with them. A
+    heading mark on a later line is removed and the words of that line stay.
+    """
+    lines = (entry or "").strip().splitlines()
+    while lines and (not lines[0].strip() or _HEADING_LINE.match(lines[0])
+                     or _STAMP_LINE.match(lines[0])):
+        lines.pop(0)
+    kept = [re.sub(r"^\s*#{1,6}\s*", "", line) if _HEADING_LINE.match(line) else line
+            for line in lines]
+    return "\n".join(kept).strip()
+
+
 class Store:
     """The memory's files, and what is read from and written to them."""
 
@@ -134,12 +165,24 @@ class Store:
         return _read(self.memory_file).strip()
 
     def diary(self) -> list:
-        """The diary's entries, oldest first, each with its heading line."""
-        entries, current = [], []
+        """The diary's entries, oldest first, each with its heading line.
+
+        A heading with no text between it and the heading before it starts
+        no entry of its own. It is a second heading that the model put on
+        its entry, written before `diary_body` kept such lines out, and the
+        line is skipped: the entry is one conversation, under the heading
+        the program wrote. The file is not changed by reading it.
+        """
+        entries, current, has_text = [], [], False
         for line in _read(self.diary_file).splitlines():
-            if line.startswith(_DIARY_HEADING) and current:
-                entries.append("\n".join(current).strip())
-                current = []
+            if line.startswith(_DIARY_HEADING):
+                if current and not has_text:
+                    continue
+                if current:
+                    entries.append("\n".join(current).strip())
+                current, has_text = [], False
+            elif line.strip():
+                has_text = True
             current.append(line)
         if current:
             entries.append("\n".join(current).strip())
@@ -242,12 +285,15 @@ class Store:
     def write(self, memory, diary_entry, started, ended):
         """Put a remembered conversation into the files. The memory file as
         it was is kept beside them first: a mistake made here would otherwise
-        be carried into every later version."""
+        be carried into every later version. The diary entry goes under one
+        heading, written here; a heading of the model's own is left out
+        (`diary_body`)."""
         self.set_memory(memory)
-        if diary_entry.strip():
+        body = diary_body(diary_entry)
+        if body:
             heading = f"{_DIARY_HEADING}{_heading_time(started)} to {_heading_time(ended)}"
             earlier = _read(self.diary_file).rstrip()
-            text = (earlier + "\n\n" if earlier else "") + heading + "\n" + diary_entry.strip()
+            text = (earlier + "\n\n" if earlier else "") + heading + "\n" + body
             atomic_write_text(self.diary_file, text + "\n")
 
 
@@ -346,7 +392,10 @@ let go of what matters least, the small talk and the passing detail first, and w
 the person asked the robot to remember last of all.
 
 2. A diary entry for this one conversation: two to five sentences in the robot's \
-first person about what happened and how it went.
+first person about what happened and how it went. Begin with the first sentence. \
+Put no heading and no line of dates or times in front of it: the program writes \
+the "## ..." line with the times over each entry itself, which is where those \
+lines in the entries you are shown come from.
 
 Rules:
 - Only what the transcript or the old memory says. Invent nothing and guess nothing.
@@ -504,6 +553,8 @@ def remember(store, entry, client, console, interrupts, *, ended=None, learned=N
     if result.stop_reason not in ("end_turn", "stop_sequence"):
         raise MemoryFailed(f"the model's reply ended early ({result.stop_reason})")
     memory, diary_entry = parse_reply(result.text)
+    # As it would be written, so that a trial shows what the diary would get.
+    diary_entry = diary_body(diary_entry)
     if not keep:
         return result.usage, model, (memory, diary_entry)
     store.write(memory, diary_entry, started, ended)

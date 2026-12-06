@@ -221,6 +221,47 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   would write the memory when it ends; whether the later one keeps what
   the earlier one added has not been tried. `Store.begin` and `settle`
   rewrite `state.json` whole.
-- `tests/test_memory.py` (81 tests, on every machine): the files, the
-  noted runs, the block, the texts, the call on the fake client, the
-  named memories, the tool, and the agent from waking to falling asleep.
+- A diary entry has one heading, the program's (2026-12-06). The keeper
+  is shown the newest entries under their `## start to end` lines and was
+  asked only for "two to five sentences", so it often headed its own
+  entry the same way (`## 2026-12-02 06:30`, `## 2026-12-02 11:42 to
+  11:43`, or the program's line again), and `Store.write` put its own
+  heading above that. `Store.diary` splits the file at every `## ` line,
+  so such a conversation read back as two entries, the first a heading
+  with nothing under it. The block's newest 7 entries then held about
+  half as many conversations, every "N conversations in the diary" was
+  too high, and the next keeper call was shown the doubled lines and
+  copied them. Found in the diaries that MyAgent's port of this module
+  had written (25 of 36 conversations in the four memories that held more
+  than one, and never a memory's first entry). The code here was the
+  same.
+  - `memory.diary_body` (used by `Store.write`, and by `remember`, so
+    that `try` shows what would be written): heading lines at the top of
+    the keeper's entry go, and lines there that are only a date and a
+    time, with the blank lines between. A heading mark on a later line is
+    taken off and its words stay. An entry that was only a heading adds
+    nothing to the diary; the memory is written all the same.
+  - `Store.diary` skips a heading that follows a heading with no text
+    between them. A diary written before this reads as one entry per
+    conversation, under the program's heading, in the block, in the
+    keeper's request, in the counts, in the tool and in the Memories
+    window. Reading does not change the file.
+  - The keeper's prompt, point 2, gained: "Begin with the first sentence.
+    Put no heading and no line of dates or times in front of it: the
+    program writes the "## ..." line with the times over each entry
+    itself, which is where those lines in the entries you are shown come
+    from." The owner had been shown these sentences, as added to
+    MyAgent's port earlier that day, and then asked for the same fix
+    here.
+  - Untried on the Pi: it could not be reached that day (`ssh pi` timed
+    out and `pi-local` did not resolve, twice). Owed there: the deploy,
+    the unit tests, and a look at the `diary.md` files in
+    `~/robot-data/memory` for entries with two headings. Such entries
+    read as one now; the lines are still in the files. No keeper call
+    was made after the change, so what it does to a real reply is not
+    known. The result does not depend on it: a heading that comes anyway
+    is left out.
+- `tests/test_memory.py` (97 tests, on every machine): the files, the
+  noted runs, the block, a diary with second headings, the texts, the
+  call on the fake client, the named memories, the tool, and the agent
+  from waking to falling asleep.
