@@ -181,5 +181,5 @@ Read from the Pi that morning, and from the code.
   entry, a diary that already holds such lines reads as one entry per
   conversation, and the keeper's prompt says that the heading is the
   program's. 1,804 tests on the laptop (75 skipped), 16 of them new in
-  `test_memory`. The Pi could not be reached that day: not deployed, and
-  the tests not run there.
+  `test_memory`. The Pi could not be reached at first; that evening it
+  was back: deployed, and the same 1,804 tests pass there (2 skipped).

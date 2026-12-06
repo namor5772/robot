@@ -253,14 +253,21 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     from." The owner had been shown these sentences, as added to
     MyAgent's port earlier that day, and then asked for the same fix
     here.
-  - Untried on the Pi: it could not be reached that day (`ssh pi` timed
-    out and `pi-local` did not resolve, twice). Owed there: the deploy,
-    the unit tests, and a look at the `diary.md` files in
-    `~/robot-data/memory` for entries with two headings. Such entries
-    read as one now; the lines are still in the files. No keeper call
-    was made after the change, so what it does to a real reply is not
-    known. The result does not depend on it: a heading that comes anyway
-    is left out.
+  - On the Pi the same evening. It could not be reached at first (`ssh
+    pi` timed out and `pi-local` did not resolve, twice), so the commit
+    went out marked untried. Then: deployed, and the 97 tests of
+    `test_memory` and all 1,804 of the suite pass there (2 skipped),
+    beside the owner's interface, which was running. That interface had
+    started with the Pi and keeps the code it started with until its
+    next start.
+  - The diaries on the Pi, looked at and not changed: four entries with
+    two headings, two in each of two of the four memories there. They
+    read as one entry each now: `python -m robot.memory list` counts 36
+    and 13 conversations where the files have 38 and 15 heading lines.
+    The lines are still in the files.
+  - No keeper call was made after the change, so what the new sentences
+    do to a real reply is not known. The result does not depend on
+    them: a heading that comes anyway is left out.
 - `tests/test_memory.py` (97 tests, on every machine): the files, the
   noted runs, the block, a diary with second headings, the texts, the
   call on the fake client, the named memories, the tool, and the agent
