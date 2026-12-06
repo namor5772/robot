@@ -86,6 +86,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     words.
   - An interface that is open keeps the budgets it started with until
     it is started again (see "Starting by itself").
+  - On the Pi the same evening: deployed, and the 103 tests of
+    `test_memory` and all 1,810 of the suite pass there (2
+    skipped, 94 s), with no run in progress. The owner's
+    interface was open and had started before the change (17:45): it has
+    the earlier budgets until its next start. No session restarted it.
 - The model is `claude-sonnet-5-5` (`memory.DEFAULT_MODEL`), or
   `ROBOT_MEMORY_MODEL`, or `model` in `settings.json`. The owner asked
   whether a stronger model than the conversation's Haiku would be better
