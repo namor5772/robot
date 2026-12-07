@@ -201,3 +201,5 @@ Read from the Pi that morning, and from the code.
   sentences are what is said when that fails. 1,818 tests on the laptop
   (75 skipped), 8 of them new in `test_handsfree`. Tried on the Pi in a
   scratch copy with two paid checks, without sound, before it was pushed.
+  Deployed that day: the same 1,818 pass on the Pi (2 skipped). No
+  interface was open there, so the next one started has it.
