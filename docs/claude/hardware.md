@@ -291,6 +291,18 @@ amplifier (see "Sound", its section "Planned").
     battery is lighter than a power station by holding less.
   - No shop's listing was read for this: sizes and limits are to be
     checked on the one that is bought.
+  - A real one, read on 2026-12-08 from the owner's photos of a shelf at
+    Jaycar and of the label (nothing bought): Powertech "12.8V 12Ah
+    Lithium Deep-Cycle Battery" (SB2211), $149. On its label: cut-off
+    9.2 V, discharge current 12 A, peak 20 A for 5 seconds, 0 to 45
+    degrees, charging CC/CV at 14.6 V. So 12 A continuously, under the
+    15 to 20 A asked for above, with a peak that covers motors starting.
+    Told to the owner: suitable, the electronics take 1 to 1.5 A of it,
+    and the motors are then to be chosen to fit (a stall current of
+    about 5 A each or less, or a driver that limits the current), with
+    a 15 A fuse. Beside it on the shelf: 7 Ah ($79.95), 18 Ah, 25 Ah
+    ($269), 50 Ah ($329; 50 A, peak 75 A) and 100 Ah, and 6.4 V ones
+    that are of no use here. No charger is in the box.
 - What was considered and set aside:
   - A bare hobby LiPo (three cells, 11.1 V, 2,200 to 5,000 mAh). It has no
     protection of its own: below about 3 V a cell it is damaged for good
