@@ -48,6 +48,15 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     switched on, and the microphone hears them. The socket's volume was
     0 dB (96%), not muted, and `get_throttled` stayed `0x0`. The room was
     not silent (-36 dB on average), so the peak is the figure to go by.
+    Then the microphone by the tool's own path, again with no run
+    going: `hearing.find_microphone()` gave `plughw:CARD=B100,DEV=0`
+    ("Brio 100"), 2 s of the room had a peak of 754 of 32,768, and
+    `hearing.listen({"seconds": 9})` while four of the system's clips
+    played returned, after 11.1 s, `Microphone transcript (9.0 s through
+    Brio 100, transcribed by grok-voice-transcribe-2.0 in 1.1 s, about
+    $0.0003): "Front, left, front, right, front, center, rear, left."`,
+    which is every word that was played. The microphone's level was as
+    on the 3 A+ (`amixer -c B100 sget Mic`: 75%, 24 dB, on).
     Earlier that morning a run of the owner's had spoken: three
     `speech_*.wav` files from 09:34 to 09:36 in `~/robot-sound`.
   - The webcam is `/dev/video0` as before.
