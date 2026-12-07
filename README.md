@@ -1,7 +1,8 @@
 # robot
 
-The agent "brain" for a small robot running on a Raspberry Pi 3 Model A+
-(until 2026-11-22 a Pi Zero 2 W: the same SD card runs on both). It talks to
+The agent "brain" for a small robot running on a Raspberry Pi 4 Model B
+(before 2026-12-07 a Pi 3 Model A+, and before that a Pi Zero 2 W: the same
+SD card runs on all three). It talks to
 Anthropic's Claude models and can act on the Pi through tools. With a webcam
 and speakers attached it also sees, hears speech and talks out loud (see
 "Tools"); the hearing and the voice come from xAI's speech services.
@@ -288,8 +289,8 @@ typed "stop", open the Instruction window (F4), pick the instruction and
 press *Use*. That is saved at once; the instruction need not be run.
 
 - It first waits (three minutes at most) for the Wi-Fi and for the clock to
-  be set. On the Pi 3 A+ a run is listening about 47 seconds after the Pi
-  got its power.
+  be set. On the Pi 3 A+ a run was listening about 47 seconds after the Pi
+  got its power (not timed on the Pi 4).
 - It is the ordinary interface: `ssh -t pi "bash ~/robot/scripts/ui.sh"`
   joins it from a PC, and when the run has ended (say "stop", or type "bye")
   you can choose another instruction there and press START.
@@ -310,14 +311,16 @@ itself off, and you can take its power away.
 
 ### More than one at a time
 
-Whatever runs an instruction is a program of its own, taking 80 to 95 MB of
-the Pi's 415 MB. So there are three limits:
+Whatever runs an instruction is a program of its own, taking 80 to 95 MB.
+The Pi 4 has about 3,800 MB; the Pi 3 A+ and the Pi Zero 2 W had 415 MB,
+which is where the figures "on a small board" below come from. So there are
+three limits:
 
 | What | Limit |
 |---|---|
 | Instructions in one interface | One at a time: START is off while a run is going. |
-| Child runs that a run starts itself (`run_instruction`, with Meta on) | As many as there is memory for, and never more than 8 at once in all, counting the children that children start: one is started only while 110 MB is free. On this Pi that comes to two at once. |
-| Interfaces and chats open at once | No fixed number. What memory limits is how many are working at the same moment: about three, however they were started. One that is open but idle takes far less (see below). |
+| Child runs that a run starts itself (`run_instruction`, with Meta on) | As many as there is memory for, and never more than 8 at once in all, counting the children that children start: one is started only while 110 MB is free. On a small board that came to two at once; the Pi 4 has memory for all 8. |
+| Interfaces and chats open at once | No fixed number. What memory limits is how many are working at the same moment: about three on a small board, however they were started, and far more on the Pi 4. One that is open but idle takes far less (see below). |
 
 A chat and the interface can be open together: `chat.sh` and `ui.sh` each
 have a tmux of their own. For a second interface, give it a session name:
@@ -426,8 +429,9 @@ how many interfaces are open.
 
 ### On the Pi's screen with no keyboard there
 
-The Pi 3 A+ has one USB port, so with the webcam in it there is no keyboard
-at the Pi. Its screen can still show what you do from a PC. Over SSH, this
+The Pi 4 has room for a keyboard beside the webcam; the Pi 3 A+ had one USB
+port, so with the webcam in it there was no keyboard at the Pi. Either way
+its screen can show what you do from a PC. Over SSH, this
 puts the interface on the Pi's screen:
 
 ```bash
@@ -1084,7 +1088,7 @@ changed. Photos are personal: the script keeps them out of this repository
 and out of folders that are synced elsewhere.
 
 The robot's photos are in `robot-photos` in the Pi's home folder. The webcam
-is a Logitech Brio 100 on the Pi's one USB port; it gives photos of up to
+is a Logitech Brio 100 on one of the Pi's USB ports; it gives photos of up to
 1920 x 1080.
 
 ### Recording and playing sound
@@ -1104,8 +1108,8 @@ says how long and how loud it is, and plays it to its end through the PC's
 speakers. Put a recording's file name after it for another one, or
 `--no-play` to have it only described. Nothing on the Pi is changed.
 
-With speakers on the Pi's headphone socket (the Pi 3 A+ has one, the Zero
-2 W does not) and a skill that says how, the robot also plays sound with the
+With speakers on the Pi's headphone socket (the Pi 4 and the Pi 3 A+ have
+one, the Zero 2 W does not) and a skill that says how, the robot also plays sound with the
 shell tool: one of its recordings, or any other WAV file. It cannot hear what
 it plays, and it cannot tell whether the speakers are switched on: when it
 says that it played a file, the sound was sent to them.
@@ -1228,12 +1232,15 @@ a child of another run" for the variants). Ask for it in words: "run the
 Health check instruction and tell me what it says".
 
 A child run is a second copy of the program. It takes about 10 seconds to
-start on the Pi 3 A+ (15 on the Pi Zero 2 W) and about 80 MB of memory. How
+start on the Pi 3 A+ (15 on the Pi Zero 2 W; on the Pi 4 the slowest part of
+that, loading Anthropic's library, takes 4 seconds in place of 10) and about
+80 MB of memory. How
 many run at once is decided by the memory that is free, not by a fixed
 number: a child is started only while 110 MB is free (80 for it, 30 to
 spare), and memory that children still starting have yet to take counts as
 taken. With the 512 MB that both of these boards have, that comes to two at
-once, as before. A computer with more memory, such as a Pi 5, runs as many as
+once. A computer with more memory, such as the Pi 4 with 4 GB that the robot
+runs on now, runs as many as
 fit, with no change to the program, up to a ceiling of 8 at once: every child
 is a run that is paid for. The 8 is for the whole tree of runs. A child may
 start children of its own (those may not start any), and they all count
@@ -1606,7 +1613,8 @@ The network is saved: from then on the Pi joins it by itself, and
 
 If it does not work:
 
-- The network is not in the list. The Pi 3 A+ sees both Wi-Fi bands. A Pi
+- The network is not in the list. The Pi 4 and the Pi 3 A+ see both Wi-Fi
+  bands. A Pi
   Zero 2 W has the 2.4 GHz band only: there a network that is sent on 5 GHz
   alone is not shown. Switch on the router's 2.4 GHz band.
 - The password is refused. Try once with it visible, to see what the
@@ -1697,15 +1705,17 @@ The robot as it stands:
 
 | Part | What |
 |---|---|
-| Board | Raspberry Pi 3 Model A+: 512 MB of memory (about 415 MB usable), four cores, one USB port. |
+| Board | Raspberry Pi 4 Model B: 4 GB of memory (about 3,800 MB usable), four cores at up to 1.8 GHz, four USB ports. |
 | System | 64-bit Raspberry Pi OS Lite (Trixie), Python 3.13, tmux 3.5. No desktop. |
 | Card | 32 GB SD card. |
-| Camera and microphone | A Logitech Brio 100 webcam on the USB port. |
+| Camera and microphone | A Logitech Brio 100 webcam on a USB port. |
 | Speakers | USB-powered stereo speakers on the headphone socket. |
-| Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi. |
+| Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi; one is attached. |
 | Network | Wi-Fi. The Pi is `robot.local`, and its address comes from the router. |
 
-Memory is what limits it: every run is a program of 80 to 95 MB.
+Every run is a program of 80 to 95 MB. On the boards before this one, with
+512 MB, memory was what limited the robot; the program still runs on such a
+board.
 
 - Checkout at `~/robot`, venv at `~/robot/.venv` (created with `--system-site-packages`).
 - `~/robot/.env` contains `ANTHROPIC_API_KEY=...` and is never committed. An
@@ -1731,15 +1741,16 @@ Memory is what limits it: every run is a program of 80 to 95 MB.
 ### Another board
 
 On 2026-11-22 the SD card went from the Pi Zero 2 W into a Pi 3 Model A+ as
-it was, and started there as the same machine, on the Wi-Fi by itself. Three
-things to know when the card moves:
+it was, and started there as the same machine, on the Wi-Fi by itself. On
+2026-12-07 it went on into a Pi 4 Model B in the same way; the swap grew to
+2 GB by itself with the memory. Three things to know when the card moves:
 
 - The router gives the other board another address, so `ssh pi` times out on
   the PCs. `ssh pi-local` still works: `hostname -I` there prints the new
   address, which goes under `Host pi` in `~/.ssh/config` on each PC (see
   "Working on it").
 - The Pi 3 A+ has one USB port. The webcam and the keyboard's receiver need
-  a hub to be in at the same time.
+  a hub to be in at the same time. The Pi 4 has four.
 - Two texts tell the robot about its board, and neither follows the card by
   itself. The first sentence of the system prompt names the Pi it runs on
   (`robot/prompts.py`: a change in the repo, then a deploy). And the
@@ -1747,4 +1758,6 @@ things to know when the card moves:
   from 1.4 to 1.2 GHz at 60 degrees already (measured), while a Zero 2 W
   slows down only from 80 (by Raspberry Pi's documentation). Both texts
   still described the Zero 2 W the morning after the move and were put right
-  on 2026-11-23.
+  on 2026-11-23. The system prompt names no model since then. The skill
+  still described the 3 A+ on 2026-12-08, after the move to the Pi 4, which
+  has no limit at 60 degrees and slows down from 80.

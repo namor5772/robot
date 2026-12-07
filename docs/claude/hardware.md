@@ -2,7 +2,62 @@
 
 Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 
-- Raspberry Pi 3 Model A+ since the evening of 2026-11-22: 512 MB RAM (about
+- Raspberry Pi 4 Model B (`Raspberry Pi 4 Model B Rev 1.5`, the 4 GB one)
+  since 2026-12-07. The owner moved the SD card from the 3 A+ and told a
+  session of it the next morning ("I did change the Pi recently"), when
+  `ssh pi` no longer answered. The day is read from the Pi's own traces:
+  `/var/lib/bluetooth` has a folder for each radio the card has seen, and
+  the one of this board's radio was made on 2026-12-07 at 14:08. The owner
+  made an image of the 32 GB card on the laptop that day. What was read and
+  measured on 2026-12-08, with an interface of the owner's open and a run
+  going:
+  - Memory: 3,795 MB in all, 3,508 MB available. The swap grew by itself
+    with it: the zram device is 2 GB now (zstd, swappiness 60 as before).
+    `/tmp` is a RAM disk of 1.9 GB. So memory no longer limits what runs
+    at once: the rule for child runs (110 MB free for each) now ends at
+    `spawn.MAX_CHILDREN`, 8 for the whole tree, and no longer at two. The
+    figures for single programs further down (77 MB a run, about 80 MB an
+    interface) are those of the 3 A+ and were not taken again.
+  - Speed: 4 cores at 600 to 1,800 MHz. Importing the SDK takes 4.2 s (10
+    on the 3 A+), measured twice. The test suite: 1,818 tests in 63 s, 68 s
+    with the start of Python, 2 skipped (89 s for 1,684 tests on the 3 A+).
+  - Temperature: 45.7 degrees idle and 53.0 right after the test suite,
+    `vcgencmd get_throttled` says `0x0`. The soft limit of 60 degrees
+    described below belongs to the 3 A+ and the 3 B+ alone; this board
+    slows itself down from 80 degrees, by the documentation, which was not
+    reached. No cooling was looked at. The kernel's trip point is 110
+    degrees as before.
+  - USB: four ports, two of USB 2 and two of USB 3. `lsusb -t` shows the
+    board's own hub (VIA Labs, four ports) with a keyboard on its port 3
+    and the webcam on its port 4, and nothing on the USB 3 side. So the
+    webcam and a keyboard are in at the same time, with no hub of the
+    owner's.
+  - Sound cards: `Headphones` is card 0 as on the 3 A+, the webcam's
+    `B100` is card 1 (it was 2 there), and the two HDMI sockets are cards
+    2 and 3 (`vc4hdmi0`, `vc4hdmi1`), which the 3 A+ did not list. The
+    first device `aplay -l` lists is still the headphone socket and the
+    first of `arecord -l` still the webcam, so `speak` and
+    `microphone_listen` choose as before, and the skills name the card.
+    NOT tried: no sound was played or recorded, since a run of the
+    owner's was going, and whether the speakers are in this board's
+    socket was not looked at.
+  - The webcam is `/dev/video0` as before.
+  - The screen is the same text console, 240 columns by 67 rows (this
+    board's sockets are micro-HDMI, so by another cable or an adapter).
+  - The network: joined by itself, on the 5 GHz band (5,805 MHz, -47 dBm),
+    power saving off. The router gave the board another address, as at the
+    last move, and `ssh pi-local` worked at the first try.
+  - The card: 29 GB, 5.4 GB used. The system, Python 3.13.5 and tmux 3.5a
+    are the card's and unchanged. `config.txt` is unchanged too: its
+    `[cm4]`, `[cm5]` and `[pi5]` parts apply to none of the three boards.
+  - One text on the Pi still describes the 3 A+: the `cpu-temp` skill says
+    "this Pi, a 3 Model A+, starts to slow itself down at 60 degrees" and
+    names 1.4 and 1.2 GHz. It is the robot's own data and was not changed
+    unasked. The system prompt names no model.
+  - Which supply the board runs from was not asked. A Pi 4 is meant for
+    one of 3 A (see "Planned: running from a battery"), and
+    `get_throttled` showed no low voltage.
+- Before it, a Raspberry Pi 3 Model A+ from the evening of 2026-11-22: 512 MB RAM (about
   415 MB usable), 4 cores at up to 1.4 GHz. Until then a Raspberry Pi Zero
   2 W: the same memory, 1.0 GHz. The owner moved the SD card from the one
   board to the other and changed nothing else. What the move showed:
@@ -64,10 +119,12 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - The program's data: `~/robot-data` (outside the checkout on purpose).
 - Passwordless sudo is enabled for `grobliro` (the user set it up on
   2026-11-15 in `/etc/sudoers.d/010_grobliro-nopasswd`).
-- `/tmp` is a RAM disk. Importing the Anthropic SDK takes about 10 s (15 s
-  on the Zero 2 W) and one process uses about 77 MB.
-- Swap is compressed memory, not the SD card: a zram device of 415 MB with
-  zstd, set up by the `rpi-swap` package, swappiness 60. What sits idle is
+- `/tmp` is a RAM disk. Importing the Anthropic SDK takes about 4 s on the
+  Pi 4 (10 s on the 3 A+, 15 s on the Zero 2 W) and one process uses about
+  77 MB.
+- Swap is compressed memory, not the SD card: a zram device with zstd, set
+  up by the `rpi-swap` package, swappiness 60. It was 415 MB on the two
+  boards with 512 MB and is 2 GB on the Pi 4. What sits idle is
   squeezed to about a quarter of its size once memory gets short (121 MB
   into 30 MB, measured on 2026-11-19). So a program that is open but idle
   costs far less than its size, and the kernel's "available" figure, which
@@ -115,9 +172,19 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   console (tty1) of 240 columns by 67 rows on 1920 x 1080, in UTF-8, with the
   kernel's own font and no mouse service. The screen is the same on the
   3 A+; the keyboard's receiver shares that board's one USB port with the
-  webcam (see above). In everyday use since then the port has the webcam,
-  so there is no keyboard at the Pi, and it runs with no screen as well
-  (see "Starting by itself").
+  webcam (see above). In everyday use on the 3 A+ the port had the webcam,
+  so there was no keyboard at the Pi, and it ran with no screen as well
+  (see "Starting by itself"). On the Pi 4 both are attached again (seen
+  on 2026-12-08).
+- The `[exited]` screen (2026-12-08). The owner sat at the Pi 4 with its
+  keyboard, saw `[exited]` on the screen and could not get to a prompt.
+  The autostart had put the interface on console 8 (08:42 that day), the
+  interface had ended, and tmux's last line stayed there: `openvt`
+  started nothing else on that console, so nothing reads its keys. The
+  login shell was on console 1 the whole time (`ps -t tty1`), and
+  `/sys/class/tty/tty0/active` said `tty8`. `sudo chvt 1` over ssh showed
+  the prompt; Alt+F1 at the keyboard does the same. `ui.sh` typed there
+  joins an interface that is running elsewhere.
 - Looked at on 2026-11-28: `Raspberry Pi 3 Model A Plus Rev 1.1`, the card
   29 GB with 3.0 GB used, tmux 3.5a, 263 MB available with nothing of the
   robot running, and 182 MB with the owner's interface up and one run
@@ -192,7 +259,8 @@ amplifier (see "Sound", its section "Planned").
     is drawn from it (a setting, to be off). It made sense with the
     Starlink Mini (25 to 40 W, 12 to 48 V), which is no longer planned.
 - A board with more USB ports: a Pi 4 with 4 GB was suggested when the
-  owner asked, and nothing is decided.
+  owner asked. Since 2026-12-07 the robot runs on one (see the top of
+  this file); what follows is as it was written before that.
   - Power, as published: the 3 A+ about 1.5 W idle and 4 W busy, a Pi 4
     about 3 W and 6 to 7 W (its supply: 3 A), a Pi 5 about 3 W and 8 to
     12 W (5 A). On the 12 Ah battery that is about 20 hours standing in

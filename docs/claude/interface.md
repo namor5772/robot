@@ -392,7 +392,8 @@ interface").
   terminal's line handling, and the kernel goes on reading the keyboard
   itself (`kbd_mode -C /dev/tty1` says Unicode with the interface up). On
   2026-11-19 the owner ran three that way, on tty1, tty2 and tty3.
-- With no keyboard at the Pi (the 3 A+'s one USB port has the webcam), an
+- With no keyboard at the Pi (the 3 A+'s one USB port had the webcam; the
+  Pi 4 has room for both since 2026-12-07, see "Target device"), an
   ssh login puts something on its screen with `openvt`: `sudo openvt -c 8
   -s -- sudo -u $USER env TERM=linux bash ~/robot/scripts/ui.sh` starts or
   joins the interface on console 8 and switches the screen to it, and `tmux

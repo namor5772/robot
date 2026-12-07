@@ -203,3 +203,9 @@ Read from the Pi that morning, and from the code.
   scratch copy with two paid checks, without sound, before it was pushed.
   Deployed that day: the same 1,818 pass on the Pi (2 skipped). No
   interface was open there, so the next one started has it.
+- 2026-12-08: the Pi is a Raspberry Pi 4 Model B with 4 GB since the day
+  before; the owner moved the card (see "Target device", where what was
+  measured is). The notes and the README were brought up to it; no code
+  changed. The 1,818 tests pass there in 63 s (2 skipped). The laptop's
+  `pi` entry got the board's new address. Still of the 3 A+: the Pi's
+  `cpu-temp` skill, and every figure for the memory of one program.

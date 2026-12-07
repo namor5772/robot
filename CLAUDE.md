@@ -22,7 +22,8 @@ Read the file BEFORE working on its topic. It holds what was measured, what
 was tried and how, what failed and why, and the owner's decisions.
 
 - `docs/claude/hardware.md`: "Target device" in full. The move from the Pi
-  Zero 2 W to the 3 A+, temperature and throttling, the swap, the SD card,
+  Zero 2 W to the 3 A+ and on to the Pi 4, temperature and throttling, the
+  swap, the SD card,
   its backup image and how a card is copied and enlarged. At its end, a
   planned change: running from a battery (not built).
 - `docs/claude/testing.md`: the rest of "Running and testing". The three
@@ -86,13 +87,16 @@ Keeping it that way:
 The full section, with everything that was measured, is in
 `docs/claude/hardware.md`.
 
-- Raspberry Pi 3 Model A+ since the evening of 2026-11-22: 512 MB RAM (about
-  415 MB usable, and 414 MB of compressed swap), 4 cores at up to 1.4 GHz.
-  Until then a Raspberry Pi Zero 2 W; the owner moved the SD card (32 GB)
-  from the one board to the other. What is dated before that evening was
-  measured on the Zero 2 W.
-- The board has ONE USB port, and the webcam is in it. Its headphone socket
-  has the speakers. The webcam's microphone is the sound card NAMED `B100`.
+- Raspberry Pi 4 Model B since 2026-12-07: 4 GB RAM (about 3,800 MB usable,
+  and 2 GB of compressed swap), 4 cores at up to 1.8 GHz. Before it a
+  Raspberry Pi 3 Model A+ (512 MB) from the evening of 2026-11-22, and until
+  then a Raspberry Pi Zero 2 W; the owner moved the SD card (32 GB) from
+  board to board. What is dated before 2026-12-07 was measured on the 3 A+,
+  and before 2026-11-22 on the Zero 2 W.
+- The board has four USB ports: the webcam is in one and a keyboard in
+  another. Its headphone socket is sound card 0, where the speakers were on
+  the 3 A+ (not tried with sound on this board). The webcam's microphone is
+  the sound card NAMED `B100`.
 - 64-bit Raspberry Pi OS Lite (Trixie), Python 3.13.5, no tkinter
 - Hostname `robot.local`, user `grobliro`, repo checkout at `~/robot`
 - Virtual environment: `~/robot/.venv` (created with `--system-site-packages`)
@@ -101,14 +105,19 @@ The full section, with everything that was measured, is in
   in `.gitignore`.
 - The program's data: `~/robot-data` (outside the checkout on purpose).
 - Passwordless sudo is enabled for `grobliro`.
-- `/tmp` is a RAM disk. Importing the Anthropic SDK takes about 10 s and one
-  process uses about 77 MB. Memory is what limits the Pi: mind it in every
-  check that starts a program.
+- `/tmp` is a RAM disk. Importing the Anthropic SDK takes about 4 s (10 on
+  the 3 A+) and one process uses about 77 MB. Memory no longer limits the
+  Pi as it did on the 3 A+, where it had to be minded in every check that
+  started a program. The code is unchanged: it still counts the free
+  memory before a child run.
 - The Pi keeps no log across restarts (the journal is in memory), and it has
   no clock of its own: started with no network, it carries an old date
   until a network gives it the time.
-- The Pi also has a screen attached: a text console (tty1) of 240 columns
-  by 67 rows, in UTF-8, with no mouse service.
+- The Pi also has a screen and a keyboard attached: a text console (tty1)
+  of 240 columns by 67 rows, in UTF-8, with no mouse service. The
+  autostart's interface is on console 8; once it has ended that console
+  shows `[exited]` and takes no keys, and Alt+F1 (or `sudo chvt 1` over
+  ssh) shows the prompt on console 1.
 - The settings of the Pi itself (its networks, power saving, USB, sound
   levels, security) are the owner's: not changed unasked.
 
@@ -550,8 +559,8 @@ topic's file.
 ## Conventions
 
 - Shell scripts and tmux config keep LF line endings.
-- Keep dependencies light: 512 MB RAM, and nothing that needs compiling on the
-  Pi. The program itself uses the standard library plus the two pinned packages.
+- Keep dependencies light: the program was built for boards with 512 MB RAM
+  and should still run on one, and nothing that needs compiling on the Pi. The program itself uses the standard library plus the two pinned packages.
 - For any Anthropic API change, load the `claude-api` skill first; model IDs
   and request shapes change often. Test what the API accepts with a paid check
   on Haiku before relying on it.
@@ -562,10 +571,10 @@ topic's file.
   sensors or camera are wired into the code. Ask before assuming any
   hardware that is not listed here.
 - Attached since 2026-11-20: a Logitech Brio 100 webcam on the Pi's USB
-  port: the data port of the Zero 2 W, and since 2026-11-22 the one port of
-  the 3 A+ (see "Target device"). As `config.txt` stands, its
-  `dtoverlay=dwc2,dr_mode=host` is under `[cm5]` and applies to neither
-  board. The
+  port: the data port of the Zero 2 W, from 2026-11-22 the one port of
+  the 3 A+, and since 2026-12-07 one of the four of the Pi 4 (see "Target
+  device"). As `config.txt` stands, its `dtoverlay=dwc2,dr_mode=host` is
+  under `[cm5]` and applies to none of the three boards. The
   kernel's `uvcvideo` driver takes it as `/dev/video0` (`/dev/video1` is its
   metadata; the `/dev/video10` and up are the Pi's own codecs, not cameras),
   and its microphone as a USB sound card. It offers YUYV and MJPG up to
@@ -586,6 +595,7 @@ topic's file.
   `~/RobotSound` and plays it (see "Sound"). The microphone is also what
   the `microphone_listen` tool listens through (see "Hearing").
 - Attached since the evening of 2026-11-22: USB-powered stereo speakers on
-  the headphone socket of the 3 A+ (see "Sound"). The robot plays files
+  the headphone socket of the 3 A+ (see "Sound"; whether they are on the
+  Pi 4's socket was not looked at on 2026-12-08). The robot plays files
   through them with the shell tool, told how by its `play-sound` skill, and
   talks through them with the `speak` tool (see "Speaking").
