@@ -303,6 +303,13 @@ amplifier (see "Sound", its section "Planned").
     a 15 A fuse. Beside it on the shelf: 7 Ah ($79.95), 18 Ah, 25 Ah
     ($269), 50 Ah ($329; 50 A, peak 75 A) and 100 Ah, and 6.4 V ones
     that are of no use here. No charger is in the box.
+  - The 18 Ah one's label, from a further photo the same day (SB2212;
+    its price was cut off in the photo, beginning "$1"): discharge
+    current 18 A, peak 30 A for 5 seconds, the rest as on the 12 Ah
+    one. About 230 Wh. It meets the 15 to 20 A asked for above with no
+    condition on the motors, and was named to the owner as the better
+    of the two if its size and weight suit (neither was read: on the
+    shelf its box is clearly larger than the 12 Ah one's).
 - What was considered and set aside:
   - A bare hobby LiPo (three cells, 11.1 V, 2,200 to 5,000 mAh). It has no
     protection of its own: below about 3 V a cell it is damaged for good
