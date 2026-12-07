@@ -19,8 +19,9 @@ from robot.console import Console
 from robot.handsfree import (
     CHUNK_BYTES, END_QUIET_CHUNKS, LEAD_IN_CHUNKS, MAX_CHUNKS, PRE_ROLL_CHUNKS, TAIL_CHUNKS,
     Ear, Segmenter)
-from tests.fakes import NoWaitInterrupts, TerminalConsole, reply, text_block
-from tests.test_agent import LoopCase
+from tests.fakes import (InterruptDuring, NoWaitInterrupts, TerminalConsole, reply, text_block,
+                         thinking_block, tool_use)
+from tests.test_agent import LoopCase, _tool
 from tests.test_tui_app import MainCase, said
 from tests.tui_fakes import Check, Until
 
@@ -407,46 +408,149 @@ class TheGoodbye(LoopCase):
     POWER_OFF_WORDS = (
         "I am powering myself off now. Goodbye, till we meet again.")
 
-    def end_with(self, replies, spoken, can_speak=True, say=None):
+    OWN = "That is us done for now. See you next time!"
+
+    def end_with(self, replies, spoken, can_speak=True, say=None, goodbye=None):
+        """A conversation of one reply ("Hi."), then `replies` from the
+        person. `goodbye` is what the model answers when it is asked for
+        its goodbye: its own sentence unless something else is given."""
         console = HeardConsole(replies)
         console.spoken = spoken
-        made = self.make([reply(text_block("Hi."))], console=console, conversational=True)
+        if goodbye is None:
+            goodbye = reply(text_block(self.OWN))
+        made = self.made = self.make([reply(text_block("Hi.")), goodbye], console=console,
+                                     conversational=True)
         with mock.patch.object(speaking, "available", return_value=can_speak), \
                 mock.patch.object(speaking, "say", side_effect=say) as said:
             self.assertEqual(made.run(), "completed")
         self.said = said
         return console.out.getvalue()
 
-    def test_a_spoken_end_word_is_answered_out_loud_before_the_end(self):
-        for word in ("Stop.", "quit", "Exit!"):
+    def asked(self):
+        """What the model was asked in the call for its goodbye."""
+        return said(self.client.requests[1]["messages"][-1])
+
+    def test_a_spoken_end_word_is_answered_out_loud_in_the_robots_own_words(self):
+        for word, plain in (("Stop.", "stop"), ("quit", "quit"), ("Exit!", "exit")):
             with self.subTest(word=word):
                 shown = self.end_with([word], spoken=(word,))
-                self.said.assert_called_once_with(self.WORDS)
-                self.assertEqual(agent_module.FAREWELL, self.WORDS)
-                self.assertLess(shown.index("robot> " + self.WORDS),
+                self.said.assert_called_once_with(self.OWN)
+                self.assertLess(shown.index("robot> " + self.OWN),
                                 shown.index("Conversation ended."))
-                self.assertEqual(len(self.client.requests), 1)  # no call is made for it
+                self.assertNotIn(self.WORDS, shown)
+                # One call for it, in the conversation, asked as the person.
+                self.assertEqual(len(self.client.requests), 2)
+                self.assertEqual(self.client.requests[1]["messages"][-1]["role"], "user")
+                self.assertEqual(self.asked(),
+                                 agent_module.FAREWELL_REQUEST.format(word=plain))
+                self.assertEqual([message["role"] for message in self.made.messages],
+                                 ["user", "assistant", "user", "assistant"])
 
-    def test_a_spoken_bye_has_a_goodbye_of_its_own_as_it_powers_the_pi_off(self):
+    def test_the_request_names_the_word_and_what_to_express(self):
+        self.end_with(["Stop."], spoken=("Stop.",))
+        asked = self.asked()
+        self.assertIn('has just said "stop" out loud', asked)
+        self.assertIn("you are ending this conversation now, and goodbye till you meet again",
+                      asked)
+        self.assertIn("call no tool", asked)
+        self.assertNotIn("powered off", asked)
+
+    def test_a_spoken_bye_is_asked_for_a_goodbye_that_says_it_powers_off(self):
         for word in ("Bye.", "bye", "BYE!"):
             with self.subTest(word=word):
                 shown = self.end_with([word], spoken=(word,))
-                self.said.assert_called_once_with(self.POWER_OFF_WORDS)
-                self.assertEqual(agent_module.FAREWELL_POWER_OFF, self.POWER_OFF_WORDS)
-                self.assertLess(shown.index("robot> " + self.POWER_OFF_WORDS),
+                self.said.assert_called_once_with(self.OWN)
+                self.assertLess(shown.index("robot> " + self.OWN),
                                 shown.index("Conversation ended."))
-                self.assertNotIn(self.WORDS, shown)
+                asked = self.asked()
+                self.assertEqual(
+                    asked, agent_module.FAREWELL_REQUEST_POWER_OFF.format(word="bye"))
+                self.assertIn("you are powering yourself off now, and goodbye till you "
+                              "meet again", asked)
+
+    def test_the_call_for_the_goodbye_is_sent_and_counted_like_any_other(self):
+        self.end_with(["Stop."], spoken=("Stop.",))
+        first, second = self.client.requests
+        for name in ("system", "tools", "model"):
+            self.assertEqual(first[name], second[name])
+        self.assertNotIn("tool_choice", second)
+        self.assertEqual(self.made.run_cost.calls, 2)
+
+    def test_the_fixed_sentences_are_the_owners(self):
+        self.assertEqual(agent_module.FAREWELL, self.WORDS)
+        self.assertEqual(agent_module.FAREWELL_POWER_OFF, self.POWER_OFF_WORDS)
+
+    def fixed_instead(self, goodbye, word="Stop.", words=None):
+        shown = self.end_with([word], spoken=(word,), goodbye=goodbye)
+        words = words or self.WORDS
+        self.said.assert_called_once_with(words)
+        self.assertLess(shown.index("robot> " + words), shown.index("Conversation ended."))
+        # What was asked is taken back: the saved chat ends where it ended.
+        self.assertEqual([message["role"] for message in self.made.messages],
+                         ["user", "assistant"])
+        return shown
+
+    def test_a_call_that_fails_gets_the_fixed_sentence_and_a_warning(self):
+        shown = self.fixed_instead(RuntimeError("no network"))
+        self.assertIn("warning: The robot could not choose its own goodbye: no network", shown)
+
+    def test_a_failed_call_before_a_power_off_gets_that_fixed_sentence(self):
+        self.fixed_instead(RuntimeError("no network"), word="Bye.",
+                           words=self.POWER_OFF_WORDS)
+        self.assertTrue(self.made.power_off)
+
+    def test_a_reply_that_calls_a_tool_is_not_run_and_gets_the_fixed_sentence(self):
+        ran = []
+        console = HeardConsole(["Stop."])
+        console.spoken = ("Stop.",)
+        made = self.make(
+            [reply(text_block("Hi.")),
+             reply(text_block("Let me say it."), tool_use("speak", {"text": "Bye!"}))],
+            console=console, conversational=True,
+            tools={"speak": _tool("speak", lambda tool_input: ran.append(tool_input))})
+        with mock.patch.object(speaking, "available", return_value=True), \
+                mock.patch.object(speaking, "say") as said:
+            self.assertEqual(made.run(), "completed")
+        self.assertEqual(ran, [])
+        said.assert_called_once_with(self.WORDS)
+        self.assertEqual(self.roles(made), ["user", "assistant"])
+        self.assertEqual(len(self.client.requests), 2)
+
+    def test_a_reply_without_words_or_cut_off_gets_the_fixed_sentence(self):
+        for goodbye in (reply(thinking_block()),
+                        reply(text_block("   ")),
+                        reply(text_block("Good"), stop_reason="max_tokens"),
+                        reply(text_block("I will not."), stop_reason="refusal")):
+            with self.subTest(goodbye=goodbye):
+                self.fixed_instead(goodbye)
+
+    def test_stop_during_the_call_ends_it_with_no_goodbye_at_all(self):
+        console = HeardConsole(["Stop."])
+        console.spoken = ("Stop.",)
+        made = self.make([reply(text_block("Hi."))], console=console, conversational=True)
+        self.client.beta.messages.script.append(
+            InterruptDuring(reply(text_block("Good")), console.interrupts))
+        with mock.patch.object(speaking, "available", return_value=True), \
+                mock.patch.object(speaking, "say") as said:
+            self.assertEqual(made.run(), "completed")
+        said.assert_not_called()
+        shown = console.out.getvalue()
+        self.assertNotIn(self.WORDS, shown)
+        self.assertIn("Conversation ended.", shown)
+        self.assertEqual(self.roles(made), ["user", "assistant"])
 
     def test_a_typed_end_word_ends_it_without_a_word(self):
         shown = self.end_with(["bye"], spoken=())
         self.said.assert_not_called()
-        self.assertNotIn(self.WORDS, shown)
+        self.assertNotIn(self.OWN, shown)
         self.assertIn("Conversation ended.", shown)
+        self.assertEqual(len(self.client.requests), 1)  # and without a call
 
     def test_an_empty_reply_and_nobody_there_end_it_without_a_word(self):
         for replies in ([""], [None]):
             self.end_with(replies, spoken=())
             self.said.assert_not_called()
+            self.assertEqual(len(self.client.requests), 1)
 
     def test_an_ordinary_spoken_message_is_not_a_goodbye(self):
         console = HeardConsole(["Stop the motor.", None])
@@ -462,7 +566,7 @@ class TheGoodbye(LoopCase):
     def test_without_a_voice_the_goodbye_is_shown_and_not_spoken(self):
         shown = self.end_with(["Stop."], spoken=("Stop.",), can_speak=False)
         self.said.assert_not_called()
-        self.assertIn("robot> " + self.WORDS, shown)
+        self.assertIn("robot> " + self.OWN, shown)
 
     def test_a_goodbye_that_cannot_be_spoken_still_ends_the_conversation(self):
         shown = self.end_with(["Bye."], spoken=("Bye.",),
@@ -524,6 +628,7 @@ class TheChatsCommandLine(unittest.TestCase):
 
 class InTheInterface(MainCase):
     TALK = [reply(text_block("Hello.")), reply(text_block("It is noon."))]
+    PARTING = [reply(text_block("Hello.")), reply(text_block("Off I go. Until next time!"))]
 
     def state(self):
         return json.loads(self.app.state_path.read_text(encoding="utf-8"))
@@ -548,14 +653,17 @@ class InTheInterface(MainCase):
         keys = list("bye") + ["enter"] if typed_it else []
         with mock.patch.object(speaking, "available", return_value=True), \
                 mock.patch.object(speaking, "say") as say:
-            self.run_with("Talk", self.TALK, "alt+h", "f2", self.asked(), *keys,
-                          self.ended(), self.shows("Conversation ended."))
-        return say, self.screen.find("robot> I am powering myself off now.")
+            client = self.run_with("Talk", self.PARTING, "alt+h", "f2", self.asked(), *keys,
+                                   self.ended(), self.shows("Conversation ended."))
+        self.requests = client.requests
+        return say, self.screen.find("robot> Off I go. Until next time!")
 
-    def test_a_spoken_bye_gets_the_goodbye(self):
+    def test_a_spoken_bye_gets_the_goodbye_the_robot_chose(self):
         say, shown = self.bye(typed_it=False)
-        say.assert_called_once_with(agent_module.FAREWELL_POWER_OFF)
+        say.assert_called_once_with("Off I go. Until next time!")
         self.assertIsNotNone(shown)
+        self.assertEqual(said(self.requests[1]["messages"][-1]),
+                         agent_module.FAREWELL_REQUEST_POWER_OFF.format(word="bye"))
 
     def test_a_typed_bye_does_not(self):
         say, shown = self.bye(typed_it=True)

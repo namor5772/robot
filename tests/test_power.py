@@ -64,8 +64,10 @@ class AfterASpokenGoodbye(LoopCase):
     def end_with(self, replies, spoken, script=None):
         console = HeardConsole(replies)
         console.spoken = spoken
-        made = self.make(script or [reply(text_block("Hi."))], console=console,
-                         conversational=True)
+        # The second reply is the goodbye the model is asked for when the end
+        # word was spoken.
+        made = self.make(script or [reply(text_block("Hi.")), reply(text_block("So long!"))],
+                         console=console, conversational=True)
         order = []
         wind_down = made._end_run
 

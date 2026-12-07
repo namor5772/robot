@@ -195,3 +195,9 @@ Read from the Pi that morning, and from the code.
   evening: the same 1,810 pass on the Pi (2 skipped). The
   interface that was open there keeps the earlier budgets until it is
   started again.
+- 2026-12-07: the goodbye after a spoken end word is the robot's own, at
+  the owner's request ("Hands-free", `docs/claude/handsfree.md`): one more
+  call in the conversation asks the model for it, and the two fixed
+  sentences are what is said when that fails. 1,818 tests on the laptop
+  (75 skipped), 8 of them new in `test_handsfree`. Tried on the Pi in a
+  scratch copy with two paid checks, without sound, before it was pushed.

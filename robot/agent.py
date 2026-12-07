@@ -20,12 +20,28 @@ from robot import (
 from robot.console import INTERRUPTED, LABEL, convo_end_word
 from robot.tools import Tool, available_tools
 
-# Said by the robot, out loud, when the person ends a conversation by saying
-# an end word (not by typing one). The owner's wording.
+# When the person ends a conversation by saying an end word (not by typing
+# one), the robot says goodbye out loud. It chooses the words itself: the
+# model is asked once more, with one of the two requests below. These two
+# sentences, the owner's wording, are what the requests ask it to express,
+# and what is said when the model's own words cannot be had.
 FAREWELL = "I am ending this conversation now. Goodbye, till we meet again."
 # And when the spoken word was the one that also switches the Pi off.
 FAREWELL_POWER_OFF = (
     "I am powering myself off now. Goodbye, till we meet again.")
+
+FAREWELL_REQUEST = (
+    "[System: The person has just said \"{word}\" out loud, and that ends this "
+    "conversation now. Say goodbye to them in words of your own choosing, in one or two "
+    "short sentences that express this: you are ending this conversation now, and goodbye "
+    "till you meet again. Reply with those words only, as plain text, and call no tool: "
+    "the program speaks your reply aloud for you.]")
+FAREWELL_REQUEST_POWER_OFF = (
+    "[System: The person has just said \"{word}\" out loud. That ends this conversation, "
+    "and you are powered off right after it. Say goodbye to them in words of your own "
+    "choosing, in one or two short sentences that express this: you are powering yourself "
+    "off now, and goodbye till you meet again. Reply with those words only, as plain "
+    "text, and call no tool: the program speaks your reply aloud for you.]")
 
 # The one end word that, when it is spoken, also switches the Pi off after
 # the conversation has ended. The other end words only end the conversation.
@@ -558,22 +574,78 @@ class Agent:
                 break  # nobody is there to answer
             if reply == "":
                 break  # the empty reply ends a conversation, typed or not
-            if convo_end_word(reply):
+            word = convo_end_word(reply)
+            if word:
                 if console.last_reply_heard:
-                    self.power_off = convo_end_word(reply) == POWER_OFF_WORD
-                    self._say_farewell(FAREWELL_POWER_OFF if self.power_off else FAREWELL)
+                    self.power_off = word == POWER_OFF_WORD
+                    self._say_farewell(word)
                 break
             self.messages.append({"role": "user", "content": reply})
             return True
         console.activity("Conversation ended.")
         return False
 
-    def _say_farewell(self, words):
-        """The robot's last words when the person said goodbye out loud: shown,
-        and spoken where the robot has a voice. It is the program that says
-        them, not the model, so no call is made for it."""
+    def _own_farewell(self, word):
+        """Have the model choose the goodbye: one more call, in the conversation.
+
+        Returns its words, already shown as its reply. '' when they cannot be
+        had (the call failed, or the reply is not a plain sentence to speak):
+        the fixed sentence is said then. None when STOP cut the call short.
+        """
         console = self.console
-        console.note(LABEL + words)
+        messages = self.messages
+        asked = {"role": "user", "content": (
+            FAREWELL_REQUEST_POWER_OFF if self.power_off else FAREWELL_REQUEST
+        ).format(word=word)}
+
+        def take_back():
+            # By identity: a call may have trimmed the history in place.
+            messages[:] = [message for message in messages if message is not asked]
+
+        history.repair_tool_pairs(messages)
+        messages.append(asked)
+        self.run_cost.calls += 1
+        call_num = self.run_cost.calls
+        console.call_header(call_num)
+        if console.debug_on:
+            console.debug_payload(self.describe_request())
+        try:
+            result = api.call_model(self._client, console, console.interrupts,
+                                    **self._request_args())
+        except Exception as error:
+            take_back()
+            console.end_line()
+            console.warn("The robot could not choose its own goodbye: "
+                         f"{str(error) or type(error).__name__}")
+            return ""
+        self._account(result, call_num)
+        self._note_dropped_thinking(result.dropped_thinking)
+        console.end_line()
+        if result.interrupted:
+            take_back()
+            console.interrupts.clear()  # STOP or Ctrl-C: no goodbye, the end as asked
+            return None
+        words = (result.text or "").strip()
+        called_tool = any(_block_field(block, "type") == "tool_use"
+                          for block in result.content or ())
+        if result.stop_reason != "end_turn" or called_tool or not words:
+            # Not something to speak. No tool is run for a goodbye.
+            take_back()
+            return ""
+        self._append_reply(result, True)
+        return words
+
+    def _say_farewell(self, word):
+        """The robot's last words when the person said goodbye out loud: shown,
+        and spoken where the robot has a voice. The model chooses them; the
+        program speaks them. Whatever goes wrong, the conversation still ends."""
+        console = self.console
+        words = self._own_farewell(word)
+        if words is None:
+            return
+        if not words:
+            words = FAREWELL_POWER_OFF if self.power_off else FAREWELL
+            console.note(LABEL + words)
         if not speaking.available():
             return
         try:

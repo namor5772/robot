@@ -1170,12 +1170,18 @@ speaking, so it does not hear itself.
 - A message can be a minute long at most. The first second after the robot
   starts listening is not heard: the microphone needs it to settle.
 - "Bye", "stop", "quit" or "exit" said alone ends a conversation, as when
-  typed. When it was said, the robot first answers out loud: "I am ending
-  this conversation now. Goodbye, till we meet again." A typed end word ends the
-  conversation without that.
+  typed. When it was said, the robot first says goodbye out loud, in words it
+  chooses itself: it is asked, with one more call to the model, to say that
+  it is ending the conversation now, and goodbye till you meet again. So the
+  goodbye comes a few seconds after the word and is not the same every time.
+  If that call fails, or the reply is not a plain sentence, it says the fixed
+  "I am ending this conversation now. Goodbye, till we meet again." A typed
+  end word ends the conversation without a goodbye.
 - **A spoken "bye" also powers the Pi off.** Only that word, and only when
-  it was said, not typed. Its goodbye is its own: "I am powering myself off
-  now. Goodbye, till we meet again." Then, once the run's cost is logged and its
+  it was said, not typed. Its goodbye is its own: the robot is asked to say
+  that it is powering itself off now, and goodbye till you meet again (the
+  fixed sentence behind it is "I am powering myself off now. Goodbye, till
+  we meet again."). Then, once the run's cost is logged and its
   chat saved, the Pi runs `sudo poweroff`, without asking. To use it again, take its
   power away and give it back; with autostart on it then comes up running
   and listening. "Stop", "quit" and "exit", spoken or typed, a typed "bye",

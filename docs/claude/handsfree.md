@@ -109,16 +109,68 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - A conversation ended by a SPOKEN end word (any of the four) gets a
   goodbye first, and after a spoken "bye" the Pi is powered off as well
   (further down). The goodbye is at the
-  owner's request and in the owner's words (`agent.FAREWELL`): "I am ending
-  this conversation now. Goodbye, till we meet again."
+  owner's request. Until 2026-12-07 it was a fixed sentence in the owner's
+  words (`agent.FAREWELL`): "I am ending this conversation now. Goodbye,
+  till we meet again."
+  - Since 2026-12-07 the robot chooses the words itself, at the owner's
+    request ("I would like the robot to decide for itself what to say
+    while still expressing the same sentiment", and "whenever that
+    occurs": both goodbyes). `Agent._own_farewell` makes one more call IN
+    the conversation: a user message (`agent.FAREWELL_REQUEST`, or
+    `FAREWELL_REQUEST_POWER_OFF` after "bye") names the word that was
+    said, asks for one or two short sentences that express the owner's
+    sentence, as plain text, and says "call no tool: the program speaks
+    your reply aloud for you". The reply streams as a `robot>` line like
+    any other and the program speaks it. The two requests were written by
+    a session and shown to the owner afterwards: model-facing text, to be
+    changed with care.
+  - Why in the conversation and not a call of its own: the run's system
+    prompt and tool list go out unchanged, so the robot answers as itself
+    (its identity skill, a named system prompt, its memory, what was just
+    talked about) and the prompt cache is read (the two checks below read
+    18,556 and 25,569 tokens from it and wrote 141 and 166). No
+    `tool_choice` is sent: `build_request` is as it was, and a change of
+    `tool_choice` would have the conversation's messages read uncached.
+  - The request and the goodbye are in the history, so in the saved chat;
+    the call is on the run's cost like any other. The goodbye is in the
+    transcript, so the memory's keeper reads it.
+  - The fixed sentences are still there, for when the robot's own words
+    cannot be had. A call that fails: a warning ("The robot could not
+    choose its own goodbye: ...") and the fixed sentence. A reply that
+    calls a tool (the tool is NOT run), has no text, was cut off or
+    refused: the fixed sentence, with no warning. In each of these the
+    request is taken out of the history again. STOP or Ctrl-C during the
+    call: no goodbye at all, and the conversation ends. A spoken "bye"
+    powers the Pi off in every one of these cases, as before.
+  - What it costs: one call more, with the model's reasoning as the
+    instruction has it. So the goodbye comes a few seconds after the word,
+    where the fixed one came at once. Not timed.
+  - Tried on the Pi on 2026-12-07 in a scratch copy, with the owner's two
+    spoken instructions and NO sound: a script fed over stdin gave the
+    person's side (one end word, marked as heard), `speaking.play` did
+    nothing, `microphone_listen` was blocked and memory was switched off
+    for the run. Both instructions tell the robot to say every reply with
+    the `speak` tool, and both times it wrote plain text and called no
+    tool. `HandsFreeChatAgent` on Haiku, "Stop." ($0.0029): "I'm ending
+    our conversation now, so goodbye until we meet again."; `SelfChatPI`
+    on Sonnet with its own system prompt, "Bye." ($0.0792, with the
+    stand-in for the power-off, which was run): "Powering myself off now,
+    Roman. Goodbye until we meet again. Do try to stay fabulous in my
+    absence." Not tried: a goodbye through the real microphone and
+    speakers, and the interface (its unit tests pass).
+  - A mistake of that check: `SelfChatPI` begins by taking a photo, and
+    `HOME` was not a scratch folder, so one photo went into the owner's
+    `~/robot-photos`, and the camera was used without that having been
+    said beforehand. A check that runs an instruction of the owner's reads
+    its text first.
   - Both goodbyes ended "Good to have known you." until 2026-11-26, when
     the owner had that sentence changed. The checks written down below
-    are from before: what they showed and heard is left as it was.
-  - It is the program that says it, not the model: no call is made.
-    `Agent._say_farewell` shows it as a `robot>` line and speaks it with
-    `speaking.say`, which plays from a file in the data folder's `tmp` and
-    keeps nothing (unlike the `speak` tool). It costs xAI's price for 63
-    characters, a tenth of a cent.
+    are from before 2026-12-07 and some from before that change: what
+    they showed and heard is left as it was.
+  - `Agent._say_farewell` speaks it with `speaking.say`, which plays from
+    a file in the data folder's `tmp` and keeps nothing (unlike the
+    `speak` tool). The fixed sentence costs xAI's price for 63 characters,
+    a tenth of a cent.
   - `Console.last_reply_heard` is how the agent knows: both consoles set it
     with every reply. A typed end word, an empty reply and nobody being
     there end a conversation without the goodbye.
@@ -140,7 +192,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   - The goodbye before a power-off is another sentence, the owner's too
     (`agent.FAREWELL_POWER_OFF`, since 2026-11-25): "I am powering myself
     off now. Goodbye, till we meet again." The three other spoken end
-    words keep the first one. Tried, with the wording of that day, with the same paid check and stand-in as
+    words keep the first one. (Since 2026-12-07 it is what the robot is
+    asked to express, and what is said when its own words fail.) Tried, with the wording of that day, with the same paid check and stand-in as
     below ($0.0022): `you> (heard) Bye.`, then `robot> I am powering
     myself off now. Good to have known you.`, the chat saved, the stand-in
     run. The owner then tried it for real after a restart of the Pi, with
@@ -188,7 +241,7 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     `arecord`. The failed try did show the fallback: with the microphone
     taken by the check, the chat said "Hands-free has stopped listening:
     ... Device or resource busy. Type instead." and went on at `you>`.
-- `tests/test_handsfree.py` (51 tests on 2026-11-28; 7 need `select` and are skipped on
+- `tests/test_handsfree.py` (59 tests on 2026-12-07; 7 need `select` and are skipped on
   Windows): the segmenter on made-up sound, the ear on a stand-in recorder
   that writes through a real pipe, and both consoles with a stand-in ear.
 
