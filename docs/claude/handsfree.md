@@ -259,7 +259,8 @@ be written down here.
   LED is to light when the robot is in listening mode, so that the owner
   can speak "without the start of my message being missed, or ignored
   completely".
-- Why words are lost, from reading the code. No time was measured.
+- Why words are lost, from reading the code. (The times were measured
+  three days later: further down.)
   - The microphone is closed while the robot thinks, talks and uses
     tools (above: "The microphone is open only during the wait").
     `speak` returns when `aplay` has ended. Its result then goes back to
@@ -278,6 +279,30 @@ be written down here.
     bottom line says "Listening: speak, or type your message" a second
     or more before it is true, and the chat prints `(listening: speak,
     or type)` as the wait begins.
+- Measured on the Pi on 2026-12-07, at the owner's request: from the
+  moment a wait begins (an `Ear` is made, which is when the interface
+  highlights the reply box) to the moment the ear really listens. A
+  script fed over stdin made an `Ear` ten times in a quiet room (level
+  75 to 85), with a transcriber that sends nothing, and noted when each
+  chunk reached the segmenter. No run was in progress; no paid call.
+  - Finding the microphone and starting `arecord`: 0.01 to 0.02 s.
+  - The first chunk arrives after 0.33 to 0.34 s when the microphone had
+    been closed for 3 s or more (as between the waits of a conversation),
+    and after 0.16 s when it had been closed for 0.3 s only. The rest is
+    the device opening.
+  - The tenth chunk, the last one not looked at, arrives at 1.21 s (1.03
+    s after the short gap), and the eleventh, which sets `floor`, at 1.33
+    to 1.34 s (1.16 s). The times of the five long-gap tries differed by
+    a hundredth of a second.
+  - So what is said in the first 1.2 s after the highlight is lost, and
+    whoever speaks between 1.2 and 1.35 s is taken for the room. Told to
+    the owner as: wait a second and a half.
+  - The thump at the start is in these figures too: after a 3 s gap the
+    first chunks were at 210 to 340 (1,691 the very first time) and back
+    under 100 by the eighth; after the short gap there was none.
+  - Not measured: the seconds between the robot's last spoken word and
+    the start of the wait (the call that ends its turn), during which the
+    microphone is closed.
 - So the light comes on when the eleventh chunk has been taken in, not
   when the wait begins. Only the ear's own thread knows that moment.
 - What the light shows:
