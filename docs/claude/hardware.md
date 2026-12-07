@@ -38,9 +38,18 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     first device `aplay -l` lists is still the headphone socket and the
     first of `arecord -l` still the webcam, so `speak` and
     `microphone_listen` choose as before, and the skills name the card.
-    NOT tried: no sound was played or recorded, since a run of the
-    owner's was going, and whether the speakers are in this board's
-    socket was not looked at.
+    Tried later that morning at the owner's word, with no run going
+    (`~/robot-data/runs` empty): the system's own `Front_Left.wav` and
+    `Front_Right.wav` played with `aplay -q -D plughw:CARD=Headphones,DEV=0`
+    (exit 0, 1.5 s each) while `arecord` on `plughw:CARD=B100,DEV=0`
+    recorded 6 s. Against 3 s of the room just before, the recording was
+    9.9 dB louder on average and 21.1 dB at its peak (-6.2 dB of full
+    scale against -27.3). So the speakers are in this board's socket and
+    switched on, and the microphone hears them. The socket's volume was
+    0 dB (96%), not muted, and `get_throttled` stayed `0x0`. The room was
+    not silent (-36 dB on average), so the peak is the figure to go by.
+    Earlier that morning a run of the owner's had spoken: three
+    `speech_*.wav` files from 09:34 to 09:36 in `~/robot-sound`.
   - The webcam is `/dev/video0` as before.
   - The screen is the same text console, 240 columns by 67 rows (this
     board's sockets are micro-HDMI, so by another cable or an adapter).

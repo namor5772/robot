@@ -90,9 +90,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   plugged USB-powered stereo speakers into the 3 A+'s headphone socket.
   Their power comes from elsewhere, the Pi's one USB port having the
   webcam. On the Pi 4 (since 2026-12-07) the headphone socket is card 0
-  under the same name, so the commands below hold as they are; no sound
-  was played on that board by a session (see "Target device"). The robot
-  plays a sound file with the shell tool, told how by
+  under the same name, so the commands below hold as they are. Tried
+  there on 2026-12-08: a clip played and was heard by the webcam's
+  microphone, 21 dB above the room at its peak (see "Target device").
+  The robot plays a sound file with the shell tool, told how by
   its `play-sound` skill (since 2026-11-23, see the next point). The one
   thing in the repo that plays sound is the `speak` tool, which plays the
   speech it has just made (see "Speaking").

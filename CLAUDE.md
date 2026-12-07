@@ -94,9 +94,8 @@ The full section, with everything that was measured, is in
   board to board. What is dated before 2026-12-07 was measured on the 3 A+,
   and before 2026-11-22 on the Zero 2 W.
 - The board has four USB ports: the webcam is in one and a keyboard in
-  another. Its headphone socket is sound card 0, where the speakers were on
-  the 3 A+ (not tried with sound on this board). The webcam's microphone is
-  the sound card NAMED `B100`.
+  another. Its headphone socket has the speakers (tried on 2026-12-08). The
+  webcam's microphone is the sound card NAMED `B100`.
 - 64-bit Raspberry Pi OS Lite (Trixie), Python 3.13.5, no tkinter
 - Hostname `robot.local`, user `grobliro`, repo checkout at `~/robot`
 - Virtual environment: `~/robot/.venv` (created with `--system-site-packages`)
@@ -595,7 +594,7 @@ topic's file.
   `~/RobotSound` and plays it (see "Sound"). The microphone is also what
   the `microphone_listen` tool listens through (see "Hearing").
 - Attached since the evening of 2026-11-22: USB-powered stereo speakers on
-  the headphone socket of the 3 A+ (see "Sound"; whether they are on the
-  Pi 4's socket was not looked at on 2026-12-08). The robot plays files
+  the headphone socket of the 3 A+, and since 2026-12-07 on that of the
+  Pi 4 (see "Sound"). The robot plays files
   through them with the shell tool, told how by its `play-sound` skill, and
   talks through them with the `speak` tool (see "Speaking").
