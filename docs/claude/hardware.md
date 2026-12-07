@@ -50,10 +50,17 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   - The card: 29 GB, 5.4 GB used. The system, Python 3.13.5 and tmux 3.5a
     are the card's and unchanged. `config.txt` is unchanged too: its
     `[cm4]`, `[cm5]` and `[pi5]` parts apply to none of the three boards.
-  - One text on the Pi still describes the 3 A+: the `cpu-temp` skill says
-    "this Pi, a 3 Model A+, starts to slow itself down at 60 degrees" and
-    names 1.4 and 1.2 GHz. It is the robot's own data and was not changed
-    unasked. The system prompt names no model.
+  - One text on the Pi still described the 3 A+: the `cpu-temp` skill
+    said "this Pi, a 3 Model A+, starts to slow itself down at 60
+    degrees" and named 1.4 and 1.2 GHz. Changed the same day at the
+    owner's word, as on 2026-11-23: one line, through `manage_skills`
+    with a script fed over stdin, the rest and the mode left as they
+    were. It now says that this Pi, a 4 Model B, starts to slow down at
+    80 degrees, with 85 as its limit, and runs at up to 1.8 GHz below
+    that (the documentation's figures, not measured). Tried with the
+    paid question of that day on Haiku (0.24 cents): a reading of 46.3
+    degrees, "comfortable", and that it slows down only at 80. The
+    system prompt names no model.
   - Which supply the board runs from was not asked. A Pi 4 is meant for
     one of 3 A (see "Planned: running from a battery"), and
     `get_throttled` showed no low voltage.

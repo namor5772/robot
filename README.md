@@ -1759,5 +1759,5 @@ it was, and started there as the same machine, on the Wi-Fi by itself. On
   slows down only from 80 (by Raspberry Pi's documentation). Both texts
   still described the Zero 2 W the morning after the move and were put right
   on 2026-11-23. The system prompt names no model since then. The skill
-  still described the 3 A+ on 2026-12-08, after the move to the Pi 4, which
-  has no limit at 60 degrees and slows down from 80.
+  still described the 3 A+ after the move to the Pi 4, which has no limit at
+  60 degrees and slows down from 80, and was put right on 2026-12-08.

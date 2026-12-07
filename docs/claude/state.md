@@ -207,5 +207,7 @@ Read from the Pi that morning, and from the code.
   before; the owner moved the card (see "Target device", where what was
   measured is). The notes and the README were brought up to it; no code
   changed. The 1,818 tests pass there in 63 s (2 skipped). The laptop's
-  `pi` entry got the board's new address. Still of the 3 A+: the Pi's
-  `cpu-temp` skill, and every figure for the memory of one program.
+  `pi` entry got the board's new address; the desktop's still has the
+  old one. The Pi's `cpu-temp` skill got the Pi 4's figures the same day
+  (80 degrees, not 60). Still of the 3 A+: every figure for the memory
+  of one program.
