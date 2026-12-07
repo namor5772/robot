@@ -85,9 +85,27 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     paid question of that day on Haiku (0.24 cents): a reading of 46.3
     degrees, "comfortable", and that it slows down only at 80. The
     system prompt names no model.
-  - Which supply the board runs from was not asked. A Pi 4 is meant for
-    one of 3 A (see "Planned: running from a battery"), and
-    `get_throttled` showed no low voltage.
+  - The supply: one of 5 V and 3 A, the owner said that morning, and
+    that there had been a low-voltage warning "a while back". When, on
+    which board and by which cable is not known, and the Pi keeps no
+    log of an earlier start. Since this start (08:42) there was none:
+    `get_throttled` `0x0` after 66 minutes that held the test suite and
+    the checks above, no "Undervoltage detected" in the kernel's log,
+    and `rpi_volt`'s alarm at 0.
+  - Then under load, with no run going: all four cores busy
+    (`sha256sum /dev/zero` four times) and the webcam streaming
+    1920 x 1080 for 60 s, read every 5 s. The flags stayed `0x0`
+    throughout and after, the clock at 1,800 MHz. So this supply held
+    with the webcam and the keyboard on the USB ports (they ask for
+    500 and 100 mA by `lsusb -v`); the speakers have their own power.
+    Bit 0 and bit 16 of `get_throttled` are the ones to look at if the
+    warning comes back, and they are lost with a restart.
+  - The same minute showed the heat: 46.7 degrees idle, 60 after 15 s,
+    70.1 after 55 s and still rising, 58.4 ten seconds after the load
+    ended. A few minutes of four busy cores would reach the 80 degrees
+    at which the board slows down. What cooling the board has was not
+    asked. The robot's own work is far from that load (the thinking is
+    done elsewhere); the test suite ended at 53.
 - Before it, a Raspberry Pi 3 Model A+ from the evening of 2026-11-22: 512 MB RAM (about
   415 MB usable), 4 cores at up to 1.4 GHz. Until then a Raspberry Pi Zero
   2 W: the same memory, 1.0 GHz. The owner moved the SD card from the one
