@@ -59,7 +59,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     on the 3 A+ (`amixer -c B100 sget Mic`: 75%, 24 dB, on).
     Earlier that morning a run of the owner's had spoken: three
     `speech_*.wav` files from 09:34 to 09:36 in `~/robot-sound`.
-  - The webcam is `/dev/video0` as before.
+  - The webcam is `/dev/video0` as before (`uvcvideo`, "Brio 100", YUYV
+    and MJPG up to 1920 x 1080). Tried that morning at the owner's word,
+    with no run going: the `v4l2-ctl` command of "Conventions" in
+    `CLAUDE.md`, writing to `/tmp`, ended with 0 and gave a JPEG of
+    1920 x 1080 and 215 KB. Looked at on the laptop: a sharp picture in
+    true colours, rightly exposed. The file was then deleted on both
+    machines; it never was in `~/robot-photos`.
   - The screen is the same text console, 240 columns by 67 rows (this
     board's sockets are micro-HDMI, so by another cable or an adapter).
   - The network: joined by itself, on the 5 GHz band (5,805 MHz, -47 dBm),

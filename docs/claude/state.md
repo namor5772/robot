@@ -209,5 +209,5 @@ Read from the Pi that morning, and from the code.
   changed. The 1,818 tests pass there in 63 s (2 skipped). The laptop's
   `pi` entry got the board's new address; the desktop's still has the
   old one. The Pi's `cpu-temp` skill got the Pi 4's figures the same day
-  (80 degrees, not 60), and the speakers and the microphone were tried
-  on the new board and work. Still of the 3 A+: every figure for the memory of one program.
+  (80 degrees, not 60), and the speakers, the microphone and the camera
+  were tried on the new board and work. Still of the 3 A+: every figure for the memory of one program.
