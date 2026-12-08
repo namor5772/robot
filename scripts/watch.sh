@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The watch: the robot looks through its camera once a minute and says a
-# sentence when what it sees changes ("Hello unidentified person" when
+# sentence when what it sees changes ("Let us have a chat" when
 # somebody is there, "I see nobody" when nobody is).
 #
 #   bash ~/robot/scripts/watch.sh on       from now on, and after every restart

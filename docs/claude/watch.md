@@ -10,6 +10,11 @@ is. The owner approved the plan below before it was built.
 
 ## What it is
 
+- The sentence for somebody in view is "Let us have a chat" since the
+  evening of 2026-12-08, at the owner's word; until then it was "Hello
+  unidentified person", which is what the records of that day further
+  down quote. "I see nobody" is unchanged. Both are `watch.SENTENCES`.
+
 - A timer on the Pi runs `python -m robot.watch look` once a minute. One
   look is three steps, and only the middle one is the model's:
   1. `robot/watch.py` takes the photo itself (`v4l2-ctl`, 1280 x 720 MJPG,

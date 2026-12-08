@@ -241,4 +241,5 @@ Read from the Pi that morning, and from the code.
   (9.5 cents). By 17:50 the 384 looks of the day had cost 8.4 cents.
 - 2026-12-08, evening: the watch plays its two sentences from sound
   files it makes once (see "The sentences as sound files"). 1,886 tests
-  on the laptop (78 skipped), 5 of them new.
+  on the laptop (78 skipped), 5 of them new. Later that evening the
+  sentence for somebody in view became "Let us have a chat".

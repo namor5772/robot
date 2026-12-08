@@ -162,8 +162,8 @@ class OneLook(WatchCase):
         self.on()
         worked, line = self.look("PERSON")
         self.assertTrue(worked)
-        self.assertEqual(line, "person: said 'Hello unidentified person'")
-        self.assertEqual(self.said, ["Hello unidentified person"])
+        self.assertEqual(line, "person: said 'Let us have a chat'")
+        self.assertEqual(self.said, ["Let us have a chat"])
         self.assertEqual(self.photos, [self.work / "photo.jpg"])
         self.assertEqual(watch.read_state(self.datadir),
                          {"seen": "person", "since": "2026-12-08 12:00:00"})
@@ -172,13 +172,13 @@ class OneLook(WatchCase):
         self.on()
         self.look("PERSON")
         self.assertEqual(self.look("PERSON"), (True, "person, as before"))
-        self.assertEqual(self.said, ["Hello unidentified person"])
+        self.assertEqual(self.said, ["Let us have a chat"])
 
     def test_a_change_is_said_each_way(self):
         self.on()
         for answer in ("NOBODY", "NOBODY", "PERSON", "NOBODY"):
             self.look(answer)
-        self.assertEqual(self.said, ["I see nobody", "Hello unidentified person",
+        self.assertEqual(self.said, ["I see nobody", "Let us have a chat",
                                      "I see nobody"])
 
     def test_switched_on_again_it_says_what_it_sees_once_more(self):
@@ -207,7 +207,7 @@ class OneLook(WatchCase):
         self.look("PERSON", in_use=lambda: "the speakers")
         self.assertEqual(self.said, [])
         self.look("PERSON")
-        self.assertEqual(self.said, ["Hello unidentified person"])
+        self.assertEqual(self.said, ["Let us have a chat"])
 
     def test_a_change_that_went_back_while_it_was_held_is_never_said(self):
         self.on()
@@ -244,7 +244,7 @@ class OneLook(WatchCase):
 
         self.assertEqual(self.look(ask=failed), (False, "the run failed: no network"))
         self.assertEqual(watch.read_state(self.datadir)["seen"], "person")
-        self.assertEqual(self.said, ["Hello unidentified person"])
+        self.assertEqual(self.said, ["Let us have a chat"])
 
     def test_an_answer_that_is_neither_word_changes_nothing(self):
         self.on()
@@ -265,7 +265,7 @@ class OneLook(WatchCase):
             (False, "person, but it could not be said: xAI could not be reached"))
         self.assertEqual(watch.read_state(self.datadir), {})
         self.look("PERSON")
-        self.assertEqual(self.said, ["Hello unidentified person"])
+        self.assertEqual(self.said, ["Let us have a chat"])
 
 
 class TheConversation(WatchCase):
@@ -291,9 +291,9 @@ class TheConversation(WatchCase):
         worked, line = self.look("PERSON", say=lambda text: order.append(text))
         self.assertEqual(
             (worked, line),
-            (True, "person: said 'Hello unidentified person'; started the chat 'JustChat'"))
+            (True, "person: said 'Let us have a chat'; started the chat 'JustChat'"))
         self.assertEqual(self.chats, [("start", "JustChat")])
-        self.assertEqual(order, ["Hello unidentified person"])
+        self.assertEqual(order, ["Let us have a chat"])
 
     def test_nobody_in_view_starts_none(self):
         self.look("NOBODY")
@@ -331,7 +331,7 @@ class TheConversation(WatchCase):
         self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
         # With the microphone free again the watch says what it sees.
         self.look("NOBODY", minute=5)
-        self.assertEqual(self.said, ["Hello unidentified person", "I see nobody"])
+        self.assertEqual(self.said, ["Let us have a chat", "I see nobody"])
 
     def test_one_look_that_misses_the_person_does_not_end_it(self):
         self.look("PERSON")
@@ -357,7 +357,7 @@ class TheConversation(WatchCase):
                                lambda name: "no chat: No saved instruction named 'JustChat'."):
             worked, line = self.look("PERSON")
         self.assertTrue(worked)
-        self.assertEqual(line, "person: said 'Hello unidentified person'; "
+        self.assertEqual(line, "person: said 'Let us have a chat'; "
                                "no chat: No saved instruction named 'JustChat'.")
 
     def test_switched_off_the_watch_ends_its_chat(self):
@@ -480,20 +480,20 @@ class TheSentencesAsSoundFiles(WatchCase):
 
     def test_each_sentence_has_a_file_of_its_own(self):
         watch._say("I see nobody")
-        watch._say("Hello unidentified person")
+        watch._say("Let us have a chat")
         watch._say("I see nobody")
-        self.assertEqual(self.made, ["I see nobody", "Hello unidentified person"])
+        self.assertEqual(self.made, ["I see nobody", "Let us have a chat"])
         self.assertEqual(len(self.files()), 2)
 
     def test_another_voice_or_speed_is_made_anew_and_the_old_file_goes(self):
         watch._say("I see nobody")
-        watch._say("Hello unidentified person")
+        watch._say("Let us have a chat")
         self.voice = "Rex 2"
         watch._say("I see nobody")
         self.pace = 1.2
         watch._say("I see nobody")
         watch._say("I see nobody")
-        self.assertEqual(self.made, ["I see nobody", "Hello unidentified person",
+        self.assertEqual(self.made, ["I see nobody", "Let us have a chat",
                                      "I see nobody", "I see nobody"])
         names = self.files()
         self.assertEqual(len(names), 2)  # one per sentence: the other one's is untouched
