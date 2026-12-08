@@ -166,7 +166,35 @@ class OneLook(WatchCase):
         self.assertEqual(self.said, ["Let us have a chat"])
         self.assertEqual(self.photos, [self.work / "photo.jpg"])
         self.assertEqual(watch.read_state(self.datadir),
-                         {"seen": "person", "since": "2026-12-08 12:00:00"})
+                         {"seen": "person", "since": "2026-12-08 12:00:00",
+                          "boot": watch.boot_id()})
+
+    def test_after_a_restart_of_the_pi_the_first_look_speaks_and_starts_the_chat(self):
+        # What was seen is a file on the card and outlasts a restart, but
+        # whoever sits there after one has no conversation.
+        self.on()
+        with mock.patch.dict(os.environ, {watch.CHAT_ENV: "JustChat"}):
+            with mock.patch.object(watch, "boot_id", lambda: "before"):
+                self.look("PERSON")
+                worked, line = self.look("PERSON", minute=1)
+                self.assertEqual(line, "person, as before")
+            self.chat_is_running = False  # it went with the Pi
+            with mock.patch.object(watch, "boot_id", lambda: "after"):
+                self.assertEqual(watch.read_state(self.datadir), {})
+                worked, line = self.look("PERSON", minute=2)
+                self.assertEqual(
+                    line, "person: said 'Let us have a chat'; started the chat 'JustChat'")
+                worked, line = self.look("PERSON", minute=3)
+                self.assertEqual(line, "person, as before")
+        self.assertEqual(self.chats, [("start", "JustChat"), ("start", "JustChat")])
+
+    def test_a_state_written_before_there_was_a_boot_id_in_it_is_forgotten_on_the_pi(self):
+        (self.datadir.root / watch.STATE_NAME).write_text(
+            '{"seen": "person", "since": "2026-12-09 06:00:11"}', encoding="utf-8")
+        with mock.patch.object(watch, "boot_id", lambda: "this-start"):
+            self.assertEqual(watch.read_state(self.datadir), {})
+        with mock.patch.object(watch, "boot_id", lambda: ""):  # no such file: Windows
+            self.assertEqual(watch.read_state(self.datadir)["seen"], "person")
 
     def test_the_same_again_is_not_said_again(self):
         self.on()

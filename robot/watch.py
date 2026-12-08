@@ -115,18 +115,35 @@ def is_on(datadir) -> bool:
     return (datadir.root / FLAG_NAME).exists()
 
 
+BOOT_ID = "/proc/sys/kernel/random/boot_id"  # another one at every start of the Pi
+
+
+def boot_id() -> str:
+    """What names this start of the machine, '' where there is no such file."""
+    try:
+        return Path(BOOT_ID).read_text(encoding="ascii").strip()
+    except (OSError, ValueError):
+        return ""
+
+
 def read_state(datadir) -> dict:
+    """What was seen and said last, {} when nothing was, or when it was
+    before the Pi was last started: the file is on the card and outlasts a
+    restart, but whoever sits there after one has not been greeted and has
+    no conversation, so the first look has to speak."""
     try:
         state = json.loads((datadir.root / STATE_NAME).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return state if isinstance(state, dict) else {}
+    if not isinstance(state, dict) or state.get("boot", "") != boot_id():
+        return {}
+    return state
 
 
 def write_state(datadir, seen: str, now=None) -> None:
     stamp = (now or datetime.now()).strftime("%Y-%m-%d %H:%M:%S")
     atomic_write_text(datadir.root / STATE_NAME,
-                      json.dumps({"seen": seen, "since": stamp}, indent=1))
+                      json.dumps({"seen": seen, "since": stamp, "boot": boot_id()}, indent=1))
 
 
 def forget_state(datadir) -> None:
