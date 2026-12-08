@@ -61,21 +61,35 @@ is. The owner approved the plan below before it was built.
   writes them again, and they can be changed in the editor and the System
   Prompts window. The two sentences are `watch.SENTENCES`, in code.
 
-## What it stands back for
+## What it waits for
 
-- A look does nothing while another run is in progress (a record in
-  `runs/` whose program is alive, `watch.other_runs`): that run may be
-  listening and would hear the sentence, and it uses the same camera. It
-  checks again before speaking; a sentence held back that way is said at
-  the first look that is free, since the state is only written once the
-  sentence was spoken.
-- While the watch is on, `autostart.sh boot` starts nothing ("the watch is
-  on (watch.sh): the interface is not started"). The owner agreed to that
-  with the plan: the hands-free run the Pi otherwise comes up with would
-  stop every look, and would hear the watch. An interface started by hand
-  works as ever, and the watch waits while its run lasts.
-- A spoken "bye" still powers the Pi off. With the watch on, the next
-  start brings the watch and no interface.
+- It looks every minute whatever else is running. Only the sentence
+  waits: while a recorder or a player runs (`watch.sound_in_use`, a
+  process named `arecord` or `aplay` in `/proc`) it is held back, and the
+  journal says `person, not said yet: the microphone in use`. A robot
+  that listens would take the sentence for something said to it.
+- A held sentence is said at the first look that finds the sound free,
+  since the state is only written once the sentence was spoken. If what
+  is seen has gone back by then, nothing is said at all.
+- Beside a hands-free run that means: the watch is silent for as long as
+  the robot waits for speech, which is most of the time. Its sentence
+  comes at a look that falls while the robot is working on a reply, or
+  after the run has ended. The owner was told so.
+- The first version (the same morning) did no look at all while any run
+  was in progress, and `autostart.sh boot` started no interface while the
+  watch was on. The owner asked whether that was needed, was given the
+  three choices and chose this one ("Do 1"). Autostart is as it was
+  before the watch: the Pi comes up with the interface AND the watch.
+- The camera and the microphone are one USB device (see the collision of
+  2026-11-22 in `CLAUDE.md`). Tried on the Pi 4 before the change, with
+  nothing else running: a photo in the middle of a recording, and a
+  recording begun in the middle of a photo, three times each. All twelve
+  files were whole and the kernel said nothing. A look's photo takes two
+  seconds; should one ever collide with a run's own photo, the look fails
+  and the next minute tries again, and the run's photo may fail too.
+- Not tried: two players at once on the speakers. The watch does not
+  start its own while one runs; a `speak` of a run that begins in the
+  second or two the watch is talking has not been seen.
 
 ## What it leaves behind
 

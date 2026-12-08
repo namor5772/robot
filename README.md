@@ -329,12 +329,13 @@ bash ~/robot/scripts/watch.sh status   # which of the two, and the last look
   them about 31 cents.
 - The photo is one file in `/tmp`, replaced every minute: none is kept. Each
   one is sent to Anthropic to be looked at.
-- The watch stands back while any other run is in progress, so that it
-  neither speaks into a conversation nor is heard by a robot that listens.
-  It goes on by itself when that run has ended.
-- While the watch is on, the Pi does NOT start the interface by itself (see
-  above), even with autostart on: the run that listens would stop every
-  look. `ui.sh` by hand works as ever.
+- It looks every minute whatever else is running. Only its sentence waits:
+  while the microphone or the speakers are in use it holds the sentence
+  back and says it at the first look after that. So a robot that listens
+  (Hands-free) never hears the watch, and beside one the watch is silent
+  for as long as the robot waits for you to speak.
+- Autostart is not changed by it: with both on, the Pi comes up with the
+  interface and the watch.
 - `journalctl -u robot-watch` shows what each look found since the Pi
   started. Of the watch's saved chats only the newest 60 are kept; every
   look has its line in the cost log.

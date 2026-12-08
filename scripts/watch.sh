@@ -9,8 +9,8 @@
 #   bash ~/robot/scripts/watch.sh look     one look now (what the timer runs)
 #
 # Each look is a short paid run of the instruction "Watch", which "on" makes
-# the first time. A look stands back while any other run is in progress, and
-# while the watch is on the Pi does not start the interface by itself.
+# the first time. It looks whatever else is running; a sentence waits while
+# the microphone or the speakers are in use.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

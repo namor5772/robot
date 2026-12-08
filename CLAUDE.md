@@ -286,9 +286,10 @@ show the user the output. The user does not want to be asked to test things.
     what was pushed meanwhile reaches the Pi with the next deploy after it
     is back (as on 2026-11-25, when a docs commit waited that way).
 - With the watch on (`bash scripts/watch.sh status`, see "The watch") a
-  paid run takes a photo every minute and may speak, and stands back only
-  for a run in progress. A check that uses the camera or the speakers
-  looks first; switching the watch off is the owner's to do or to ask for.
+  paid run takes a photo every minute, whatever else runs, and speaks
+  when the microphone and the speakers are free. A check that uses the
+  camera or the speakers keeps clear of the first seconds of a minute;
+  switching the watch off is the owner's to do or to ask for.
 - With autostart on (`bash scripts/autostart.sh status`, see "Starting by
   itself"), every restart of the Pi starts a paid run of the owner's that
   listens to the room and may speak. A piece of work that has to restart

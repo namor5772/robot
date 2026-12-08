@@ -41,14 +41,14 @@ class WatchCase(unittest.TestCase):
     def on(self):
         return watch.switch_on(self.datadir, timer=self.timer)
 
-    def look(self, answer="PERSON", *, photo=None, ask=None, say=None, busy=None):
+    def look(self, answer="PERSON", *, photo=None, ask=None, say=None, in_use=None):
         def take(path):
             self.photos.append(path)
             path.write_bytes(b"jpeg")
 
         return watch.look(
             self.datadir, photo=photo or take, ask=ask or (lambda picture, work: answer),
-            say=say or self.said.append, busy=busy or (lambda datadir: []),
+            say=say or self.said.append, in_use=in_use or (lambda: ""),
             now=datetime(2026, 12, 8, 12, 0, 0))
 
 
@@ -171,22 +171,33 @@ class OneLook(WatchCase):
         self.look(ask=lambda picture, work: given.append((picture, work)) or "NOBODY")
         self.assertEqual(given, [(self.work / "photo.jpg", self.work)])
 
-    def test_while_another_run_is_in_progress_there_is_no_look(self):
+    def test_while_the_microphone_is_in_use_it_looks_and_holds_the_sentence(self):
         self.on()
-        worked, line = self.look(busy=lambda datadir: [4321])
-        self.assertEqual((worked, line), (True, "a run is in progress: no look"))
-        self.assertEqual((self.photos, self.said), ([], []))
-
-    def test_a_run_that_began_during_the_look_is_not_spoken_into(self):
-        self.on()
-        answers = iter([[], [4321]])
-        worked, line = self.look("PERSON", busy=lambda datadir: next(answers))
-        self.assertEqual((worked, line), (True, "person, not said: a run has begun"))
+        worked, line = self.look("PERSON", in_use=lambda: "the microphone")
+        self.assertEqual((worked, line),
+                         (True, "person, not said yet: the microphone in use"))
+        self.assertEqual(len(self.photos), 1)
         self.assertEqual(self.said, [])
-        # Not written down as said, so the next look that is free says it.
+        # Not written down as said, so the first look that is free says it.
         self.assertEqual(watch.read_state(self.datadir), {})
+        self.look("PERSON", in_use=lambda: "the speakers")
+        self.assertEqual(self.said, [])
         self.look("PERSON")
         self.assertEqual(self.said, ["Hello unidentified person"])
+
+    def test_a_change_that_went_back_while_it_was_held_is_never_said(self):
+        self.on()
+        self.look("NOBODY")
+        self.look("PERSON", in_use=lambda: "the microphone")
+        self.assertEqual(self.look("NOBODY"), (True, "nobody, as before"))
+        self.assertEqual(self.said, ["I see nobody"])
+
+    def test_nothing_is_asked_about_the_sound_when_nothing_is_to_be_said(self):
+        self.on()
+        self.look("PERSON")
+        asked = []
+        self.look("PERSON", in_use=lambda: asked.append(1) or "the microphone")
+        self.assertEqual(asked, [])
 
     def test_no_photo_is_a_look_that_failed(self):
         self.on()
@@ -233,25 +244,29 @@ class OneLook(WatchCase):
         self.assertEqual(self.said, ["Hello unidentified person"])
 
 
-class RunsInProgress(WatchCase):
-    def record(self, pid):
-        (self.datadir.runs_dir / f"agent_run_{pid}.json").write_text("{}", encoding="ascii")
+class TheSoundInUse(unittest.TestCase):
+    def proc(self, *programs):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for number, program in enumerate(programs, start=100):
+            (Path(folder.name) / str(number)).mkdir()
+            (Path(folder.name) / str(number) / "comm").write_text(program + "\n",
+                                                                  encoding="ascii")
+        (Path(folder.name) / "meminfo").write_text("x", encoding="ascii")
+        (Path(folder.name) / "999").mkdir()  # a process that ended: no comm to read
+        return folder.name
 
-    def test_none_when_the_folder_is_empty(self):
-        self.assertEqual(watch.other_runs(self.datadir, is_alive=lambda pid: True), [])
+    def test_nothing_when_neither_program_runs(self):
+        self.assertEqual(watch.sound_in_use(self.proc("bash", "python", "arecord-like")), "")
 
-    def test_a_record_whose_program_runs_counts(self):
-        self.record(4321)
-        self.record(99)
-        self.assertEqual(watch.other_runs(self.datadir, is_alive=lambda pid: True), [99, 4321])
+    def test_a_recorder_is_the_microphone_in_use(self):
+        self.assertEqual(watch.sound_in_use(self.proc("bash", "arecord")), "the microphone")
 
-    def test_a_record_left_by_a_program_that_is_gone_does_not(self):
-        self.record(4321)
-        self.assertEqual(watch.other_runs(self.datadir, is_alive=lambda pid: False), [])
+    def test_a_player_is_the_speakers_in_use(self):
+        self.assertEqual(watch.sound_in_use(self.proc("aplay", "bash")), "the speakers")
 
-    def test_other_files_there_do_not(self):
-        (self.datadir.runs_dir / "notes.txt").write_text("x", encoding="ascii")
-        self.assertEqual(watch.other_runs(self.datadir, is_alive=lambda pid: True), [])
+    def test_where_there_is_no_list_of_processes_nothing_is_in_use(self):
+        self.assertEqual(watch.sound_in_use(os.path.join(self.proc(), "none")), "")
 
 
 class TheSavedChats(WatchCase):
@@ -302,7 +317,8 @@ class TheSwitch(WatchCase):
         self.assertTrue((self.datadir.root / "watch_on").exists())
         self.assertEqual(self.timer_calls[0], "enable --now robot-watch.timer")
         self.assertTrue(any(line.startswith("The watch is ON") for line in told))
-        self.assertTrue(any("does not start the interface by itself" in line for line in told))
+        self.assertTrue(any("waits while the microphone or the speakers" in line
+                            for line in told))
         self.timer_calls.clear()
         told = watch.switch_off(self.datadir, timer=self.timer)
         self.assertEqual(self.timer_calls, ["disable --now robot-watch.timer"])
@@ -318,16 +334,15 @@ class TheSwitch(WatchCase):
         told = watch.switch_on(self.datadir, timer=lambda *words: (None, ""))
         self.assertFalse(any("timer" in line for line in told))
 
-    def test_the_status_tells_what_was_seen_and_of_a_run_in_progress(self):
+    def test_the_status_tells_what_was_seen_and_the_last_look(self):
         self.on()
         self.look("PERSON")
         self.work.mkdir(exist_ok=True)
         (self.work / "last.txt").write_text("2026-12-08 12:00:09 person, as before\n",
                                             encoding="utf-8")
-        told = watch.status(self.datadir, timer=self.timer, busy=lambda datadir: [7])
+        told = watch.status(self.datadir, timer=self.timer)
         self.assertIn("Seen last: person, since 2026-12-08 12:00:00.", told)
         self.assertIn("Last look: 2026-12-08 12:00:09 person, as before", told)
-        self.assertIn("A run is in progress: no looks until it has ended.", told)
 
 
 class TheRunOfALook(WatchCase):
@@ -436,19 +451,12 @@ class TheTimerDeployWrites(ScriptCase):
         self.assertEqual((calls, told), ([], ""))
 
 
-class AutostartStandsBack(ScriptCase):
-    def test_with_the_watch_on_the_interface_is_not_started(self):
+class AutostartBesideTheWatch(ScriptCase):
+    def test_the_interface_starts_with_the_watch_on_as_with_it_off(self):
         self.run_it("on")
         (self.data / "watch_on").touch()
         code, told = self.run_it("boot")
-        self.assertEqual(code, 0)
-        self.assertIn("the watch is on (watch.sh): the interface is not started", told)
-        self.assertEqual(self.lines("calls"), [])
-        self.assertIn("the watch is on", self.run_it("status")[1])
-
-    def test_with_the_watch_off_it_starts_as_ever(self):
-        self.run_it("on")
-        self.run_it("boot")
+        self.assertEqual(code, 0, told)
         self.assertEqual(self.lines("calls")[-1], "--start")
         self.assertNotIn("watch", self.run_it("status")[1])
 

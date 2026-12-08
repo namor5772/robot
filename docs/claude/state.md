@@ -220,5 +220,9 @@ Read from the Pi that morning, and from the code.
   in `test_watch`. Tried on the Pi in a scratch copy with paid looks
   before it was pushed. Deployed (twice, for the new step): the same
   1,861 pass on the Pi (2 skipped). The watch was switched on there at
-  11:26 and LEFT ON, as the owner had asked for it; autostart is on as
-  well and stands back for it.
+  11:26 and LEFT ON, as the owner had asked for it. At the owner's word
+  the Pi was restarted at 11:53 and the watch came back by itself.
+- 2026-12-08, after that: the watch looks whatever else runs and only
+  holds its sentence while the microphone or the speakers are in use, and
+  autostart no longer stands back for it (the owner's choice, see "What
+  it waits for" in `docs/claude/watch.md`).

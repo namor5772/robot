@@ -14,8 +14,9 @@ So the model only looks. The photo before it and the speaking after it are
 done here, which keeps a look at two calls and makes sure that the robot does
 not say the same sentence every minute.
 
-A look stands back while any other run is in progress: that run may be
-listening through the microphone, and it uses the same camera.
+A look is made whatever else is running. Only the sentence waits: while the
+microphone or the speakers are in use it is held back, so that a robot that
+listens does not hear the watch, and it is said at the first look after that.
 """
 
 import argparse
@@ -29,7 +30,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
-from robot import costs, instructions, system_prompts
+from robot import instructions, system_prompts
 from robot.datastore import DataDir, atomic_write_text
 
 REPO = Path(__file__).resolve().parent.parent
@@ -231,19 +232,30 @@ def verdict(answer: str):
     return PERSON if person else NOBODY
 
 
-def other_runs(datadir, is_alive=costs.process_is_robot) -> list:
-    """The process numbers of the runs in progress, from the records they
-    keep while they run. A record whose program is gone does not count."""
+SOUND_PROGRAMS = {"arecord": "the microphone", "aplay": "the speakers"}
+
+
+def sound_in_use(proc="/proc") -> str:
+    """What of the sound is in use right now: 'the microphone' while a
+    recorder runs (a robot that listens, or one that records), 'the speakers'
+    while a player does, '' when neither. Read from the list of processes;
+    where there is none to read (not Linux) the answer is ''."""
     try:
-        names = os.listdir(datadir.runs_dir)
+        numbers = [name for name in os.listdir(proc) if name.isdigit()]
     except OSError:
-        return []
-    found = []
-    for name in names:
-        number = re.fullmatch(r"agent_run_(\d+)\.json", name)
-        if number and int(number.group(1)) != os.getpid() and is_alive(int(number.group(1))):
-            found.append(int(number.group(1)))
-    return sorted(found)
+        return ""
+    found = set()
+    for number in numbers:
+        try:
+            with open(os.path.join(proc, number, "comm"), encoding="ascii",
+                      errors="replace") as source:
+                found.add(source.read().strip())
+        except OSError:
+            continue  # the process ended meanwhile
+    for program, what in SOUND_PROGRAMS.items():
+        if program in found:
+            return what
+    return ""
 
 
 def prune_chats(datadir, keep=KEEP_CHATS) -> int:
@@ -273,15 +285,12 @@ def _say(text: str) -> None:
     speaking.say(text)
 
 
-def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, busy=other_runs,
+def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, in_use=sound_in_use,
          now=None) -> tuple:
     """One look. Returns (worked, line): the line says what happened, and
     `worked` is False only when the look was tried and could not be finished."""
     if not is_on(datadir):
         return True, "the watch is off: no look"
-    running = busy(datadir)
-    if running:
-        return True, "a run is in progress: no look"
     work = work_dir()
     picture = work / "photo.jpg"
     try:
@@ -301,9 +310,11 @@ def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, busy=other_r
     if seen == before:
         return True, f"{seen}, as before"
     sentence = SENTENCES[seen]
-    if busy(datadir):
-        # A run began while this look was under way: it may be listening.
-        return True, f"{seen}, not said: a run has begun"
+    used = in_use()
+    if used:
+        # Not written down as said: the first look that finds the sound free
+        # says it.
+        return True, f"{seen}, not said yet: {used} in use"
     try:
         say(sentence)
     except Exception as error:  # the next look tries again: the state is as it was
@@ -328,7 +339,7 @@ def systemctl(*words) -> tuple:
     return done.returncode, (done.stdout + done.stderr).decode("utf-8", "replace").strip()
 
 
-def status(datadir, *, timer=systemctl, busy=other_runs) -> list:
+def status(datadir, *, timer=systemctl) -> list:
     lines = []
     if not is_on(datadir):
         lines.append("The watch is OFF: no looks through the camera.")
@@ -346,10 +357,7 @@ def status(datadir, *, timer=systemctl, busy=other_runs) -> list:
         lines.append("Last look: " + (work_dir() / "last.txt").read_text(encoding="utf-8").strip())
     except OSError:
         pass
-    if busy(datadir):
-        lines.append("A run is in progress: no looks until it has ended.")
-    lines.append("While the watch is on, the Pi does not start the interface by itself "
-                 "(autostart.sh).")
+    lines.append("A sentence waits while the microphone or the speakers are in use.")
     return lines
 
 
