@@ -255,4 +255,6 @@ Read from the Pi that morning, and from the code.
   log from 05:04), and its sentence for nobody is "I see nobody so
   I'll stop listening". Both at the owner's word, after the first
   day's costs were put before them (see "What was measured" in
-  `docs/claude/watch.md`). The same 1,890 tests.
+  `docs/claude/watch.md`). The same 1,890 tests. Later that morning,
+  also at the owner's word: a spoken "bye" in the watch's conversation
+  powers the Pi off again, as in every other one.

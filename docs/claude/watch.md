@@ -201,6 +201,19 @@ is. The owner approved the plan below before it was built.
   from `/proc`, not the launcher script whose command line has the same
   words). The run is wound down, its cost logged and its chat saved, and
   the interface closes. `watch.sh off` ends it the same way.
+- Since 2026-12-09 a spoken "bye" in this conversation powers the Pi
+  off, as in every other one that listens. The owner's word, once told
+  that with autostart off the watch is the only thing that starts with
+  the Pi: "make the word bye have the same shutting down effect it used
+  to have previously". `start_chat` no longer gives `--no-power-off`;
+  the option itself stays in `robot.tui` for any start by hand. What
+  these notes say above and below of a "bye" that powers nothing off
+  (`ui.sh ... --no-power-off`, the trial with "Bye." through the
+  speakers) is how it was on 2026-12-08. A conversation that was
+  running when this was deployed keeps the old way until it ends.
+  Not tried live by a session: a real power-off ends the session's
+  access to the Pi. The command is one word shorter; the power-off
+  after a spoken "bye" is the code of "Hands-free", unchanged.
 - Silence does not end it, and that is the owner's word (2026-12-08,
   offered an end after some minutes without a reply): "No, leave as is.
   I want it to be ready to listen to me for as long as i am at my

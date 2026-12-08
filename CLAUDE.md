@@ -493,8 +493,10 @@ topic's file.
 - A conversation ended by a SPOKEN "bye", and only that, powers the Pi off,
   with no question asked, at the owner's request (see "Hands-free").
   Hands-free hears whoever speaks. The one exception, also the owner's:
-  an interface started with `--no-power-off`, as the watch starts its
-  conversation (see "The watch").
+  an interface started with `--no-power-off`. The watch started its
+  conversation that way for a day; since 2026-12-09 it does not, at the
+  owner's word, and a spoken "bye" there powers the Pi off too (see
+  "The watch").
 - `manage_memories` has no `delete` and no `roll_back`, at the owner's
   word. Do not add the two actions unasked.
 - An instruction's named system prompt replaces the WHOLE built-in prompt,

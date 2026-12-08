@@ -392,7 +392,7 @@ class StartingAndEndingIt(unittest.TestCase):
 
     real_programs = staticmethod(watch.chat_programs)
 
-    def test_the_chat_is_a_headless_interface_that_listens_and_powers_nothing_off(self):
+    def test_the_chat_is_a_headless_interface_that_listens_and_bye_powers_off_as_ever(self):
         done = subprocess.CompletedProcess([], 0, b"Started as the interface 'watch-215011'.\n", b"")
         with mock.patch.object(watch.subprocess, "run", return_value=done) as run:
             self.assertEqual(watch.start_chat("JustChat", datetime(2026, 12, 8, 21, 50, 11)),
@@ -401,7 +401,10 @@ class StartingAndEndingIt(unittest.TestCase):
         self.assertEqual(command[0], "bash")
         self.assertEqual(Path(command[1]), REPO / "scripts" / "ui.sh")
         self.assertEqual(command[2:], ["-l", "JustChat", "--headless", "--session", "watch-215011",
-                                       "--hands-free", "--no-power-off"])
+                                       "--hands-free"])
+        # The owner's word on 2026-12-09: a spoken "bye" powers the Pi off
+        # here too, so the option that prevents it is not given.
+        self.assertNotIn("--no-power-off", command)
         self.assertTrue(run.call_args[1]["env"]["LANG"])
 
     def test_every_start_has_a_name_of_its_own_that_ui_sh_takes(self):
