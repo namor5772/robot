@@ -257,4 +257,7 @@ Read from the Pi that morning, and from the code.
   day's costs were put before them (see "What was measured" in
   `docs/claude/watch.md`). The same 1,890 tests. Later that morning,
   also at the owner's word: a spoken "bye" in the watch's conversation
-  powers the Pi off again, as in every other one.
+  powers the Pi off again, as in every other one. And a fix: after a
+  restart of the Pi the watch's first look speaks and starts the
+  conversation (what it had seen before the restart no longer counts).
+  1,892 tests, 2 of them new.

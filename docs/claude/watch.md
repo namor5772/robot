@@ -198,6 +198,23 @@ is. The owner approved the plan below before it was built.
   last. And one look that fails to make out a person who has not moved
   counts as their leaving: the nobody sentence, then at the next look
   the greeting and a new conversation.
+- A restart of the Pi counts as an arrival, since 2026-12-09. Until
+  then it did not: `watch_state.json` is on the card and outlasts a
+  restart, so the owner, who restarted the Pi at 06:04 that morning and
+  sat in view, was `person, as before` at every look, was not greeted
+  and got no conversation ("the Pi has not woken up to start a
+  conversation"). A session had told them the day before that the
+  first look after a restart speaks, which was wrong: only `watch.sh
+  on` forgot the state. Now the state carries the kernel's boot id
+  (`/proc/sys/kernel/random/boot_id`, `watch.boot_id`), and
+  `read_state` gives nothing for a state written in another start of
+  the Pi, or with no id in it. So the first look after a restart says
+  what it sees, and starts the conversation when that is a person.
+  Deployed at 06:10; the next look: `06:11:11 person: said 'Let us
+  have a chat'; started the chat 'JustChat'`, as `watch-061110`, with
+  an `arecord` of its own and, for the first time, no
+  `--no-power-off`. Where there is no such file (Windows) the id is
+  empty and the state counts as before.
 - A greeting that is held back (the microphone in use: another run is
   listening) starts no chat either. So beside a hands-free run of the
   owner's, such as the one autostart brings up, the watch neither speaks
