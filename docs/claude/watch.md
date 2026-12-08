@@ -47,6 +47,15 @@ is. The owner approved the plan below before it was built.
   - neither: nothing is said. The state is written at once and the
     line reads `nobody: nothing said, no conversation was running`. It
     does not wait for the sound to be free: there is nothing to say.
+  Seen live after the deploy, twice, for the case where it is still
+  said: `08:37:11 nobody: said 'I see nobody so I'll stop listening';
+  ended the chat: nobody for 3 min`, and the same at 08:44:11. Ended
+  and said in ONE look: the conversation lets go of the microphone
+  within the second of its signal, so the look that ends it finds the
+  sound free. (The notes above, of 2026-12-08, have the sentence come
+  a look later; the unit tests' stand-in keeps the microphone "in use"
+  for that look, which is why they show it so.) The silent case had
+  not come up by then: the owner was told so.
   That last case is also the first look after `watch.sh on` or a
   restart that sees nobody, and a look that misses somebody who has no
   conversation. With no conversation configured (`ROBOT_WATCH_CHAT`
