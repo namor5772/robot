@@ -243,3 +243,9 @@ Read from the Pi that morning, and from the code.
   files it makes once (see "The sentences as sound files"). 1,886 tests
   on the laptop (78 skipped), 5 of them new. Later that evening the
   sentence for somebody in view became "Let us have a chat".
+- 2026-12-08, late evening: an idle interface opened by hand as
+  `--session watch` kept the watch's conversation from starting. Since
+  then each conversation has a name of its own, `watch-HHMMSS` (see
+  "The conversation with whoever comes into view"). 1,890 tests on the
+  laptop (78 skipped), 2 of them new. Tried on the Pi in a scratch
+  copy first.

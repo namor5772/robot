@@ -352,6 +352,16 @@ class TheConversation(WatchCase):
         self.look("PERSON", minute=4)
         self.assertEqual(self.chats, [("start", "JustChat"), ("start", "JustChat")])
 
+    def test_no_second_chat_while_the_first_is_running(self):
+        # Gone and back within the three minutes, the sound free each time
+        # (the robot was working on a reply): greeted, but the chat that is
+        # still running is the one they have.
+        self.look("PERSON")
+        self.look("NOBODY", minute=1)
+        worked, line = self.look("PERSON", minute=2)
+        self.assertEqual(line, "person: said 'Let us have a chat'; the chat is still running")
+        self.assertEqual(self.chats, [("start", "JustChat")])
+
     def test_what_ui_sh_refuses_is_told_in_the_looks_line(self):
         with mock.patch.object(watch, "start_chat",
                                lambda name: "no chat: No saved instruction named 'JustChat'."):
@@ -382,15 +392,31 @@ class StartingAndEndingIt(unittest.TestCase):
     real_programs = staticmethod(watch.chat_programs)
 
     def test_the_chat_is_a_headless_interface_that_listens_and_powers_nothing_off(self):
-        done = subprocess.CompletedProcess([], 0, b"Started as the interface 'watch'.\n", b"")
+        done = subprocess.CompletedProcess([], 0, b"Started as the interface 'watch-215011'.\n", b"")
         with mock.patch.object(watch.subprocess, "run", return_value=done) as run:
-            self.assertEqual(watch.start_chat("JustChat"), "started the chat 'JustChat'")
+            self.assertEqual(watch.start_chat("JustChat", datetime(2026, 12, 8, 21, 50, 11)),
+                             "started the chat 'JustChat'")
         command = run.call_args[0][0]
         self.assertEqual(command[0], "bash")
         self.assertEqual(Path(command[1]), REPO / "scripts" / "ui.sh")
-        self.assertEqual(command[2:], ["-l", "JustChat", "--headless", "--session", "watch",
+        self.assertEqual(command[2:], ["-l", "JustChat", "--headless", "--session", "watch-215011",
                                        "--hands-free", "--no-power-off"])
         self.assertTrue(run.call_args[1]["env"]["LANG"])
+
+    def test_every_start_has_a_name_of_its_own_that_ui_sh_takes(self):
+        # ui.sh: 1 to 12 letters, digits, - or _. A name with the time in it
+        # is one no interface opened by hand can have taken.
+        done = subprocess.CompletedProcess([], 0, b"", b"")
+        names = []
+        for moment in (datetime(2026, 12, 8, 0, 0, 0), datetime(2026, 12, 8, 23, 59, 59)):
+            with mock.patch.object(watch.subprocess, "run", return_value=done) as run:
+                watch.start_chat("JustChat", moment)
+            command = run.call_args[0][0]
+            names.append(command[command.index("--session") + 1])
+        self.assertEqual(names, ["watch-000000", "watch-235959"])
+        for name in names:
+            self.assertRegex(name, r"^[A-Za-z0-9_-]{1,12}$")
+            self.assertNotEqual(name, "watch")
 
     def test_a_refusal_is_passed_on_in_one_line(self):
         done = subprocess.CompletedProcess(
@@ -409,10 +435,18 @@ class StartingAndEndingIt(unittest.TestCase):
                 "\0".join(words).encode("utf-8") + b"\0")
         return folder.name
 
-    def test_only_the_interface_named_watch_is_the_chats_program(self):
+    def test_only_a_headless_interface_with_a_name_of_the_watchs_is_the_chats_program(self):
         python = ".venv/bin/python"
         proc = self.proc(
+            # As it was named until 2026-12-08: one still running is the watch's.
             p200=[python, "-m", "robot.tui", "--session", "watch", "--headless", "-l", "JustChat"],
+            p199=[python, "-m", "robot.tui", "--session", "watch-215011", "--headless"],
+            p208=[python, "-m", "robot.tui", "--session", "watch-215011"],
+            p209=[python, "-m", "robot.tui", "--session", "watch-21501", "--headless"],
+            p210=[python, "-m", "robot.tui", "--session", "h1", "--headless", "--hands-free",
+                  "--no-power-off"],
+            p211=["bash", "scripts/chat.sh", "--inside-tmux", "robot.tui", "--session",
+                  "watch-215011", "--headless"],
             p201=[python, "-m", "robot.tui"],
             p202=[python, "-m", "robot.tui", "--session", "2"],
             p203=[python, "-m", "robot.tui", "--session", "watcher", "--headless"],
@@ -421,7 +455,8 @@ class StartingAndEndingIt(unittest.TestCase):
             p206=[python, "-m", "robot.tui", "--session"],
             # Opened by hand under the same name: somebody's own interface.
             p207=[python, "-m", "robot.tui", "--session", "watch"])
-        self.assertEqual(watch.chat_programs(proc), [200])
+        self.assertEqual(watch.chat_programs(proc), [199, 200])
+        self.assertEqual(watch.chat_sessions(proc), {199: "watch-215011", 200: "watch"})
 
     def test_an_interface_opened_by_hand_under_that_name_is_no_conversation(self):
         python = ".venv/bin/python"
@@ -434,18 +469,19 @@ class StartingAndEndingIt(unittest.TestCase):
             kill.assert_not_called()
 
     def test_show_joins_a_conversation_and_starts_nothing_when_there_is_none(self):
-        with mock.patch.object(watch, "chat_programs", return_value=[]), \
+        with mock.patch.object(watch, "chat_sessions", return_value={}), \
                 mock.patch.object(watch.os, "execvp") as joined:
             told = watch.show_chat()
         joined.assert_not_called()
         self.assertEqual(len(told), 1)
         self.assertIn("No conversation is running", told[0])
-        with mock.patch.object(watch, "chat_programs", return_value=[200]), \
+        # The name is the running program's own, whatever it is.
+        with mock.patch.object(watch, "chat_sessions", return_value={200: "watch-215011"}), \
                 mock.patch.object(watch.os, "execvp") as joined, \
                 mock.patch.dict(os.environ, {watch.SOCKET_ENV: "zz-ui"}):
             watch.show_chat()
         joined.assert_called_once_with(
-            "tmux", ["tmux", "-L", "zz-ui", "attach-session", "-t", "=robot-ui-watch"])
+            "tmux", ["tmux", "-L", "zz-ui", "attach-session", "-t", "=robot-ui-watch-215011"])
 
     def test_ending_it_sends_the_signal_that_winds_a_run_down(self):
         import signal

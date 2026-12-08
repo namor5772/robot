@@ -85,7 +85,11 @@ KEEP_CHATS = 60  # the saved chats of the newest looks; older ones are removed
 # The conversation the watch starts with whoever comes into view.
 CHAT_ENV = "ROBOT_WATCH_CHAT"  # another instruction's name; set but empty: none
 CHAT_INSTRUCTION = "JustChat"
-CHAT_SESSION = "watch"  # the interface it runs in: watch.sh show joins it
+CHAT_SESSION = "watch"  # what its interface's name begins with: watch-HHMMSS
+# The names of the watch's interfaces. Each start has a name of its own, the
+# time in it, so no interface somebody opened by hand can have taken it. The
+# bare "watch" is what a conversation was named until 2026-12-08.
+_CHAT_SESSION = re.compile(r"^" + CHAT_SESSION + r"(-\d{6})?$")
 SOCKET_ENV = "ROBOT_SOCKET"  # the tmux of the interfaces, as ui.sh has it
 END_CHAT_AFTER = 180  # seconds of nobody in view, then the watch ends it
 
@@ -308,21 +312,21 @@ def _socket() -> str:
 
 
 def chat_running() -> bool:
-    """Whether a conversation the watch started is running. An interface of
-    that name which a person opened by hand is not one."""
+    """Whether a conversation the watch started is running. An interface
+    which a person opened by hand is not one, whatever its name."""
     return bool(chat_programs())
 
 
 def show_chat() -> list:
-    """Put the watch's conversation on this terminal. Only when one is
-    running: `ui.sh --session watch` would otherwise START an empty
-    interface of that name, which is no conversation and stands in the
-    way of the next one. Returns what to say when there is nothing to show."""
-    if not chat_running():
+    """Put the watch's conversation on this terminal: the interface of the
+    program that runs it, whose name is read from its command line. Returns
+    what to say when there is nothing to show."""
+    sessions = chat_sessions()
+    if not sessions:
         return ["No conversation is running. The watch starts one when somebody comes "
                 "into view."]
-    os.execvp("tmux", ["tmux", "-L", _socket(), "attach-session", "-t",
-                       f"=robot-ui-{CHAT_SESSION}"])
+    newest = sessions[max(sessions)]
+    os.execvp("tmux", ["tmux", "-L", _socket(), "attach-session", "-t", f"=robot-ui-{newest}"])
     return []  # not reached: the terminal is tmux's from here on
 
 
@@ -338,12 +342,14 @@ def _system_lang() -> str:
     return "C.UTF-8"
 
 
-def start_chat(name: str) -> str:
+def start_chat(name: str, now=None) -> str:
     """Start the conversation: a headless interface of its own that listens,
     and in which a spoken "bye" powers nothing off. Returns what to say of
-    it in the look's line. ui.sh refuses when that interface is running."""
+    it in the look's line. The interface's name has the time in it: ui.sh
+    refuses a name that is in use, and this one nobody has used before."""
+    session = f"{CHAT_SESSION}-{now or datetime.now():%H%M%S}"
     command = ["bash", str(REPO / "scripts" / "ui.sh"), "-l", name, "--headless",
-               "--session", CHAT_SESSION, "--hands-free", "--no-power-off"]
+               "--session", session, "--hands-free", "--no-power-off"]
     environment = dict(os.environ)
     environment.setdefault("LANG", _system_lang())
     try:
@@ -358,15 +364,22 @@ def start_chat(name: str) -> str:
 
 
 def chat_programs(proc="/proc") -> list:
-    """The process numbers of the interface the watch's conversation runs in:
-    a robot.tui started with --session watch AND --headless. Without the
-    second it is an interface somebody opened by hand under that name: not
-    a conversation of the watch's, and not the watch's to end."""
+    """The process numbers of the interfaces the watch's conversation runs
+    in (one, as a rule)."""
+    return sorted(chat_sessions(proc))
+
+
+def chat_sessions(proc="/proc") -> dict:
+    """The watch's conversations that are running: process number -> the
+    name of its interface. One is a robot.tui started with --headless AND
+    a --session name of the watch's. Without the first it is an interface
+    somebody opened by hand: not a conversation of the watch's, and not
+    the watch's to end."""
     try:
         numbers = [name for name in os.listdir(proc) if name.isdigit()]
     except OSError:
-        return []
-    found = []
+        return {}
+    found = {}
     for number in numbers:
         try:
             with open(os.path.join(proc, number, "cmdline"), "rb") as source:
@@ -376,10 +389,11 @@ def chat_programs(proc="/proc") -> list:
         # The program itself ("-m robot.tui"), not the script that started it,
         # whose command line names the same words.
         if "robot.tui" in words and words[words.index("robot.tui") - 1] == "-m" \
-                and "--session" in words and "--headless" in words \
-                and words[words.index("--session") + 1:][:1] == [CHAT_SESSION]:
-            found.append(int(number))
-    return sorted(found)
+                and "--session" in words and "--headless" in words:
+            session = "".join(words[words.index("--session") + 1:][:1])
+            if _CHAT_SESSION.match(session):
+                found[int(number)] = session
+    return found
 
 
 def end_chat() -> bool:
@@ -507,8 +521,9 @@ def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, in_use=sound
     write_state(datadir, seen, now)
     if chat and seen == PERSON:
         # Only now, after the greeting: the conversation then has the
-        # speakers and the microphone to itself.
-        more += "; " + start_chat(chat)
+        # speakers and the microphone to itself. One at a time: the name of
+        # a second one would be free, so the look itself has to hold back.
+        more += "; " + ("the chat is still running" if chat_running() else start_chat(chat))
     return True, f"{seen}: said '{sentence}'{more}"
 
 

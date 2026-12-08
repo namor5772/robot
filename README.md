@@ -341,10 +341,10 @@ bash ~/robot/scripts/watch.sh show     # join the conversation it has started
   interface and the watch.
 - Somebody who comes into view is greeted and then has a conversation
   started for them: the instruction `JustChat`, listening, in an interface
-  of its own that `watch.sh show` joins while it runs (not `ui.sh --session
-  watch`: with no conversation running that opens an empty interface of the
-  same name, which is then in the way of the next one). It starts once per
-  arrival.
+  of its own that `watch.sh show` joins while it runs. Each such interface
+  has a name of its own with the time in it (`watch-215011`), so nothing
+  you have open can be in its way. It starts once per arrival, and not
+  while an earlier one is still running.
   The watch ends it when it has seen nobody for three minutes, and so does
   saying "stop" or "bye". A spoken "bye" in THIS conversation does not
   switch the Pi off.

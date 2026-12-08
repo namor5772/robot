@@ -135,12 +135,39 @@ is. The owner approved the plan below before it was built.
   - A look that greets while the name is blocked has used up the
     arrival: the person must leave and come back, or `watch.sh on` is
     given again, which forgets what was seen last.
-  - Then the first real arrival: 21:50:11 `person: said 'Let us have a
+  - Then, with the name free: 21:50:11 `person: said 'Let us have a
     chat'; started the chat 'JustChat'`, and twenty seconds later the
     interface showed "Listening" with an `arecord` of its own.
-- Not built: a start that cannot be blocked this way (no fixed name:
-  the first free `h1`, `h2`, ..., written down for `show` and
-  `end_chat`). Proposed to the owner on 2026-12-08.
+- Since later that evening, at the owner's word ("Build the lasting
+  fix"), it cannot be blocked that way: every start has a name of its
+  own with the time in it, `--session watch-HHMMSS` (`start_chat`; 12
+  characters, the most `ui.sh` takes). Nobody can have opened that
+  name beforehand, and it is not used a second time.
+  - A conversation of the watch's is now a `robot.tui` with
+    `--headless` AND a `--session` of `watch-` and six digits
+    (`chat_sessions`, process number -> name, read from `/proc`; the
+    bare `watch` still counts, for one started before the change).
+    `watch.sh show` joins the interface of the name it finds there.
+  - Why not the first free `h1`, `h2`, ... with the name written to a
+    file, as was first proposed: such a name is used again. After the
+    conversation has ended by itself, a headless run of the owner's
+    can take the same `h1`, the file would still say `h1`, and the
+    watch would end the owner's run after three minutes of nobody.
+  - `ui.sh`'s refusal was also what kept a second conversation from
+    starting beside the first. That is now the look's own doing: with
+    one running, a greeting's line ends `; the chat is still running`
+    and nothing is started. (It takes somebody who leaves and is back
+    within the three minutes, with the sound free at both looks.)
+  - Tried on the Pi before it was pushed, in a scratch copy with a
+    tmux (`zz-ui`) and a data folder of its own, on a Haiku
+    instruction `ZZ Chat`: an interface opened by hand as `--session
+    watch` and left idle; `start_chat` beside it said `started the
+    chat`, `chat_sessions()` gave `{66738: 'watch-215721'}`, the
+    microphone was in use; `end_chat()` closed it within ten seconds
+    with its cost-log line written, and the interface opened by hand
+    was still there, untouched.
+  - What the lines above say of the name `watch` (the refusal, the
+    `no chat: ...` line, `=robot-ui-watch`) is how it was until then.
 - The two options are new in `robot.tui` and are for any start of the
   interface: `--hands-free` ticks the box for that start whatever was
   remembered (a headless interface otherwise always starts with it off),
@@ -189,9 +216,9 @@ is. The owner approved the plan below before it was built.
     `EnvironmentFile`): the service ended, the interface went on and
     listened (an `arecord` of its own), and `end_chat()` closed it.
 - A real arrival, the timer's look finding a person and starting
-  `JustChat` itself, was first seen at 21:50 on 2026-12-08 (see above).
-  What a start of `JustChat` costs (Sonnet, Meta, a memory) is in the
-  cost log from then on; it was not read out.
+  `JustChat` itself, came that same afternoon, at 15:58 and at 17:24
+  (see "State on 2026-11-28" in `docs/claude/state.md`, which has what
+  the two conversations cost).
 
 ## The sentences as sound files
 
