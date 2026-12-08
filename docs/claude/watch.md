@@ -286,6 +286,14 @@ is. The owner approved the plan below before it was built.
   cents. `ROBOT_WATCH_SIZE=1280x720` in the service brings the larger
   one back. Where these notes say 1280 x 720 of a look, that is how it
   was until then.
+- From the cost log at 05:28 on 2026-12-09, as the owner was told: the
+  first 25 looks at 640 x 360 cost 0.25 cents together (426 tokens of
+  picture each; the log rounds a look to 0.0001 dollars), so a day is
+  about 15 cents. The 1,050 looks at 1280 x 720 before them cost 21
+  cents. The ten runs of `JustChat` of the two days cost 1.21 dollars:
+  6.7 to 25 cents each (15 to 141 calls), about 12 on average. The log
+  does not say who started a run: some may have been the owner's by
+  hand. The conversations, not the looks, are the larger part.
 - xAI is paid only for a sentence that is spoken, a fraction of a cent.
 
 ## The first minutes, live
