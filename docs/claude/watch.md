@@ -19,8 +19,9 @@ is. The owner approved the plan below before it was built.
   which is what these notes quote elsewhere. It is said whenever the
   answer changes to nobody, also when no conversation was running (one
   the person had ended, or the first look after `watch.sh on`). The
-  sound file of the old sentence stays in `watch_speech/`, unused: only
-  the SAME sentence's older files are removed.
+  program removes only the SAME sentence's older sound files, so the
+  old sentence's file stayed in `watch_speech/`, unused; a session
+  removed it that day at the owner's word.
 
 - A timer on the Pi runs `python -m robot.watch look` once a minute. One
   look is three steps, and only the middle one is the model's:
