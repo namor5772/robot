@@ -218,4 +218,7 @@ Read from the Pi that morning, and from the code.
   the timer in `deploy.sh`, and `autostart.sh boot` starts nothing while
   the watch is on. 1,861 tests on the laptop (79 skipped), 43 of them new
   in `test_watch`. Tried on the Pi in a scratch copy with paid looks
-  before it was pushed.
+  before it was pushed. Deployed (twice, for the new step): the same
+  1,861 pass on the Pi (2 skipped). The watch was switched on there at
+  11:26 and LEFT ON, as the owner had asked for it; autostart is on as
+  well and stands back for it.

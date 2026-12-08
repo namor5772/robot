@@ -103,6 +103,18 @@ is. The owner approved the plan below before it was built.
   `ROBOT_WATCH_SIZE=640x360` in the service would halve it.
 - xAI is paid only for a sentence that is spoken, a fraction of a cent.
 
+## The first minutes, live
+
+- After the deploy, `watch.sh on` at 11:26 made the instruction and the
+  prompt in the owner's data folder and started the timer. The journal:
+  11:27:10 `nobody: said 'I see nobody'`, 11:28:12 `person: said 'Hello
+  unidentified person'` (somebody had come into view), 11:29:09 `person,
+  as before` and no sound. Each look began on the minute and ended 9 to
+  12 seconds later, 5.3 s of processor time. Cost-log lines: 0.0003 for
+  the first (it wrote the prompt to the cache), 0.0002 after.
+- No session saw or heard the room: that a sentence was audible is the
+  owner's to say.
+
 ## Not known
 
 - The model's answer on a person on a television or in a picture on the
