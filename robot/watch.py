@@ -14,6 +14,11 @@ So the model only looks. The photo before it and the speaking after it are
 done here, which keeps a look at two calls and makes sure that the robot does
 not say the same sentence every minute.
 
+When somebody has come into view and has been greeted, the watch also starts
+a conversation with them: a saved instruction, run in a headless interface
+that listens. It ends that conversation when nobody has been seen for some
+minutes. A spoken "bye" in it does not power the Pi off.
+
 A look is made whatever else is running. Only the sentence waits: while the
 microphone or the speakers are in use it is held back, so that a robot that
 listens does not hear the watch, and it is said at the first look after that.
@@ -24,6 +29,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -73,6 +79,13 @@ WORK_ENV = "ROBOT_WATCH_DIR"  # where the photo and the look's small files go
 PHOTO_TIMEOUT = 20
 RUN_TIMEOUT = 75
 KEEP_CHATS = 60  # the saved chats of the newest looks; older ones are removed
+
+# The conversation the watch starts with whoever comes into view.
+CHAT_ENV = "ROBOT_WATCH_CHAT"  # another instruction's name; set but empty: none
+CHAT_INSTRUCTION = "JustChat"
+CHAT_SESSION = "watch"  # the interface it runs in: ui.sh --session watch shows it
+SOCKET_ENV = "ROBOT_SOCKET"  # the tmux of the interfaces, as ui.sh has it
+END_CHAT_AFTER = 180  # seconds of nobody in view, then the watch ends it
 
 _CHAT_NAME = re.compile(
     r"^" + re.escape(INSTRUCTION) + r"_\d{4}-\d\d-\d\d_\d{6}(_\d+)?\.(json|txt)$")
@@ -279,6 +292,121 @@ def prune_chats(datadir, keep=KEEP_CHATS) -> int:
     return gone
 
 
+# ---- the conversation with whoever came into view ----
+
+
+def chat_instruction() -> str:
+    """The instruction the watch starts a conversation with, '' for none."""
+    given = os.environ.get(CHAT_ENV)
+    return CHAT_INSTRUCTION if given is None else given.strip()
+
+
+def _socket() -> str:
+    return os.environ.get(SOCKET_ENV, "").strip() or "robot-ui"
+
+
+def chat_running() -> bool:
+    """Whether the interface of the watch's conversation is there."""
+    if shutil.which("tmux") is None:
+        return False
+    try:
+        done = subprocess.run(
+            ["tmux", "-L", _socket(), "has-session", "-t", f"=robot-ui-{CHAT_SESSION}"],
+            stdin=subprocess.DEVNULL, capture_output=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return done.returncode == 0
+
+
+def _system_lang() -> str:
+    """The system's locale. A timer's service has none, and the lines of the
+    interface's windows need UTF-8 when somebody joins it."""
+    try:
+        for line in Path("/etc/default/locale").read_text(encoding="utf-8").splitlines():
+            if line.startswith("LANG="):
+                return line[5:].strip().strip('"') or "C.UTF-8"
+    except OSError:
+        pass
+    return "C.UTF-8"
+
+
+def start_chat(name: str) -> str:
+    """Start the conversation: a headless interface of its own that listens,
+    and in which a spoken "bye" powers nothing off. Returns what to say of
+    it in the look's line. ui.sh refuses when that interface is running."""
+    command = ["bash", str(REPO / "scripts" / "ui.sh"), "-l", name, "--headless",
+               "--session", CHAT_SESSION, "--hands-free", "--no-power-off"]
+    environment = dict(os.environ)
+    environment.setdefault("LANG", _system_lang())
+    try:
+        done = subprocess.run(command, cwd=str(REPO), stdin=subprocess.DEVNULL,
+                              capture_output=True, timeout=60, env=environment)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return f"no chat: {' '.join(str(error).split())[:200]}"
+    if done.returncode != 0:
+        said = (done.stdout + done.stderr).decode("utf-8", "replace").strip().splitlines()
+        return f"no chat: {' '.join((said[0] if said else 'ui.sh failed').split())[:200]}"
+    return f"started the chat '{name}'"
+
+
+def chat_programs(proc="/proc") -> list:
+    """The process numbers of the interface the watch's conversation runs in:
+    a robot.tui started with --session watch."""
+    try:
+        numbers = [name for name in os.listdir(proc) if name.isdigit()]
+    except OSError:
+        return []
+    found = []
+    for number in numbers:
+        try:
+            with open(os.path.join(proc, number, "cmdline"), "rb") as source:
+                words = source.read().decode("utf-8", "replace").split("\0")
+        except OSError:
+            continue
+        # The program itself ("-m robot.tui"), not the script that started it,
+        # whose command line names the same words.
+        if "robot.tui" in words and words[words.index("robot.tui") - 1] == "-m" \
+                and "--session" in words \
+                and words[words.index("--session") + 1:][:1] == [CHAT_SESSION]:
+            found.append(int(number))
+    return sorted(found)
+
+
+def end_chat() -> bool:
+    """End the watch's conversation the way STOP and Quit would: the signal
+    has the run wound down (its cost logged, its chat saved) and the
+    interface closes. True when there was one to end."""
+    ended = False
+    for number in chat_programs():
+        try:
+            os.kill(number, signal.SIGTERM)
+            ended = True
+        except OSError:
+            pass
+    return ended
+
+
+def _nobody_for(work: Path, seen: str, now: datetime) -> float:
+    """For how many seconds the looks have seen nobody, 0 when the last one
+    saw a person. Kept in a small file beside the photo."""
+    note = work / "nobody_since.txt"
+    if seen != NOBODY:
+        try:
+            note.unlink()
+        except OSError:
+            pass
+        return 0.0
+    try:
+        since = datetime.strptime(note.read_text(encoding="ascii").strip(), "%Y-%m-%d %H:%M:%S")
+    except (OSError, ValueError):
+        since = now
+        try:
+            note.write_text(now.strftime("%Y-%m-%d %H:%M:%S"), encoding="ascii")
+        except OSError:
+            pass
+    return max(0.0, (now - since).total_seconds())
+
+
 def _say(text: str) -> None:
     from robot import speaking
 
@@ -306,21 +434,31 @@ def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, in_use=sound
     seen = verdict(answer)
     if seen is None:
         return False, f"no clear answer: {' '.join(answer.split())[:120] or '(nothing)'}"
+    chat = chat_instruction()
+    more = ""
+    if chat:
+        gone_for = _nobody_for(work, seen, now or datetime.now())
+        if gone_for >= END_CHAT_AFTER and chat_running() and end_chat():
+            more = f"; ended the chat: nobody for {int(gone_for // 60)} min"
     before = read_state(datadir).get("seen")
     if seen == before:
-        return True, f"{seen}, as before"
+        return True, f"{seen}, as before{more}"
     sentence = SENTENCES[seen]
     used = in_use()
     if used:
         # Not written down as said: the first look that finds the sound free
         # says it.
-        return True, f"{seen}, not said yet: {used} in use"
+        return True, f"{seen}, not said yet: {used} in use{more}"
     try:
         say(sentence)
     except Exception as error:  # the next look tries again: the state is as it was
         return False, f"{seen}, but it could not be said: {' '.join(str(error).split())[:200]}"
     write_state(datadir, seen, now)
-    return True, f"{seen}: said '{sentence}'"
+    if chat and seen == PERSON:
+        # Only now, after the greeting: the conversation then has the
+        # speakers and the microphone to itself.
+        more += "; " + start_chat(chat)
+    return True, f"{seen}: said '{sentence}'{more}"
 
 
 # ---- the switch ----
@@ -358,6 +496,11 @@ def status(datadir, *, timer=systemctl) -> list:
     except OSError:
         pass
     lines.append("A sentence waits while the microphone or the speakers are in use.")
+    chat = chat_instruction()
+    if chat:
+        lines.append(f"Somebody who comes into view is greeted and then has the chat '{chat}' "
+                     + ("(running now: ui.sh --session " + CHAT_SESSION + " shows it)."
+                        if chat_running() else "started for them."))
     return lines
 
 
@@ -377,6 +520,7 @@ def switch_off(datadir, *, timer=systemctl) -> list:
     except FileNotFoundError:
         pass
     timer("disable", "--now", TIMER)
+    end_chat()  # a conversation the watch started goes with it
     return status(datadir, timer=timer)
 
 

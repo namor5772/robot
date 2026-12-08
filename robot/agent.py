@@ -128,7 +128,7 @@ class Agent:
     """One run. Create it, call run(), read status afterwards."""
 
     def __init__(self, *, settings, console, datadir, get_client, skills=None, learned=None,
-                 save_thinking=False, result_file=None, dry_run=False):
+                 save_thinking=False, result_file=None, dry_run=False, may_power_off=True):
         self.settings = settings
         self.console = console
         self.datadir = datadir
@@ -166,6 +166,9 @@ class Agent:
         # Set when the person ended the conversation by saying "bye" out
         # loud: the Pi is then powered off once the run has been wound down.
         self.power_off = False
+        # False for a conversation that must never do that (one the watch
+        # started with whoever came by): a spoken "bye" then only ends it.
+        self.may_power_off = bool(may_power_off)
         self._turn_text = ""
         self._truncated_note = ""
         self._drops_noted = None
@@ -577,7 +580,7 @@ class Agent:
             word = convo_end_word(reply)
             if word:
                 if console.last_reply_heard:
-                    self.power_off = word == POWER_OFF_WORD
+                    self.power_off = self.may_power_off and word == POWER_OFF_WORD
                     self._say_farewell(word)
                 break
             self.messages.append({"role": "user", "content": reply})

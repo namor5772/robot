@@ -99,7 +99,8 @@ WantedBy=multi-user.target"
 # which holds the switch). It is only written here. "watch.sh on" is what
 # enables and starts it: a deploy must not begin runs that cost money, nor
 # stop a watch that is on. systemd starts no second look while one is still
-# going, and ends one that hangs.
+# going, and ends one that hangs. KillMode=process: a look may start the
+# interface of a conversation (see watch.py), which must outlast the look.
 install_watch_timer() {
   local unit_dir="${ROBOT_SYSTEMD_DIR:-/etc/systemd/system}"
   local name wanted changed=0
@@ -114,7 +115,8 @@ Type=oneshot
 User=$(id -un)
 WorkingDirectory=$PWD
 ExecStart=$PWD/.venv/bin/python -m robot.watch look
-TimeoutStartSec=150"
+TimeoutStartSec=150
+KillMode=process"
     else
       wanted="[Unit]
 Description=Robot: a look through the camera every minute

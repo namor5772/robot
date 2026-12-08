@@ -226,3 +226,10 @@ Read from the Pi that morning, and from the code.
   holds its sentence while the microphone or the speakers are in use, and
   autostart no longer stands back for it (the owner's choice, see "What
   it waits for" in `docs/claude/watch.md`).
+- 2026-12-08, afternoon: the watch starts a conversation (`JustChat`)
+  with whoever comes into view and ends it when they have gone, and in
+  it a spoken "bye" does not power the Pi off; `robot.tui` has
+  `--hands-free` and `--no-power-off` for that (see "The conversation
+  with whoever comes into view" in `docs/claude/watch.md`). 1,881 tests
+  on the laptop (78 skipped), 20 of them new. Tried on the Pi in a
+  scratch copy first, a spoken "bye" through the speakers included.

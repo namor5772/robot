@@ -66,7 +66,8 @@ was tried and how, what failed and why, and the owner's decisions.
   webcam on a pan-tilt kit, two servos and their driver board on I2C.
 - `docs/claude/watch.md`: "The watch". A look through the camera every
   minute and a sentence when what is seen changes: `watch.sh`, its timer,
-  the instruction `Watch`, what a look costs.
+  the instruction `Watch`, what a look costs, and the conversation it
+  starts with whoever comes into view.
 - `docs/claude/interface.md`: "The windowed interface". "A run and the
   screen", "The screen and the keys", "The windows", "Starting by itself"
   (the autostart, and how to tell which code a running interface has),
@@ -491,7 +492,9 @@ topic's file.
   bring back the skipping of empty lines unasked.
 - A conversation ended by a SPOKEN "bye", and only that, powers the Pi off,
   with no question asked, at the owner's request (see "Hands-free").
-  Hands-free hears whoever speaks.
+  Hands-free hears whoever speaks. The one exception, also the owner's:
+  an interface started with `--no-power-off`, as the watch starts its
+  conversation (see "The watch").
 - `manage_memories` has no `delete` and no `roll_back`, at the owner's
   word. Do not add the two actions unasked.
 - An instruction's named system prompt replaces the WHOLE built-in prompt,

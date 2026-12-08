@@ -302,6 +302,12 @@ interface").
     `--headless` among its arguments, whatever the exit code: otherwise a
     failed run would leave "Ended (exit code 1). Press Enter to close."
     in a session nobody looks at, for ever.
+- Two more options of `robot.tui` since 2026-12-08, made for the watch's
+  conversation (see "The watch") and good for any start: `--hands-free`
+  (the box ticked for this start, whatever the state file says; a
+  headless copy still writes nothing) and `--no-power-off` (a spoken
+  "bye" only ends the conversation). `ui.sh` passes both on like any
+  other word.
 - Asked BEFORE anything is started (`headless_check`, reached through
   `python -m robot.tui --headless --can-start ...`, which needs no
   terminal and exits 2 with the reason): is the instruction there, and

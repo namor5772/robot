@@ -267,7 +267,9 @@ Without tmux: `cd ~/robot && .venv/bin/python -m robot.tui`.
 Options of `ui.sh`: `-l "Name"` opens on that instruction, `--session NAME`
 is a further interface (see "More than one at a time"), `--start` begins the
 run without START, and `--headless` is one run nobody has to watch (see "A
-headless interface").
+headless interface"). `--hands-free` starts with the Hands-free box ticked
+whatever it was last time, and with `--no-power-off` a spoken "bye" ends the
+conversation without switching the Pi off.
 
 ### Starting by itself when the Pi starts
 
@@ -336,6 +338,15 @@ bash ~/robot/scripts/watch.sh status   # which of the two, and the last look
   for as long as the robot waits for you to speak.
 - Autostart is not changed by it: with both on, the Pi comes up with the
   interface and the watch.
+- Somebody who comes into view is greeted and then has a conversation
+  started for them: the instruction `JustChat`, listening, in an interface
+  of its own that `ui.sh --session watch` shows. It starts once per arrival.
+  The watch ends it when it has seen nobody for three minutes, and so does
+  saying "stop" or "bye". A spoken "bye" in THIS conversation does not
+  switch the Pi off.
+- That needs the microphone to be free. While another run listens (the one
+  autostart brings up with Hands-free, say) the watch neither speaks nor
+  starts a conversation.
 - `journalctl -u robot-watch` shows what each look found since the Pi
   started. Of the watch's saved chats only the newest 60 are kept; every
   look has its line in the cost log.

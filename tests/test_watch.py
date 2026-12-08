@@ -27,9 +27,31 @@ class WatchCase(unittest.TestCase):
         self.datadir = DataDir(self.folder / "data")
         self.datadir.ensure()
         self.work = self.folder / "work"
-        patch = mock.patch.dict(os.environ, {watch.WORK_ENV: str(self.work)})
+        # No conversation unless a test asks for one, and never a real one:
+        # on the Pi the real functions would start an interface, and end the
+        # one the owner's watch has started.
+        patch = mock.patch.dict(os.environ, {watch.WORK_ENV: str(self.work), watch.CHAT_ENV: ""})
         patch.start()
         self.addCleanup(patch.stop)
+        self.chat_is_running = False
+        self.chats = []
+
+        def start(name):
+            self.chats.append(("start", name))
+            self.chat_is_running = True
+            return f"started the chat '{name}'"
+
+        def end():
+            was, self.chat_is_running = self.chat_is_running, False
+            if was:
+                self.chats.append(("end",))
+            return was
+
+        for name, stand_in in (("start_chat", start), ("end_chat", end),
+                               ("chat_running", lambda: self.chat_is_running)):
+            patch = mock.patch.object(watch, name, stand_in)
+            patch.start()
+            self.addCleanup(patch.stop)
         self.said = []
         self.photos = []
         self.timer_calls = []
@@ -41,7 +63,7 @@ class WatchCase(unittest.TestCase):
     def on(self):
         return watch.switch_on(self.datadir, timer=self.timer)
 
-    def look(self, answer="PERSON", *, photo=None, ask=None, say=None, in_use=None):
+    def look(self, answer="PERSON", *, photo=None, ask=None, say=None, in_use=None, minute=0):
         def take(path):
             self.photos.append(path)
             path.write_bytes(b"jpeg")
@@ -49,7 +71,7 @@ class WatchCase(unittest.TestCase):
         return watch.look(
             self.datadir, photo=photo or take, ask=ask or (lambda picture, work: answer),
             say=say or self.said.append, in_use=in_use or (lambda: ""),
-            now=datetime(2026, 12, 8, 12, 0, 0))
+            now=datetime(2026, 12, 8, 12, minute, 0))
 
 
 class TheAnswer(unittest.TestCase):
@@ -242,6 +264,170 @@ class OneLook(WatchCase):
         self.assertEqual(watch.read_state(self.datadir), {})
         self.look("PERSON")
         self.assertEqual(self.said, ["Hello unidentified person"])
+
+
+class TheConversation(WatchCase):
+    def setUp(self):
+        super().setUp()
+        patch = mock.patch.dict(os.environ, {watch.CHAT_ENV: "JustChat"})
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.on()
+
+    def test_the_instruction_is_justchat_unless_another_is_named(self):
+        self.assertEqual(watch.chat_instruction(), "JustChat")
+        with mock.patch.dict(os.environ, {watch.CHAT_ENV: " Other "}):
+            self.assertEqual(watch.chat_instruction(), "Other")
+        with mock.patch.dict(os.environ, {watch.CHAT_ENV: ""}):
+            self.assertEqual(watch.chat_instruction(), "")
+        os.environ.pop(watch.CHAT_ENV)
+        self.assertEqual(watch.chat_instruction(), "JustChat")
+
+    def test_somebody_who_comes_into_view_is_greeted_and_then_gets_the_chat(self):
+        order = []
+        self.look("NOBODY")
+        worked, line = self.look("PERSON", say=lambda text: order.append(text))
+        self.assertEqual(
+            (worked, line),
+            (True, "person: said 'Hello unidentified person'; started the chat 'JustChat'"))
+        self.assertEqual(self.chats, [("start", "JustChat")])
+        self.assertEqual(order, ["Hello unidentified person"])
+
+    def test_nobody_in_view_starts_none(self):
+        self.look("NOBODY")
+        self.assertEqual(self.chats, [])
+
+    def test_a_person_who_stays_gets_one_chat_not_one_a_minute(self):
+        self.look("PERSON")
+        self.look("PERSON", minute=1)
+        self.look("PERSON", minute=2)
+        self.assertEqual(self.chats, [("start", "JustChat")])
+
+    def test_a_greeting_that_is_held_back_starts_no_chat_yet(self):
+        self.look("PERSON", in_use=lambda: "the microphone")
+        self.assertEqual(self.chats, [])
+        self.look("PERSON", minute=1)
+        self.assertEqual(self.chats, [("start", "JustChat")])
+
+    def test_a_greeting_that_could_not_be_said_starts_none_either(self):
+        def mute(text):
+            raise RuntimeError("no network")
+
+        self.look("PERSON", say=mute)
+        self.assertEqual(self.chats, [])
+
+    def test_the_chat_is_ended_when_nobody_has_been_seen_for_three_minutes(self):
+        self.look("PERSON")
+        listening = lambda: "the microphone"  # the chat has it
+        for minute in (1, 2, 3):
+            worked, line = self.look("NOBODY", in_use=listening, minute=minute)
+            self.assertEqual(line, "nobody, not said yet: the microphone in use")
+        self.assertEqual(self.chats, [("start", "JustChat")])
+        worked, line = self.look("NOBODY", in_use=listening, minute=4)
+        self.assertEqual(
+            line, "nobody, not said yet: the microphone in use; ended the chat: nobody for 3 min")
+        self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
+        # With the microphone free again the watch says what it sees.
+        self.look("NOBODY", minute=5)
+        self.assertEqual(self.said, ["Hello unidentified person", "I see nobody"])
+
+    def test_one_look_that_misses_the_person_does_not_end_it(self):
+        self.look("PERSON")
+        listening = lambda: "the microphone"
+        for minute, answer in enumerate(("NOBODY", "NOBODY", "PERSON", "NOBODY", "NOBODY",
+                                         "PERSON", "NOBODY"), start=1):
+            self.look(answer, in_use=listening, minute=minute)
+        self.assertEqual(self.chats, [("start", "JustChat")])
+
+    def test_a_chat_the_person_ended_is_not_started_again_while_they_stay(self):
+        self.look("PERSON")
+        self.chat_is_running = False  # they said stop
+        self.look("PERSON", minute=1)
+        self.look("PERSON", minute=2)
+        self.assertEqual(self.chats, [("start", "JustChat")])
+        # Gone and back: greeted again, and a new chat.
+        self.look("NOBODY", minute=3)
+        self.look("PERSON", minute=4)
+        self.assertEqual(self.chats, [("start", "JustChat"), ("start", "JustChat")])
+
+    def test_what_ui_sh_refuses_is_told_in_the_looks_line(self):
+        with mock.patch.object(watch, "start_chat",
+                               lambda name: "no chat: No saved instruction named 'JustChat'."):
+            worked, line = self.look("PERSON")
+        self.assertTrue(worked)
+        self.assertEqual(line, "person: said 'Hello unidentified person'; "
+                               "no chat: No saved instruction named 'JustChat'.")
+
+    def test_switched_off_the_watch_ends_its_chat(self):
+        self.look("PERSON")
+        watch.switch_off(self.datadir, timer=self.timer)
+        self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
+
+    def test_the_status_names_the_chat(self):
+        told = watch.status(self.datadir, timer=self.timer)
+        self.assertTrue(any("then has the chat 'JustChat' started for them" in line
+                            for line in told))
+        self.look("PERSON")
+        told = watch.status(self.datadir, timer=self.timer)
+        self.assertTrue(any("running now: ui.sh --session watch shows it" in line
+                            for line in told))
+
+
+class StartingAndEndingIt(unittest.TestCase):
+    """The real start_chat, chat_programs and end_chat, with stand-ins for
+    what they call."""
+
+    def test_the_chat_is_a_headless_interface_that_listens_and_powers_nothing_off(self):
+        done = subprocess.CompletedProcess([], 0, b"Started as the interface 'watch'.\n", b"")
+        with mock.patch.object(watch.subprocess, "run", return_value=done) as run:
+            self.assertEqual(watch.start_chat("JustChat"), "started the chat 'JustChat'")
+        command = run.call_args[0][0]
+        self.assertEqual(command[0], "bash")
+        self.assertEqual(Path(command[1]), REPO / "scripts" / "ui.sh")
+        self.assertEqual(command[2:], ["-l", "JustChat", "--headless", "--session", "watch",
+                                       "--hands-free", "--no-power-off"])
+        self.assertTrue(run.call_args[1]["env"]["LANG"])
+
+    def test_a_refusal_is_passed_on_in_one_line(self):
+        done = subprocess.CompletedProcess(
+            [], 1, b"", b"ui.sh: that interface is already running, and so on.\nLeave it.\n")
+        with mock.patch.object(watch.subprocess, "run", return_value=done):
+            self.assertEqual(
+                watch.start_chat("JustChat"),
+                "no chat: ui.sh: that interface is already running, and so on.")
+
+    def proc(self, **programs):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for number, words in programs.items():
+            (Path(folder.name) / number[1:]).mkdir()
+            (Path(folder.name) / number[1:] / "cmdline").write_bytes(
+                "\0".join(words).encode("utf-8") + b"\0")
+        return folder.name
+
+    def test_only_the_interface_named_watch_is_the_chats_program(self):
+        python = ".venv/bin/python"
+        proc = self.proc(
+            p200=[python, "-m", "robot.tui", "--session", "watch", "--headless", "-l", "JustChat"],
+            p201=[python, "-m", "robot.tui"],
+            p202=[python, "-m", "robot.tui", "--session", "2"],
+            p203=[python, "-m", "robot.tui", "--session", "watcher", "--headless"],
+            p204=[python, "-m", "robot.main", "-l", "Watch", "--headless"],
+            p205=["bash", "scripts/chat.sh", "--inside-tmux", "robot.tui", "--session", "watch"],
+            p206=[python, "-m", "robot.tui", "--session"])
+        self.assertEqual(watch.chat_programs(proc), [200])
+
+    def test_ending_it_sends_the_signal_that_winds_a_run_down(self):
+        import signal
+
+        with mock.patch.object(watch, "chat_programs", return_value=[200]), \
+                mock.patch.object(watch.os, "kill") as kill:
+            self.assertTrue(watch.end_chat())
+        kill.assert_called_once_with(200, signal.SIGTERM)
+        with mock.patch.object(watch, "chat_programs", return_value=[]), \
+                mock.patch.object(watch.os, "kill") as kill:
+            self.assertFalse(watch.end_chat())
+        kill.assert_not_called()
 
 
 class TheSoundInUse(unittest.TestCase):
@@ -440,6 +626,8 @@ class TheTimerDeployWrites(ScriptCase):
         self.assertIn(f"WorkingDirectory={REPO}\n", service)
         self.assertIn(f"User={getpass.getuser()}\n", service)
         self.assertIn("Type=oneshot\n", service)
+        # The interface of a conversation that a look starts must outlast it.
+        self.assertIn("KillMode=process\n", service)
         self.assertIn("OnCalendar=*:*:00\n", timer)
         self.assertIn("WantedBy=timers.target\n", timer)
         self.assertIn("Setting up robot-watch.timer...", told)

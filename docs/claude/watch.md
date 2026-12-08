@@ -91,6 +91,69 @@ is. The owner approved the plan below before it was built.
   start its own while one runs; a `speak` of a run that begins in the
   second or two the watch is talking has not been seen.
 
+## The conversation with whoever comes into view
+
+- Since the afternoon of 2026-12-08, at the owner's word: "go ahead ...,
+  use the JustChat instruction, and do not let bye power the Pi off".
+  When a look has seen a person where the last answer was nobody, and the
+  greeting HAS BEEN SAID, the watch starts the owner's instruction
+  `JustChat` as a conversation that listens:
+  `ui.sh -l JustChat --headless --session watch --hands-free
+  --no-power-off` (`watch.start_chat`). `ui.sh --session watch` joins it.
+- The two options are new in `robot.tui` and are for any start of the
+  interface: `--hands-free` ticks the box for that start whatever was
+  remembered (a headless interface otherwise always starts with it off),
+  and `--no-power-off` makes a spoken "bye" an ordinary end
+  (`Agent(may_power_off=False)`: the goodbye asked for is the ordinary
+  one, and `power.power_off` is not called). The chat program
+  (`robot.main`) has neither. The rule in `CLAUDE.md` stands for every
+  other conversation.
+- One chat per arrival. It starts on the change from nobody to person
+  only, so a person who stays, or who ends the chat and stays, gets no
+  second one; and `ui.sh` refuses a second interface named `watch`.
+  After they have left (the watch has said "I see nobody") and come
+  back, they are greeted again and a new chat starts.
+- A greeting that is held back (the microphone in use: another run is
+  listening) starts no chat either. So beside a hands-free run of the
+  owner's, such as the one autostart brings up, the watch neither speaks
+  nor starts anything: there is one microphone.
+- The watch ends the chat when the looks have seen nobody for 180
+  seconds (`END_CHAT_AFTER`; the time of the first such look is in
+  `nobody_since.txt` beside the photo, and one look that sees the person
+  again starts the count anew). It sends SIGTERM to the interface's
+  program (`chat_programs`: `-m robot.tui` with `--session watch`, read
+  from `/proc`, not the launcher script whose command line has the same
+  words). The run is wound down, its cost logged and its chat saved, and
+  the interface closes. `watch.sh off` ends it the same way.
+- `KillMode=process` in `robot-watch.service`: the interface is started
+  by a look and must outlast it. systemd then notes "Unit process ...
+  remains running after unit stopped" in the journal, once per start.
+- Another instruction: `ROBOT_WATCH_CHAT` in the service's environment
+  (set but empty: no conversation). Not set on the Pi.
+- Tried on the Pi before it was pushed, in a scratch copy with a tmux
+  (`zz-ui`) and a data folder of its own, on a Haiku instruction `ZZ
+  Chat`, with the power-off command replaced:
+  - Started: top row `Robot watch | ZZ Chat | ...`, bottom line
+    "Listening: speak, or type your message  Headless: closes when the
+    run ends", and `sound_in_use()` said "the microphone".
+  - The speakers said "Bye." (`speaking.say`): the screen showed `you>
+    (heard) Bye`, then `robot> Goodbye, ..., I'm ending our conversation
+    now. Until we meet again, ...`, the interface closed, and no
+    power-off had been asked for.
+  - Started again and ended with `end_chat()`: the interface closed
+    within seconds, the cost-log line and the saved chat were there,
+    `runs/` was empty.
+  - Started from a transient systemd service with the unit's settings
+    (`systemd-run -p Type=oneshot -p KillMode=process`, the keys through
+    `EnvironmentFile`): the service ended, the interface went on and
+    listened (an `arecord` of its own), and `end_chat()` closed it.
+- Not tried: a real arrival, that is the timer's look finding a person
+  and starting `JustChat` itself. No session can put a person in front
+  of the camera, and a trial run of `JustChat` would have written into
+  its memory. What a start of `JustChat` costs (Sonnet, Meta, a memory)
+  was not measured for the same reason: it is in the cost log after the
+  first one.
+
 ## What it leaves behind
 
 - The cost log gets a line per look, 1,440 a day. They stay.

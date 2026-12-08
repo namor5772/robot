@@ -372,7 +372,8 @@ class Runner:
         agent = Agent(
             settings=settings, console=console, datadir=datadir, get_client=self.loader.get,
             skills=skills, learned=self.learned,
-            save_thinking=bool(options.get("save_thinking")))
+            save_thinking=bool(options.get("save_thinking")),
+            may_power_off=bool(options.get("may_power_off", True)))
         status = agent.run()
         self.learned = agent.learned
         cost = agent.run_cost.total_cost if agent.run_cost.had_usage else None
@@ -807,7 +808,8 @@ class App:
     """The windows on the screen, and the loop that draws them and reads keys."""
 
     def __init__(self, screen, bridge, datadir, console, interrupts, sdk_ready=None,
-                 instruction=None, session="", autostart=False, headless=False):
+                 instruction=None, session="", autostart=False, headless=False,
+                 hands_free=False, may_power_off=True):
         self.screen = screen
         self.bridge = bridge
         self.datadir = datadir
@@ -840,6 +842,12 @@ class App:
         self.state_path = datadir.root / state_file_name(session)
         state = load_store(self.state_path)
         self.flags = {name: bool(state.get(name, default)) for name, default in FLAGS.items()}
+        if hands_free:
+            # Asked for with --hands-free: this start listens, whatever the
+            # box was when the interface was last used.
+            self.flags["hands_free"] = True
+        # With --no-power-off a spoken "bye" ends the conversation and no more.
+        self.may_power_off = bool(may_power_off)
         self._apply_flags()
         self.instruction = instruction or state.get("instruction") or instructions.DEFAULT_NAME
         self.summary = [self.instruction]  # the parts of the top row, the name first
@@ -1080,7 +1088,8 @@ class App:
         self.status = ""
         self.main.run_started()
         self.bridge.jobs.put(
-            ("run", self.instruction, {"save_thinking": self.flags["save_thinking"]}))
+            ("run", self.instruction, {"save_thinking": self.flags["save_thinking"],
+                                       "may_power_off": self.may_power_off}))
 
     def stop(self):
         if self.running:
@@ -1149,6 +1158,13 @@ def build_parser() -> argparse.ArgumentParser:
                              "interface quits when it has ended, and nothing is remembered "
                              "for the next start. The instruction must have a saved task. "
                              "ui.sh --headless starts it this way in a session of its own")
+    parser.add_argument("--hands-free", action="store_true",
+                        help="start with the Hands-free box ticked, whatever it was when "
+                             "the interface was last used: the run listens through the "
+                             "microphone")
+    parser.add_argument("--no-power-off", action="store_true",
+                        help="a spoken bye ends the conversation as it always does, but "
+                             "the Pi is not powered off after it")
     parser.add_argument("--can-start", action="store_true",
                         help="with --headless: only say whether the run could start, and "
                              "exit (ui.sh asks this before it starts anything)")
@@ -1277,7 +1293,8 @@ def main(argv=None) -> int:
             app = App(screen, bridge, datadir, console, interrupts,
                       sdk_ready=loader.is_ready, instruction=args.load,
                       session=args.session or "", autostart=args.start,
-                      headless=args.headless)
+                      headless=args.headless, hands_free=args.hands_free,
+                      may_power_off=not args.no_power_off)
             try:
                 app.run()
             finally:

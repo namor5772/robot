@@ -22,6 +22,7 @@ from robot.handsfree import (
 from tests.fakes import (InterruptDuring, NoWaitInterrupts, TerminalConsole, reply, text_block,
                          thinking_block, tool_use)
 from tests.test_agent import LoopCase, _tool
+from tests.fakes import FakeClient
 from tests.test_tui_app import MainCase, said
 from tests.tui_fakes import Check, Until
 
@@ -490,6 +491,22 @@ class TheGoodbye(LoopCase):
                          ["user", "assistant"])
         return shown
 
+    def test_where_the_pi_must_stay_on_a_spoken_bye_only_ends_the_conversation(self):
+        console = HeardConsole(["Bye."])
+        console.spoken = ("Bye.",)
+        made = self.make([reply(text_block("Hi.")), reply(text_block(self.OWN))],
+                         console=console, conversational=True)
+        made.may_power_off = False
+        with mock.patch.object(speaking, "available", return_value=True),                 mock.patch.object(speaking, "say") as spoken,                 mock.patch.object(agent_module.power, "power_off") as off:
+            self.assertEqual(made.run(), "completed")
+        off.assert_not_called()
+        self.assertFalse(made.power_off)
+        spoken.assert_called_once_with(self.OWN)
+        # It is asked for the goodbye of an ordinary end, not of a power-off.
+        self.assertEqual(said(self.client.requests[1]["messages"][-1]),
+                         agent_module.FAREWELL_REQUEST.format(word="bye"))
+        self.assertIn("Conversation ended.", console.out.getvalue())
+
     def test_a_call_that_fails_gets_the_fixed_sentence_and_a_warning(self):
         shown = self.fixed_instead(RuntimeError("no network"))
         self.assertIn("warning: The robot could not choose its own goodbye: no network", shown)
@@ -664,6 +681,38 @@ class InTheInterface(MainCase):
         self.assertIsNotNone(shown)
         self.assertEqual(said(self.requests[1]["messages"][-1]),
                          agent_module.FAREWELL_REQUEST_POWER_OFF.format(word="bye"))
+
+    def test_started_with_no_power_off_a_spoken_bye_is_an_ordinary_end(self):
+        fake_ears(self, "Bye.")
+        client = FakeClient(self.PARTING)
+        self.start_runner(client)
+        self.make_app(instruction="Talk", hands_free=True, may_power_off=False)
+        with mock.patch.object(speaking, "available", return_value=True),                 mock.patch.object(speaking, "say"),                 mock.patch.object(agent_module.power, "power_off") as off:
+            self.drive("f2", self.ended(), self.shows("Conversation ended."))
+        off.assert_not_called()
+        self.assertEqual(said(client.requests[1]["messages"][-1]),
+                         agent_module.FAREWELL_REQUEST.format(word="bye"))
+
+    def test_the_two_options_of_the_command_line(self):
+        from robot.tui import app as tui_app
+
+        parser = tui_app.build_parser()
+        given = parser.parse_args(["--hands-free", "--no-power-off"])
+        self.assertTrue(given.hands_free and given.no_power_off)
+        plain = parser.parse_args([])
+        self.assertFalse(plain.hands_free or plain.no_power_off)
+
+    def test_started_with_hands_free_it_listens_and_remembers_nothing_of_it(self):
+        fake_ears(self, "What time is it?")
+        client = FakeClient(self.TALK)
+        self.start_runner(client)
+        self.make_app(instruction="Talk", hands_free=True)
+        self.assertTrue(self.console.hands_free)
+        self.assertFalse(self.app.state_path.exists())
+        self.drive(self.shows("[x] Hands-free"), "f2",
+                   Until(lambda: self.screen.find("It is noon.") is not None,
+                         "the answer to the spoken message"))
+        self.assertEqual(said(client.requests[1]["messages"][-1]), "What time is it?")
 
     def test_a_typed_bye_does_not(self):
         say, shown = self.bye(typed_it=True)
