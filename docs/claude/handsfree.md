@@ -290,7 +290,9 @@ runs".
   `robot-identity` ("ALWAYS speak your replies before typing them to
   me"). Asked which to change, the owner chose `JustChat` only: its
   sentence "Say EVERY reply aloud before you end your turn, then give
-  the same words as your text reply." was taken out by a session. The
+  the same words as your text reply." was taken out by a session at
+  07:54 (through `robot.instructions`; the library as it was is
+  `~/robot-data/tmp/agent_instructions_before_2026-12-09.json`). The
   others are as they were; the sentence the run is told is there to
   outweigh them.
 - Tried on the Pi before it was pushed, in a scratch copy with a tmux
