@@ -621,13 +621,16 @@ def main(argv=None) -> int:
     parser.add_argument("action", nargs="?", default="status",
                         choices=("on", "off", "status", "show", "look", "setup"))
     args = parser.parse_args(argv)
+    from dotenv import load_dotenv
+
+    from robot.main import ENV_FILE
+
+    # For every action: the key the speaking needs, and the watch's own
+    # settings (ROBOT_WATCH_CHAT, ROBOT_WATCH_SIZE), which the status has to
+    # report as the looks will find them.
+    load_dotenv(ENV_FILE)
     datadir = DataDir()
     if args.action == "look":
-        from dotenv import load_dotenv
-
-        from robot.main import ENV_FILE
-
-        load_dotenv(ENV_FILE)  # the key the speaking needs
         worked, line = look(datadir)
         line = f"{datetime.now():%Y-%m-%d %H:%M:%S} {line}"
         print(line)

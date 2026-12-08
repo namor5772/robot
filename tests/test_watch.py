@@ -418,6 +418,20 @@ class TheConversation(WatchCase):
         self.assertTrue(any("running now: watch.sh show joins it" in line
                             for line in told))
 
+    def test_the_status_command_reads_the_env_file_as_a_look_does(self):
+        # ROBOT_WATCH_CHAT in .env: the status must name what the looks start.
+        env_file = self.folder / "zz.env"
+        env_file.write_text("ROBOT_WATCH_CHAT=Other Chat\n", encoding="utf-8")
+        printed = io.StringIO()
+        with mock.patch.dict(os.environ, {"ROBOT_DATA_DIR": str(self.datadir.root)}), \
+                mock.patch.object(main, "ENV_FILE", env_file), \
+                mock.patch.object(watch.shutil, "which", return_value=None), \
+                mock.patch("sys.stdout", printed):
+            os.environ.pop(watch.CHAT_ENV)  # not set by hand: only the file names it
+            self.assertEqual(watch.main(["status"]), 0)
+        self.assertIn("has the chat 'Other Chat' started for them", printed.getvalue())
+        self.assertNotIn("JustChat", printed.getvalue())
+
 
 class StartingAndEndingIt(unittest.TestCase):
     """The real start_chat, chat_programs and end_chat, with stand-ins for

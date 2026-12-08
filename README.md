@@ -397,8 +397,7 @@ What it costs and leaves behind:
 - Another instruction for the conversation: a line `ROBOT_WATCH_CHAT=Name`
   in `~/robot/.env`. With `ROBOT_WATCH_CHAT=` (nothing after the sign) the
   watch starts no conversation and says "Let us have a chat" to whoever
-  comes into view. `watch.sh status` does not read that file and goes on
-  naming `JustChat`.
+  comes into view. `watch.sh status` names the instruction that is set.
 
 ### More than one at a time
 

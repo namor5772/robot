@@ -347,8 +347,9 @@ is. The owner approved the plan below before it was built.
   are read by every look from `~/robot/.env` as well (`main` loads it
   before the look; checked on the Pi on 2026-12-09 with a file of the
   same form), so no change to the service is needed, and that is what
-  the README names. `watch.sh status` does not load the file: with
-  `ROBOT_WATCH_CHAT` set there it still names `JustChat`. The README
+  the README names. `watch.sh status` at first did not load the file
+  and named `JustChat` whatever was set there; since later that day
+  `main` loads it for every action, at the owner's word. The README
   was reviewed against the code and the Pi that day, at the owner's
   word.
 - From the cost log at 05:28 on 2026-12-09, as the owner was told: the
