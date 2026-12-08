@@ -104,7 +104,22 @@ is. The owner approved the plan below before it was built.
   greeting HAS BEEN SAID, the watch starts the owner's instruction
   `JustChat` as a conversation that listens:
   `ui.sh -l JustChat --headless --session watch --hands-free
-  --no-power-off` (`watch.start_chat`). `ui.sh --session watch` joins it.
+  --no-power-off` (`watch.start_chat`). `watch.sh show` joins it.
+- Why `show` and not `ui.sh --session watch`, which the owner was first
+  told: with no conversation running, that command STARTS an ordinary
+  interface named `watch`. The owner did so at 20:19 that evening ("shows
+  the watch gui but not running"). Such an interface is no conversation,
+  yet `ui.sh` then refuses the watch's next start under that name, the
+  status said "running now", and `end_chat` would have sent its signal
+  to the owner's own interface after three minutes of nobody. Since
+  then: a conversation of the watch's is a `robot.tui` with `--session
+  watch` AND `--headless` (`chat_programs`, which `chat_running` now
+  goes by), so one opened by hand is neither counted nor ended; and
+  `watch.sh show` (`show_chat`) attaches only when a conversation runs
+  and otherwise says that there is none. An interface opened by hand
+  under the name still blocks the next start until it is quit: the
+  look's line then says `no chat: ui.sh: that interface is already
+  running, ...`.
 - The two options are new in `robot.tui` and are for any start of the
   interface: `--hands-free` ticks the box for that start whatever was
   remembered (a headless interface otherwise always starts with it off),

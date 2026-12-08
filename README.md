@@ -322,6 +322,7 @@ when nobody is there any more. It says nothing while nothing changes.
 bash ~/robot/scripts/watch.sh on       # from now on, and after every restart
 bash ~/robot/scripts/watch.sh off      # not any more
 bash ~/robot/scripts/watch.sh status   # which of the two, and the last look
+bash ~/robot/scripts/watch.sh show     # join the conversation it has started
 ```
 
 - Each look is a short paid run of the instruction `Watch` on Haiku, which
@@ -340,7 +341,10 @@ bash ~/robot/scripts/watch.sh status   # which of the two, and the last look
   interface and the watch.
 - Somebody who comes into view is greeted and then has a conversation
   started for them: the instruction `JustChat`, listening, in an interface
-  of its own that `ui.sh --session watch` shows. It starts once per arrival.
+  of its own that `watch.sh show` joins while it runs (not `ui.sh --session
+  watch`: with no conversation running that opens an empty interface of the
+  same name, which is then in the way of the next one). It starts once per
+  arrival.
   The watch ends it when it has seen nobody for three minutes, and so does
   saying "stop" or "bye". A spoken "bye" in THIS conversation does not
   switch the Pi off.

@@ -371,13 +371,15 @@ class TheConversation(WatchCase):
                             for line in told))
         self.look("PERSON")
         told = watch.status(self.datadir, timer=self.timer)
-        self.assertTrue(any("running now: ui.sh --session watch shows it" in line
+        self.assertTrue(any("running now: watch.sh show joins it" in line
                             for line in told))
 
 
 class StartingAndEndingIt(unittest.TestCase):
     """The real start_chat, chat_programs and end_chat, with stand-ins for
     what they call."""
+
+    real_programs = staticmethod(watch.chat_programs)
 
     def test_the_chat_is_a_headless_interface_that_listens_and_powers_nothing_off(self):
         done = subprocess.CompletedProcess([], 0, b"Started as the interface 'watch'.\n", b"")
@@ -416,8 +418,34 @@ class StartingAndEndingIt(unittest.TestCase):
             p203=[python, "-m", "robot.tui", "--session", "watcher", "--headless"],
             p204=[python, "-m", "robot.main", "-l", "Watch", "--headless"],
             p205=["bash", "scripts/chat.sh", "--inside-tmux", "robot.tui", "--session", "watch"],
-            p206=[python, "-m", "robot.tui", "--session"])
+            p206=[python, "-m", "robot.tui", "--session"],
+            # Opened by hand under the same name: somebody's own interface.
+            p207=[python, "-m", "robot.tui", "--session", "watch"])
         self.assertEqual(watch.chat_programs(proc), [200])
+
+    def test_an_interface_opened_by_hand_under_that_name_is_no_conversation(self):
+        python = ".venv/bin/python"
+        by_hand = self.proc(p300=[python, "-m", "robot.tui", "--session", "watch"])
+        with mock.patch.object(watch, "chat_programs",
+                               lambda: StartingAndEndingIt.real_programs(by_hand)):
+            self.assertFalse(watch.chat_running())
+            with mock.patch.object(watch.os, "kill") as kill:
+                self.assertFalse(watch.end_chat())
+            kill.assert_not_called()
+
+    def test_show_joins_a_conversation_and_starts_nothing_when_there_is_none(self):
+        with mock.patch.object(watch, "chat_programs", return_value=[]), \
+                mock.patch.object(watch.os, "execvp") as joined:
+            told = watch.show_chat()
+        joined.assert_not_called()
+        self.assertEqual(len(told), 1)
+        self.assertIn("No conversation is running", told[0])
+        with mock.patch.object(watch, "chat_programs", return_value=[200]), \
+                mock.patch.object(watch.os, "execvp") as joined, \
+                mock.patch.dict(os.environ, {watch.SOCKET_ENV: "zz-ui"}):
+            watch.show_chat()
+        joined.assert_called_once_with(
+            "tmux", ["tmux", "-L", "zz-ui", "attach-session", "-t", "=robot-ui-watch"])
 
     def test_ending_it_sends_the_signal_that_winds_a_run_down(self):
         import signal

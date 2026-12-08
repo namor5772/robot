@@ -6,6 +6,7 @@
 #   bash ~/robot/scripts/watch.sh on       from now on, and after every restart
 #   bash ~/robot/scripts/watch.sh off      not any more
 #   bash ~/robot/scripts/watch.sh status   which of the two, and the last look
+#   bash ~/robot/scripts/watch.sh show     join the conversation it has started
 #   bash ~/robot/scripts/watch.sh look     one look now (what the timer runs)
 #
 # Each look is a short paid run of the instruction "Watch", which "on" makes

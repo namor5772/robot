@@ -85,7 +85,7 @@ KEEP_CHATS = 60  # the saved chats of the newest looks; older ones are removed
 # The conversation the watch starts with whoever comes into view.
 CHAT_ENV = "ROBOT_WATCH_CHAT"  # another instruction's name; set but empty: none
 CHAT_INSTRUCTION = "JustChat"
-CHAT_SESSION = "watch"  # the interface it runs in: ui.sh --session watch shows it
+CHAT_SESSION = "watch"  # the interface it runs in: watch.sh show joins it
 SOCKET_ENV = "ROBOT_SOCKET"  # the tmux of the interfaces, as ui.sh has it
 END_CHAT_AFTER = 180  # seconds of nobody in view, then the watch ends it
 
@@ -308,16 +308,22 @@ def _socket() -> str:
 
 
 def chat_running() -> bool:
-    """Whether the interface of the watch's conversation is there."""
-    if shutil.which("tmux") is None:
-        return False
-    try:
-        done = subprocess.run(
-            ["tmux", "-L", _socket(), "has-session", "-t", f"=robot-ui-{CHAT_SESSION}"],
-            stdin=subprocess.DEVNULL, capture_output=True, timeout=20)
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    return done.returncode == 0
+    """Whether a conversation the watch started is running. An interface of
+    that name which a person opened by hand is not one."""
+    return bool(chat_programs())
+
+
+def show_chat() -> list:
+    """Put the watch's conversation on this terminal. Only when one is
+    running: `ui.sh --session watch` would otherwise START an empty
+    interface of that name, which is no conversation and stands in the
+    way of the next one. Returns what to say when there is nothing to show."""
+    if not chat_running():
+        return ["No conversation is running. The watch starts one when somebody comes "
+                "into view."]
+    os.execvp("tmux", ["tmux", "-L", _socket(), "attach-session", "-t",
+                       f"=robot-ui-{CHAT_SESSION}"])
+    return []  # not reached: the terminal is tmux's from here on
 
 
 def _system_lang() -> str:
@@ -353,7 +359,9 @@ def start_chat(name: str) -> str:
 
 def chat_programs(proc="/proc") -> list:
     """The process numbers of the interface the watch's conversation runs in:
-    a robot.tui started with --session watch."""
+    a robot.tui started with --session watch AND --headless. Without the
+    second it is an interface somebody opened by hand under that name: not
+    a conversation of the watch's, and not the watch's to end."""
     try:
         numbers = [name for name in os.listdir(proc) if name.isdigit()]
     except OSError:
@@ -368,7 +376,7 @@ def chat_programs(proc="/proc") -> list:
         # The program itself ("-m robot.tui"), not the script that started it,
         # whose command line names the same words.
         if "robot.tui" in words and words[words.index("robot.tui") - 1] == "-m" \
-                and "--session" in words \
+                and "--session" in words and "--headless" in words \
                 and words[words.index("--session") + 1:][:1] == [CHAT_SESSION]:
             found.append(int(number))
     return sorted(found)
@@ -542,7 +550,7 @@ def status(datadir, *, timer=systemctl) -> list:
     chat = chat_instruction()
     if chat:
         lines.append(f"Somebody who comes into view is greeted and then has the chat '{chat}' "
-                     + ("(running now: ui.sh --session " + CHAT_SESSION + " shows it)."
+                     + ("(running now: watch.sh show joins it)."
                         if chat_running() else "started for them."))
     return lines
 
@@ -572,7 +580,7 @@ def main(argv=None) -> int:
         prog="python -m robot.watch",
         description="The watch: a look through the camera every minute.")
     parser.add_argument("action", nargs="?", default="status",
-                        choices=("on", "off", "status", "look", "setup"))
+                        choices=("on", "off", "status", "show", "look", "setup"))
     args = parser.parse_args(argv)
     datadir = DataDir()
     if args.action == "look":
@@ -595,6 +603,8 @@ def main(argv=None) -> int:
         lines = switch_on(datadir)
     elif args.action == "off":
         lines = switch_off(datadir)
+    elif args.action == "show":
+        lines = show_chat()
     elif args.action == "setup":
         datadir.ensure()
         lines = setup(datadir) or ["The instruction and its system prompt are there already."]
