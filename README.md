@@ -347,6 +347,10 @@ bash ~/robot/scripts/watch.sh status   # which of the two, and the last look
 - That needs the microphone to be free. While another run listens (the one
   autostart brings up with Hands-free, say) the watch neither speaks nor
   starts a conversation.
+- Its two sentences are sound files, made once in the robot's voice and kept
+  in `watch_speech/` in the data folder: speaking them costs nothing and
+  needs no speech service. Change the robot's voice or speed and each is
+  made anew, once.
 - `journalctl -u robot-watch` shows what each look found since the Pi
   started. Of the watch's saved chats only the newest 60 are kept; every
   look has its line in the cost log.
@@ -1503,6 +1507,7 @@ On the Pi, outside this repository, in `~/robot-data`:
 | `voice_settings.json` | The voice and the speed `speak` uses, once one has been chosen. |
 | `autostart_on` | An empty file: the switch of `autostart.sh`. There while the Pi is to start the interface by itself. |
 | `watch_on`, `watch_state.json` | The switch of `watch.sh`, there while the watch is on, and what the watch saw and said last. |
+| `watch_speech/` | The watch's sentences as sound files, one per sentence in the voice and speed in use. |
 | `runs/` | One small file per run in progress, removed when the run ends. An empty folder means nothing is running. A file left by a killed run is how its cost gets logged later. |
 | `tmp/` | Files that pass between a run and its child runs, removed afterwards. Here and not in `/tmp`, which on the Pi is held in memory. |
 | `tui_errors.log` | Anything a library printed while the windows were up (normally empty). |

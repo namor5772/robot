@@ -236,3 +236,9 @@ Read from the Pi that morning, and from the code.
   Deployed (twice, for the service's new line): the same 1,881 pass on
   the Pi (2 skipped). The watch is on; nobody had come into view by the
   time the session ended, so the first real arrival is still to come.
+  It came at 15:58: greeted, `JustChat` started, ended by the watch at
+  16:05 after three minutes of nobody (11.7 cents); and again at 17:24
+  (9.5 cents). By 17:50 the 384 looks of the day had cost 8.4 cents.
+- 2026-12-08, evening: the watch plays its two sentences from sound
+  files it makes once (see "The sentences as sound files"). 1,886 tests
+  on the laptop (78 skipped), 5 of them new.

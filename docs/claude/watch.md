@@ -154,6 +154,29 @@ is. The owner approved the plan below before it was built.
   was not measured for the same reason: it is in the cost log after the
   first one.
 
+## The sentences as sound files
+
+- Since the evening of 2026-12-08, at the owner's question ("can't it
+  just play precreated wav files") and word ("Do it"): `watch._say` no
+  longer has xAI make the sentence every time. Each sentence is made
+  ONCE (`speaking.synthesize`, the voice and speed in use), kept as
+  `~/robot-data/watch_speech/<hash of the text>_<voice>_<speed>.wav`,
+  and played from that file from then on (`speaking.play`).
+- The voice and the speed are in the file's name: after a change of
+  either (`voice_settings`) the file is not there, the sentence is made
+  anew once, and the same sentence's older file is removed. A file that
+  is no sound file is made again.
+- So xAI is needed for the first saying only. If it cannot be reached
+  then, the sentence is not said and the next look tries again, as
+  before; afterwards the watch speaks with no network to xAI at all.
+- What it saves: about half a second per sentence (1.9 s the first time
+  against 1.4 s from the file for "I see nobody", 2.5 against 2.0 for
+  the greeting, playing included) and a fraction of a cent. The wait
+  that is felt is the look itself, up to a minute and then about nine
+  seconds, which this does not change. The owner was told so.
+- Tried on the Pi from a scratch copy with the real data folder, so the
+  two files are there, in the voice in use that day.
+
 ## What it leaves behind
 
 - The cost log gets a line per look, 1,440 a day. They stay.

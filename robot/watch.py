@@ -8,7 +8,7 @@ sets the timer up, `on` and `off` here start and stop it). One look is:
 2. a short run of the instruction "Watch", which looks at the photo with
    view_image and answers PERSON or NOBODY;
 3. when that answer differs from the last one, the sentence that goes with
-   it, spoken in the robot's voice.
+   it, in the robot's voice: a sound file made once and played from then on.
 
 So the model only looks. The photo before it and the speaking after it are
 done here, which keeps a look at two calls and makes sure that the robot does
@@ -25,6 +25,7 @@ listens does not hear the watch, and it is said at the first look after that.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -33,6 +34,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import wave
 from datetime import datetime
 from pathlib import Path
 
@@ -407,10 +409,51 @@ def _nobody_for(work: Path, seen: str, now: datetime) -> float:
     return max(0.0, (now - since).total_seconds())
 
 
+SPEECH_FOLDER = "watch_speech"  # in the data folder: the sentences as sound files
+
+
+def speech_file(folder: Path, text: str, voice: str, pace: float) -> Path:
+    """Where a sentence is kept as sound. The voice and the speed are in the
+    name, so a change of either is a file that is not there yet."""
+    sentence = hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
+    voice = re.sub(r"[^A-Za-z0-9]", "-", voice)[:40] or "voice"
+    return folder / f"{sentence}_{voice}_{pace:g}.wav"
+
+
+def _seconds(path: Path) -> float:
+    """How long a kept sentence plays. Raises wave.Error or EOFError for a
+    file that is no sound file."""
+    with wave.open(str(path), "rb") as sound:
+        if not sound.getnframes():
+            raise wave.Error("no sound in it")
+        return sound.getnframes() / sound.getframerate()
+
+
 def _say(text: str) -> None:
+    """Say one of the watch's sentences. Each is made into speech ONCE, in
+    the voice and at the speed in use, and kept; after that the file is
+    played, which costs nothing and needs no network. With another voice
+    or speed the sentence is made anew, once, and the old file goes."""
     from robot import speaking
 
-    speaking.say(text)
+    folder = DataDir().root / SPEECH_FOLDER
+    path = speech_file(folder, text, speaking.voice(), speaking.speed())
+    try:
+        seconds = _seconds(path)
+    except (OSError, wave.Error, EOFError):
+        sound, seconds = speaking.clean_wav(speaking.synthesize(text))
+        folder.mkdir(parents=True, exist_ok=True)
+        fresh = path.with_suffix(".tmp")
+        fresh.write_bytes(sound)
+        os.replace(fresh, path)
+        for other in folder.glob(path.name.split("_")[0] + "_*.wav"):
+            if other != path:  # the same sentence in the voice it had before
+                try:
+                    other.unlink()
+                except OSError:
+                    pass
+    device, _ = speaking.find_speakers()
+    speaking.play(path, seconds, device)
 
 
 def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, in_use=sound_in_use,

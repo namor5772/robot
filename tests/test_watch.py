@@ -2,11 +2,13 @@
 camera, the model and the speakers, the switch, and the timer deploy.sh
 writes. Nothing is photographed, sent or spoken."""
 
+import io
 import json
 import os
 import subprocess
 import tempfile
 import unittest
+import wave
 from datetime import datetime
 from pathlib import Path
 from unittest import mock
@@ -428,6 +430,96 @@ class StartingAndEndingIt(unittest.TestCase):
                 mock.patch.object(watch.os, "kill") as kill:
             self.assertFalse(watch.end_chat())
         kill.assert_not_called()
+
+
+class TheSentencesAsSoundFiles(WatchCase):
+    """The real _say, with stand-ins for the speech service and the player."""
+
+    def setUp(self):
+        super().setUp()
+        from robot import speaking
+
+        self.speaking = speaking
+        self.made, self.played = [], []
+        self.voice, self.pace = "eve", 1.0
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as sound:
+            sound.setnchannels(1)
+            sound.setsampwidth(2)
+            sound.setframerate(24000)
+            sound.writeframes(b"\0\0" * 36000)  # a second and a half
+        self.wav = buffer.getvalue()
+        stand_ins = {
+            "synthesize": lambda text: self.made.append(text) or self.wav,
+            "voice": lambda: self.voice, "speed": lambda: self.pace,
+            "find_speakers": lambda: ("plughw:0", "the speakers"),
+            "play": lambda path, seconds, device: self.played.append(
+                (path.name, seconds, device, path.read_bytes() == self.wav)),
+        }
+        for name, stand_in in stand_ins.items():
+            patch = mock.patch.object(speaking, name, stand_in)
+            patch.start()
+            self.addCleanup(patch.stop)
+        patch = mock.patch.dict(os.environ, {"ROBOT_DATA_DIR": str(self.datadir.root)})
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.folder_of_speech = self.datadir.root / "watch_speech"
+
+    def files(self):
+        return sorted(path.name for path in self.folder_of_speech.iterdir())
+
+    def test_a_sentence_is_made_once_and_played_from_its_file_after_that(self):
+        for _ in range(3):
+            watch._say("I see nobody")
+        self.assertEqual(self.made, ["I see nobody"])
+        self.assertEqual(len(self.played), 3)
+        name, seconds, device, whole = self.played[0]
+        self.assertEqual((seconds, device, whole), (1.5, "plughw:0", True))
+        self.assertEqual(self.files(), [name])
+        self.assertRegex(name, r"^[0-9a-f]{10}_eve_1\.wav$")
+
+    def test_each_sentence_has_a_file_of_its_own(self):
+        watch._say("I see nobody")
+        watch._say("Hello unidentified person")
+        watch._say("I see nobody")
+        self.assertEqual(self.made, ["I see nobody", "Hello unidentified person"])
+        self.assertEqual(len(self.files()), 2)
+
+    def test_another_voice_or_speed_is_made_anew_and_the_old_file_goes(self):
+        watch._say("I see nobody")
+        watch._say("Hello unidentified person")
+        self.voice = "Rex 2"
+        watch._say("I see nobody")
+        self.pace = 1.2
+        watch._say("I see nobody")
+        watch._say("I see nobody")
+        self.assertEqual(self.made, ["I see nobody", "Hello unidentified person",
+                                     "I see nobody", "I see nobody"])
+        names = self.files()
+        self.assertEqual(len(names), 2)  # one per sentence: the other one's is untouched
+        self.assertTrue(any(name.endswith("_Rex-2_1.2.wav") for name in names))
+        self.assertTrue(any(name.endswith("_eve_1.wav") for name in names))
+
+    def test_a_file_that_is_no_sound_is_made_again(self):
+        watch._say("I see nobody")
+        (self.folder_of_speech / self.files()[0]).write_bytes(b"not a sound file")
+        watch._say("I see nobody")
+        self.assertEqual(len(self.made), 2)
+        self.assertTrue(self.played[-1][3])
+
+    def test_a_service_that_cannot_be_reached_matters_only_the_first_time(self):
+        def down(text):
+            raise RuntimeError("xAI could not be reached")
+
+        with mock.patch.object(self.speaking, "synthesize", down):
+            with self.assertRaisesRegex(RuntimeError, "could not be reached"):
+                watch._say("I see nobody")
+        self.assertEqual(self.played, [])
+        self.assertFalse(self.folder_of_speech.exists() and self.files())
+        watch._say("I see nobody")
+        with mock.patch.object(self.speaking, "synthesize", down):
+            watch._say("I see nobody")
+        self.assertEqual(len(self.played), 2)
 
 
 class TheSoundInUse(unittest.TestCase):
