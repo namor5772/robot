@@ -55,7 +55,10 @@ is. The owner approved the plan below before it was built.
   sound free. (The notes above, of 2026-12-08, have the sentence come
   a look later; the unit tests' stand-in keeps the microphone "in use"
   for that look, which is why they show it so.) The silent case had
-  not come up by then: the owner was told so.
+  not come up by then: the owner was told so. Nor by 09:05, after
+  the owner's own test (08:59: started with no sentence of the
+  watch's, three calls for two spoken messages, ended with "Stop"):
+  they were still in view.
   That last case is also the first look after `watch.sh on` or a
   restart that sees nobody, and a look that misses somebody who has no
   conversation. With no conversation configured (`ROBOT_WATCH_CHAT`
@@ -403,6 +406,21 @@ is. The owner approved the plan below before it was built.
   27,600 tokens anew), 10 cents of output, 3.5 cents for the goodbye
   and the remembering. About 1.2 cents a message. Nothing ran away:
   no noise taken for speech, no loop.
+- From the cost log at 09:05 on 2026-12-09, as the owner was told,
+  after the replies of a hands-free conversation became one call each
+  (see "The program says the replies" in `docs/claude/handsfree.md`):
+  the four runs of `JustChat` since then cost 6.0 to 7.0 cents, 6.6 on
+  average, against 15 on average for the 17 before. All four were
+  short (0 to 4 spoken messages), so that is nearly all the fixed
+  cost of a start: 4.8 cents for the first call (19,000 tokens written
+  to the cache) and about 0.7 for the remembering. A further reply is
+  about a quarter of a cent early on. A long conversation has not been
+  measured under the new code; the 64-cent one was estimated to the
+  owner at about 40. Looks at 640 x 360: 240 for 2.4 cents. The day so
+  far: 8.4 cents of looks, 1.99 dollars for 13 runs of `JustChat`.
+  The start is now the larger part, and the watch pays it at every
+  arrival; a smaller fixed part for `JustChat` (fewer tools, skills on
+  demand) was offered to the owner and not asked for.
 - xAI is paid only for a sentence that is spoken, a fraction of a cent.
 
 ## The first minutes, live
