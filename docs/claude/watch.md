@@ -120,6 +120,27 @@ is. The owner approved the plan below before it was built.
   under the name still blocks the next start until it is quit: the
   look's line then says `no chat: ui.sh: that interface is already
   running, ...`.
+- It happened again the same evening: an interface named `watch` opened
+  by hand at 20:31 was left running, detached and idle, and at 21:45 the
+  owner heard the greeting and nothing more ("Nothing happened after I
+  heard Let us have a chat"). The look's line said the `no chat: ...`
+  above. The session closed that interface (nobody attached, no run in
+  progress) and re-armed the watch with `watch.sh on`. What that showed:
+  - SIGTERM does NOT close an interface that has no run: it only sets
+    the run's stop flag. `end_chat` relies on a run being in progress,
+    which a conversation of the watch's always has.
+  - Killed outright, the interface leaves `chat.sh --inside-tmux`
+    waiting for Enter and the session with it, still blocking the name;
+    ending that script closes the session.
+  - A look that greets while the name is blocked has used up the
+    arrival: the person must leave and come back, or `watch.sh on` is
+    given again, which forgets what was seen last.
+  - Then the first real arrival: 21:50:11 `person: said 'Let us have a
+    chat'; started the chat 'JustChat'`, and twenty seconds later the
+    interface showed "Listening" with an `arecord` of its own.
+- Not built: a start that cannot be blocked this way (no fixed name:
+  the first free `h1`, `h2`, ..., written down for `show` and
+  `end_chat`). Proposed to the owner on 2026-12-08.
 - The two options are new in `robot.tui` and are for any start of the
   interface: `--hands-free` ticks the box for that start whatever was
   remembered (a headless interface otherwise always starts with it off),
@@ -167,12 +188,10 @@ is. The owner approved the plan below before it was built.
     (`systemd-run -p Type=oneshot -p KillMode=process`, the keys through
     `EnvironmentFile`): the service ended, the interface went on and
     listened (an `arecord` of its own), and `end_chat()` closed it.
-- Not tried: a real arrival, that is the timer's look finding a person
-  and starting `JustChat` itself. No session can put a person in front
-  of the camera, and a trial run of `JustChat` would have written into
-  its memory. What a start of `JustChat` costs (Sonnet, Meta, a memory)
-  was not measured for the same reason: it is in the cost log after the
-  first one.
+- A real arrival, the timer's look finding a person and starting
+  `JustChat` itself, was first seen at 21:50 on 2026-12-08 (see above).
+  What a start of `JustChat` costs (Sonnet, Meta, a memory) is in the
+  cost log from then on; it was not read out.
 
 ## The sentences as sound files
 
