@@ -315,8 +315,8 @@ itself off, and you can take its power away.
 
 The robot can keep watch by itself: once a minute it takes a photo, looks at
 it, and says a sentence through the speakers when what it sees has changed.
-"Let us have a chat" when somebody has come into view, "I see nobody"
-when nobody is there any more. It says nothing while nothing changes.
+"Let us have a chat" when somebody has come into view, "I see nobody so
+I'll stop listening" when nobody is there any more. It says nothing while nothing changes.
 
 ```bash
 bash ~/robot/scripts/watch.sh on       # from now on, and after every restart

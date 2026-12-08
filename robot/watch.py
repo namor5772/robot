@@ -48,7 +48,7 @@ PROMPT = "Watch"
 MODEL = "claude-haiku-5-5"
 
 PERSON, NOBODY = "person", "nobody"
-SENTENCES = {PERSON: "Let us have a chat", NOBODY: "I see nobody"}
+SENTENCES = {PERSON: "Let us have a chat", NOBODY: "I see nobody so I'll stop listening"}
 
 # The instruction and its prompt as `on` first makes them. Afterwards they are
 # the owner's: they are never written again while they exist.

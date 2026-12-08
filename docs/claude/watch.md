@@ -13,7 +13,14 @@ is. The owner approved the plan below before it was built.
 - The sentence for somebody in view is "Let us have a chat" since the
   evening of 2026-12-08, at the owner's word; until then it was "Hello
   unidentified person", which is what the records of that day further
-  down quote. "I see nobody" is unchanged. Both are `watch.SENTENCES`.
+  down quote. Both are `watch.SENTENCES`.
+- The sentence for nobody is "I see nobody so I'll stop listening" since
+  2026-12-09, at the owner's word; until then it was "I see nobody",
+  which is what these notes quote elsewhere. It is said whenever the
+  answer changes to nobody, also when no conversation was running (one
+  the person had ended, or the first look after `watch.sh on`). The
+  sound file of the old sentence stays in `watch_speech/`, unused: only
+  the SAME sentence's older files are removed.
 
 - A timer on the Pi runs `python -m robot.watch look` once a minute. One
   look is three steps, and only the middle one is the model's:

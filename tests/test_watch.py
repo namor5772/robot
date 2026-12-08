@@ -178,8 +178,8 @@ class OneLook(WatchCase):
         self.on()
         for answer in ("NOBODY", "NOBODY", "PERSON", "NOBODY"):
             self.look(answer)
-        self.assertEqual(self.said, ["I see nobody", "Let us have a chat",
-                                     "I see nobody"])
+        self.assertEqual(self.said, ["I see nobody so I'll stop listening", "Let us have a chat",
+                                     "I see nobody so I'll stop listening"])
 
     def test_switched_on_again_it_says_what_it_sees_once_more(self):
         self.on()
@@ -187,7 +187,8 @@ class OneLook(WatchCase):
         watch.switch_off(self.datadir, timer=self.timer)
         self.on()
         self.look("NOBODY")
-        self.assertEqual(self.said, ["I see nobody", "I see nobody"])
+        self.assertEqual(self.said, ["I see nobody so I'll stop listening",
+                                     "I see nobody so I'll stop listening"])
 
     def test_the_model_is_given_the_photo_that_was_taken(self):
         self.on()
@@ -214,7 +215,7 @@ class OneLook(WatchCase):
         self.look("NOBODY")
         self.look("PERSON", in_use=lambda: "the microphone")
         self.assertEqual(self.look("NOBODY"), (True, "nobody, as before"))
-        self.assertEqual(self.said, ["I see nobody"])
+        self.assertEqual(self.said, ["I see nobody so I'll stop listening"])
 
     def test_nothing_is_asked_about_the_sound_when_nothing_is_to_be_said(self):
         self.on()
@@ -331,7 +332,7 @@ class TheConversation(WatchCase):
         self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
         # With the microphone free again the watch says what it sees.
         self.look("NOBODY", minute=5)
-        self.assertEqual(self.said, ["Let us have a chat", "I see nobody"])
+        self.assertEqual(self.said, ["Let us have a chat", "I see nobody so I'll stop listening"])
 
     def test_one_look_that_misses_the_person_does_not_end_it(self):
         self.look("PERSON")
