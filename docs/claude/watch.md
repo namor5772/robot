@@ -193,6 +193,11 @@ is. The owner approved the plan below before it was built.
   from `/proc`, not the launcher script whose command line has the same
   words). The run is wound down, its cost logged and its chat saved, and
   the interface closes. `watch.sh off` ends it the same way.
+- Silence does not end it, and that is the owner's word (2026-12-08,
+  offered an end after some minutes without a reply): "No, leave as is.
+  I want it to be ready to listen to me for as long as i am at my
+  desk!" The conversation listens with no time limit while somebody is
+  in view. Do not add a limit unasked.
 - `KillMode=process` in `robot-watch.service`: the interface is started
   by a look and must outlast it. systemd then notes "Unit process ...
   remains running after unit stopped" in the journal, once per start.
