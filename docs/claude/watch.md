@@ -58,7 +58,10 @@ is. The owner approved the plan below before it was built.
   not come up by then: the owner was told so. Nor by 09:05, after
   the owner's own test (08:59: started with no sentence of the
   watch's, three calls for two spoken messages, ended with "Stop"):
-  they were still in view.
+  they were still in view. It came at 09:10:10, the owner having left
+  with no conversation running: `nobody: nothing said, no conversation
+  was running`, and the owner heard nothing ("I think a silent leave
+  just happened").
   That last case is also the first look after `watch.sh on` or a
   restart that sees nobody, and a look that misses somebody who has no
   conversation. With no conversation configured (`ROBOT_WATCH_CHAT`
