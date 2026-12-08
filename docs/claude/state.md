@@ -233,3 +233,6 @@ Read from the Pi that morning, and from the code.
   with whoever comes into view" in `docs/claude/watch.md`). 1,881 tests
   on the laptop (78 skipped), 20 of them new. Tried on the Pi in a
   scratch copy first, a spoken "bye" through the speakers included.
+  Deployed (twice, for the service's new line): the same 1,881 pass on
+  the Pi (2 skipped). The watch is on; nobody had come into view by the
+  time the session ended, so the first real arrival is still to come.
