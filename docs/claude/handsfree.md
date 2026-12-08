@@ -311,11 +311,21 @@ runs".
     through the speakers did not end it; the trial was ended by signal.
     That is the segmenter with continuous speech in the room, not this
     change.
-- Not seen by the end of that session: a conversation the watch started
-  under the new code (nobody was in view). Its saved chat will show
-  whether the replies are one call each. `JustChat`'s memory holds that
-  the owner asked for replies "spoken aloud", which may still have it
-  use `speak` now and then: heard once either way.
+- Seen for real at 08:07 that morning, in a `JustChat` conversation of
+  the owner's (`JustChat_2026-12-09_080713`): four spoken messages, six
+  calls (the opening, three replies of which one took a second call for
+  `get_current_datetime`, the goodbye), no `speak` call, and the owner
+  heard the replies. 6.7 cents: 4.8 the first call, 0.7 the
+  remembering, about a quarter of a cent for each later reply. The
+  owner had deleted the `JustChat` memory before it (their own doing,
+  confirmed), so nothing remembered asked for speech; a memory that
+  says replies are to be "spoken aloud" may still have a model use
+  `speak` now and then: heard once either way.
+- There is no switch of its own for this, as the owner was told: it
+  goes by Hands-free at the start of the run, Convo, a Pi that can
+  speak, and the model not having spoken in the turn. A conversation
+  that listens but is not spoken for would be a new option; not asked
+  for.
 - For a check that must stop when `~/robot-data/runs` is not empty:
   with the watch on, the folder holds the look's own file for the
   first ten seconds or so of every minute. The first try of this
