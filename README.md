@@ -315,8 +315,9 @@ itself off, and you can take its power away.
 
 The robot can keep watch by itself: once a minute it takes a photo, looks at
 it, and says a sentence through the speakers when what it sees has changed.
-"Let us have a chat" when somebody has come into view, "I see nobody so
-I'll stop listening" when nobody is there any more. It says nothing while nothing changes.
+When somebody has come into view it starts a conversation with them (which
+begins with a greeting of its own), and it says "I see nobody so I'll stop
+listening" when nobody is there any more. It says nothing while nothing changes.
 
 ```bash
 bash ~/robot/scripts/watch.sh on       # from now on, and after every restart
@@ -340,8 +341,8 @@ bash ~/robot/scripts/watch.sh show     # join the conversation it has started
   for as long as the robot waits for you to speak.
 - Autostart is not changed by it: with both on, the Pi comes up with the
   interface and the watch.
-- Somebody who comes into view is greeted and then has a conversation
-  started for them: the instruction `JustChat`, listening, in an interface
+- Somebody who comes into view has a conversation started for them, with
+  no sentence of the watch's before it: the instruction `JustChat`, listening, in an interface
   of its own that `watch.sh show` joins while it runs. Each such interface
   has a name of its own with the time in it (`watch-215011`), so nothing
   you have open can be in its way. It starts once per arrival, and not
@@ -352,7 +353,7 @@ bash ~/robot/scripts/watch.sh show     # join the conversation it has started
   is taken away and given back. After a "stop" no new conversation starts
   while you stay in view: leave until the watch has said that it sees
   nobody and come back, or give `watch.sh on` again. After a restart of
-  the Pi the first look greets whoever is in view and starts one. Saying nothing does not end it: it listens for as
+  the Pi the first look starts one for whoever is in view. Saying nothing does not end it: it listens for as
   long as you are in view, with no time limit.
 - That needs the microphone to be free. While another run listens (the one
   autostart brings up with Hands-free, say) the watch neither speaks nor

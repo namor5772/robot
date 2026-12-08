@@ -260,4 +260,6 @@ Read from the Pi that morning, and from the code.
   powers the Pi off again, as in every other one. And a fix: after a
   restart of the Pi the watch's first look speaks and starts the
   conversation (what it had seen before the restart no longer counts).
-  1,892 tests, 2 of them new.
+  1,892 tests, 2 of them new. Then, at the owner's word, the watch no
+  longer says "Let us have a chat" before a conversation it starts:
+  the conversation greets by itself. 1,893 tests.

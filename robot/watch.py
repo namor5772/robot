@@ -14,9 +14,9 @@ So the model only looks. The photo before it and the speaking after it are
 done here, which keeps a look at two calls and makes sure that the robot does
 not say the same sentence every minute.
 
-When somebody has come into view and has been greeted, the watch also starts
-a conversation with them: a saved instruction, run in a headless interface
-that listens. It ends that conversation when nobody has been seen for some
+When somebody has come into view the watch starts a conversation with them
+in place of its sentence (the conversation begins with a greeting of its
+own): a saved instruction, run in a headless interface that listens. It ends that conversation when nobody has been seen for some
 minutes. A spoken "bye" in it powers the Pi off, as in any conversation.
 
 A look is made whatever else is running. Only the sentence waits: while the
@@ -528,21 +528,26 @@ def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, in_use=sound
     if seen == before:
         return True, f"{seen}, as before{more}"
     sentence = SENTENCES[seen]
+    # Somebody who gets a conversation is not greeted by the watch as well:
+    # the conversation begins with a greeting of its own (the owner's word).
+    silent = bool(chat) and seen == PERSON
     used = in_use()
     if used:
-        # Not written down as said: the first look that finds the sound free
-        # says it.
-        return True, f"{seen}, not said yet: {used} in use{more}"
+        # Not written down: the first look that finds the sound free says
+        # it, or starts the conversation. Another run has the one microphone.
+        waits = "no chat yet" if silent else "not said yet"
+        return True, f"{seen}, {waits}: {used} in use{more}"
+    if silent:
+        write_state(datadir, seen, now)
+        # One at a time: the name of a second one would be free, so the look
+        # itself has to hold back.
+        started = "the chat is still running" if chat_running() else start_chat(chat)
+        return True, f"{seen}: {started}{more}"
     try:
         say(sentence)
     except Exception as error:  # the next look tries again: the state is as it was
         return False, f"{seen}, but it could not be said: {' '.join(str(error).split())[:200]}"
     write_state(datadir, seen, now)
-    if chat and seen == PERSON:
-        # Only now, after the greeting: the conversation then has the
-        # speakers and the microphone to itself. One at a time: the name of
-        # a second one would be free, so the look itself has to hold back.
-        more += "; " + ("the chat is still running" if chat_running() else start_chat(chat))
     return True, f"{seen}: said '{sentence}'{more}"
 
 
@@ -583,7 +588,7 @@ def status(datadir, *, timer=systemctl) -> list:
     lines.append("A sentence waits while the microphone or the speakers are in use.")
     chat = chat_instruction()
     if chat:
-        lines.append(f"Somebody who comes into view is greeted and then has the chat '{chat}' "
+        lines.append(f"Somebody who comes into view has the chat '{chat}' "
                      + ("(running now: watch.sh show joins it)."
                         if chat_running() else "started for them."))
     return lines

@@ -14,6 +14,19 @@ is. The owner approved the plan below before it was built.
   evening of 2026-12-08, at the owner's word; until then it was "Hello
   unidentified person", which is what the records of that day further
   down quote. Both are `watch.SENTENCES`.
+- Since 2026-12-09 the watch does NOT say its sentence to somebody for
+  whom it starts a conversation, at the owner's word ("this is
+  unnecessary since the JustChat chat when started does the same
+  thing"). On a change to person the look writes the state down and
+  starts the conversation, with no speech of its own; its line reads
+  `person: started the chat 'JustChat'` (or `person: no chat: ...`,
+  `person: the chat is still running`). While another run has the
+  microphone or the speakers it still holds back: `person, no chat yet:
+  the microphone in use`, and the first look that finds them free
+  starts it. "Let us have a chat" is said only when there is no
+  conversation to start (`ROBOT_WATCH_CHAT` set but empty). What these
+  notes say elsewhere of a greeting that comes before the conversation
+  is how it was until then.
 - The sentence for nobody is "I see nobody so I'll stop listening" since
   2026-12-09, at the owner's word; until then it was "I see nobody",
   which is what these notes quote elsewhere. It is said whenever the

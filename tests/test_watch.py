@@ -182,8 +182,7 @@ class OneLook(WatchCase):
             with mock.patch.object(watch, "boot_id", lambda: "after"):
                 self.assertEqual(watch.read_state(self.datadir), {})
                 worked, line = self.look("PERSON", minute=2)
-                self.assertEqual(
-                    line, "person: said 'Let us have a chat'; started the chat 'JustChat'")
+                self.assertEqual(line, "person: started the chat 'JustChat'")
                 worked, line = self.look("PERSON", minute=3)
                 self.assertEqual(line, "person, as before")
         self.assertEqual(self.chats, [("start", "JustChat"), ("start", "JustChat")])
@@ -314,15 +313,21 @@ class TheConversation(WatchCase):
         os.environ.pop(watch.CHAT_ENV)
         self.assertEqual(watch.chat_instruction(), "JustChat")
 
-    def test_somebody_who_comes_into_view_is_greeted_and_then_gets_the_chat(self):
+    def test_somebody_who_comes_into_view_gets_the_chat_and_no_sentence_of_the_watchs(self):
+        # The conversation greets by itself: the owner's word on 2026-12-09.
         order = []
         self.look("NOBODY")
         worked, line = self.look("PERSON", say=lambda text: order.append(text))
-        self.assertEqual(
-            (worked, line),
-            (True, "person: said 'Let us have a chat'; started the chat 'JustChat'"))
+        self.assertEqual((worked, line), (True, "person: started the chat 'JustChat'"))
         self.assertEqual(self.chats, [("start", "JustChat")])
-        self.assertEqual(order, ["Let us have a chat"])
+        self.assertEqual(order, [])
+        self.assertEqual(watch.read_state(self.datadir)["seen"], "person")
+
+    def test_with_no_chat_to_start_the_watch_still_greets(self):
+        with mock.patch.dict(os.environ, {watch.CHAT_ENV: ""}):
+            worked, line = self.look("PERSON")
+        self.assertEqual(line, "person: said 'Let us have a chat'")
+        self.assertEqual(self.chats, [])
 
     def test_nobody_in_view_starts_none(self):
         self.look("NOBODY")
@@ -334,18 +339,19 @@ class TheConversation(WatchCase):
         self.look("PERSON", minute=2)
         self.assertEqual(self.chats, [("start", "JustChat")])
 
-    def test_a_greeting_that_is_held_back_starts_no_chat_yet(self):
-        self.look("PERSON", in_use=lambda: "the microphone")
+    def test_while_another_run_has_the_microphone_no_chat_is_started_yet(self):
+        worked, line = self.look("PERSON", in_use=lambda: "the microphone")
+        self.assertEqual(line, "person, no chat yet: the microphone in use")
         self.assertEqual(self.chats, [])
         self.look("PERSON", minute=1)
         self.assertEqual(self.chats, [("start", "JustChat")])
 
-    def test_a_greeting_that_could_not_be_said_starts_none_either(self):
+    def test_the_chat_needs_no_speech_of_the_watchs_to_start(self):
         def mute(text):
             raise RuntimeError("no network")
 
         self.look("PERSON", say=mute)
-        self.assertEqual(self.chats, [])
+        self.assertEqual(self.chats, [("start", "JustChat")])
 
     def test_the_chat_is_ended_when_nobody_has_been_seen_for_three_minutes(self):
         self.look("PERSON")
@@ -360,7 +366,7 @@ class TheConversation(WatchCase):
         self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
         # With the microphone free again the watch says what it sees.
         self.look("NOBODY", minute=5)
-        self.assertEqual(self.said, ["Let us have a chat", "I see nobody so I'll stop listening"])
+        self.assertEqual(self.said, ["I see nobody so I'll stop listening"])
 
     def test_one_look_that_misses_the_person_does_not_end_it(self):
         self.look("PERSON")
@@ -388,7 +394,7 @@ class TheConversation(WatchCase):
         self.look("PERSON")
         self.look("NOBODY", minute=1)
         worked, line = self.look("PERSON", minute=2)
-        self.assertEqual(line, "person: said 'Let us have a chat'; the chat is still running")
+        self.assertEqual(line, "person: the chat is still running")
         self.assertEqual(self.chats, [("start", "JustChat")])
 
     def test_what_ui_sh_refuses_is_told_in_the_looks_line(self):
@@ -396,8 +402,7 @@ class TheConversation(WatchCase):
                                lambda name: "no chat: No saved instruction named 'JustChat'."):
             worked, line = self.look("PERSON")
         self.assertTrue(worked)
-        self.assertEqual(line, "person: said 'Let us have a chat'; "
-                               "no chat: No saved instruction named 'JustChat'.")
+        self.assertEqual(line, "person: no chat: No saved instruction named 'JustChat'.")
 
     def test_switched_off_the_watch_ends_its_chat(self):
         self.look("PERSON")
@@ -406,7 +411,7 @@ class TheConversation(WatchCase):
 
     def test_the_status_names_the_chat(self):
         told = watch.status(self.datadir, timer=self.timer)
-        self.assertTrue(any("then has the chat 'JustChat' started for them" in line
+        self.assertTrue(any("has the chat 'JustChat' started for them" in line
                             for line in told))
         self.look("PERSON")
         told = watch.status(self.datadir, timer=self.timer)

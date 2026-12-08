@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The watch: the robot looks through its camera once a minute and says a
-# sentence when what it sees changes ("Let us have a chat" when
-# somebody is there, "I see nobody so I'll stop listening" when nobody is).
+# The watch: the robot looks through its camera once a minute. When somebody
+# has come into view it starts a conversation with them, and when nobody is
+# there any more it says "I see nobody so I'll stop listening".
 #
 #   bash ~/robot/scripts/watch.sh on       from now on, and after every restart
 #   bash ~/robot/scripts/watch.sh off      not any more
