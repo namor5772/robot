@@ -262,4 +262,7 @@ Read from the Pi that morning, and from the code.
   conversation (what it had seen before the restart no longer counts).
   1,892 tests, 2 of them new. Then, at the owner's word, the watch no
   longer says "Let us have a chat" before a conversation it starts:
-  the conversation greets by itself. 1,893 tests.
+  the conversation greets by itself. 1,893 tests. The README was
+  reviewed against the code and the Pi and brought up to date, mostly
+  about the watch, and `watch.sh status` reads `.env` as a look does.
+  1,894 tests on the laptop (78 skipped) and on the Pi (2 skipped).
