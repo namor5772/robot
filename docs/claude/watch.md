@@ -189,6 +189,15 @@ is. The owner approved the plan below before it was built.
   second one; and `ui.sh` refuses a second interface named `watch`.
   After they have left (the watch has said "I see nobody") and come
   back, they are greeted again and a new chat starts.
+- What follows from that, as the owner was told on 2026-12-09 when they
+  asked what a "stop" does while they stay in view: the conversation
+  ends, the looks say `person, as before`, and nothing listens until
+  they have been away for one look (with no conversation running the
+  nobody sentence is said at once; the 180 seconds only end a running
+  one) or `watch.sh on` is given again, which forgets what was seen
+  last. And one look that fails to make out a person who has not moved
+  counts as their leaving: the nobody sentence, then at the next look
+  the greeting and a new conversation.
 - A greeting that is held back (the microphone in use: another run is
   listening) starts no chat either. So beside a hands-free run of the
   owner's, such as the one autostart brings up, the watch neither speaks

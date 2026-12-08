@@ -349,7 +349,9 @@ bash ~/robot/scripts/watch.sh show     # join the conversation it has started
   The watch ends it when it has seen nobody for three minutes, and so does
   saying "stop". A spoken "bye" ends it AND switches the Pi off, as in
   every conversation that listens: the Pi then stays off until its power
-  is taken away and given back. Saying nothing does not end it: it listens for as
+  is taken away and given back. After a "stop" no new conversation starts
+  while you stay in view: leave until the watch has said that it sees
+  nobody and come back, or give `watch.sh on` again. Saying nothing does not end it: it listens for as
   long as you are in view, with no time limit.
 - That needs the microphone to be free. While another run listens (the one
   autostart brings up with Hands-free, say) the watch neither speaks nor
