@@ -320,9 +320,9 @@ itself off, and you can take its power away.
 The robot can keep watch by itself: once a minute it takes a photo and looks
 at it, and it acts when what it sees has changed. When somebody has come
 into view it starts a spoken conversation with them, which begins with a
-greeting of its own. When nobody is there any more it says "I see nobody so
-I'll stop listening" through the speakers. While nothing changes it does and
-says nothing.
+greeting of its own. When it ends that conversation because nobody is there
+any more, it says "I see nobody so I'll stop listening" through the
+speakers. While nothing changes it does and says nothing.
 
 ```bash
 bash ~/robot/scripts/watch.sh on       # from now on, and after every restart
@@ -364,17 +364,20 @@ The conversation it starts:
   is in view.
 - Saying nothing does not end it: it listens for as long as you are in
   view, with no time limit.
-- The watch ends it when its looks have seen nobody for three minutes. One
-  look that sees you again starts the three minutes anew.
+- The watch ends it when its looks have seen nobody for three minutes, and
+  then says "I see nobody so I'll stop listening". One look that sees you
+  again starts the three minutes anew.
 - Saying "stop" ends it. No new one starts while you stay in view: leave
-  until the watch has said that it sees nobody and come back, or give
-  `watch.sh on` again, which makes the watch forget what it saw last.
+  for a minute or two and come back, or give `watch.sh on` again, which
+  makes the watch forget what it saw last. When you leave after having
+  ended the conversation yourself, the watch says nothing: there is no
+  listening left to stop.
 - A spoken "bye" ends it AND switches the Pi off, as in every conversation
   that listens: the Pi then stays off until its power is taken away and
   given back.
 - A look that fails to make you out counts as your leaving. With no
-  conversation running, the watch says its sentence at once and starts a
-  new conversation at the next look that sees you.
+  conversation running, the watch notes it without a word and starts a new
+  conversation at the next look that sees you.
 - `watch.sh off` ends a conversation the watch started, along with the
   looks.
 

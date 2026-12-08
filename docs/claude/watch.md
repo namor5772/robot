@@ -32,6 +32,25 @@ is. The owner approved the plan below before it was built.
   closed it. What these
   notes say elsewhere of a greeting that comes before the conversation
   is how it was until then.
+- Since later on 2026-12-09 the sentence for nobody is said only where
+  there is listening to stop, at the owner's word: told that it is also
+  said when they had ended the conversation themselves and then left,
+  they answered that it is "obviously superfluous since YOU stopped the
+  conversation. Do that omission ONLY in that case!" The rule in
+  `look`, for a change to nobody with a conversation configured:
+  - a conversation of the watch's is running (seen gone while the robot
+    was busy with a reply, the sound free): said, as before;
+  - the watch itself has ended one for nobody and not yet said so (the
+    note `chat_ended.txt` beside the photo, written when `end_chat`
+    worked, removed when the sentence is said or a person is seen
+    again): said, as before, at the first look with the sound free;
+  - neither: nothing is said. The state is written at once and the
+    line reads `nobody: nothing said, no conversation was running`. It
+    does not wait for the sound to be free: there is nothing to say.
+  That last case is also the first look after `watch.sh on` or a
+  restart that sees nobody, and a look that misses somebody who has no
+  conversation. With no conversation configured (`ROBOT_WATCH_CHAT`
+  empty) both sentences are said as they always were.
 - The sentence for nobody is "I see nobody so I'll stop listening" since
   2026-12-09, at the owner's word; until then it was "I see nobody",
   which is what these notes quote elsewhere. It is said whenever the

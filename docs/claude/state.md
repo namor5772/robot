@@ -270,3 +270,7 @@ Read from the Pi that morning, and from the code.
   program says the replies itself, one call for a reply in place of two
   (see "The program says the replies" in `docs/claude/handsfree.md`),
   and the owner's `JustChat` no longer asks for `speak`. 1,907 tests.
+  Seen working in a conversation of the owner's at 08:07. Then: the
+  watch says "I see nobody so I'll stop listening" only when it ends a
+  conversation itself or one is still running, not after one the
+  person ended. 1,912 tests.

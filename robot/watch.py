@@ -450,6 +450,17 @@ def _nobody_for(work: Path, seen: str, now: datetime) -> float:
     return max(0.0, (now - since).total_seconds())
 
 
+def _mark(note: Path, there: bool) -> None:
+    """Make or remove one of the look's small notes."""
+    try:
+        if there:
+            note.write_text("", encoding="ascii")
+        else:
+            note.unlink()
+    except OSError:
+        pass
+
+
 SPEECH_FOLDER = "watch_speech"  # in the data folder: the sentences as sound files
 
 
@@ -520,10 +531,16 @@ def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, in_use=sound
         return False, f"no clear answer: {' '.join(answer.split())[:120] or '(nothing)'}"
     chat = chat_instruction()
     more = ""
+    # A note that the watch itself has ended a conversation because nobody
+    # was there, and so still owes its sentence. Beside the photo.
+    ended_note = work / "chat_ended.txt"
     if chat:
         gone_for = _nobody_for(work, seen, now or datetime.now())
         if gone_for >= END_CHAT_AFTER and chat_running() and end_chat():
             more = f"; ended the chat: nobody for {int(gone_for // 60)} min"
+            _mark(ended_note, True)
+        if seen == PERSON:
+            _mark(ended_note, False)
     before = read_state(datadir).get("seen")
     if seen == before:
         return True, f"{seen}, as before{more}"
@@ -531,6 +548,12 @@ def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, in_use=sound
     # Somebody who gets a conversation is not greeted by the watch as well:
     # the conversation begins with a greeting of its own (the owner's word).
     silent = bool(chat) and seen == PERSON
+    if chat and seen == NOBODY and not ended_note.exists() and not chat_running():
+        # Nobody there, and no conversation that the watch stops or has
+        # stopped: the person ended it themselves (or there never was one),
+        # so "I'll stop listening" would tell them nothing. The owner's word.
+        write_state(datadir, seen, now)
+        return True, f"{seen}: nothing said, no conversation was running{more}"
     used = in_use()
     if used:
         # Not written down: the first look that finds the sound free says
@@ -548,6 +571,7 @@ def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, in_use=sound
     except Exception as error:  # the next look tries again: the state is as it was
         return False, f"{seen}, but it could not be said: {' '.join(str(error).split())[:200]}"
     write_state(datadir, seen, now)
+    _mark(ended_note, False)
     return True, f"{seen}: said '{sentence}'{more}"
 
 

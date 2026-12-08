@@ -387,6 +387,63 @@ class TheConversation(WatchCase):
         self.look("PERSON", minute=4)
         self.assertEqual(self.chats, [("start", "JustChat"), ("start", "JustChat")])
 
+    def test_after_a_chat_the_person_ended_themselves_their_leaving_is_not_announced(self):
+        # They said stop and then walked away: "I'll stop listening" would
+        # tell them nothing. The owner's word on 2026-12-09.
+        self.look("PERSON")
+        self.chat_is_running = False  # they said stop
+        self.look("PERSON", minute=1)
+        worked, line = self.look("NOBODY", minute=2)
+        self.assertEqual((worked, line),
+                         (True, "nobody: nothing said, no conversation was running"))
+        self.assertEqual(self.said, [])
+        self.assertEqual(watch.read_state(self.datadir)["seen"], "nobody")
+        worked, line = self.look("NOBODY", minute=3)
+        self.assertEqual(line, "nobody, as before")
+        # Back again: a new chat, as ever.
+        self.look("PERSON", minute=4)
+        self.assertEqual(self.chats, [("start", "JustChat"), ("start", "JustChat")])
+        self.assertEqual(self.said, [])
+
+    def test_nobody_at_the_first_look_is_not_announced_either(self):
+        worked, line = self.look("NOBODY")
+        self.assertEqual(line, "nobody: nothing said, no conversation was running")
+        self.assertEqual(self.said, [])
+
+    def test_a_chat_the_watch_ended_is_announced_once_and_only_then(self):
+        self.look("PERSON")
+        listening = lambda: "the microphone"
+        for minute in (1, 2, 3, 4):
+            self.look("NOBODY", in_use=listening, minute=minute)
+        self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
+        worked, line = self.look("NOBODY", minute=5)
+        self.assertEqual(line, "nobody: said 'I see nobody so I'll stop listening'")
+        self.assertFalse((self.work / "chat_ended.txt").exists())
+        # The next time they leave after a chat of their own ending: nothing.
+        self.look("PERSON", minute=6)
+        self.chat_is_running = False
+        worked, line = self.look("NOBODY", minute=7)
+        self.assertEqual(line, "nobody: nothing said, no conversation was running")
+        self.assertEqual(self.said, ["I see nobody so I'll stop listening"])
+
+    def test_back_before_the_sentence_was_said_it_is_no_longer_owed(self):
+        self.look("PERSON")
+        listening = lambda: "the microphone"
+        for minute in (1, 2, 3, 4):
+            self.look("NOBODY", in_use=listening, minute=minute)
+        self.assertTrue((self.work / "chat_ended.txt").exists())
+        worked, line = self.look("PERSON", minute=5)  # still noted as person
+        self.assertEqual(line, "person, as before")
+        self.assertFalse((self.work / "chat_ended.txt").exists())
+        worked, line = self.look("NOBODY", minute=6)
+        self.assertEqual(line, "nobody: nothing said, no conversation was running")
+        self.assertEqual(self.said, [])
+
+    def test_seen_gone_while_the_chat_still_runs_it_is_said_as_before(self):
+        self.look("PERSON")
+        worked, line = self.look("NOBODY", minute=1)  # the sound free: mid-reply
+        self.assertEqual(line, "nobody: said 'I see nobody so I'll stop listening'")
+
     def test_no_second_chat_while_the_first_is_running(self):
         # Gone and back within the three minutes, the sound free each time
         # (the robot was working on a reply): greeted, but the chat that is
