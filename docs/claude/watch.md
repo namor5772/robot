@@ -272,6 +272,12 @@ is. The owner approved the plan below before it was built.
   a day of 1,440 looks about 31 cents (15). The owner was told both; 1280
   x 720 is the default, for a person at the far side of a room, and
   `ROBOT_WATCH_SIZE=640x360` in the service would halve it.
+- Since 2026-12-09 the default is 640 x 360, at the owner's word ("halve
+  the photo size to 640x360"), after the cost log's figures for the first
+  day were put before them: 747 looks 15 cents, 8 runs of `JustChat` 84
+  cents. `ROBOT_WATCH_SIZE=1280x720` in the service brings the larger
+  one back. Where these notes say 1280 x 720 of a look, that is how it
+  was until then.
 - xAI is paid only for a sentence that is spoken, a fraction of a cent.
 
 ## The first minutes, live

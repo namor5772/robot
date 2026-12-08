@@ -76,7 +76,7 @@ TIMER = "robot-watch.timer"
 
 DEVICE = "/dev/video0"
 SIZE_ENV = "ROBOT_WATCH_SIZE"  # WIDTHxHEIGHT, one of the sizes the camera has
-DEFAULT_SIZE = (1280, 720)
+DEFAULT_SIZE = (640, 360)  # the owner's choice: half the cost of 1280 x 720
 WORK_ENV = "ROBOT_WATCH_DIR"  # where the photo and the look's small files go
 PHOTO_TIMEOUT = 20
 RUN_TIMEOUT = 75

@@ -747,7 +747,7 @@ class ThePhoto(WatchCase):
         with mock.patch.object(watch.subprocess, "run", return_value=done) as run:
             with self.assertRaisesRegex(watch.LookFailed, "no photo.*Cannot open device"):
                 watch.take_photo(photo)
-        self.assertIn("--set-fmt-video=width=1280,height=720,pixelformat=MJPG",
+        self.assertIn("--set-fmt-video=width=640,height=360,pixelformat=MJPG",
                       run.call_args[0][0])
         self.assertFalse(photo.exists())
 
