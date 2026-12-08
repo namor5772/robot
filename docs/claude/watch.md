@@ -357,9 +357,24 @@ is. The owner approved the plan below before it was built.
   picture each; the log rounds a look to 0.0001 dollars), so a day is
   about 15 cents. The 1,050 looks at 1280 x 720 before them cost 21
   cents. The ten runs of `JustChat` of the two days cost 1.21 dollars:
-  6.7 to 25 cents each (15 to 141 calls), about 12 on average. The log
+  6.7 to 25 cents each, about 12 on average. (A session first gave
+  "15 to 141 calls" here and told the owner so: wrong, that field of
+  the cost log is the seconds the run worked. The calls are the field
+  after the instruction's name.) The log
   does not say who started a run: some may have been the owner's by
   hand. The conversations, not the looks, are the larger part.
+- What a long conversation is made of, read from the saved chat of the
+  dearest so far (`JustChat` on Sonnet, 06:41 to 07:19 on 2026-12-09,
+  64 cents; the owner asked why): 52 spoken messages and 112 calls,
+  two per message, since the instruction has every reply said with
+  `speak` and then given as text. By kind of token: 33 cents for
+  reading the cache (3.3 million tokens: every call rereads the fixed
+  part and the conversation so far, 19,300 tokens at the first call
+  and 41,200 at the last), 17 cents for writing it (4.8 the first
+  call, 6.9 one call after a pause of over five minutes, which wrote
+  27,600 tokens anew), 10 cents of output, 3.5 cents for the goodbye
+  and the remembering. About 1.2 cents a message. Nothing ran away:
+  no noise taken for speech, no loop.
 - xAI is paid only for a sentence that is spoken, a fraction of a cent.
 
 ## The first minutes, live
