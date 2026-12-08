@@ -64,6 +64,9 @@ was tried and how, what failed and why, and the owner's decisions.
   amplifier on the GPIO pins, not built).
 - `docs/claude/head.md`: "The head". A planned change, not built: the
   webcam on a pan-tilt kit, two servos and their driver board on I2C.
+- `docs/claude/watch.md`: "The watch". A look through the camera every
+  minute and a sentence when what is seen changes: `watch.sh`, its timer,
+  the instruction `Watch`, what a look costs.
 - `docs/claude/interface.md`: "The windowed interface". "A run and the
   screen", "The screen and the keys", "The windows", "Starting by itself"
   (the autostart, and how to tell which code a running interface has),
@@ -282,6 +285,10 @@ show the user the output. The user does not want to be asked to test things.
     gives it power again. Then `ssh pi` times out, and so does a deploy:
     what was pushed meanwhile reaches the Pi with the next deploy after it
     is back (as on 2026-11-25, when a docs commit waited that way).
+- With the watch on (`bash scripts/watch.sh status`, see "The watch") a
+  paid run takes a photo every minute and may speak, and stands back only
+  for a run in progress. A check that uses the camera or the speakers
+  looks first; switching the watch off is the owner's to do or to ask for.
 - With autostart on (`bash scripts/autostart.sh status`, see "Starting by
   itself"), every restart of the Pi starts a paid run of the owner's that
   listens to the room and may speak. A piece of work that has to restart
@@ -402,6 +409,8 @@ show the user the output. The user does not want to be asked to test things.
 - `robot/system_prompts.py`: the named system prompts an instruction can
   ask for in place of the built-in one, and the tool that writes them (see
   "System prompts"). Standard library only.
+- `robot/watch.py`: the watch (see "The watch"): one look, the switch, and
+  the instruction and prompt it makes. `scripts/watch.sh` calls it.
 - `robot/power.py`: `power_off`, which switches the Pi off after a spoken
   goodbye (see "Hands-free").
 - `robot/speaking.py`: having xAI turn a text into a WAV file, and playing

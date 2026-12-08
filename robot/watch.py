@@ -1,0 +1,413 @@
+"""Watching: a look through the camera once a minute, and a sentence through
+the speakers when what is seen changes.
+
+A timer on the Pi runs `python -m robot.watch look` every minute (deploy.sh
+sets the timer up, `on` and `off` here start and stop it). One look is:
+
+1. a photo, taken here and kept as one file that the next look replaces;
+2. a short run of the instruction "Watch", which looks at the photo with
+   view_image and answers PERSON or NOBODY;
+3. when that answer differs from the last one, the sentence that goes with
+   it, spoken in the robot's voice.
+
+So the model only looks. The photo before it and the speaking after it are
+done here, which keeps a look at two calls and makes sure that the robot does
+not say the same sentence every minute.
+
+A look stands back while any other run is in progress: that run may be
+listening through the microphone, and it uses the same camera.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from datetime import datetime
+from pathlib import Path
+
+from robot import costs, instructions, system_prompts
+from robot.datastore import DataDir, atomic_write_text
+
+REPO = Path(__file__).resolve().parent.parent
+
+INSTRUCTION = "Watch"  # the instruction a look runs, and its system prompt
+PROMPT = "Watch"
+MODEL = "claude-haiku-5-5"
+
+PERSON, NOBODY = "person", "nobody"
+SENTENCES = {PERSON: "Hello unidentified person", NOBODY: "I see nobody"}
+
+# The instruction and its prompt as `on` first makes them. Afterwards they are
+# the owner's: they are never written again while they exist.
+PROMPT_TEXT = """\
+You are the eyes of a small robot. Once a minute you are shown one photo of what is in front of the robot, and your only job is to say whether a person is in it.
+
+Look at the photo with the view_image tool, once. Then reply with exactly one word and nothing else:
+
+PERSON if a person, or any part of one, can be seen in the photo.
+NOBODY if no person can be seen. A picture that is dark or empty is NOBODY.
+
+A person in a picture on a wall or on a screen does not count. Do not describe the photo, do not say who a person is, and do not ask anything.
+"""
+TASK_TEXT = "Look at the photo named below and answer PERSON or NOBODY."
+NOTES = ("Run once a minute by the watch (watch.sh on / off / status). It looks at one "
+         "photo and answers PERSON or NOBODY; the watch takes the photo and does the "
+         "speaking.")
+# Everything a run could be offered except view_image.
+BLOCKED_TOOLS = ["conversation_cost", "get_current_datetime", "get_skill", "microphone_listen",
+                 "run_shell_command", "speak", "user_prompt", "voice_settings", "web_search"]
+
+FLAG_NAME = "watch_on"  # in the data folder: the switch
+STATE_NAME = "watch_state.json"  # in the data folder: what was seen and said last
+TIMER = "robot-watch.timer"
+
+DEVICE = "/dev/video0"
+SIZE_ENV = "ROBOT_WATCH_SIZE"  # WIDTHxHEIGHT, one of the sizes the camera has
+DEFAULT_SIZE = (1280, 720)
+WORK_ENV = "ROBOT_WATCH_DIR"  # where the photo and the look's small files go
+PHOTO_TIMEOUT = 20
+RUN_TIMEOUT = 75
+KEEP_CHATS = 60  # the saved chats of the newest looks; older ones are removed
+
+_CHAT_NAME = re.compile(
+    r"^" + re.escape(INSTRUCTION) + r"_\d{4}-\d\d-\d\d_\d{6}(_\d+)?\.(json|txt)$")
+
+
+class LookFailed(Exception):
+    """A look that could not be finished. Its text says why."""
+
+
+# ---- the files ----
+
+
+def work_dir() -> Path:
+    """The folder of the photo. The temp folder is memory on the Pi, so a
+    photo a minute wears nothing out and is gone when the Pi is switched off."""
+    given = os.environ.get(WORK_ENV, "").strip()
+    return Path(given) if given else Path(tempfile.gettempdir()) / "robot-watch"
+
+
+def is_on(datadir) -> bool:
+    return (datadir.root / FLAG_NAME).exists()
+
+
+def read_state(datadir) -> dict:
+    try:
+        state = json.loads((datadir.root / STATE_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return state if isinstance(state, dict) else {}
+
+
+def write_state(datadir, seen: str, now=None) -> None:
+    stamp = (now or datetime.now()).strftime("%Y-%m-%d %H:%M:%S")
+    atomic_write_text(datadir.root / STATE_NAME,
+                      json.dumps({"seen": seen, "since": stamp}, indent=1))
+
+
+def forget_state(datadir) -> None:
+    try:
+        (datadir.root / STATE_NAME).unlink()
+    except OSError:
+        pass
+
+
+# ---- the instruction and its prompt ----
+
+
+def instruction_entry(skill_names=()) -> dict:
+    """The instruction as it is first made. Every skill there is gets named as
+    disabled: an entry that names none would be given all that are enabled,
+    and their text would be sent with every look."""
+    return {
+        "text": TASK_TEXT,
+        "notes": NOTES,
+        "provider": instructions.PROVIDER,
+        "model": MODEL,
+        "thinking_mode": "off",
+        "fast_mode": False,
+        "meta": False,
+        "conversational": False,
+        "blocked_tools": list(BLOCKED_TOOLS),
+        "skill_modes": {name: "disabled" for name in skill_names},
+        "system_prompt": PROMPT,
+    }
+
+
+def setup(datadir) -> list:
+    """Make the instruction and its prompt where they are missing. Returns a
+    line for each thing made; what is there already is left as it is."""
+    made = []
+    if not system_prompts.find(datadir.prompts_dir, PROMPT):
+        system_prompts.write(datadir.prompts_dir, PROMPT, PROMPT_TEXT)
+        made.append(f"Made the system prompt '{PROMPT}'.")
+    library = instructions.load_instructions(datadir)
+    if INSTRUCTION not in library:
+        from robot.skills import SkillStore
+
+        store = SkillStore(datadir.skills_dir)
+        try:
+            store.load()
+        except OSError:
+            pass
+        library[INSTRUCTION] = instruction_entry(sorted(store.skills))
+        instructions.save_instructions(datadir, library)
+        made.append(f"Made the instruction '{INSTRUCTION}' ({MODEL}).")
+    return made
+
+
+# ---- one look ----
+
+
+def photo_size() -> tuple:
+    given = re.fullmatch(r"(\d{2,4})x(\d{2,4})", os.environ.get(SIZE_ENV, "").strip())
+    return (int(given.group(1)), int(given.group(2))) if given else DEFAULT_SIZE
+
+
+def take_photo(path: Path) -> None:
+    """One frame from the webcam into `path`. An MJPG frame is a JPEG file as
+    it comes; the frames skipped first give the camera a second for its
+    exposure."""
+    width, height = photo_size()
+    try:
+        path.unlink()  # a photo left from the last look must not pass for this one
+    except OSError:
+        pass
+    command = ["v4l2-ctl", "-d", DEVICE,
+               f"--set-fmt-video=width={width},height={height},pixelformat=MJPG",
+               "--stream-mmap", "--stream-skip=30", "--stream-count=1", f"--stream-to={path}"]
+    try:
+        done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
+                              timeout=PHOTO_TIMEOUT)
+    except FileNotFoundError:
+        raise LookFailed("no photo: v4l2-ctl is not installed") from None
+    except subprocess.TimeoutExpired:
+        raise LookFailed("no photo: the camera did not answer in time") from None
+    if not path.is_file() or path.stat().st_size == 0:
+        said = " ".join(done.stderr.decode("utf-8", "replace").split())[-200:]
+        raise LookFailed("no photo: the camera did not deliver a picture"
+                         + (f" ({said})" if said else ""))
+
+
+def ask_the_model(photo: Path, work: Path) -> str:
+    """Run the instruction on the photo and return what it answered."""
+    extra, result = work / "extra.txt", work / "result.json"
+    extra.write_text(f"The photo: {photo}\n", encoding="utf-8")
+    try:
+        result.unlink()
+    except OSError:
+        pass
+    command = [sys.executable, "-m", "robot.main", "-l", INSTRUCTION, "--headless",
+               "--no-activity", "--result-file", str(result), "--extra-file", str(extra)]
+    try:
+        done = subprocess.run(command, cwd=str(REPO), stdin=subprocess.DEVNULL,
+                              capture_output=True, timeout=RUN_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        raise LookFailed(f"the run did not end within {RUN_TIMEOUT} s and was stopped") from None
+    try:
+        outcome = json.loads(result.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        outcome = {}
+    if outcome.get("status") != "completed":
+        why = outcome.get("error") or ""
+        if not why:
+            said = (done.stderr + done.stdout).decode("utf-8", "replace").strip().splitlines()
+            why = said[-1] if said else f"exit code {done.returncode}"
+        raise LookFailed(f"the run failed: {' '.join(str(why).split())[:300]}")
+    return str(outcome.get("final_text") or "")
+
+
+def verdict(answer: str):
+    """PERSON or NOBODY out of the model's answer, or None when it says
+    neither or both."""
+    words = set(re.findall(r"[A-Za-z]+", answer.upper()))
+    person, nobody = "PERSON" in words, "NOBODY" in words
+    if person == nobody:
+        return None
+    return PERSON if person else NOBODY
+
+
+def other_runs(datadir, is_alive=costs.process_is_robot) -> list:
+    """The process numbers of the runs in progress, from the records they
+    keep while they run. A record whose program is gone does not count."""
+    try:
+        names = os.listdir(datadir.runs_dir)
+    except OSError:
+        return []
+    found = []
+    for name in names:
+        number = re.fullmatch(r"agent_run_(\d+)\.json", name)
+        if number and int(number.group(1)) != os.getpid() and is_alive(int(number.group(1))):
+            found.append(int(number.group(1)))
+    return sorted(found)
+
+
+def prune_chats(datadir, keep=KEEP_CHATS) -> int:
+    """Remove the saved chats of all but the newest looks. A look a minute
+    would otherwise leave thousands of files a day; their cost lines stay in
+    the cost log. Returns how many files went."""
+    try:
+        names = [name for name in os.listdir(datadir.chats_dir) if _CHAT_NAME.match(name)]
+    except OSError:
+        return 0
+    stems = sorted({name.rsplit(".", 1)[0] for name in names})
+    old = set(stems[:-keep]) if keep else set(stems)
+    gone = 0
+    for name in names:
+        if name.rsplit(".", 1)[0] in old:
+            try:
+                (datadir.chats_dir / name).unlink()
+                gone += 1
+            except OSError:
+                pass
+    return gone
+
+
+def _say(text: str) -> None:
+    from robot import speaking
+
+    speaking.say(text)
+
+
+def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, busy=other_runs,
+         now=None) -> tuple:
+    """One look. Returns (worked, line): the line says what happened, and
+    `worked` is False only when the look was tried and could not be finished."""
+    if not is_on(datadir):
+        return True, "the watch is off: no look"
+    running = busy(datadir)
+    if running:
+        return True, "a run is in progress: no look"
+    work = work_dir()
+    picture = work / "photo.jpg"
+    try:
+        work.mkdir(parents=True, exist_ok=True)
+        photo(picture)
+        answer = ask(picture, work)
+    except LookFailed as error:
+        return False, str(error)
+    except OSError as error:
+        return False, f"the look failed: {error}"
+    finally:
+        prune_chats(datadir)
+    seen = verdict(answer)
+    if seen is None:
+        return False, f"no clear answer: {' '.join(answer.split())[:120] or '(nothing)'}"
+    before = read_state(datadir).get("seen")
+    if seen == before:
+        return True, f"{seen}, as before"
+    sentence = SENTENCES[seen]
+    if busy(datadir):
+        # A run began while this look was under way: it may be listening.
+        return True, f"{seen}, not said: a run has begun"
+    try:
+        say(sentence)
+    except Exception as error:  # the next look tries again: the state is as it was
+        return False, f"{seen}, but it could not be said: {' '.join(str(error).split())[:200]}"
+    write_state(datadir, seen, now)
+    return True, f"{seen}: said '{sentence}'"
+
+
+# ---- the switch ----
+
+
+def systemctl(*words) -> tuple:
+    """(exit code, output) of a systemctl call, or (None, '') where there is
+    no systemd."""
+    if shutil.which("systemctl") is None:
+        return None, ""
+    try:
+        done = subprocess.run(["sudo", "-n", "systemctl", *words], stdin=subprocess.DEVNULL,
+                              capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return 1, str(error)
+    return done.returncode, (done.stdout + done.stderr).decode("utf-8", "replace").strip()
+
+
+def status(datadir, *, timer=systemctl, busy=other_runs) -> list:
+    lines = []
+    if not is_on(datadir):
+        lines.append("The watch is OFF: no looks through the camera.")
+        return lines
+    lines.append("The watch is ON: a look through the camera every minute, and a sentence "
+                 "when what it sees changes.")
+    code, said = timer("is-active", TIMER)
+    if code not in (None, 0):
+        lines.append(f"note: its timer is not running ({said or 'not set up'}); run "
+                     "scripts/deploy.sh, then watch.sh on.")
+    state = read_state(datadir)
+    if state.get("seen") in SENTENCES:
+        lines.append(f"Seen last: {state['seen']}, since {state.get('since', '?')}.")
+    try:
+        lines.append("Last look: " + (work_dir() / "last.txt").read_text(encoding="utf-8").strip())
+    except OSError:
+        pass
+    if busy(datadir):
+        lines.append("A run is in progress: no looks until it has ended.")
+    lines.append("While the watch is on, the Pi does not start the interface by itself "
+                 "(autostart.sh).")
+    return lines
+
+
+def switch_on(datadir, *, timer=systemctl) -> list:
+    datadir.ensure()
+    lines = setup(datadir)
+    # The first look after this says what it sees, whatever was seen before.
+    forget_state(datadir)
+    (datadir.root / FLAG_NAME).touch()
+    timer("enable", "--now", TIMER)
+    return lines + status(datadir, timer=timer)
+
+
+def switch_off(datadir, *, timer=systemctl) -> list:
+    try:
+        (datadir.root / FLAG_NAME).unlink()
+    except FileNotFoundError:
+        pass
+    timer("disable", "--now", TIMER)
+    return status(datadir, timer=timer)
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m robot.watch",
+        description="The watch: a look through the camera every minute.")
+    parser.add_argument("action", nargs="?", default="status",
+                        choices=("on", "off", "status", "look", "setup"))
+    args = parser.parse_args(argv)
+    datadir = DataDir()
+    if args.action == "look":
+        from dotenv import load_dotenv
+
+        from robot.main import ENV_FILE
+
+        load_dotenv(ENV_FILE)  # the key the speaking needs
+        worked, line = look(datadir)
+        line = f"{datetime.now():%Y-%m-%d %H:%M:%S} {line}"
+        print(line)
+        if is_on(datadir):
+            try:
+                work_dir().mkdir(parents=True, exist_ok=True)
+                (work_dir() / "last.txt").write_text(line + "\n", encoding="utf-8")
+            except OSError:
+                pass
+        return 0 if worked else 1
+    if args.action == "on":
+        lines = switch_on(datadir)
+    elif args.action == "off":
+        lines = switch_off(datadir)
+    elif args.action == "setup":
+        datadir.ensure()
+        lines = setup(datadir) or ["The instruction and its system prompt are there already."]
+    else:
+        lines = status(datadir)
+    print("\n".join(lines))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

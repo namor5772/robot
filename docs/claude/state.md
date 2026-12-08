@@ -211,3 +211,11 @@ Read from the Pi that morning, and from the code.
   old one. The Pi's `cpu-temp` skill got the Pi 4's figures the same day
   (80 degrees, not 60), and the speakers, the microphone and the camera
   were tried on the new board and work. Still of the 3 A+: every figure for the memory of one program.
+- 2026-12-08, later: the watch, at the owner's request ("The watch",
+  `docs/claude/watch.md`): a timer runs a look through the camera every
+  minute, the instruction `Watch` answers PERSON or NOBODY, and a sentence
+  is spoken when that changes. New: `robot/watch.py`, `scripts/watch.sh`,
+  the timer in `deploy.sh`, and `autostart.sh boot` starts nothing while
+  the watch is on. 1,861 tests on the laptop (79 skipped), 43 of them new
+  in `test_watch`. Tried on the Pi in a scratch copy with paid looks
+  before it was pushed.

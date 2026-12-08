@@ -58,8 +58,8 @@ What it can do, in short:
   [Setup on the Pi](#setup-on-the-pi)
 
 Commands are shown in full, as `bash ~/robot/scripts/chat.sh`. At the Pi's
-own prompt the four scripts typed by hand can be started by name from any
-folder (`chat.sh`, `ui.sh`, `autostart.sh`, `deploy.sh`; see "Setup on the
+own prompt the five scripts typed by hand can be started by name from any
+folder (`chat.sh`, `ui.sh`, `autostart.sh`, `watch.sh`, `deploy.sh`; see "Setup on the
 Pi").
 
 ## Starting a chat
@@ -308,6 +308,36 @@ Saying "bye" is different: it ends the conversation and switches the Pi off
 (see "Hands-free" under "Tools"). So with autostart on, the robot's day is:
 give it power, it comes up and listens, you talk, you say "bye", it switches
 itself off, and you can take its power away.
+
+### Watching: a look through the camera every minute
+
+The robot can keep watch by itself: once a minute it takes a photo, looks at
+it, and says a sentence through the speakers when what it sees has changed.
+"Hello unidentified person" when somebody has come into view, "I see nobody"
+when nobody is there any more. It says nothing while nothing changes.
+
+```bash
+bash ~/robot/scripts/watch.sh on       # from now on, and after every restart
+bash ~/robot/scripts/watch.sh off      # not any more
+bash ~/robot/scripts/watch.sh status   # which of the two, and the last look
+```
+
+- Each look is a short paid run of the instruction `Watch` on Haiku, which
+  `on` makes the first time together with a system prompt of the same name.
+  Both are yours to change afterwards, in the Instruction Editor and the
+  System Prompts window. A look costs about 0.02 cents, a whole day of
+  them about 31 cents.
+- The photo is one file in `/tmp`, replaced every minute: none is kept. Each
+  one is sent to Anthropic to be looked at.
+- The watch stands back while any other run is in progress, so that it
+  neither speaks into a conversation nor is heard by a robot that listens.
+  It goes on by itself when that run has ended.
+- While the watch is on, the Pi does NOT start the interface by itself (see
+  above), even with autostart on: the run that listens would stop every
+  look. `ui.sh` by hand works as ever.
+- `journalctl -u robot-watch` shows what each look found since the Pi
+  started. Of the watch's saved chats only the newest 60 are kept; every
+  look has its line in the cost log.
 
 ### More than one at a time
 
@@ -1460,6 +1490,7 @@ On the Pi, outside this repository, in `~/robot-data`:
 | `agent_prompts/` | The named system prompts, one `<Name>.md` each, and in `versions/` the texts they had before (see "A system prompt of its own"). There once the first prompt is written. |
 | `voice_settings.json` | The voice and the speed `speak` uses, once one has been chosen. |
 | `autostart_on` | An empty file: the switch of `autostart.sh`. There while the Pi is to start the interface by itself. |
+| `watch_on`, `watch_state.json` | The switch of `watch.sh`, there while the watch is on, and what the watch saw and said last. |
 | `runs/` | One small file per run in progress, removed when the run ends. An empty folder means nothing is running. A file left by a killed run is how its cost gets logged later. |
 | `tmp/` | Files that pass between a run and its child runs, removed afterwards. Here and not in `/tmp`, which on the Pi is held in memory. |
 | `tui_errors.log` | Anything a library printed while the windows were up (normally empty). |
@@ -1686,7 +1717,7 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
 - `robot/main.py`: the command line.
 - `robot/agent.py`: the run loop. `robot/api.py`: the model call and its retries.
 - `robot/console.py`: everything printed and typed, and Ctrl-C handling.
-- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
+- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every minute. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
 - `robot/instructions.py`, `robot/skills.py`: the library and the skills.
 - `robot/memory.py`: what the robot remembers from one run to the next, the
   call that does the remembering, and the `python -m robot.memory` commands.
@@ -1695,7 +1726,7 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
   `python -m robot.system_prompts` commands.
 - `robot/models.py`: model and price tables. `robot/costs.py`, `robot/chats.py`, `robot/history.py`, `robot/datastore.py`, `robot/relay.py`: supporting parts.
 - `robot/tui/`: the windowed interface. `app.py`: the main window and how a run and the screen work side by side. `editor.py`, `skillsui.py`, `memoryui.py`, `promptsui.py`: the Instruction Editor, the Skills Manager, the Memories window and the System Prompts window. `widgets.py`, `dialogs.py`: buttons, lists, text boxes and small windows. `screen.py`: the screen and the keyboard (curses). `text.py`: wrapping and editing text.
-- `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`: the tmux launchers for the chat and the windowed interface. `scripts/child-window.sh`: what a child run's window runs (started by `run_instruction`, not by hand). `scripts/deploy.sh`: run on the Pi to update it. `scripts/wifi-reconnect.sh`: the `robot-wifi` service, which puts the Pi back on the Wi-Fi. `scripts/autostart.sh`: the switch for starting the interface and its run when the Pi starts, and what the `robot-autostart` service runs. `scripts/pi_photo.py`: run on a PC, fetches a photo from the Pi and opens it. `scripts/pi_sound.py`: the same for a sound recording, which it plays.
+- `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`: the tmux launchers for the chat and the windowed interface. `scripts/child-window.sh`: what a child run's window runs (started by `run_instruction`, not by hand). `scripts/deploy.sh`: run on the Pi to update it. `scripts/wifi-reconnect.sh`: the `robot-wifi` service, which puts the Pi back on the Wi-Fi. `scripts/autostart.sh`: the switch for starting the interface and its run when the Pi starts, and what the `robot-autostart` service runs. `scripts/watch.sh`: the switch of the watch, and what its timer runs. `scripts/pi_photo.py`: run on a PC, fetches a photo from the Pi and opens it. `scripts/pi_sound.py`: the same for a sound recording, which it plays.
 - `tests/`: the test suite. `CLAUDE.md`: the rules and the layout for Claude Code sessions; `docs/claude/`: their detailed notes, one file per topic.
 - `requirements.txt`: the two packages the program needs beyond Python itself, `anthropic` and `python-dotenv`, each pinned to one version. `.gitattributes`: Unix line endings for the scripts.
 
@@ -1729,7 +1760,8 @@ board.
 - The Pi's user is in the `video` group (for the webcam). Nothing else is
   installed for photos or sound: `v4l2-ctl`, `arecord` and `aplay` come with
   the system.
-- The scripts typed by hand (`chat.sh`, `ui.sh`, `autostart.sh`, `deploy.sh`)
+- The scripts typed by hand (`chat.sh`, `ui.sh`, `autostart.sh`, `watch.sh`,
+  `deploy.sh`)
   can be started by name from any folder, as in `chat.sh -l "Name"`, since
   2026-11-28: the last line of `~/.bashrc` on the Pi puts `~/robot/scripts`
   on the shell's search path. That line was added by hand, not by

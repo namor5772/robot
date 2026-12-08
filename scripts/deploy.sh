@@ -21,6 +21,7 @@ main() {
 
   install_wifi_service || echo "warning: could not set up the robot-wifi service" >&2
   install_autostart_service || echo "warning: could not set up the robot-autostart service" >&2
+  install_watch_timer || echo "warning: could not set up the robot-watch timer" >&2
 
   # Anchored at the start of the command line, so a shell whose own command
   # merely mentions the program is not mistaken for a running one. Either way
@@ -92,6 +93,48 @@ WantedBy=multi-user.target"
     sudo -n systemctl daemon-reload || return 1
   fi
   sudo -n systemctl enable --quiet robot-autostart || return 1
+}
+
+# The timer of the watch: one look through the camera a minute (see watch.sh,
+# which holds the switch). It is only written here. "watch.sh on" is what
+# enables and starts it: a deploy must not begin runs that cost money, nor
+# stop a watch that is on. systemd starts no second look while one is still
+# going, and ends one that hangs.
+install_watch_timer() {
+  local unit_dir="${ROBOT_SYSTEMD_DIR:-/etc/systemd/system}"
+  local name wanted changed=0
+  command -v systemctl >/dev/null 2>&1 || return 0
+  for name in robot-watch.service robot-watch.timer; do
+    if [ "$name" = robot-watch.service ]; then
+      wanted="[Unit]
+Description=Robot: one look through the camera
+
+[Service]
+Type=oneshot
+User=$(id -un)
+WorkingDirectory=$PWD
+ExecStart=$PWD/.venv/bin/python -m robot.watch look
+TimeoutStartSec=150"
+    else
+      wanted="[Unit]
+Description=Robot: a look through the camera every minute
+
+[Timer]
+OnCalendar=*:*:00
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target"
+    fi
+    if [ "$(cat "$unit_dir/$name" 2>/dev/null)" != "$wanted" ]; then
+      echo "Setting up $name..."
+      printf '%s\n' "$wanted" | sudo -n tee "$unit_dir/$name" >/dev/null || return 1
+      changed=1
+    fi
+  done
+  if [ "$changed" = 1 ]; then
+    sudo -n systemctl daemon-reload || return 1
+  fi
 }
 
 main "$@"

@@ -198,6 +198,11 @@ interface").
     `KillMode=process` so that stopping the service leaves the interface
     alone. The first deploy with this step did not run it (see "Getting
     back on the Wi-Fi": deploy twice).
+- Since 2026-12-08 `boot` starts nothing while the watch is on (the file
+  `watch_on`, see "The watch" in `docs/claude/watch.md`): it writes "the
+  watch is on (watch.sh): the interface is not started" to its log, and
+  `status` has a note. The run that listens would stop every look of the
+  watch and would hear it speak.
 - Which instruction, and whether it listens, is whatever the interface
   remembers (`tui_state.json`): the last instruction used and the boxes as
   they were. "Used" means chosen with *Use* in the Instruction Editor

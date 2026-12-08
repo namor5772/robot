@@ -14,7 +14,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   committed from Windows with mode 644. `chat.sh`, `ui.sh`, `autostart.sh`
   and `deploy.sh` are 755 in git since that day (`git update-index
   --chmod=+x`; Windows has no such bit to set). The others are started by
-  programs with `bash FILE` and stay as they were.
+  programs with `bash FILE` and stay as they were. `watch.sh` (2026-12-08,
+  see "The watch") was committed as 755 from the start.
 - Debian's `~/.bashrc` returns at its top for a shell that is not
   interactive, so `ssh pi "chat.sh"` still finds nothing: commands given to
   ssh, and everything in this repo's docs and scripts, keep the full `bash

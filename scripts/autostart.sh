@@ -29,6 +29,9 @@ status() {
   else
     echo "Autostart is OFF: nothing starts by itself."
   fi
+  if [ -e "$flag" ] && [ -e "$data/watch_on" ]; then
+    echo "note: the watch is on (watch.sh), and while it is the interface is not started."
+  fi
   if command -v systemctl >/dev/null 2>&1 \
       && [ "$(systemctl is-enabled robot-autostart 2>/dev/null)" != enabled ]; then
     echo "note: the robot-autostart service is not set up; run scripts/deploy.sh (twice)."
@@ -51,6 +54,12 @@ boot() {
 
   if [ ! -e "$flag" ]; then
     say "autostart is off: nothing started"
+    return 0
+  fi
+  # The watch looks through the camera every minute and speaks (watch.sh). A
+  # run that listens would hear it, so while it is on nothing is started here.
+  if [ -e "$data/watch_on" ]; then
+    say "the watch is on (watch.sh): the interface is not started"
     return 0
   fi
   until ready; do
