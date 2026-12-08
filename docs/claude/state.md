@@ -248,4 +248,11 @@ Read from the Pi that morning, and from the code.
   then each conversation has a name of its own, `watch-HHMMSS` (see
   "The conversation with whoever comes into view"). 1,890 tests on the
   laptop (78 skipped), 2 of them new. Tried on the Pi in a scratch
-  copy first.
+  copy first. The owner's word on silence that evening: it does not end
+  the conversation.
+- 2026-12-09, early morning: the watch's photo is 640 x 360 by default
+  (a look about 0.01 cents, 426 tokens of picture, seen in the cost
+  log from 05:04), and its sentence for nobody is "I see nobody so
+  I'll stop listening". Both at the owner's word, after the first
+  day's costs were put before them (see "What was measured" in
+  `docs/claude/watch.md`). The same 1,890 tests.
