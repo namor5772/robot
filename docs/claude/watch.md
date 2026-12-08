@@ -24,7 +24,12 @@ is. The owner approved the plan below before it was built.
   microphone or the speakers it still holds back: `person, no chat yet:
   the microphone in use`, and the first look that finds them free
   starts it. "Let us have a chat" is said only when there is no
-  conversation to start (`ROBOT_WATCH_CHAT` set but empty). What these
+  conversation to start (`ROBOT_WATCH_CHAT` set but empty). Tried on
+  the Pi after the deploy with one real look (`python -m robot.watch
+  look`) on a data folder, a tmux and a Haiku chat of the check's own,
+  the owner in view: `person: started the chat 'ZZ Chat'`, no `aplay`
+  ran in those seconds, the chat had the microphone, and `end_chat()`
+  closed it. What these
   notes say elsewhere of a greeting that comes before the conversation
   is how it was until then.
 - The sentence for nobody is "I see nobody so I'll stop listening" since
