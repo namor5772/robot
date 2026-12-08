@@ -483,7 +483,8 @@ topic's file.
   owner: show any proposed change before implementing it. Its first
   paragraph is the owner's own text, kept as given, spelling and line
   breaks included. The same goes for the memory's block and the keeper's
-  prompt in `robot/memory.py`. Tool descriptions are model-facing text
+  prompt in `robot/memory.py`, and for the sentence a hands-free
+  conversation is told (`prompts.HANDS_FREE_RUN`, see "Hands-free"). Tool descriptions are model-facing text
   too: treat changes with care.
 - The shell tool has NO guardrails by the owner's explicit choice
   (2026-11-15): no confirmation, no allowlist, no blocked commands. Do not

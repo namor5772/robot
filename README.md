@@ -101,10 +101,10 @@ goodbye, and after "bye" it also switches the Pi off (see "Hands-free" further
 down). In the windowed
 interface the same thing is the Hands-free box in the bottom row (Alt+H),
 which can be ticked and cleared at any time; the bottom line shows
-"Listening", "Hearing you..." and "Working out what you said...". For the
-robot to answer out loud as well, tell it to (a skill or an instruction can
-say so for good). See "Hands-free" further down for how it works and what
-it costs.
+"Listening", "Hearing you..." and "Working out what you said...". In a
+conversation that starts hands-free the robot also answers out loud: the
+program says each reply through the speakers by itself. See "Hands-free"
+further down for how it works and what it costs.
 
 To run a saved instruction in place of typing the task, name it:
 `bash ~/robot/scripts/chat.sh -l "Name"` (see "Saved instructions", and
@@ -897,6 +897,7 @@ It is sent in two blocks.
 |---|---|
 | "About this run": which instruction the robot's chat terminal is running (or that it was started on `Default`'s settings) and the model the terminal is on. The model is spoken of as the terminal's, not the robot's own. | Always |
 | A sentence saying that after `upgrade_model` the terminal is on the model the tool's result names | Only when the run has that tool (Meta on) |
+| That this is a hands-free run, that the program says each reply aloud as written, and not to use `speak` for a reply | Only in a conversation that starts with Hands-free on |
 | What the robot remembers, its diary of the last conversations, and when it was last awake | Only with Memory on (see "Memory") |
 
 So what differs between two instructions is small: the Convo paragraph, the
@@ -1247,7 +1248,8 @@ a million characters, about a tenth of a cent for a sentence; like hearing,
 that is billed by xAI and is not in the robot's cost log. The robot cannot
 hear itself and cannot tell whether the speakers are on. Together with
 `microphone_listen` it can be talked with: tell it, typed, to listen, and to
-answer aloud.
+answer aloud. In a hands-free conversation neither tool is needed for that:
+the program listens and says the replies itself (see "Hands-free").
 
 The voice and its speed are yours to choose: ask the robot which voices
 it has, to switch to one, or to speak faster or slower. `voice_settings`
@@ -1267,6 +1269,25 @@ waits for a message: the first one, the next one in a conversation, or the
 answer to a question it asked. It does not listen while it is working or
 speaking, so it does not hear itself.
 
+- **The replies are spoken by the program.** In a conversation (Convo on)
+  that STARTS with hands-free on, the program says each reply through the
+  speakers as soon as the model has written it, and the run is told so:
+  the model just replies and does not use `speak` for it. That is one call
+  to the model for a reply, where a model that speaks with its tool and
+  then repeats the words as text needs two, and every call sends the whole
+  conversation again.
+  - It is decided when the run starts. Ticking the Hands-free box in the
+    middle of a run makes the robot listen, but its replies are then not
+    spoken by the program; clearing the box stops the speaking.
+  - If the model does speak with its `speak` tool in a turn (an instruction
+    or a skill that still tells it to), the program does not say that
+    reply a second time. It is heard once, and costs two calls as before.
+  - STOP or Ctrl-C cuts a reply's speech short and the conversation goes on.
+    If the speech cannot be made, a warning says so and the reply stays on
+    the screen.
+  - A single task (Convo off), a run that is not hands-free, and a Pi with
+    no speakers or no xAI key are as they were: nothing is spoken unless
+    the model uses `speak`.
 - The microphone's sound is watched a tenth of a second at a time. Sound
   that stands clearly above the room's own level starts a message; a second
   and a half of quiet ends it. Only that piece is sent to xAI's
@@ -1542,7 +1563,7 @@ a run costs (see "Watching: a look through the camera every minute").
 | What | Price | In practice |
 |---|---|---|
 | Speech to text (`microphone_listen`, hands-free) | $0.10 for an hour of sound | About a hundredth of a cent for a spoken message. Silence is never sent. |
-| Text to speech (`speak`) | $15 for a million characters | About a tenth of a cent for a sentence. |
+| Text to speech (`speak`, and the replies of a hands-free conversation) | $15 for a million characters | About a tenth of a cent for a sentence. |
 
 **Asking the robot.** "What has this conversation cost so far?" has it call
 its `conversation_cost` tool and tell you: the model's part (the calls so

@@ -404,6 +404,114 @@ class HeardConsole(TerminalConsole):
         return reply
 
 
+class TheProgramSaysTheReplies(LoopCase):
+    """A conversation that starts with Hands-free on: the program says each
+    reply, so the model need not call speak and then repeat itself."""
+
+    def talk(self, script, replies=("stop",), hands_free=True, can_speak=True, say=None,
+             **settings):
+        console = HeardConsole(list(replies))  # typed: no goodbye is asked for
+        console.hands_free = hands_free
+        settings.setdefault("conversational", True)
+        made = self.made = self.make(script, console=console,
+                                     tools={"speak": self.recorder("speak", "Spoken.")},
+                                     **settings)
+        with mock.patch.object(speaking, "available", return_value=can_speak), \
+                mock.patch.object(speaking, "say", side_effect=say) as said:
+            self.status = made.run()
+        self.said = said
+        return console.out.getvalue()
+
+    def test_the_reply_is_said_by_the_program_in_one_call(self):
+        self.talk([reply(text_block("Hi there."))])
+        self.assertEqual(self.status, "completed")
+        self.said.assert_called_once_with("Hi there.")
+        self.assertEqual(len(self.client.requests), 1)
+        self.assertEqual(self.calls, [])
+
+    def test_every_reply_of_the_conversation_is_said(self):
+        self.talk([reply(text_block("One.")), reply(text_block("Two."))],
+                  replies=("and again", "stop"))
+        self.assertEqual([call.args[0] for call in self.said.call_args_list], ["One.", "Two."])
+
+    def test_the_run_is_told_so_in_the_block_that_differs_from_run_to_run(self):
+        self.talk([reply(text_block("Hi."))])
+        self.assertTrue(self.made.speaks_replies)
+        told = " ".join(self.made.run_facts.split())
+        self.assertIn("About this run:", told)
+        self.assertTrue(told.endswith(agent_module.prompts.HANDS_FREE_RUN))
+        self.assertIn("Do not use the speak tool for a reply", told)
+        # Not in the part that runs share and that is written to the cache.
+        self.assertNotIn("hands-free run", self.made.system_prompt)
+
+    def test_a_run_without_hands_free_is_told_nothing_and_says_nothing(self):
+        self.talk([reply(text_block("Hi."))], hands_free=False)
+        self.said.assert_not_called()
+        self.assertFalse(self.made.speaks_replies)
+        self.assertNotIn("hands-free run", self.made.run_facts)
+
+    def test_a_single_task_is_not_spoken_for(self):
+        self.talk([reply(text_block("Done."))], conversational=False)
+        self.said.assert_not_called()
+        self.assertNotIn("hands-free run", self.made.run_facts)
+
+    def test_where_the_robot_has_no_voice_nothing_changes(self):
+        self.talk([reply(text_block("Hi."))], can_speak=False)
+        self.said.assert_not_called()
+        self.assertNotIn("hands-free run", self.made.run_facts)
+
+    def test_a_reply_the_model_spoke_with_its_tool_is_not_said_twice(self):
+        # An instruction that still asks for speak: heard once, as before.
+        self.talk([reply(tool_use("speak", {"text": "Hi there."})),
+                   reply(text_block("Hi there."))])
+        self.assertEqual(self.calls, [("speak", {"text": "Hi there."})])
+        self.said.assert_not_called()
+
+    def test_that_holds_for_the_one_turn_only(self):
+        self.talk([reply(tool_use("speak", {"text": "One."})), reply(text_block("One.")),
+                   reply(text_block("Two."))], replies=("and again", "stop"))
+        self.said.assert_called_once_with("Two.")
+
+    def test_a_sound_file_made_but_not_played_is_no_speaking(self):
+        self.talk([reply(tool_use("speak", {"text": "For later.", "play": False})),
+                   reply(text_block("The file is made."))])
+        self.said.assert_called_once_with("The file is made.")
+
+    def test_with_the_box_cleared_since_the_start_nothing_is_said(self):
+        def answer(request):
+            self.console.hands_free = False  # cleared while the model was answering
+            return reply(text_block("Hi."))
+
+        self.talk([answer])
+        self.assertTrue(self.made.speaks_replies)
+        self.said.assert_not_called()
+
+    def test_speech_that_fails_is_warned_about_and_the_conversation_goes_on(self):
+        shown = self.talk([reply(text_block("One.")), reply(text_block("Two."))],
+                          replies=("and again", "stop"),
+                          say=RuntimeError("xAI could not be reached"))
+        self.assertEqual(self.status, "completed")
+        self.assertIn("The reply could not be spoken: xAI could not be reached", shown)
+        self.assertEqual(len(self.client.requests), 2)
+
+    def test_stop_during_the_speech_cuts_it_short_and_the_conversation_goes_on(self):
+        self.talk([reply(text_block("One.")), reply(text_block("Two."))],
+                  replies=("and again", "stop"), say=[KeyboardInterrupt(), None])
+        self.assertEqual(self.status, "completed")
+        self.assertEqual(len(self.client.requests), 2)
+
+    def test_the_goodbye_after_a_spoken_end_word_is_said_once(self):
+        console = HeardConsole(["Stop."])
+        console.spoken = ("Stop.",)
+        console.hands_free = True
+        made = self.make([reply(text_block("Hi.")), reply(text_block("See you."))],
+                         console=console, conversational=True)
+        with mock.patch.object(speaking, "available", return_value=True), \
+                mock.patch.object(speaking, "say") as said:
+            self.assertEqual(made.run(), "completed")
+        self.assertEqual([call.args[0] for call in said.call_args_list], ["Hi.", "See you."])
+
+
 class TheGoodbye(LoopCase):
     WORDS = "I am ending this conversation now. Goodbye, till we meet again."
     POWER_OFF_WORDS = (
@@ -677,7 +785,10 @@ class InTheInterface(MainCase):
 
     def test_a_spoken_bye_gets_the_goodbye_the_robot_chose(self):
         say, shown = self.bye(typed_it=False)
-        say.assert_called_once_with("Off I go. Until next time!")
+        # The reply, which the program says in a hands-free conversation, and
+        # then the goodbye: each once.
+        self.assertEqual([call.args[0] for call in say.call_args_list],
+                         ["Hello.", "Off I go. Until next time!"])
         self.assertIsNotNone(shown)
         self.assertEqual(said(self.requests[1]["messages"][-1]),
                          agent_module.FAREWELL_REQUEST_POWER_OFF.format(word="bye"))
@@ -716,7 +827,7 @@ class InTheInterface(MainCase):
 
     def test_a_typed_bye_does_not(self):
         say, shown = self.bye(typed_it=True)
-        say.assert_not_called()
+        say.assert_called_once_with("Hello.")  # the reply; no goodbye is said
         self.assertIsNone(shown)
 
     def test_the_bottom_line_says_that_it_listens(self):

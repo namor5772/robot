@@ -245,6 +245,73 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   Windows): the segmenter on made-up sound, the ear on a stand-in recorder
   that writes through a real pipe, and both consoles with a stand-in ear.
 
+## The program says the replies
+
+Since 2026-12-09, at the owner's word. The owner had asked why a
+conversation of 52 spoken messages made 112 calls (see "What was
+measured" in `docs/claude/watch.md`), was told that a reply said with
+`speak` and then repeated as text is two calls, and said: "Make that
+change BUT i want it only to occur as a feature of Hands-Free Instruction
+runs".
+
+- What it is: in a conversation (Convo on) that STARTS with Hands-free
+  on, on a Pi that can speak (`speaking.available`), the program says
+  each reply itself once the model has ended its turn
+  (`Agent._say_reply`, `speaking.say`, as the goodbye already was), and
+  then asks for the next message. The model writes the reply and calls
+  no tool for it: one call.
+- The run is told so. `Agent._freeze_run` sets `speaks_replies` and adds
+  `prompts.HANDS_FREE_RUN` to the block that differs from run to run,
+  after "About this run" (not to the cached prompt: a hands-free run
+  and one that is not still share that). The sentence was shown to the
+  owner and approved as written, and is the owner's like the rest of
+  the prompt: "This is a hands-free run: the person speaks to you
+  through the microphone, and the program itself says each of your
+  replies aloud, exactly as you write it. Do not use the speak tool for
+  a reply, whatever the instruction or a skill says about speaking your
+  replies: just reply, in words that are good to hear."
+- Decided at the start, like everything a run is told. The box ticked
+  in the middle of a run makes it listen and nothing more; the box
+  cleared stops the speaking (`_say_reply` looks at `console.hands_free`
+  each time), though the run was told otherwise.
+- Never twice: when the model has used `speak` since the person's last
+  message (`_spoke_aloud`: `speak` unless `play` is false), the program
+  does not say that turn's reply. So an instruction or a skill that
+  still asks for `speak` is heard once and costs two calls, as before.
+- STOP or Ctrl-C during the speech ends the speech, not the
+  conversation. Speech that fails is a warning (`The reply could not be
+  spoken: ...`) and the conversation goes on.
+- Not spoken: a single task's replies, the questions of `user_prompt`,
+  and anything in a run that did not start hands-free. A headless chat,
+  a piped run and a child run never are hands-free.
+- What still told the robot on the Pi to speak with its tool, that day:
+  the texts of four instructions (`JustChat`, `SelfChatPI`,
+  `HandsFreeChatAgent`, `HeadlessAgentTest`) and the skill
+  `robot-identity` ("ALWAYS speak your replies before typing them to
+  me"). Asked which to change, the owner chose `JustChat` only: its
+  sentence "Say EVERY reply aloud before you end your turn, then give
+  the same words as your text reply." was taken out by a session. The
+  others are as they were; the sentence the run is told is there to
+  outweigh them.
+- Tried on the Pi before it was pushed, in a scratch copy with a tmux
+  (`zz-ui`) and a data folder of its own holding copies of the owner's
+  skills, the prompt `JustChat` and the instruction with the sentence
+  taken out, on Sonnet as the real one, the power-off replaced:
+  - The opening reply and the reply to a question said through the
+    speakers ("What is two plus two?") were one call each, with no
+    `[tool: speak]` line, although `robot-identity` was enabled and
+    says to speak.
+  - A second run with a watch on the players: one `aplay`, playing
+    `tmp/say_<pid>.wav`, the program's own.
+  - A radio or television was on in the room: the question was heard
+    together with a news item, and the robot said so. With that sound
+    going the interface stayed at "Hearing you..." and a "Stop." said
+    through the speakers did not end it; the trial was ended by signal.
+    That is the segmenter with continuous speech in the room, not this
+    change.
+- `tests/test_handsfree.py`, `TheProgramSaysTheReplies` (13 tests), and
+  two tests of the interface that now expect the reply to be said.
+
 ## Planned: a light that shows when it listens
 
 Asked for by the owner on 2026-12-04 and planned by a session that day,

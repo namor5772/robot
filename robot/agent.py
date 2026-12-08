@@ -124,6 +124,15 @@ def _block_field(block, name, default=None):
     return getattr(block, name, default)
 
 
+def _spoke_aloud(block) -> bool:
+    """Whether a tool call is the model speaking through the speakers: speak,
+    unless it asked for the file alone."""
+    if _block_field(block, "name") != "speak":
+        return False
+    tool_input = _block_field(block, "input")
+    return not (isinstance(tool_input, dict) and tool_input.get("play") is False)
+
+
 class Agent:
     """One run. Create it, call run(), read status afterwards."""
 
@@ -166,9 +175,14 @@ class Agent:
         # Set when the person ended the conversation by saying "bye" out
         # loud: the Pi is then powered off once the run has been wound down.
         self.power_off = False
-        # False for a conversation that must never do that (one the watch
-        # started with whoever came by): a spoken "bye" then only ends it.
+        # False for a conversation that must never do that (an interface
+        # started with --no-power-off): a spoken "bye" then only ends it.
         self.may_power_off = bool(may_power_off)
+        # Whether the program says this run's replies itself (a conversation
+        # that started with Hands-free on, see _freeze_run), and whether the
+        # model has spoken with its tool since the person's last message.
+        self.speaks_replies = False
+        self._spoke_this_turn = False
         self._turn_text = ""
         self._truncated_note = ""
         self._drops_noted = None
@@ -351,6 +365,14 @@ class Agent:
         # the rest, stays as it is even if the run is upgraded later.
         self.run_facts = prompts.run_paragraph(
             self.settings.name, self.model, can_upgrade="upgrade_model" in self.tools)
+        # A conversation that starts with Hands-free on has its replies said
+        # by the program, and is told so. Decided here, once, like the rest of
+        # what the run is told: ticking the box later does not bring it on.
+        self.speaks_replies = bool(
+            self.settings.conversational and getattr(self.console, "hands_free", False)
+            and speaking.available())
+        if self.speaks_replies:
+            self.run_facts += "\n\n" + prompts.hands_free_paragraph()
         if self.memory is not None:
             # What the robot remembers differs from run to run as well, so it
             # travels in the same block, after the part that runs share.
@@ -503,6 +525,8 @@ class Agent:
             tool_blocks = [block for block in result.content
                            if _block_field(block, "type") == "tool_use"]
             if result.stop_reason == "tool_use" and tool_blocks:
+                if any(_spoke_aloud(block) for block in tool_blocks):
+                    self._spoke_this_turn = True
                 messages.append({"role": "assistant", "content": result.content})
                 results, asked_user, interrupted = self._run_tools(tool_blocks, result.text)
                 messages.append({"role": "user", "content": results})
@@ -520,6 +544,9 @@ class Agent:
                 self._append_reply(result, clean_end)
                 if not result.text:
                     console.note("(the reply had no text)")
+                elif not result.interrupted:
+                    self._say_reply(result.text)
+                self._spoke_this_turn = False
                 if not self._next_convo_message():
                     break
                 continue
@@ -547,6 +574,27 @@ class Agent:
             self.messages.append({"role": "assistant", "content": result.content})
         elif result.text:
             self.messages.append({"role": "assistant", "content": result.text})
+
+    def _say_reply(self, text):
+        """In a conversation that started with Hands-free on, the program says
+        the reply itself, so that the model need not call speak and then give
+        the same words again: one call for a reply in place of two.
+
+        Not when the box has been cleared since, and not when the model has
+        spoken with its tool in this turn (an instruction that still asks for
+        that is then heard once, as before). STOP or Ctrl-C cuts the speech
+        short; the conversation goes on. Whatever goes wrong, it goes on."""
+        console = self.console
+        if not (self.speaks_replies and getattr(console, "hands_free", False)) \
+                or self._spoke_this_turn or not text.strip():
+            return
+        try:
+            with console.interrupts.raisable():
+                speaking.say(text.strip())
+        except KeyboardInterrupt:
+            console.interrupts.clear()
+        except Exception as error:
+            console.warn(f"The reply could not be spoken: {error}")
 
     def _after_interrupt(self) -> bool:
         """After Ctrl-C. True to carry on (with the person's next message)."""

@@ -266,3 +266,7 @@ Read from the Pi that morning, and from the code.
   reviewed against the code and the Pi and brought up to date, mostly
   about the watch, and `watch.sh status` reads `.env` as a look does.
   1,894 tests on the laptop (78 skipped) and on the Pi (2 skipped).
+  Last that morning: in a conversation that starts hands-free the
+  program says the replies itself, one call for a reply in place of two
+  (see "The program says the replies" in `docs/claude/handsfree.md`),
+  and the owner's `JustChat` no longer asks for `speak`. 1,907 tests.

@@ -68,6 +68,22 @@ def base_system_prompt(conversational: bool, own_text=None) -> str:
     return default_text(conversational)
 
 
+# Told to a conversation that starts with Hands-free on, in which the program
+# says the replies itself (see Agent._say_reply). The owner approved this
+# wording on 2026-12-09: show any change before making it.
+HANDS_FREE_RUN = (
+    "This is a hands-free run: the person speaks to you through the microphone, and the "
+    "program itself says each of your replies aloud, exactly as you write it. Do not use "
+    "the speak tool for a reply, whatever the instruction or a skill says about speaking "
+    "your replies: just reply, in words that are good to hear.")
+
+
+def hands_free_paragraph() -> str:
+    """What a hands-free conversation is told on top of "About this run"."""
+    return textwrap.fill(HANDS_FREE_RUN, width=78, break_long_words=False,
+                         break_on_hyphens=False)
+
+
 def run_paragraph(name: str, model: str, can_upgrade: bool = False) -> str:
     """What the model is told about the run it is in: which instruction, which model.
 
