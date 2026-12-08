@@ -309,6 +309,18 @@ runs".
     through the speakers did not end it; the trial was ended by signal.
     That is the segmenter with continuous speech in the room, not this
     change.
+- Not seen by the end of that session: a conversation the watch started
+  under the new code (nobody was in view). Its saved chat will show
+  whether the replies are one call each. `JustChat`'s memory holds that
+  the owner asked for replies "spoken aloud", which may still have it
+  use `speak` now and then: heard once either way.
+- For a check that must stop when `~/robot-data/runs` is not empty:
+  with the watch on, the folder holds the look's own file for the
+  first ten seconds or so of every minute. The first try of this
+  trial stopped on that. Wait out those seconds, then look. That
+  morning the folder also held a stale `agent_run_4759.json.*.tmp`
+  from 06:40 with no process behind it (left alone, the owner told):
+  a check goes by the `agent_run_N.json` files and the processes.
 - `tests/test_handsfree.py`, `TheProgramSaysTheReplies` (13 tests), and
   two tests of the interface that now expect the reply to be said.
 
