@@ -328,8 +328,9 @@ bash ~/robot/scripts/watch.sh show     # join the conversation it has started
 - Each look is a short paid run of the instruction `Watch` on Haiku, which
   `on` makes the first time together with a system prompt of the same name.
   Both are yours to change afterwards, in the Instruction Editor and the
-  System Prompts window. A look costs about 0.02 cents, a whole day of
-  them about 31 cents.
+  System Prompts window. A look costs about 0.01 cents, a whole day of
+  them about 15 cents (the photo is 640 x 360; `ROBOT_WATCH_SIZE=1280x720`
+  in the timer's service sees further for twice that).
 - The photo is one file in `/tmp`, replaced every minute: none is kept. Each
   one is sent to Anthropic to be looked at.
 - It looks every minute whatever else is running. Only its sentence waits:
