@@ -17,8 +17,9 @@ other than Anthropic.
 What it can do, in short:
 
 - **Two faces.** A line-by-line chat (`chat.sh`) and a windowed interface
-  (`ui.sh`) with buttons, an Instruction Editor, a Skills Manager and a
-  Memories window. Both run inside tmux and survive a dropped connection.
+  (`ui.sh`) with buttons, an Instruction Editor, a Skills Manager, a
+  Memories window and a System Prompts window. Both run inside tmux and
+  survive a dropped connection.
 - **Saved instructions.** A task together with its model, thinking level and
   switches, run by name: from the interface, from the command line, headless,
   or by another run as its child.
@@ -33,14 +34,17 @@ What it can do, in short:
   remembers of earlier conversations.
 - **Starting by itself.** Switched on, the Pi can come up running an
   instruction and listening, with no screen and no keyboard.
+- **Watching.** Switched on, it looks through its camera once a minute and
+  starts a spoken conversation with whoever comes into view.
 
 ## Contents
 
 - [Starting a chat](#starting-a-chat)
-- [The windowed interface](#the-windowed-interface): the main window, more
-  than one at a time, starting with the Pi, the Pi's own screen
+- [The windowed interface](#the-windowed-interface): the main window,
+  starting with the Pi, the watch, more than one at a time, the Pi's own
+  screen
 - [Every way to start a run](#every-way-to-start-a-run): interface, chat,
-  headless, child runs
+  headless, child runs, the watch
 - [Saved instructions](#saved-instructions)
 - [Skills](#skills)
 - [What the robot is told: the system prompt](#what-the-robot-is-told-the-system-prompt):
@@ -313,11 +317,12 @@ itself off, and you can take its power away.
 
 ### Watching: a look through the camera every minute
 
-The robot can keep watch by itself: once a minute it takes a photo, looks at
-it, and says a sentence through the speakers when what it sees has changed.
-When somebody has come into view it starts a conversation with them (which
-begins with a greeting of its own), and it says "I see nobody so I'll stop
-listening" when nobody is there any more. It says nothing while nothing changes.
+The robot can keep watch by itself: once a minute it takes a photo and looks
+at it, and it acts when what it sees has changed. When somebody has come
+into view it starts a spoken conversation with them, which begins with a
+greeting of its own. When nobody is there any more it says "I see nobody so
+I'll stop listening" through the speakers. While nothing changes it does and
+says nothing.
 
 ```bash
 bash ~/robot/scripts/watch.sh on       # from now on, and after every restart
@@ -329,42 +334,71 @@ bash ~/robot/scripts/watch.sh show     # join the conversation it has started
 - Each look is a short paid run of the instruction `Watch` on Haiku, which
   `on` makes the first time together with a system prompt of the same name.
   Both are yours to change afterwards, in the Instruction Editor and the
-  System Prompts window. A look costs about 0.01 cents, a whole day of
-  them about 15 cents (the photo is 640 x 360; `ROBOT_WATCH_SIZE=1280x720`
-  in the timer's service sees further for twice that).
+  System Prompts window. It answers one word, PERSON or NOBODY; the photo
+  before it and whatever follows are the program's doing.
 - The photo is one file in `/tmp`, replaced every minute: none is kept. Each
   one is sent to Anthropic to be looked at.
-- It looks every minute whatever else is running. Only its sentence waits:
-  while the microphone or the speakers are in use it holds the sentence
-  back and says it at the first look after that. So a robot that listens
-  (Hands-free) never hears the watch, and beside one the watch is silent
-  for as long as the robot waits for you to speak.
+- A look takes about ten seconds and starts on the minute, so the watch
+  notices you up to a minute after you sat down.
+- It looks every minute whatever else is running. What follows a look
+  waits while the microphone or the speakers are in use: the sentence is
+  held back, and no conversation is started, until the first look that
+  finds them free. So a robot that listens (Hands-free) never hears the
+  watch, and beside one the watch does nothing for as long as that robot
+  waits for you to speak.
 - Autostart is not changed by it: with both on, the Pi comes up with the
-  interface and the watch.
-- Somebody who comes into view has a conversation started for them, with
-  no sentence of the watch's before it: the instruction `JustChat`, listening, in an interface
-  of its own that `watch.sh show` joins while it runs. Each such interface
-  has a name of its own with the time in it (`watch-215011`), so nothing
-  you have open can be in its way. It starts once per arrival, and not
-  while an earlier one is still running.
-  The watch ends it when it has seen nobody for three minutes, and so does
-  saying "stop". A spoken "bye" ends it AND switches the Pi off, as in
-  every conversation that listens: the Pi then stays off until its power
-  is taken away and given back. After a "stop" no new conversation starts
-  while you stay in view: leave until the watch has said that it sees
-  nobody and come back, or give `watch.sh on` again. After a restart of
-  the Pi the first look starts one for whoever is in view. Saying nothing does not end it: it listens for as
-  long as you are in view, with no time limit.
-- That needs the microphone to be free. While another run listens (the one
-  autostart brings up with Hands-free, say) the watch neither speaks nor
-  starts a conversation.
-- Its two sentences are sound files, made once in the robot's voice and kept
-  in `watch_speech/` in the data folder: speaking them costs nothing and
-  needs no speech service. Change the robot's voice or speed and each is
+  interface and the watch, and while that interface listens the watch
+  starts no conversation of its own. With autostart off, the watch is the
+  only thing that starts with the Pi.
+
+The conversation it starts:
+
+- It is the instruction `JustChat`, listening (Hands-free), in an interface
+  of its own that `watch.sh show` joins while it runs. `JustChat` is one of
+  the saved instructions on the Pi and yours to change. The watch says no
+  sentence of its own before it.
+- Each such interface has a name of its own with the time in it
+  (`watch-215011`), so nothing you have open can be in its way.
+- It starts once per arrival, and not while an earlier one is still
+  running. After a restart of the Pi the first look starts one for whoever
+  is in view.
+- Saying nothing does not end it: it listens for as long as you are in
+  view, with no time limit.
+- The watch ends it when its looks have seen nobody for three minutes. One
+  look that sees you again starts the three minutes anew.
+- Saying "stop" ends it. No new one starts while you stay in view: leave
+  until the watch has said that it sees nobody and come back, or give
+  `watch.sh on` again, which makes the watch forget what it saw last.
+- A spoken "bye" ends it AND switches the Pi off, as in every conversation
+  that listens: the Pi then stays off until its power is taken away and
+  given back.
+- A look that fails to make you out counts as your leaving. With no
+  conversation running, the watch says its sentence at once and starts a
+  new conversation at the next look that sees you.
+- `watch.sh off` ends a conversation the watch started, along with the
+  looks.
+
+What it costs and leaves behind:
+
+- A look costs about 0.01 cents, a whole day of them about 15 cents,
+  whether anybody is there or not. The photo is 640 x 360; a line
+  `ROBOT_WATCH_SIZE=1280x720` in `~/robot/.env` makes it larger, which sees
+  a person across a room better and costs twice as much.
+- A conversation costs what any run of its instruction costs: on the first
+  two days, 7 to 25 cents each for `JustChat` on Sonnet, more the longer it
+  went. Waiting in silence costs nothing.
+- The sentence for nobody is a sound file, made once in the robot's voice
+  and kept in `watch_speech/` in the data folder: saying it costs nothing
+  and needs no speech service. Change the robot's voice or speed and it is
   made anew, once.
 - `journalctl -u robot-watch` shows what each look found since the Pi
-  started. Of the watch's saved chats only the newest 60 are kept; every
-  look has its line in the cost log.
+  started, and `watch.sh status` the last one. Of the watch's saved chats
+  only the newest 60 are kept; every look has its line in the cost log.
+- Another instruction for the conversation: a line `ROBOT_WATCH_CHAT=Name`
+  in `~/robot/.env`. With `ROBOT_WATCH_CHAT=` (nothing after the sign) the
+  watch starts no conversation and says "Let us have a chat" to whoever
+  comes into view. `watch.sh status` does not read that file and goes on
+  naming `JustChat`.
 
 ### More than one at a time
 
@@ -520,7 +554,8 @@ sudo openvt -c 8 -s -- sudo -u $USER env TERM=linux tmux attach -t shared
 ## Every way to start a run
 
 A run gets started in one of three ways: from the windowed interface, by the
-chat program, or by another run as its child. Whether it is a single task or
+chat program, or by another run as its child. The watch uses two of them by
+itself (see "By the watch" below). Whether it is a single task or
 a conversation is not decided by how it starts but by the instruction (see
 "Single task or conversation" below). The commands are as typed on the Pi in
 `~/robot`; from a PC put them in `ssh -t pi "..."`.
@@ -594,8 +629,9 @@ ignores the `-l "Name"` given with it.
 These work with any of the above: `--model` and `--mode` (for this run only,
 nothing saved changes), `--prepend-file` and `--extra-file` (text in front of
 and after the instruction, for this run only), `--result-file` (the outcome
-as JSON) and the display options `--thinking`, `--tool-calls`, `--debug` and
-`--no-activity`. `--help` lists them all.
+as JSON), the display options `--thinking`, `--tool-calls`, `--debug` and
+`--no-activity`, and `--save-thinking` (keeps the model's thinking in the
+saved chat). `--help` lists them all.
 
 ### As a child of another run
 
@@ -611,6 +647,17 @@ with its `run_instruction` tool. A child is always the chat program, headless.
 
 A child may start children of its own; those may not. See "Tools" for how
 many can run at once.
+
+### By the watch
+
+With the watch on (`bash scripts/watch.sh on`, see "Watching: a look through
+the camera every minute"), two kinds of run start with nobody typing
+anything:
+
+| What | How it is started | Notes |
+|---|---|---|
+| A look, once a minute | The chat program, headless, on the instruction `Watch` | A single task of two calls, started by a timer of the system (`robot-watch.timer`). |
+| A conversation, when somebody has come into view | A headless interface on the instruction `JustChat`, with Hands-free | Named `watch-` and the time. `bash scripts/watch.sh show` joins it. |
 
 ### Single task or conversation
 
@@ -647,8 +694,10 @@ many can run at once.
   on. A run that was killed leaves its transcript as far as it got, and its
   cost is logged at the next start of any run.
 
-Nothing starts runs on a schedule. The start with the Pi is the only
-automatic one; a headless run is what a scheduled job would use.
+Two things start runs by themselves, and each has a switch that is off
+unless you set it: the start with the Pi (`autostart.sh`) and the watch
+(`watch.sh`), whose timer runs a look every minute. Nothing else runs on a
+schedule; a headless run is what a scheduled job of your own would use.
 
 ## Saved instructions
 
@@ -796,8 +845,9 @@ Each skill has a mode:
   name tools the robot does not have (`run_command` where the robot has
   `run_shell_command`).
 
-The skills on the Pi on 2026-11-28. They are data on the Pi, not part of
-this repository, and `--skills` shows what is there now:
+The skills on the Pi on 2026-11-28, and the same eight on 2026-12-09. They
+are data on the Pi, not part of this repository, and `--skills` shows what
+is there now:
 
 | Skill | What it is for |
 |---|---|
@@ -1246,7 +1296,10 @@ speaking, so it does not hear itself.
   chat saved, the Pi runs `sudo poweroff`, without asking. To use it again, take its
   power away and give it back; with autostart on it then comes up running
   and listening. "Stop", "quit" and "exit", spoken or typed, a typed "bye",
-  STOP, Quit and an empty message all leave the Pi on.
+  STOP, Quit and an empty message all leave the Pi on. So does a spoken
+  "bye" in an interface that was started with `--no-power-off`: there it
+  ends the conversation and nothing more. The conversation the watch starts
+  is not started that way, so "bye" switches the Pi off there too.
 - If the microphone cannot be used (another program has it, or no xAI key),
   a warning says so once and typing goes on working.
 - Every message is one transcription, about a hundredth of a cent, billed by
@@ -1480,6 +1533,11 @@ in the cost log.
 **Child runs.** Every child is a run of its own with a first call of its
 own, and a line of its own in the cost log.
 
+**The watch.** While it is on, a look every minute: about 0.01 cents each
+on Haiku, about 15 cents a day, with a line in the cost log for every look.
+Each conversation it starts is a run of its instruction and costs what such
+a run costs (see "Watching: a look through the camera every minute").
+
 **Hearing and speaking** (xAI, not in the cost log):
 
 | What | Price | In practice |
@@ -1517,8 +1575,8 @@ On the Pi, outside this repository, in `~/robot-data`:
 | `agent_prompts/` | The named system prompts, one `<Name>.md` each, and in `versions/` the texts they had before (see "A system prompt of its own"). There once the first prompt is written. |
 | `voice_settings.json` | The voice and the speed `speak` uses, once one has been chosen. |
 | `autostart_on` | An empty file: the switch of `autostart.sh`. There while the Pi is to start the interface by itself. |
-| `watch_on`, `watch_state.json` | The switch of `watch.sh`, there while the watch is on, and what the watch saw and said last. |
-| `watch_speech/` | The watch's sentences as sound files, one per sentence in the voice and speed in use. |
+| `watch_on`, `watch_state.json` | The switch of `watch.sh`, there while the watch is on, and what the watch saw last. What it saw before the Pi was last started does not count. |
+| `watch_speech/` | The watch's sentences as sound files, one per sentence it has said in the voice and speed in use. |
 | `runs/` | One small file per run in progress, removed when the run ends. An empty folder means nothing is running. A file left by a killed run is how its cost gets logged later. |
 | `tmp/` | Files that pass between a run and its child runs, removed afterwards. Here and not in `/tmp`, which on the Pi is held in memory. |
 | `tui_errors.log` | Anything a library printed while the windows were up (normally empty). |
@@ -1532,13 +1590,15 @@ Elsewhere on the Pi:
 | `~/robot-sound` | The sound it records, and every sentence it has spoken (`speech_<date>_<time>.wav`). |
 | `/var/log/robot-wifi.log` | What the `robot-wifi` service did, and when. |
 | `/var/log/robot-autostart.log` | What the start with the Pi did. |
+| `/tmp/robot-watch/` | The watch's newest photo and the line of its last look. In memory: gone when the Pi is switched off. |
 | `~/.bashrc` (its last line) | Puts `~/robot/scripts` on the search path (see "Setup on the Pi"). |
 
 The files in `~/robot-data` use MyAgent's formats, so instructions and
 skills can be copied between the two programs. Nothing there is backed up by
 itself: see "Backing up the Pi". The Pi keeps no system log across restarts
 (its journal is in memory), so the two files in `/var/log` are what there is
-to read after one.
+to read after one. The watch's looks are in that journal only (`journalctl
+-u robot-watch`); what stays of them is their lines in the cost log.
 
 ## Settings in the environment
 
@@ -1557,6 +1617,10 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_SOCKET`, `ROBOT_SESSION` | Another tmux and session for `chat.sh` and `ui.sh`, so that a trial never joins a chat or interface in use. `ROBOT_TMUX_DETACHED=1` starts it without putting it on the screen. |
 | `ROBOT_CHILD_SOCKET` | The tmux a child run's window goes to, in place of the one the run is in. |
 | `ROBOT_POWEROFF_COMMAND` | What is run in place of `sudo poweroff` after a spoken "bye": set it to something harmless to try that out without the Pi going off. |
+| `ROBOT_WATCH_SIZE` | The size of the watch's photo, as `1280x720`, in place of 640 x 360. In `.env`, which every look reads. |
+| `ROBOT_WATCH_CHAT` | The instruction of the conversation the watch starts, in place of `JustChat`; set but empty, it starts none. In `.env`. |
+| `ROBOT_WATCH_DIR` | Where the watch keeps its photo, in place of `/tmp/robot-watch`. |
+| `ROBOT_AUTOSTART_WAIT` | How many seconds the start with the Pi waits for the network and the clock, in place of 180. |
 
 ## Backing up the Pi
 
@@ -1703,7 +1767,7 @@ ssh pi "bash ~/robot/scripts/deploy.sh"
 
 The tests need no API key and make no network calls: a fake client scripts the
 model's replies, and recorded API replies are replayed through the real SDK.
-There are about 1,700 of them. Some need what only the Pi has (bash, curses,
+There are about 1,900 of them. Some need what only the Pi has (bash, curses,
 tmux, real process groups) and are skipped on Windows, so the suite is run
 on the Pi as well after a deploy:
 
@@ -1713,8 +1777,9 @@ cd ~/robot && .venv/bin/python -m unittest discover -s tests -t .
 
 - `deploy.sh` runs on the Pi: it pulls with `git pull --ff-only` (which
   refuses if the checkout there was edited), installs the pinned packages
-  and tmux, and sets up the `robot-wifi` and `robot-autostart` services. It
-  never starts or restarts the interface: one that is open keeps the old
+  and tmux, and sets up the `robot-wifi` and `robot-autostart` services and
+  the watch's timer (`robot-watch`), which it writes but never switches on
+  or off. It never starts or restarts the interface: one that is open keeps the old
   program until it is quit and started again, and the deploy says so.
 - The repository is public. Nothing secret or personal is committed: no
   keys, no addresses, no photos or recordings. The keys are in `.env`, which
@@ -1782,7 +1847,8 @@ board.
   `microphone_listen` and `speak` under "Tools").
 - Passwordless sudo for the Pi's user, if the agent should have root.
 - `deploy.sh` installs the pinned Python packages and tmux, and sets up the
-  `robot-wifi` and `robot-autostart` services (it needs sudo for that). The
+  `robot-wifi` and `robot-autostart` services and the watch's timer (it
+  needs sudo for that). The
   first deploy that brings a new step to `deploy.sh` does not run that step
   yet, because the script that is running is the old one: deploy twice.
 - The Pi's user is in the `video` group (for the webcam). Nothing else is

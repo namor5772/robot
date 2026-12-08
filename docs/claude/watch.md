@@ -343,6 +343,14 @@ is. The owner approved the plan below before it was built.
   cents. `ROBOT_WATCH_SIZE=1280x720` in the service brings the larger
   one back. Where these notes say 1280 x 720 of a look, that is how it
   was until then.
+- Where the two settings go: `ROBOT_WATCH_SIZE` and `ROBOT_WATCH_CHAT`
+  are read by every look from `~/robot/.env` as well (`main` loads it
+  before the look; checked on the Pi on 2026-12-09 with a file of the
+  same form), so no change to the service is needed, and that is what
+  the README names. `watch.sh status` does not load the file: with
+  `ROBOT_WATCH_CHAT` set there it still names `JustChat`. The README
+  was reviewed against the code and the Pi that day, at the owner's
+  word.
 - From the cost log at 05:28 on 2026-12-09, as the owner was told: the
   first 25 looks at 640 x 360 cost 0.25 cents together (426 tokens of
   picture each; the log rounds a look to 0.0001 dollars), so a day is
