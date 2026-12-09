@@ -1,17 +1,24 @@
 #!/usr/bin/env bash
 # The watch: the robot looks through its camera once a minute. When somebody
-# has come into view it starts a conversation with them, and when nobody is
-# there any more it says "I see nobody so I'll stop listening".
+# has come into view it starts a conversation with them (the instruction
+# JustChat, listening). When nobody has been seen for three minutes it ends
+# that conversation and says "I see nobody so I'll stop listening"; somebody
+# who ended the conversation themselves hears nothing when they leave. In the
+# conversation a spoken "bye" or "shut down" powers the Pi off.
 #
 #   bash ~/robot/scripts/watch.sh on       from now on, and after every restart
 #   bash ~/robot/scripts/watch.sh off      not any more
 #   bash ~/robot/scripts/watch.sh status   which of the two, and the last look
 #   bash ~/robot/scripts/watch.sh show     join the conversation it has started
+#                                          (Ctrl-B then D leaves it running)
 #   bash ~/robot/scripts/watch.sh look     one look now (what the timer runs)
 #
 # Each look is a short paid run of the instruction "Watch", which "on" makes
-# the first time. It looks whatever else is running; a sentence waits while
-# the microphone or the speakers are in use.
+# the first time. It looks whatever else is running, but starts no
+# conversation and says no sentence while the microphone or the speakers are
+# in use. ROBOT_WATCH_CHAT in ~/robot/.env names another instruction for the
+# conversation; set but empty, there is none, and the watch says "Let us have
+# a chat" when somebody comes into view.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
