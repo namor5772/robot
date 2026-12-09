@@ -534,7 +534,10 @@ before the owner the same morning; nothing was changed.
   `runs/` since that look was cut off at 06:40:08 on the 9th: the
   clean-up at start-up takes only `agent_run_<pid>.json`, so `runs/` is
   not empty while it is there. A check that goes by an empty `runs/`
-  looks at the names. Left for the owner to decide.
+  looks at the names. Removed later that day at the owner's word, its
+  process gone and the file from before the Pi's start; `runs/` was
+  empty after it. The clean-up itself is unchanged, so a pulled plug
+  can leave another.
 
 ## The first minutes, live
 
