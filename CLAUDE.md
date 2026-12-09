@@ -64,6 +64,8 @@ was tried and how, what failed and why, and the owner's decisions.
   amplifier on the GPIO pins, not built).
 - `docs/claude/head.md`: "The head". A planned change, not built: the
   webcam on a pan-tilt kit, two servos and their driver board on I2C.
+  At its end, a second planned change: a laser distance sensor on the
+  head, aimed by centring the object in the picture (not built).
 - `docs/claude/watch.md`: "The watch". A look through the camera every
   minute and a sentence when what is seen changes: `watch.sh`, its timer,
   the instruction `Watch`, what a look costs, and the conversation it

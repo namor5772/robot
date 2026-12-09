@@ -115,3 +115,78 @@ battery").
 - When it is built: this section becomes what was done and measured, and
   the head is named in `CLAUDE.md` ("Conventions", which says today that
   no motor is wired into the code) and `README.md`.
+
+## Planned: a laser on the head that measures distance
+
+Planned by the owner on 2026-12-09 ("Add to plan"), NOT built, no part
+bought and nothing tried. It is an extension of the head above and needs
+that built first. The figures are from the parts' data sheets as a
+session remembered them, to be checked against the sheets before
+anything is bought.
+
+- How it came about. The owner asked whether two webcams could be used
+  at once (yes: a second is `/dev/video2`, both in MJPG; the names can
+  swap between restarts, so `/dev/v4l/by-path/`, and the first
+  microphone listed may then be the wrong one, see `ROBOT_MIC_DEVICE`)
+  and whether the AI could tell distances from the two photos. Told
+  that the distance would have to be worked out by a program (OpenCV,
+  a calibration with a checkerboard, a rigid mount; a model cannot
+  measure a shift of pixels by eye) and that a laser sensor is simpler
+  and more exact for one direction, the owner chose that: "a laser
+  distance measurer together with the 2 servo webcam pivot mechanism
+  that could centre images ... on the object to which distance is to
+  be measured". Two webcams for stereo are not planned.
+- The idea: the sensor sits on the head beside the webcam and looks
+  where it looks. The robot takes a photo, the model says where the
+  object is in the frame, the servos turn the head by the matching
+  angle (the Brio 100 sees about 50 degrees across, so a pixel is a
+  known part of a degree), a second photo checks, and after two or
+  three rounds the sensor is read.
+- The choice that matters is how narrow the sensor's beam is.
+
+  | Sensor | Range | Beam | Spot at 2 m |
+  |---|---|---|---|
+  | VL53L1X (the common small chip) | to about 4 m | about 15 to 27 degrees | 50 to 90 cm |
+  | TF-Luna (a small lidar module) | to about 8 m | about 2 degrees | about 7 cm |
+
+  The chip measures whatever fills its wide cone: aimed at a cup it
+  reports the table or the wall. For the distance to ONE object the
+  narrow kind is wanted. Suggested by the session: the TF-Luna kind.
+  Not decided by the owner, nothing bought.
+- Wiring: both kinds speak I2C and can share the two wires of the servo
+  driver (GPIO2 and 3) at another address (the driver is 0x40; the
+  VL53L1X answers at 0x29, the TF-Luna at 0x10 once it is set to I2C,
+  as remembered). The VL53L1X runs on 3.3 V. The TF-Luna wants 5 V and
+  about 70 mA, with signals of 3.3 V: its power from where is to be
+  decided with the rest of the head's power, not assumed from the Pi's
+  pin.
+- On the head: a few grams, nothing to the nodding servo beside the
+  webcam. Fixed so that it cannot shift against the webcam: the aiming
+  below depends on it.
+- Aiming. The light is infrared: it cannot be seen, and the webcam
+  very likely filters it out. So where the beam falls in the picture
+  is found once: the head is turned across a sharp edge (a door frame
+  against a far wall), the reading jumps, and the pixel of the edge at
+  that moment is the beam's. It will be near the middle and not on it,
+  the sensor being beside the lens, and the offset counts for more the
+  nearer the object is.
+- What to expect:
+  - A servo of this kind places to about a degree, which is about
+    3.5 cm sideways at 2 m. Enough for a cup or larger; small or far
+    things will be hit and miss.
+  - Each round of centring is a photo and a call to the model. For a
+    target that a program can find (a face, a coloured thing) the
+    centring could be a script and the model be asked for the result
+    only. Not decided.
+  - More turning of the head is more servo noise at the microphone,
+    the question the head's own plan leaves open.
+- Software, when it comes to it: as for the servos, a skill that uses
+  the shell tool and sends the few bytes over I2C fits what there is;
+  the other way is a tool in the code with the standard library only.
+  No code was changed for this plan.
+- The order suggested: the head built and holding the webcam first
+  (above); then the sensor wired and read by hand with nothing moving;
+  then where its beam falls in the picture; then the centring.
+- When it is built: as for the head, this becomes what was done and
+  measured, and the sensor is named in `CLAUDE.md` ("Conventions") and
+  `README.md`.
