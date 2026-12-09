@@ -519,7 +519,8 @@ before the owner the same morning; nothing was changed.
   into: speech to xAI, most likely).
 - Found on the way, not the watch's own: the cost log has four holes of
   112 or 113 NUL bytes, where the Pi stopped without a clean shutdown
-  (22:14 on the 8th; 06:03, 06:17 and 18:19 on the 9th). The line
+  (22:14 on the 8th; 06:03, 06:17 and 18:19 on the 9th): the owner had
+  pulled its power, as they said when asked. The line
   written just before, each time a look's, is lost. The one at 18:19
   stopped a conversation at its 16th call (logged later as
   `unfinished@call16`), and the Pi was then off for a while (the next
