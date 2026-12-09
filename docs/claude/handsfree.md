@@ -358,7 +358,9 @@ runs".
   trial stopped on that. Wait out those seconds, then look. That
   morning the folder also held a stale `agent_run_4759.json.*.tmp`
   from 06:40 with no process behind it (left alone, the owner told):
-  a check goes by the `agent_run_N.json` files and the processes.
+  a check goes by the `agent_run_N.json` files and the processes. It was
+  removed on 2026-12-10, and since then the start-up clean-up removes
+  such files (see "Cost, chats, records" in `docs/claude/agent.md`).
 - `tests/test_handsfree.py`, `TheProgramSaysTheReplies` (13 tests), and
   two tests of the interface that now expect the reply to be said.
 

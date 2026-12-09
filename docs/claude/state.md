@@ -289,3 +289,9 @@ Read from the Pi that morning, and from the code.
   "bye" does, at the owner's word (see "Hands-free"). 1,919 tests on the
   laptop (78 skipped) and on the Pi (2 skipped), 7 of them new. Tried on
   the Pi without sound: xAI's speech-to-text writes it "Shut down.".
+- 2026-12-10, later still: the stray temp file in `runs/` was removed at
+  the owner's word, and then, also at their word, the start-up clean-up
+  removes such files itself once their run has gone (see "Cost, chats,
+  records" in `docs/claude/agent.md`). 1,926 tests on the laptop (78
+  skipped) and on the Pi (2 skipped), 7 of them new; tried on the Pi with
+  real processes in a scratch folder.

@@ -22,6 +22,10 @@ PROVIDER = "Anthropic"
 
 _STAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 _RECORD_NAME = re.compile(r"agent_run_(\d+)\.json")
+# The temp file a record is written into before it is renamed over the record
+# (mkstemp's prefix and suffix in _write_json_atomic). A writer killed between
+# the two, by a pulled plug or a kill, leaves it behind.
+_TEMP_NAME = re.compile(r"agent_run_(\d+)\.json\.[^.]+\.tmp")
 _CLAIM_OPEN_TRIES = 10
 _PROC = Path("/proc")
 
@@ -533,6 +537,10 @@ def progress_fold_in(runs_dir, costlog_path, *, is_alive, boot_id: str = "",
     with "unfinished@call<N>" added to its parameters, and removed. A record
     under `my_pid` is this process's own and is left alone, unless its boot
     id shows it was left by an earlier process that had the same PID.
+
+    A temp file that a dead run was writing a record into when it was killed
+    (`agent_run_<pid>.json.<random>.tmp`) is removed by the same rule, and
+    logs nothing.
     """
     runs_dir = Path(runs_dir)
     try:
@@ -541,11 +549,23 @@ def progress_fold_in(runs_dir, costlog_path, *, is_alive, boot_id: str = "",
         return 0
     written = 0
     for name in names:
-        match = _RECORD_NAME.fullmatch(name)
-        if not match:
+        record = _RECORD_NAME.fullmatch(name)
+        temp = None if record else _TEMP_NAME.fullmatch(name)
+        if not (record or temp):
             continue
         path = runs_dir / name
-        if not _owner_is_gone(path, int(match.group(1)), is_alive, boot_id, my_pid):
+        if not _owner_is_gone(path, int((record or temp).group(1)), is_alive, boot_id,
+                              my_pid):
+            continue
+        if temp:
+            # A write that was cut off before its rename. The record it was to
+            # replace, if there is one, is logged under its own name; so the
+            # run's line lacks at most the calls after that record. A live
+            # writer's temp file never gets here: its owner is not gone.
+            try:
+                os.remove(path)
+            except OSError:
+                pass  # gone already: another start took it first
             continue
         claimed = _claim(path)
         if claimed is not None:

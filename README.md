@@ -1603,7 +1603,7 @@ On the Pi, outside this repository, in `~/robot-data`:
 | `autostart_on` | An empty file: the switch of `autostart.sh`. There while the Pi is to start the interface by itself. |
 | `watch_on`, `watch_state.json` | The switch of `watch.sh`, there while the watch is on, and what the watch saw last. What it saw before the Pi was last started does not count. |
 | `watch_speech/` | The watch's sentences as sound files, one per sentence it has said in the voice and speed in use. |
-| `runs/` | One small file per run in progress, removed when the run ends. An empty folder means nothing is running. A file left by a killed run is how its cost gets logged later. |
+| `runs/` | One small file per run in progress, removed when the run ends. An empty folder means nothing is running. A file left by a killed run is how its cost gets logged later. A `.tmp` file beside one is a save that was cut off; the next start removes it once its run has gone. |
 | `tmp/` | Files that pass between a run and its child runs, removed afterwards. Here and not in `/tmp`, which on the Pi is held in memory. |
 | `tui_errors.log` | Anything a library printed while the windows were up (normally empty). |
 

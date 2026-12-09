@@ -536,8 +536,9 @@ before the owner the same morning; nothing was changed.
   not empty while it is there. A check that goes by an empty `runs/`
   looks at the names. Removed later that day at the owner's word, its
   process gone and the file from before the Pi's start; `runs/` was
-  empty after it. The clean-up itself is unchanged, so a pulled plug
-  can leave another.
+  empty after it. Later that day, at the owner's word, the clean-up at
+  start-up learnt to remove such a file once its process is gone (see
+  "Cost, chats, records" in `docs/claude/agent.md`).
 
 ## The first minutes, live
 

@@ -300,6 +300,17 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `~/robot-data/runs/agent_run_<pid>.json` is rewritten after every call and
   removed at the end. A leftover from a killed run is logged at the next start
   with `unfinished@call<N>`.
+- Each rewrite goes into a temp file beside the record
+  (`agent_run_<pid>.json.<random>.tmp`) that is then renamed over it. A run
+  killed between the two (a pulled plug, a SIGKILL) leaves the temp file. Since
+  2026-12-10, at the owner's word, the same start-up clean-up
+  (`costs.progress_fold_in`) removes it by the rule a record goes by: its
+  process is gone, or its boot id is an earlier start's. It logs nothing; the
+  record it was to replace, if there is one, is logged as above, so such a
+  run's line lacks at most the calls after that record. The temp file of a
+  live writer, whole or cut off, is left alone. Until then such files stayed
+  for ever: one from a look killed at 06:40 on 2026-12-09 was removed by hand
+  the next day. Tried on the Pi with real processes in a scratch folder.
 - Every run saves `saved_chats/<Instruction or Agent>_<timestamp>.json` and a
   live `.txt`. Chats are never loaded back.
 - Two runs of one instruction started in the same second get different

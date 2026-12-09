@@ -1317,7 +1317,8 @@ class FoldInTests(TempDir):
         self.assertEqual(fields[13], "chat,name here")
 
     def test_other_files_in_the_folder_are_ignored(self):
-        others = ["notes.txt", "agent_run_abc.json", "agent_run_12.json.x1y2.tmp",
+        others = ["notes.txt", "agent_run_abc.json", "agent_run_12.json.tmp",
+                  "agent_run_12.json.x1y2.tmp.bak", "agent_run_x.json.x1y2.tmp",
                   "agent_run_12.json.99.abcdef.claim", "agent_run_.json", "xagent_run_5.json",
                   "agent_run_5.jsonx"]
         for name in others:
@@ -1326,6 +1327,74 @@ class FoldInTests(TempDir):
         self.assertEqual(self._fold(), 0)
         self.assertEqual(self.lines(), [])
         self.assertEqual(self.record_names(), sorted(others))
+
+    # -- the temp file of a write that was cut off --------------------------
+
+    def _temp(self, pid=None, text=None, **over):
+        """A temp file as a writer killed before its rename leaves it."""
+        record = dict(self._leftover(pid=pid, **over))
+        os.remove(progress_path(self.runs, pid or self.PID))
+        path = self.runs / f"agent_run_{pid or self.PID}.json.k3x_9q2z.tmp"
+        path.write_text(json.dumps(record) if text is None else text, encoding="utf-8")
+        return path
+
+    def test_the_temp_names_are_the_ones_the_writer_makes(self):
+        fd, name = tempfile.mkstemp(prefix=progress_path(self.runs, 12).name + ".",
+                                    suffix=".tmp", dir=str(self.runs))
+        os.close(fd)
+        match = costs._TEMP_NAME.fullmatch(Path(name).name)
+        self.assertIsNotNone(match, name)
+        self.assertEqual(match.group(1), "12")
+
+    def test_a_dead_runs_temp_file_is_removed_beside_its_record_and_logs_nothing(self):
+        self._temp(calls=54, chat="the temp file")
+        self._leftover()                     # the record it was to replace: one call less
+        self.assertEqual(self._fold(), 1)
+        self.assertEqual(self.fields()[13], "Sort_the_parts_bin_2026-03-04_092704")
+        self.assertIn("unfinished@call53", self.fields()[4])
+        self.assertEqual(self.record_names(), [])
+
+    def test_a_dead_runs_temp_file_alone_is_removed(self):
+        self._temp()
+        self.assertEqual(self._fold(), 0)
+        self.assertEqual(self.lines(), [])
+        self.assertEqual(self.record_names(), [])
+
+    def test_a_cut_off_temp_file_of_a_dead_run_is_removed(self):
+        for text in ('{"version": 1, "writ', ""):
+            with self.subTest(text=text):
+                self._temp(text=text)
+                self.assertEqual(self._fold(), 0)
+                self.assertEqual(self.record_names(), [])
+
+    def test_an_earlier_boots_temp_file_is_removed_whoever_has_its_pid_now(self):
+        self._temp(boot_id="boot-a")
+        self.assertEqual(self._fold(is_alive=_alive, boot_id="boot-b"), 0)
+        self.assertEqual(self.record_names(), [])
+
+    def test_a_live_writers_temp_file_is_left_alone(self):
+        # A write in progress: the same boot, or a file not yet whole.
+        for text in (None, '{"version": 1, "writ'):
+            with self.subTest(text=text):
+                path = self._temp(text=text)
+                self.assertEqual(self._fold(is_alive=_alive, boot_id="boot-a"), 0)
+                self.assertTrue(path.exists())
+                path.unlink()
+        path = self._temp()
+        self.assertEqual(self._fold(is_alive=_dead, my_pid=self.PID), 0)  # this process's own
+        self.assertTrue(path.exists())
+
+    def test_a_temp_file_that_goes_while_it_is_looked_at_is_no_trouble(self):
+        path = self._temp()
+        real_remove = os.remove
+
+        def rival_first(target):
+            real_remove(target)              # another start removed it a moment earlier
+            real_remove(target)              # so this removal finds nothing
+
+        with mock.patch.object(costs.os, "remove", side_effect=rival_first):
+            self.assertEqual(self._fold(), 0)
+        self.assertFalse(path.exists())
 
     def test_what_progress_write_saves_is_what_fold_in_logs(self):
         cached = usage(1000, 100, cache_creation_input_tokens=40, cache_read_input_tokens=7)
