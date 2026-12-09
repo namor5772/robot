@@ -153,6 +153,54 @@ anything is bought.
   reports the table or the wall. For the distance to ONE object the
   narrow kind is wanted. Suggested by the session: the TF-Luna kind.
   Not decided by the owner, nothing bought.
+- Where a TF-Luna is sold in Australia, from a web search on 2026-12-10
+  (the shops' pages were not opened; prices and stock to be checked):
+  Core Electronics, a Waveshare one at $44.95 and a Seeed Studio one at
+  about $43 (the same shop as the Pololu module of the battery plan, so
+  one order); Little Bird Electronics in Sydney at $46.75 and about $8
+  postage; Amazon.com.au and eBay (mostly sent from China). Core's DFRobot
+  SEN0340 listing is discontinued. Told to the owner: it talks UART as it
+  comes and I2C only when its pin 5 is on GND as it powers up (as
+  remembered: check the manual that comes with it), and its 6-wire cable
+  should be in the listing.
+- An HC-SR04 ultrasonic sensor in its place, asked about by the owner on
+  2026-12-10 and added to the plan at the owner's word. What was told,
+  from memory of the part and of Raspberry Pi OS, not tried:
+  - Four pins and no I2C: VCC to 5 V (about 15 mA), GND, Trig to a GPIO
+    (suggested GPIO17, pin 11; the Pi's 3.3 V triggers it), and Echo to
+    another (suggested GPIO27, pin 13). Those two are free of every other
+    plan: I2C has GPIO2 and 3, the amplifier GPIO18, 19 and 21, the
+    listening light GPIO24.
+  - Echo gives 5 V and the Pi's pins take 3.3 V at most: it goes through
+    a divider, Echo to 1 kOhm to the GPIO, and from the GPIO 2 kOhm to
+    GND. Wired straight, it can damage the pin. The HC-SR04P (a 3.3 V
+    version) needs no divider when it runs on 3.3 V: the listing says
+    which one it is.
+  - The reading: Echo stays high for the sound's trip there and back,
+    about 58 microseconds per centimetre, which Linux cannot time
+    reliably from a program (a fraction of a millisecond late is
+    centimetres). The kernel has a driver for it: a `hc-sr04` overlay in
+    `config.txt` (as remembered, `dtoverlay=hc-sr04,trig-gpio=17,
+    echo-gpio=27`: check `/boot/firmware/overlays/README`), and the
+    distance in millimetres in a file under `/sys/bus/iio/devices/`.
+    That fits how the code knows its hardware (through the Pi's own
+    programs, no third-party library). A setting of the Pi, the owner's,
+    with a restart after.
+  - What differs from the TF-Luna: $3 to $5 in place of about $45; a cone
+    of about 15 degrees as sold and wider in practice (a spot of 50 cm or
+    more at 2 m, against about 7 cm); 2 cm to about 4 m; soft things
+    (clothes, curtains, people) swallow the sound and slanted surfaces
+    send it away; the speed of sound goes with the temperature. Its
+    40 kHz is far above what the webcam's microphone records.
+  - What it means for this plan: with so wide a cone, centring the head
+    on one object means little, since the nearest thing in the cone is
+    what is measured. The aiming below is for a narrow beam.
+  - Where it is the better part: on the body for driving, once there are
+    wheels, where a wide cone sees whatever is in the way. Two or three
+    across the front cost less than one TF-Luna.
+  - Suggested by the session: the TF-Luna on the head for the distance to
+    a chosen object, HC-SR04s later on the body against obstacles. Not
+    decided by the owner, nothing bought.
 - Wiring: both kinds speak I2C and can share the two wires of the servo
   driver (GPIO2 and 3) at another address (the driver is 0x40; the
   VL53L1X answers at 0x29, the TF-Luna at 0x10 once it is set to I2C,
