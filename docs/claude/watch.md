@@ -463,10 +463,12 @@ before the owner the same morning; nothing was changed.
 - Of the $3.39, $2.99 were the conversations' own calls and $0.39 the
   remembering (Sonnet). A conversation the watch ends is remembered at
   the next start with memory on (no call is made while the program is
-  being closed), so that cost is on the NEXT run's line. The keeper
-  writes the memory out whole each time: at 207 words that day it is
-  a cent or two, and at the budget of 6,000 words the output alone
-  would be some 8 cents a conversation.
+  being closed), so that cost is on the NEXT run's line. `JustChat` has
+  a memory of its own (`memory_name` JustChat), and the keeper writes it
+  out whole each time: it grew from about 300 words to about 600 in the
+  day before, with remembering at a cent to three and a half; at the
+  budget of 6,000 words the output alone would be some 8 cents a
+  conversation.
 - The start is most of a short conversation: the first call writes
   19,000 to 25,600 tokens to the cache, 4.7 to 6.4 cents. What they are,
   counted on the 10th: the first message 59, `JustChat`'s system prompt
