@@ -69,7 +69,8 @@ was tried and how, what failed and why, and the owner's decisions.
 - `docs/claude/watch.md`: "The watch". A look through the camera every
   minute and a sentence when what is seen changes: `watch.sh`, its timer,
   the instruction `Watch`, what a look costs, and the conversation it
-  starts with whoever comes into view.
+  starts with whoever comes into view. "What the first two days cost":
+  the looks and the conversations, part by part.
 - `docs/claude/interface.md`: "The windowed interface". "A run and the
   screen", "The screen and the keys", "The windows", "Starting by itself"
   (the autostart, and how to tell which code a running interface has),

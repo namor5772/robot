@@ -274,3 +274,14 @@ Read from the Pi that morning, and from the code.
   watch says "I see nobody so I'll stop listening" only when it ends a
   conversation itself or one is still running, not after one the
   person ended. 1,912 tests.
+- 2026-12-09, evening: the owner's `Zero state chat` (no tools, no
+  skills) still knew the time. It had `memory` on, and the memory's
+  block says "It is now ..." and carries the shared memory and diary
+  (see "Memory"). A session switched its memory off on the Pi, through
+  `robot.instructions`, at the owner's complaint ("it should be zero
+  state and not know the time"); a dry run then showed no tools and
+  only the "About this run" paragraph. Its earlier runs are still in
+  the shared diary. No code changed.
+- 2026-12-10: what the watch's first two days cost, read from the cost
+  log, the saved chats and free token counts (see "What the first two
+  days cost" in `docs/claude/watch.md`). No code changed.

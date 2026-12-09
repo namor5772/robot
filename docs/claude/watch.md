@@ -426,6 +426,111 @@ is. The owner approved the plan below before it was built.
   demand) was offered to the owner and not asked for.
 - xAI is paid only for a sentence that is spoken, a fraction of a cent.
 
+## What the first two days cost
+
+Read at about 05:45 on 2026-12-10, with the watch on since 11:26 on
+2026-12-08, from the cost log, the saved chats, the journal since that
+morning's start of the Pi, and free token counts (`count_tokens`). Put
+before the owner the same morning; nothing was changed.
+
+- Looks: 2,098, 34 cents in all. 1,050 at 1280 x 720 (until 05:03 on
+  the 9th), 0.022 cents each; 1,044 at 640 x 360 since, 0.0107 cents
+  each, 15.4 cents for a day of 1,440. Four had a cold cache (the first
+  of all, two after the Pi had been off, and one cut off after its
+  first call at 06:40 on the 9th, logged as `unfinished@call1`).
+- A look at 640 x 360, in money: half is a cache WRITE of 426 tokens
+  that nothing reads again (the photo, which is 302 tokens by
+  `count_tokens`, with the first call's `view_image` call, written by
+  the second call's cache marker), a third is the 70 tokens of output
+  (mostly that `view_image` call), a sixth is reading the 894 tokens of
+  prompt and tool twice. Where these notes say above that a 640 x 360
+  photo is 426 tokens, that is the photo with the tool call. Of the
+  894, the prompt is about 230 tokens and `view_image` (its definition
+  and what the API adds for tools) about 590. A look in one call, the
+  photo sent with the first message and no tool, counted 533 tokens of
+  plain input (the prompt alone is under the 512 that Haiku 5.5 caches
+  at least, and a cached photo is never read again). That would save
+  about half of what a look costs, 7 cents a day, if the request has no
+  cache marker (a third with the marker this program sets). Images in a
+  first message are not in the program (see "Where it comes from" in
+  `CLAUDE.md`).
+- Conversations: 27 runs of `JustChat` from 15:58 on the 8th to 20:57 on
+  the 9th, $3.39 (8 runs for 84 cents on the 8th, 19 for $2.55 on the
+  9th): 91 % of what the watch cost. Nearly all began 13 to 25 seconds
+  past a minute, when a look starts one. Twelve ended at a look's
+  second (the watch ended them), the rest by the person or a stop of
+  the Pi.
+- Of the $3.39, $2.99 were the conversations' own calls and $0.39 the
+  remembering (Sonnet). A conversation the watch ends is remembered at
+  the next start with memory on (no call is made while the program is
+  being closed), so that cost is on the NEXT run's line. The keeper
+  writes the memory out whole each time: at 207 words that day it is
+  a cent or two, and at the budget of 6,000 words the output alone
+  would be some 8 cents a conversation.
+- The start is most of a short conversation: the first call writes
+  19,000 to 25,600 tokens to the cache, 4.7 to 6.4 cents. What they are,
+  counted on the 10th: the first message 59, `JustChat`'s system prompt
+  5,170, the memory's block (memory, diary, the run's paragraph) 2,500,
+  the 15 tools 7,708, and web search about 5,600 by difference
+  (`count_tokens` refuses server tools; the first call of the 20:57
+  conversation took 21,108 in all). Of the tools, `manage_instructions`
+  1,549, `run_instruction` 928, `manage_skills` 766,
+  `manage_system_prompts` 735 and `manage_memories` 610 (4,588
+  together), `speak` 526, `run_shell_command` 410, the other eight
+  1,898. Thinking adds nothing to the input.
+- A start less than five minutes after the last call of the
+  conversation before shares its cache: twice (20:27 on the 8th, 07:24
+  on the 9th) the first call read 18,500 to 22,200 tokens and cost under
+  a cent. A pause of over five minutes
+  inside a conversation rewrote 25,800 to 28,300 tokens (6.5 to 7
+  cents), three times in the 27.
+- Under the one-call replies (the ten runs from 08:07 on the 9th): 81
+  cents, 8.1 cents an arrival, 69 spoken messages, 1.2 cents a message
+  with the start. The longest, 20:57 to 21:14, 34 spoken messages in 17
+  minutes, cost 16.5 cents (the estimate above, for 52 messages, was
+  about 40). Six of the 27 heard nothing or one thing (39 cents
+  together).
+- xAI, which is not in the cost log: those ten runs said 6,289
+  characters, 9.4 cents at the program's figure ($15 a million
+  characters), 12 % on top of their Anthropic cost. What was heard (69
+  messages of a few seconds) is under a cent.
+- The levers, as put before the owner (theirs to choose; none taken):
+  `JustChat` on Haiku 5.5, a twentieth of Sonnet 5.5's price a token;
+  `JustChat` without Meta and without web search, about 10,000 of the
+  21,000 tokens of a start (2.5 cents each, and a tenth of a cent on
+  every later call), a setting in the editor; a cache life of an hour
+  for the fixed part (a write then costs twice the input price, not
+  1.25 times): of the 19 arrivals of the 9th, 15 came 8 to 43 minutes
+  after the one before and would have read it, about a fifth of that
+  day's `JustChat` (a change to `api.py`, and to `costs.py`, which
+  prices every write at 1.25 times). The looks are about a tenth of the
+  whole.
+- The machine: a look takes 9.5 s (8.2 to 10.1) and 5.4 s of processor
+  time, mostly loading the SDK: 9 % of one core of the four. 50.6
+  degrees and `get_throttled` 0x0 at 05:35, with a conversation
+  running.
+- The network, sampled from 05:51 to 05:55 on the 10th (the Wi-Fi's
+  byte counters in the 30 s around each of four looks, against the 30 s
+  after it): a look sends about 55 KB (the photo, 31.5 KB that minute,
+  goes as base64 in the second request) and receives some 10 to 15 KB;
+  between looks the Pi sent 300 bytes. So some 80 MB up and 20 MB down a
+  day, about 3 GB a month, which counts where the data is paid for. The
+  conversation running then sent 750 KB in one of its 30 s (not looked
+  into: speech to xAI, most likely).
+- Found on the way, not the watch's own: the cost log has four holes of
+  112 or 113 NUL bytes, where the Pi stopped without a clean shutdown
+  (22:14 on the 8th; 06:03, 06:17 and 18:19 on the 9th). The line
+  written just before, each time a look's, is lost. The one at 18:19
+  stopped a conversation at its 16th call (logged later as
+  `unfinished@call16`), and the Pi was then off for a while (the next
+  look found the cache cold).
+  The clean power-off at 22:04 on the 9th left no hole. And a temp file
+  of a progress record, `agent_run_4759.json.rdlu4fxv.tmp`, has been in
+  `runs/` since that look was cut off at 06:40:08 on the 9th: the
+  clean-up at start-up takes only `agent_run_<pid>.json`, so `runs/` is
+  not empty while it is there. A check that goes by an empty `runs/`
+  looks at the names. Left for the owner to decide.
+
 ## The first minutes, live
 
 - After the deploy, `watch.sh on` at 11:26 made the instruction and the
