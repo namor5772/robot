@@ -68,9 +68,12 @@ is. The owner approved the plan below before it was built.
   empty) both sentences are said as they always were.
 - The sentence for nobody is "I see nobody so I'll stop listening" since
   2026-12-09, at the owner's word; until then it was "I see nobody",
-  which is what these notes quote elsewhere. It is said whenever the
-  answer changes to nobody, also when no conversation was running (one
-  the person had ended, or the first look after `watch.sh on`). The
+  which is what these notes quote elsewhere. When it is said is the
+  rule above: only where there is listening to stop. Not after a
+  conversation the person ended themselves, and not at the first look
+  after `watch.sh on` or a restart that sees nobody (the note
+  `chat_ended.txt` is in `/tmp`, which a restart empties). Until later
+  on 2026-12-09 it was said at every change to nobody. The
   program removes only the SAME sentence's older sound files, so the
   old sentence's file stayed in `watch_speech/`, unused; a session
   removed it that day at the owner's word.
@@ -238,7 +241,10 @@ is. The owner approved the plan below before it was built.
   other conversation.
 - One chat per arrival. It starts on the change from nobody to person
   only, so a person who stays, or who ends the chat and stays, gets no
-  second one; and `ui.sh` refuses a second interface named `watch`.
+  second one; and a look that finds a conversation of the watch's
+  still running starts no other (`start_chat` is not called: "the chat
+  is still running"). Until the evening of 2026-12-08 it was `ui.sh`
+  that refused, by the name `watch`.
   After they have left (the watch has said "I see nobody") and come
   back, they are greeted again and a new chat starts.
 - What follows from that, as the owner was told on 2026-12-09 when they
@@ -275,7 +281,8 @@ is. The owner approved the plan below before it was built.
   seconds (`END_CHAT_AFTER`; the time of the first such look is in
   `nobody_since.txt` beside the photo, and one look that sees the person
   again starts the count anew). It sends SIGTERM to the interface's
-  program (`chat_programs`: `-m robot.tui` with `--session watch`, read
+  program (`chat_programs`: `-m robot.tui` with `--headless` and
+  `--session watch-HHMMSS` (or the bare `watch` of before), read
   from `/proc`, not the launcher script whose command line has the same
   words). The run is wound down, its cost logged and its chat saved, and
   the interface closes. `watch.sh off` ends it the same way.
