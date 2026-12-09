@@ -43,9 +43,11 @@ FAREWELL_REQUEST_POWER_OFF = (
     "off now, and goodbye till you meet again. Reply with those words only, as plain "
     "text, and call no tool: the program speaks your reply aloud for you.]")
 
-# The one end word that, when it is spoken, also switches the Pi off after
-# the conversation has ended. The other end words only end the conversation.
-POWER_OFF_WORD = "bye"
+# The end words that, when they are spoken, also switch the Pi off after the
+# conversation has ended: "bye" since 2026-11-25 and "shut down" since
+# 2026-12-10, both at the owner's word. The other end words only end the
+# conversation.
+POWER_OFF_WORDS = ("bye", "shut down")
 
 # Typed in answer to a user_prompt question, this word ends the whole run.
 EXIT_WORD = "exit"
@@ -172,11 +174,13 @@ class Agent:
         self.chat_stem = ""
         self._transcript = None
         self._stop_run = False  # set when a reply to user_prompt ends the run
-        # Set when the person ended the conversation by saying "bye" out
-        # loud: the Pi is then powered off once the run has been wound down.
+        # Set when the person ended the conversation by saying "bye" or "shut
+        # down" out loud: the Pi is then powered off once the run has been
+        # wound down. The word is kept for the line that says so.
         self.power_off = False
+        self.power_off_word = ""
         # False for a conversation that must never do that (an interface
-        # started with --no-power-off): a spoken "bye" then only ends it.
+        # started with --no-power-off): such a word then only ends it.
         self.may_power_off = bool(may_power_off)
         # Whether the program says this run's replies itself (a conversation
         # that started with Hands-free on, see _freeze_run), and whether the
@@ -457,7 +461,7 @@ class Agent:
                 self._end_run()
                 if self.power_off and self.status == "completed":
                     # After the cost is logged and the chat saved, never before.
-                    power.power_off(console)
+                    power.power_off(console, self.power_off_word)
         return self.status
 
     def _interactive_convo(self) -> bool:
@@ -628,7 +632,8 @@ class Agent:
             word = convo_end_word(reply)
             if word:
                 if console.last_reply_heard:
-                    self.power_off = self.may_power_off and word == POWER_OFF_WORD
+                    self.power_off = self.may_power_off and word in POWER_OFF_WORDS
+                    self.power_off_word = word if self.power_off else ""
                     self._say_farewell(word)
                 break
             self.messages.append({"role": "user", "content": reply})

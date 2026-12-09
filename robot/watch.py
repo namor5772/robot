@@ -17,7 +17,8 @@ not say the same sentence every minute.
 When somebody has come into view the watch starts a conversation with them
 in place of its sentence (the conversation begins with a greeting of its
 own): a saved instruction, run in a headless interface that listens. It ends that conversation when nobody has been seen for some
-minutes. A spoken "bye" in it powers the Pi off, as in any conversation.
+minutes. A spoken "bye" or "shut down" in it powers the Pi off, as in any
+conversation.
 
 A look is made whatever else is running. Only the sentence waits: while the
 microphone or the speakers are in use it is held back, so that a robot that
@@ -361,11 +362,11 @@ def _system_lang() -> str:
 
 def start_chat(name: str, now=None) -> str:
     """Start the conversation: a headless interface of its own that listens.
-    A spoken "bye" in it powers the Pi off, as in any conversation that
-    listens (the owner's word; at first this one was started with
-    --no-power-off). Returns what to say of it in the look's line. The
-    interface's name has the time in it: ui.sh refuses a name that is in
-    use, and this one nobody has used before."""
+    A spoken "bye" or "shut down" in it powers the Pi off, as in any
+    conversation that listens (the owner's word; at first this one was
+    started with --no-power-off). Returns what to say of it in the look's
+    line. The interface's name has the time in it: ui.sh refuses a name
+    that is in use, and this one nobody has used before."""
     session = f"{CHAT_SESSION}-{now or datetime.now():%H%M%S}"
     command = ["bash", str(REPO / "scripts" / "ui.sh"), "-l", name, "--headless",
                "--session", session, "--hands-free"]

@@ -22,6 +22,17 @@ class EndWords(unittest.TestCase):
         for text in ("", None, "stop the motor", "quit now", "exit code?", "goodbye"):
             self.assertIsNone(convo_end_word(text), text)
 
+    def test_shut_down_is_one_end_word_however_it_is_written(self):
+        # Speech-to-text writes it as one word or two, and with any case.
+        for text in ("shut down", "Shut down.", "SHUT DOWN!", "  shut   down  ", "Shutdown.",
+                     "shutdown", "Shut-down!"):
+            self.assertEqual(convo_end_word(text), "shut down", text)
+
+    def test_shut_down_inside_a_sentence_is_an_ordinary_reply(self):
+        for text in ("shut down the motor", "Please shut down.", "shut", "down",
+                     "shut. down.", "Shut down, please."):
+            self.assertIsNone(convo_end_word(text), text)
+
 
 class Output(unittest.TestCase):
     def test_each_stretch_of_reply_text_gets_one_label(self):

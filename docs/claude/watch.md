@@ -291,7 +291,9 @@ is. The owner approved the plan below before it was built.
   running when this was deployed keeps the old way until it ends.
   Not tried live by a session: a real power-off ends the session's
   access to the Pi. The command is one word shorter; the power-off
-  after a spoken "bye" is the code of "Hands-free", unchanged.
+  after a spoken "bye" is the code of "Hands-free", unchanged. Since
+  2026-12-10 a spoken "shut down" does the same, here as everywhere (see
+  "Hands-free").
 - Silence does not end it, and that is the owner's word (2026-12-08,
   offered an end after some minutes without a reply): "No, leave as is.
   I want it to be ready to listen to me for as long as i am at my

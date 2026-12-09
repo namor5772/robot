@@ -194,10 +194,11 @@ The full section, with everything that was measured, is in
 - `pi-local` uses mDNS, which Git Bash's ssh cannot resolve and which fails
   intermittently from PowerShell; retrying usually works.
 - When `ssh pi` times out AND `pi-local` says "Could not resolve hostname"
-  twice over, the Pi is off (a spoken "bye" does that) or on a network the
-  PC is not on. Nothing a session does brings it back: say so, finish what
-  needs no Pi, and name what is still owed there. So it was on the evening
-  of 2026-11-27; the next morning the Pi answered at its old address.
+  twice over, the Pi is off (a spoken "bye" or "shut down" does that) or
+  on a network the PC is not on. Nothing a session does brings it back:
+  say so, finish what needs no Pi, and name what is still owed there. So
+  it was on the evening of 2026-11-27; the next morning the Pi answered at
+  its old address.
 - For scripted commands add `-o BatchMode=yes -o ConnectTimeout=15`. A
   session's command can neither type a password nor answer a question: with
   these two, a login that is not set up fails at once instead of waiting.
@@ -275,13 +276,13 @@ show the user the output. The user does not want to be asked to test things.
   testing: the details"). When the Pi cannot be reached, the commit and
   the notes say that it is untried. The first `show_window` went out that
   way on 2026-11-27 and failed on the Pi's tmux the next morning.
-- A conversation ended by a SPOKEN "bye" powers the Pi off (see
-  "Hands-free"), and a Pi that is off stays off until somebody takes its
-  power away and gives it back. So:
+- A conversation ended by a SPOKEN "bye" or "shut down" powers the Pi off
+  (see "Hands-free"), and a Pi that is off stays off until somebody takes
+  its power away and gives it back. So:
   - `tests/__init__.py` sets `ROBOT_POWEROFF_COMMAND=true` for every test:
     no test can switch off the machine it runs on. Leave that line alone.
-  - A check on the Pi in which anything says "bye" to a hands-free run
-    (the speakers included) exports
+  - A check on the Pi in which anything says "bye" or "shut down" to a
+    hands-free run (the speakers included) exports
     `ROBOT_POWEROFF_COMMAND` with a harmless command BEFORE it starts the
     program or its tmux server, for example `touch /tmp/zz-poweroff-asked`.
   - The real `sudo poweroff` is not for a session to try: it ends the
@@ -494,13 +495,13 @@ topic's file.
   add any unasked.
 - An empty reply is an answer everywhere: it ends a conversation. Do not
   bring back the skipping of empty lines unasked.
-- A conversation ended by a SPOKEN "bye", and only that, powers the Pi off,
-  with no question asked, at the owner's request (see "Hands-free").
-  Hands-free hears whoever speaks. The one exception, also the owner's:
-  an interface started with `--no-power-off`. The watch started its
-  conversation that way for a day; since 2026-12-09 it does not, at the
-  owner's word, and a spoken "bye" there powers the Pi off too (see
-  "The watch").
+- A conversation ended by a SPOKEN "bye" or "shut down" (since
+  2026-12-10), and only those, powers the Pi off, with no question asked,
+  at the owner's request (see "Hands-free"). Hands-free hears whoever
+  speaks. The one exception, also the owner's: an interface started with
+  `--no-power-off`. The watch started its conversation that way for a
+  day; since 2026-12-09 it does not, at the owner's word, and a spoken
+  "bye" there powers the Pi off too (see "The watch").
 - `manage_memories` has no `delete` and no `roll_back`, at the owner's
   word. Do not add the two actions unasked.
 - An instruction's named system prompt replaces the WHOLE built-in prompt,

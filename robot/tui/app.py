@@ -119,9 +119,9 @@ THE MAIN WINDOW
   and what you said is sent as your message; typing still works.
   The bottom line shows when it is listening and when it hears
   you. Say "bye" or "stop" on its own to end a conversation: the
-  robot says goodbye first. After a spoken "bye", and only then,
-  it also POWERS THE PI OFF, without asking. Typed, these words
-  end the conversation and nothing more.
+  robot says goodbye first. After a spoken "bye" or "shut down",
+  and only then, it also POWERS THE PI OFF, without asking. Typed,
+  these words end the conversation and nothing more.
 
 TEXT BOXES
   Arrows, Home, End, PgUp and PgDn move the cursor. Ctrl+Left and
@@ -846,7 +846,8 @@ class App:
             # Asked for with --hands-free: this start listens, whatever the
             # box was when the interface was last used.
             self.flags["hands_free"] = True
-        # With --no-power-off a spoken "bye" ends the conversation and no more.
+        # With --no-power-off a spoken "bye" or "shut down" ends the
+        # conversation and no more.
         self.may_power_off = bool(may_power_off)
         self._apply_flags()
         self.instruction = instruction or state.get("instruction") or instructions.DEFAULT_NAME
@@ -1163,8 +1164,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "the interface was last used: the run listens through the "
                              "microphone")
     parser.add_argument("--no-power-off", action="store_true",
-                        help="a spoken bye ends the conversation as it always does, but "
-                             "the Pi is not powered off after it")
+                        help="a spoken bye or shut down ends the conversation as it "
+                             "always does, but the Pi is not powered off after it")
     parser.add_argument("--can-start", action="store_true",
                         help="with --headless: only say whether the run could start, and "
                              "exit (ui.sh asks this before it starts anything)")

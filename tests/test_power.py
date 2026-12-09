@@ -59,6 +59,15 @@ class PoweringOff(unittest.TestCase):
         self.run.assert_not_called()
         self.assertIn("nothing is powered off", self.out.getvalue())
 
+    def test_the_line_names_what_the_person_said(self):
+        self.console, self.out = piped_console()
+        done = subprocess.CompletedProcess([], 0, stdout="", stderr="")
+        with mock.patch.object(power.os, "name", "posix"), \
+                mock.patch.object(power.os, "sync", create=True), \
+                mock.patch.object(power.subprocess, "run", return_value=done):
+            self.assertTrue(power.power_off(self.console, "shut down"))
+        self.assertIn("Powering the Pi off now: you said shut down.", self.out.getvalue())
+
 
 class AfterASpokenGoodbye(LoopCase):
     def end_with(self, replies, spoken, script=None):
@@ -79,7 +88,8 @@ class AfterASpokenGoodbye(LoopCase):
                 mock.patch.object(speaking, "say",
                                   side_effect=lambda text: order.append("goodbye")), \
                 mock.patch.object(agent_module.power, "power_off",
-                                  side_effect=lambda console: order.append("power off")) as off, \
+                                  side_effect=lambda console, word: order.append("power off")) \
+                as off, \
                 mock.patch.object(made, "_end_run", side_effect=end_run):
             self.status = made.run()
         self.order = order
@@ -90,12 +100,22 @@ class AfterASpokenGoodbye(LoopCase):
             with self.subTest(word=word):
                 off = self.end_with([word], spoken=(word,))
                 off.assert_called_once()
+                self.assertEqual(off.call_args.args[1], "bye")
                 self.assertEqual(self.status, "completed")
                 # The goodbye, then the cost and the chat, then the power.
                 self.assertEqual(self.order, ["goodbye", "run wound down", "power off"])
 
+    def test_a_spoken_shut_down_powers_it_off_the_same_way(self):
+        for word in ("Shut down.", "shut down", "SHUTDOWN!", "Shut-down"):
+            with self.subTest(word=word):
+                off = self.end_with([word], spoken=(word,))
+                off.assert_called_once()
+                self.assertEqual(off.call_args.args[1], "shut down")
+                self.assertEqual(self.status, "completed")
+                self.assertEqual(self.order, ["goodbye", "run wound down", "power off"])
+
     def test_the_other_end_words_spoken_end_the_conversation_and_leave_the_pi_on(self):
-        self.assertEqual(agent_module.POWER_OFF_WORD, "bye")
+        self.assertEqual(agent_module.POWER_OFF_WORDS, ("bye", "shut down"))
         for word in ("Stop.", "quit", "Exit!"):
             with self.subTest(word=word):
                 off = self.end_with([word], spoken=(word,))
@@ -103,8 +123,16 @@ class AfterASpokenGoodbye(LoopCase):
                 self.assertEqual(self.order, ["goodbye", "run wound down"])
 
     def test_a_typed_end_word_leaves_the_pi_on(self):
-        for word in ("bye", "stop"):
-            self.end_with([word], spoken=()).assert_not_called()
+        for word in ("bye", "stop", "shut down"):
+            with self.subTest(word=word):
+                self.end_with([word], spoken=()).assert_not_called()
+                self.assertEqual(self.status, "completed")
+
+    def test_shut_down_inside_a_sentence_leaves_it_on(self):
+        off = self.end_with(["Shut down the music, please.", None],
+                            spoken=("Shut down the music, please.",),
+                            script=[reply(text_block("Hi.")), reply(text_block("Done."))])
+        off.assert_not_called()
 
     def test_an_empty_reply_and_nobody_there_leave_it_on(self):
         for replies in ([""], [None]):
@@ -129,6 +157,16 @@ class AfterASpokenGoodbye(LoopCase):
         self.assertIn(said, shown)
         self.assertNotIn("could not be powered off", shown)
         self.assertLess(shown.index("Logged API cost"), shown.index(said))
+
+    def test_after_shut_down_the_line_says_so(self):
+        console = HeardConsole(["Shut down."])
+        console.spoken = ("Shut down.",)
+        made = self.make([reply(text_block("Hi."))], console=console, conversational=True)
+        with mock.patch.object(speaking, "available", return_value=False):
+            made.run()
+        said = ("Powering the Pi off now: you said shut down." if os.name == "posix"
+                else "nothing is powered off")
+        self.assertIn(said, console.out.getvalue())
 
 
 if __name__ == "__main__":

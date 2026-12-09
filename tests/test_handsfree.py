@@ -577,6 +577,18 @@ class TheGoodbye(LoopCase):
                 self.assertIn("you are powering yourself off now, and goodbye till you "
                               "meet again", asked)
 
+    def test_a_spoken_shut_down_is_asked_for_the_same_goodbye_naming_those_words(self):
+        for word in ("Shut down.", "Shutdown!"):
+            with self.subTest(word=word):
+                self.end_with([word], spoken=(word,))
+                self.said.assert_called_once_with(self.OWN)
+                asked = self.asked()
+                self.assertEqual(
+                    asked, agent_module.FAREWELL_REQUEST_POWER_OFF.format(word="shut down"))
+                self.assertIn('has just said "shut down" out loud', asked)
+                self.assertTrue(self.made.power_off)
+                self.assertEqual(self.made.power_off_word, "shut down")
+
     def test_the_call_for_the_goodbye_is_sent_and_counted_like_any_other(self):
         self.end_with(["Stop."], spoken=("Stop.",))
         first, second = self.client.requests

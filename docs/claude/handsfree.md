@@ -12,7 +12,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   reaches the agent as the reply to `Console.ask`, like a typed one. So
   every wait listens (the first message, the next one in a conversation,
   the answer to `user_prompt`), and the end words work when spoken:
-  `convo_end_word` takes "Bye." for "bye". The line shown and saved is
+  `convo_end_word` takes "Bye." for "bye" (and "Shutdown." for "shut
+  down"). The line shown and saved is
   `you> (heard) ...`; the model gets the words without the mark.
 - `handsfree.Segmenter` is the part that decides what is speech, a tenth
   of a second (3,200 bytes) at a time, and has no microphone in it:
@@ -106,9 +107,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     still took a message from the room and ran with it. Whose voice that
     was is not known. Hands-free hears whoever speaks: a radio or a
     second person in the room can send a message.
-- A conversation ended by a SPOKEN end word (any of the four) gets a
-  goodbye first, and after a spoken "bye" the Pi is powered off as well
-  (further down). The goodbye is at the
+- A conversation ended by a SPOKEN end word (any of the four, five since
+  2026-12-10) gets a goodbye first, and after a spoken "bye" or "shut
+  down" the Pi is powered off as well (further down). The goodbye is at the
   owner's request. Until 2026-12-07 it was a fixed sentence in the owner's
   words (`agent.FAREWELL`): "I am ending this conversation now. Goodbye,
   till we meet again."
@@ -198,7 +199,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     myself off now. Good to have known you.`, the chat saved, the stand-in
     run. The owner then tried it for real after a restart of the Pi, with
     both sentences, and it worked.
-  - Only the word "bye" (`agent.POWER_OFF_WORD`), and only SPOKEN, at the
+  - Only the word "bye" (`agent.POWER_OFF_WORD`, since 2026-12-10
+    `POWER_OFF_WORDS` with "shut down" beside it, see below), and only SPOKEN, at the
     conversation's own prompt: the owner narrowed it to that the same day
     ("ONLY work if I say the word bye (not write it!)"); for an hour it
     had been all four end words. A spoken "stop", "quit" or "exit" gets
@@ -207,6 +209,30 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     is in the chat and in the interface. `convo_end_word` decides what
     counts as the word: "Bye.", "BYE!" and " bye " do, "bye for now" is
     an ordinary message.
+  - Since 2026-12-10 "shut down" does the same, at the owner's word ("add
+    'shut down' as a second power-off phrase"), after they had asked
+    whether anything but "bye" shuts the Pi down cleanly by voice.
+    `agent.POWER_OFF_WORDS` is ("bye", "shut down"), and "shut down" is a
+    fifth end word (`console.CONVO_END_WORDS`): typed, it ends a
+    conversation and nothing more, as a typed "bye" does.
+    `convo_end_word` now ignores the spaces between words and takes
+    "shutdown" and "shut-down" for it, since speech-to-text may write it
+    either way; "shut down the music" stays an ordinary message. The
+    request for the goodbye names the words ('has just said "shut down"
+    out loud'), and the line before the power-off says "Powering the Pi
+    off now: you said shut down." (`power.power_off` takes the word; it
+    said "bye" whatever was said until then). 1,919 tests on the laptop
+    (78 skipped) and in a scratch copy on the Pi (2 skipped), 7 of them
+    new. Tried on the Pi without sound (0.08 cents): xAI's voice said
+    "Shut down.", "Shut down!", "Shutdown." and "shut down" into files,
+    and xAI's speech-to-text wrote each of them "Shut down.", which the
+    new `convo_end_word` takes. The check with the speakers saying it to
+    a hands-free chat, as for "bye", was not done: when it was about to
+    start, a conversation the watch had started at 06:13 was listening,
+    and the check stopped itself before anything was said, as it must.
+    That conversation had the old code, to which "Shut down." is an
+    ordinary message: one with the shell tool might run `sudo poweroff`
+    itself.
   - Tried on the Pi with a stand-in for the command (`date +%T.%N >
     /tmp/zz-poweroff-asked`, exported before the check's tmux server
     started; `tmux show-environment -g` confirmed it): a paid hands-free

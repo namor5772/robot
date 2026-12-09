@@ -285,3 +285,7 @@ Read from the Pi that morning, and from the code.
 - 2026-12-10: what the watch's first two days cost, read from the cost
   log, the saved chats and free token counts (see "What the first two
   days cost" in `docs/claude/watch.md`). No code changed.
+- 2026-12-10, later: a spoken "shut down" powers the Pi off as a spoken
+  "bye" does, at the owner's word (see "Hands-free"). 1,919 tests on the
+  laptop (78 skipped) and on the Pi (2 skipped), 7 of them new. Tried on
+  the Pi without sound: xAI's speech-to-text writes it "Shut down.".
