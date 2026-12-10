@@ -291,10 +291,15 @@ show the user the output. The user does not want to be asked to test things.
     what was pushed meanwhile reaches the Pi with the next deploy after it
     is back (as on 2026-11-25, when a docs commit waited that way).
 - With the watch on (`bash scripts/watch.sh status`, see "The watch") a
-  paid run takes a photo every minute, whatever else runs, and speaks
+  look (a paid run, or YOLOE on the Pi) takes a photo every minute,
+  whatever else runs, and speaks
   when the microphone and the speakers are free. A check that uses the
   camera or the speakers keeps clear of the first seconds of a minute;
   switching the watch off is the owner's to do or to ask for.
+- Four busy cores take the Pi past 80 degrees in minutes, and under a
+  load that lasts programs crash: four of the owner's looks did during a
+  check on 2026-12-10, one with two cores at 75 degrees (see "Target
+  device"). Keep checks that load the processor to a minute or two.
 - With autostart on (`bash scripts/autostart.sh status`, see "Starting by
   itself"), every restart of the Pi starts a paid run of the owner's that
   listens to the room and may speak. A piece of work that has to restart
@@ -417,6 +422,8 @@ show the user the output. The user does not want to be asked to test things.
   "System prompts"). Standard library only.
 - `robot/watch.py`: the watch (see "The watch"): one look, the switch, and
   the instruction and prompt it makes. `scripts/watch.sh` calls it.
+- `robot/yoloe.py`: the watch's YOLOE detector, with onnxruntime. Only it
+  imports numpy, Pillow or onnxruntime.
 - `robot/power.py`: `power_off`, which switches the Pi off after a spoken
   goodbye (see "Hands-free").
 - `robot/speaking.py`: having xAI turn a text into a WAV file, and playing
@@ -454,12 +461,16 @@ show the user the output. The user does not want to be asked to test things.
   the Pi and opens it in the PC's viewer (see "Pictures").
   `scripts/pi_sound.py` does the same for a sound recording and plays it
   (see "Sound"); it takes the copying, and the rule about where such files
-  may go, from `pi_photo.py`.
+  may go, from `pi_photo.py`. `scripts/yoloe_export.py`, with the yoloe
+  project's Python, makes YOLOE's model and copies it to the Pi.
 - `docs/claude/`: the detailed notes for sessions, one file per topic (see
   "Where the rest is").
 - `requirements.txt`: `anthropic==2.8.0`, `python-dotenv==1.2.4`. Pinned on
   purpose: 2.8.0 sends API version 2026-10-21, has no `temperature`
   parameter, sends the key as a Bearer token, and is built on `httpx2`.
+  `requirements-yoloe.txt`: numpy, Pillow, onnxruntime, for that detector
+  alone; `deploy.sh` installs it. Without it a PC skips its tests (the
+  laptop's `.venv` has it since 2026-12-10, the desktop's not yet).
 - `RandomCommands.txt` in the checkout is the owner's own notes file, not
   part of the program: it is in `.gitignore` since 2026-11-25, on both
   PCs, and is left alone.

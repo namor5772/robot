@@ -77,6 +77,17 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `pgrep -f name` run over ssh also finds the shell that ssh started for the
   command, because the name is in that shell's own command line. Write the
   pattern so that it does not match itself: `pgrep -f 'zz-cardful[l]'`.
+  With `pkill -f` the same mistake ends the command itself, silently: on
+  2026-12-10 `pkill -f cal_prepare.py` killed the ssh command's shell and
+  printed nothing. The bracket helps only if the plain name is nowhere
+  else in that command: `pkill -f '[c]al_score'` still killed its shell,
+  whose command went on with `f=cal_score`. Stop a job in an ssh command
+  of its own, and start the next one in another.
+- A command such as `cd X && setsid nohup job > log 2>&1 < /dev/null &`
+  puts the whole `&&` list in the background, and that subshell keeps
+  ssh's output open until the job ends: the ssh command does not return.
+  Write `cd X; setsid nohup ... &`, so that only the job is in the
+  background.
 - To try unfinished work on the Pi without touching the checkout, copy the
   working tree to a scratch folder and run it there with the checkout's
   Python: `tar -cf - --exclude=.venv --exclude=.git . | ssh pi "mkdir -p

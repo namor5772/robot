@@ -5,14 +5,18 @@ A timer on the Pi runs `python -m robot.watch look` every minute (deploy.sh
 sets the timer up, `on` and `off` here start and stop it). One look is:
 
 1. a photo, taken here and kept as one file that the next look replaces;
-2. a short run of the instruction "Watch", which looks at the photo with
-   view_image and answers PERSON or NOBODY;
+2. the answer PERSON or NOBODY, from one of two detectors, which
+   ROBOT_WATCH_DETECTOR chooses for every look (in ~/robot/.env, which each
+   look reads): "api", the default, is a short run of the instruction
+   "Watch", which looks at the photo with view_image (a paid call); "yoloe"
+   is YOLOE on the Pi itself (robot/yoloe.py: no API call, no network);
 3. when that answer differs from the last one, the sentence that goes with
    it, in the robot's voice: a sound file made once and played from then on.
 
-So the model only looks. The photo before it and the speaking after it are
-done here, which keeps a look at two calls and makes sure that the robot does
-not say the same sentence every minute.
+So the detector only looks. The photo before it and the speaking after it
+are done here, which keeps a look of the model's at two calls and makes sure
+that the robot does not say the same sentence every minute. Everything after
+the answer is the same whichever detector gave it.
 
 When somebody has come into view the watch starts a conversation with them
 in place of its sentence (the conversation begins with a greeting of its
@@ -82,6 +86,11 @@ WORK_ENV = "ROBOT_WATCH_DIR"  # where the photo and the look's small files go
 PHOTO_TIMEOUT = 20
 RUN_TIMEOUT = 75
 KEEP_CHATS = 60  # the saved chats of the newest looks; older ones are removed
+
+# What looks at the photo: the model through the API, or YOLOE on the Pi.
+DETECTOR_ENV = "ROBOT_WATCH_DETECTOR"
+API, YOLOE = "api", "yoloe"
+YOLOE_TIMEOUT = 60  # YOLOE takes about 2 s of a look on the Pi 4 (size s)
 
 # The conversation the watch starts with whoever comes into view.
 CHAT_ENV = "ROBOT_WATCH_CHAT"  # another instruction's name; set but empty: none
@@ -257,6 +266,58 @@ def ask_the_model(photo: Path, work: Path) -> str:
             why = said[-1] if said else f"exit code {done.returncode}"
         raise LookFailed(f"the run failed: {' '.join(str(why).split())[:300]}")
     return str(outcome.get("final_text") or "")
+
+
+def detector() -> str:
+    """What looks at the photo, as ROBOT_WATCH_DETECTOR says: API (the
+    default) or YOLOE. Anything else raises LookFailed: a look must not turn
+    to the detector that costs money without a word."""
+    given = os.environ.get(DETECTOR_ENV, "").strip().lower()
+    if given in ("", API):
+        return API
+    if given == YOLOE:
+        return YOLOE
+    raise LookFailed(f"{DETECTOR_ENV} is '{given}', which is neither {API} nor {YOLOE}")
+
+
+def asker():
+    """The function that asks the detector chosen for this look. With YOLOE
+    chosen but not installed, LookFailed says what is missing before any photo
+    is taken."""
+    if detector() == API:
+        return ask_the_model
+    from robot import yoloe
+
+    trouble = yoloe.problem()
+    if trouble:
+        raise LookFailed(f"YOLOE cannot look: {trouble}")
+    return ask_yoloe
+
+
+def ask_yoloe(photo: Path, work: Path) -> str:
+    """Have YOLOE look at the photo, on the Pi itself, and return its line
+    ("PERSON (YOLOE 0.87)"): robot/yoloe.py in a process of its own, as the
+    model's run is, so that one which hangs can be stopped. `work` is not
+    needed: it is there so that the two detectors are asked alike."""
+    command = [sys.executable, "-m", "robot.yoloe", str(photo)]
+    try:
+        done = subprocess.run(command, cwd=str(REPO), stdin=subprocess.DEVNULL,
+                              capture_output=True, timeout=YOLOE_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        raise LookFailed(f"YOLOE did not answer within {YOLOE_TIMEOUT} s and was stopped") from None
+    said = done.stdout.decode("utf-8", "replace").strip().splitlines()
+    if done.returncode != 0 or not said:
+        why = done.stderr.decode("utf-8", "replace").strip().splitlines()
+        reason = why[-1] if why else f"exit code {done.returncode}"
+        raise LookFailed(f"YOLOE failed: {' '.join(reason.split())[:300]}")
+    return said[-1]
+
+
+def _aside(answer: str) -> str:
+    """What an answer says beside its word, in brackets, for the look's line:
+    YOLOE's score ("PERSON (YOLOE 0.87)"). The model's answer is one word."""
+    found = re.search(r"\([^()\n]{1,60}\)", answer)
+    return f" {found.group(0)}" if found else ""
 
 
 def verdict(answer: str):
@@ -509,15 +570,18 @@ def _say(text: str) -> None:
     speaking.play(path, seconds, device)
 
 
-def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, in_use=sound_in_use,
+def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
          now=None) -> tuple:
     """One look. Returns (worked, line): the line says what happened, and
-    `worked` is False only when the look was tried and could not be finished."""
+    `worked` is False only when the look was tried and could not be finished.
+    `ask` is the detector's function; by default the one ROBOT_WATCH_DETECTOR
+    chooses."""
     if not is_on(datadir):
         return True, "the watch is off: no look"
     work = work_dir()
     picture = work / "photo.jpg"
     try:
+        ask = ask or asker()
         work.mkdir(parents=True, exist_ok=True)
         photo(picture)
         answer = ask(picture, work)
@@ -531,14 +595,14 @@ def look(datadir, *, photo=take_photo, ask=ask_the_model, say=_say, in_use=sound
     if seen is None:
         return False, f"no clear answer: {' '.join(answer.split())[:120] or '(nothing)'}"
     chat = chat_instruction()
-    more = ""
+    more = _aside(answer)  # YOLOE's score, at the end of the line
     # A note that the watch itself has ended a conversation because nobody
     # was there, and so still owes its sentence. Beside the photo.
     ended_note = work / "chat_ended.txt"
     if chat:
         gone_for = _nobody_for(work, seen, now or datetime.now())
         if gone_for >= END_CHAT_AFTER and chat_running() and end_chat():
-            more = f"; ended the chat: nobody for {int(gone_for // 60)} min"
+            more += f"; ended the chat: nobody for {int(gone_for // 60)} min"
             _mark(ended_note, True)
         if seen == PERSON:
             _mark(ended_note, False)
@@ -599,6 +663,7 @@ def status(datadir, *, timer=systemctl) -> list:
         return lines
     lines.append("The watch is ON: a look through the camera every minute, and a sentence "
                  "when what it sees changes.")
+    lines.extend(detector_lines())
     code, said = timer("is-active", TIMER)
     if code not in (None, 0):
         lines.append(f"note: its timer is not running ({said or 'not set up'}); run "
@@ -616,6 +681,25 @@ def status(datadir, *, timer=systemctl) -> list:
         lines.append(f"Somebody who comes into view has the chat '{chat}' "
                      + ("(running now: watch.sh show joins it)."
                         if chat_running() else "started for them."))
+    return lines
+
+
+def detector_lines() -> list:
+    """What the status says of the detector the looks use."""
+    try:
+        chosen = detector()
+    except LookFailed as error:
+        return [f"note: {error}: every look fails until it is put right in ~/robot/.env."]
+    if chosen == API:
+        return [f"It looks with the instruction '{INSTRUCTION}' through Anthropic's API, a "
+                f"paid call each time ({DETECTOR_ENV}=yoloe: YOLOE on the Pi instead)."]
+    from robot import yoloe
+
+    lines = [f"It looks with YOLOE on the Pi itself ({DETECTOR_ENV}=yoloe): no API call. A "
+             f"person counts from a score of {yoloe.confidence():.2f}."]
+    trouble = yoloe.problem()
+    if trouble:
+        lines.append(f"note: YOLOE cannot look: {trouble}.")
     return lines
 
 
@@ -651,8 +735,8 @@ def main(argv=None) -> int:
     from robot.main import ENV_FILE
 
     # For every action: the key the speaking needs, and the watch's own
-    # settings (ROBOT_WATCH_CHAT, ROBOT_WATCH_SIZE), which the status has to
-    # report as the looks will find them.
+    # settings (ROBOT_WATCH_CHAT, ROBOT_WATCH_SIZE, ROBOT_WATCH_DETECTOR and
+    # YOLOE's), which the status has to report as the looks will find them.
     load_dotenv(ENV_FILE)
     datadir = DataDir()
     if args.action == "look":

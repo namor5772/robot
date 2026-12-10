@@ -92,6 +92,9 @@ is. The owner approved the plan below before it was built.
   3. When the answer differs from the last one, `watch.py` says the
      sentence that goes with it (`speaking.say`, the robot's voice) and
      writes the answer down (`watch_state.json` in the data folder).
+  Since 2026-12-10 step 2 can be YOLOE on the Pi itself instead, with no
+  model and no API (`ROBOT_WATCH_DETECTOR=yoloe`, see "Looking with
+  YOLOE" below). Steps 1 and 3 are the same code for both.
 - Why not one run that loops for ever: a run resends its whole history at
   every call and the photos stay in it, so each look would cost more than
   the one before; and a model that once ends its turn has stopped the
@@ -128,6 +131,135 @@ is. The owner approved the plan below before it was built.
   replaces the built-in one. Both are the owner's once made: `on` never
   writes them again, and they can be changed in the editor and the System
   Prompts window. The two sentences are `watch.SENTENCES`, in code.
+
+## Looking with YOLOE
+
+Since 2026-12-10, at the owner's request: "Using results from the yoloe
+repo, I would like you to implement the watch run using yoloe for person
+detection replacing the current Anthropic API use for person detection.
+The API version just returns two results PERSON or NOBODY, so the yoloe
+version should "slot-right in" with the outputs. Could you implement a
+flag which would enable the choice of the watch version system wide."
+
+- The flag: `ROBOT_WATCH_DETECTOR` in `~/robot/.env`, which every look
+  reads, and `watch.sh status` too. `yoloe` has the looks use YOLOE on
+  the Pi itself; `api`, or no such line, the instruction `Watch` as
+  before. Only the middle step of a look changes: `watch.look` gets the
+  detector's function from `watch.asker` (`ask_the_model` or
+  `ask_yoloe`, which take the same arguments), and the photo before it
+  and everything after the answer are the same code. A value that is
+  neither word fails every look with a line that says so, and so does a
+  YOLOE that cannot look (`yoloe.problem`: a package or the model
+  missing). Both before the photo is taken, and never by turning to the
+  paid detector in its place.
+- YOLOE's answer is a line, as the model's is: `PERSON (YOLOE 0.87)` or
+  `NOBODY (YOLOE 0.02)`. The word is for `watch.verdict`; the best score
+  of a person goes at the end of the look's line (`_aside`): `nobody, as
+  before (YOLOE 0.01)`. The model's one-word answer adds nothing there.
+- What runs: `python -m robot.yoloe PHOTO`, in a process of its own
+  (`watch.ask_yoloe`, stopped after 60 s, as the model's run is after
+  75), niced to 10, on two cores. `robot/yoloe.py` letterboxes the photo
+  into 384 x 640 as Ultralytics' `LetterBox` does (a 640 x 360 photo is
+  only padded, 12 grey rows above and below), runs the ONNX file with
+  onnxruntime, and takes the best score among the rows of its answer.
+  numpy, Pillow and onnxruntime (`requirements-yoloe.txt`, binary wheels,
+  which exist for the Pi's Python 3.13 on aarch64) are imported there
+  alone, and only when a photo is looked at. `deploy.sh` installs them
+  (165 MB in a venv); the deploy that brings that step does not run it,
+  so deploy twice.
+- The model: `~/robot-data/yoloe/person.onnx` (`ROBOT_WATCH_YOLOE_MODEL`
+  names another file). Made on a PC by `scripts/yoloe_export.py`, with
+  the Python of the yoloe project next to the checkout (Ultralytics
+  8.4.231, PyTorch 2.15; that venv was given `onnx`, `onnxslim` and
+  `onnxruntime` for it, which Ultralytics installs by itself at a first
+  export anyway), from the weights in that project's `models/`:
+  - YOLOE-26 of size s, given the one prompt "person": prompts compete,
+    as the yoloe project found, and "person" alone finds everybody.
+  - Exported with `nms=False`: YOLO26's head without NMS gives at most
+    one row per object, best first: x1, y1, x2, y2, score, class and 32
+    numbers for the mask. Without it (`nms` left at its default) the
+    export gives the raw head, which needs NMS afterwards.
+  - Then cut down to `output0` (`onnx.utils.extract_model`, with the
+    export's notes put back): onnxruntime works out every output of a
+    file whichever one it is asked for, and without the masks' branch
+    the same boxes came out, to the bit, in about two thirds of the time
+    (on the laptop: s 70 to 45 ms, m 221 to 133, l 257 to 171).
+  - 39 MB. The text encoder (MobileCLIP, 254 MB) and PyTorch stay on the
+    PC: the prompt is built into the file.
+- Where it comes from: the yoloe project (the folder `yoloe` next to this
+  one on the laptop, a Tkinter app that runs YOLOE-26 through Ultralytics
+  and PyTorch). Taken from it: its findings (the one prompt; the models
+  and their times) and its venv, which makes the file. Not its code: the
+  letterbox and the reading of the answer are written afresh here.
+- Checked against Ultralytics on the laptop: for a lossless 640 x 360
+  picture `robot/yoloe.py` gave Ultralytics' own scores and boxes, to the
+  pixel, at all four sizes. A picture that has to be scaled differs a
+  little (Pillow's bilinear smooths; OpenCV's does not).
+- The webcam's MJPG frames have no Huffman tables (see "Pictures").
+  Pillow on the Pi reads them as they are.
+- The times on the Pi 4, one process per photo as a look runs it, on the
+  watch's photo of that minute (nobody in it, every size said NOBODY at
+  0.00 to 0.02):
+
+  | Size | File | Model read | The photo | Whole, 4 cores | Processor | Whole, 2 cores | Processor |
+  |---|---|---|---|---|---|---|---|
+  | n | 10 MB | 0.17 s | 0.29 s | 1.0 s | 2.0 s | 1.1 s | 1.6 s |
+  | s | 39 MB | 0.28 s | 0.72 s | 1.5 s | 3.7 s | 1.9 s | 3.0 s |
+  | m | 85 MB | 0.44 s | 1.91 s | 2.9 s | 8.4 s | 3.9 s | 6.7 s |
+  | l | 103 MB | 0.56 s | 2.34 s | 3.5 s | 10.2 s | 5.0 s | 8.6 s |
+
+  "The photo" is with four cores (with two: s 1.07 s, m 2.93, l 3.84).
+  A look of the API took 9.5 s, 5.4 s of processor time.
+- The size and the score a person counts from were chosen against the
+  API's own verdicts. The 83 photos in `~/robot-photos` (taken by the
+  `take-photo` skill since 2026-11-20, 1920 x 1080) were scaled to 640 x
+  360 and saved as JPEG, as the camera gives a look its photo. Each was
+  judged by the instruction `Watch` as a look runs it (a paid check, about
+  1 cent; 5 runs failed, see the heat below) and scored by each size of
+  YOLOE, 49 of them before that check was stopped. Of the 44 with both:
+  30 PERSON and 14 NOBODY by the API.
+
+  | Size | Lowest score of a person the API saw | Highest score where it saw nobody |
+  |---|---|---|
+  | n | about 0.2 | 0.07 |
+  | s | 0.41 | 0.35 (the next 0.03) |
+  | m | 0.51 | 0.28 (the next 0.06) |
+  | l | 0.12 | 0.71 |
+
+  - A first pass over the same photos, scaled down in memory and not
+    saved as JPEG, gave some people far lower scores (one photo 0.45
+    against 0.92, though the two inputs differed by 1.7 of 255 on
+    average): for some scenes YOLOE's score is that sensitive. There the
+    people the API saw scored 0.21 or more (s and m), and empty rooms
+    0.07 or less in both passes.
+  - So: size s, and a person counts from 0.20 (`yoloe.DEFAULT_CONFIDENCE`;
+    `ROBOT_WATCH_YOLOE_CONFIDENCE` in `.env` sets another). At 0.20, s and
+    m agreed with the API on every photo but one, in both passes, and m
+    takes twice the processor time. l, the yoloe app's choice, did worst
+    on this camera: it missed a person the API saw (0.12), and scored the
+    one disagreement 0.71. n missed people.
+  - The one disagreement: a photo taken at 23:07 on 2026-11-24, NOBODY
+    to the API and 0.35 to s (0.28 m, 0.71 l). Not looked at, being of
+    the owner's room: whether it shows a person on a screen or in a
+    picture, whom the API's prompt says not to count, or a person the
+    API missed, is not known.
+- What YOLOE cannot do that the model was told to: leave out a person in
+  a picture on a wall or on a screen. It finds what it was asked for, a
+  "person"; whether a hand alone at the edge of the picture scores high
+  enough was not seen.
+- The heat. The check's first minutes ran four cores flat out: 83
+  degrees, and in those minutes three of the owner's looks and five of
+  the check's API runs failed (corrupted code, a segmentation fault).
+  Then, on two cores with pauses above 76 degrees, one more look failed,
+  at about 75. All four were the day's only failed looks (see "Target
+  device"). A look with YOLOE is no such load: about 3 s of processor
+  time a minute, on two cores, against the 5.4 s of one core that the
+  API's look took.
+- What it saves: the API's looks, about 15 cents a day (see "What the
+  first two days cost"), and their traffic, some 80 MB up and 20 MB down
+  a day: the photo no longer leaves the Pi. A look with YOLOE leaves no
+  line in the cost log and no saved chat; `prune_chats` still runs, and
+  the newest 60 of the API's looks' chats stay.
 
 ## What it waits for
 
@@ -358,7 +490,8 @@ is. The owner approved the plan below before it was built.
 
 ## What it leaves behind
 
-- The cost log gets a line per look, 1,440 a day. They stay.
+- The cost log gets a line per look, 1,440 a day. They stay. A look with
+  YOLOE (see "Looking with YOLOE") writes none, and no saved chat.
 - Saved chats: the watch removes its own, all but those of the newest 60
   looks (`prune_chats`, by the exact name `Watch_DATE_TIME`). Without that
   it is 2,880 files a day in `saved_chats`.
@@ -562,5 +695,6 @@ before the owner the same morning; nothing was changed.
 ## Not known
 
 - The model's answer on a person on a television or in a picture on the
-  wall. The prompt says such a person does not count.
+  wall. The prompt says such a person does not count. YOLOE has no such
+  prompt and counts them, as far as it finds them.
 - A dark room: the prompt says NOBODY.

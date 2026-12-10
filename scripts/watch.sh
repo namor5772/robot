@@ -14,7 +14,9 @@
 #   bash ~/robot/scripts/watch.sh look     one look now (what the timer runs)
 #
 # Each look is a short paid run of the instruction "Watch", which "on" makes
-# the first time. It looks whatever else is running, but starts no
+# the first time; with ROBOT_WATCH_DETECTOR=yoloe in ~/robot/.env it is YOLOE
+# on the Pi itself instead, at no cost (its model: scripts/yoloe_export.py,
+# on a PC). It looks whatever else is running, but starts no
 # conversation and says no sentence while the microphone or the speakers are
 # in use. ROBOT_WATCH_CHAT in ~/robot/.env names another instruction for the
 # conversation; set but empty, there is none, and the watch says "Let us have

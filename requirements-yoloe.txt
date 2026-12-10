@@ -1,0 +1,12 @@
+# Only for the watch's YOLOE detector (ROBOT_WATCH_DETECTOR=yoloe, see
+# robot/yoloe.py). The program itself needs none of these: they are imported
+# by robot/yoloe.py alone, and only when it looks at a photo.
+#
+# Binary wheels only, for the Pi (aarch64, Python 3.13) as for Windows:
+# nothing is compiled. deploy.sh installs this file on the Pi; on a PC it is
+# what the tests of robot/yoloe.py need (they are skipped without it).
+#   .venv/Scripts/python.exe -m pip install -r requirements-yoloe.txt
+--only-binary :all:
+numpy==2.5.5
+pillow==13.0.0
+onnxruntime==1.32.0

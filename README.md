@@ -335,9 +335,10 @@ bash ~/robot/scripts/watch.sh show     # join the conversation it has started
   `on` makes the first time together with a system prompt of the same name.
   Both are yours to change afterwards, in the Instruction Editor and the
   System Prompts window. It answers one word, PERSON or NOBODY; the photo
-  before it and whatever follows are the program's doing.
+  before it and whatever follows are the program's doing. Or the looks
+  use YOLOE on the Pi itself, at no cost: see "Looking with YOLOE" below.
 - The photo is one file in `/tmp`, replaced every minute: none is kept. Each
-  one is sent to Anthropic to be looked at.
+  one is sent to Anthropic to be looked at (not with YOLOE).
 - A look takes about ten seconds and starts on the minute, so the watch
   notices you up to a minute after you sat down.
 - It looks every minute whatever else is running. What follows a look
@@ -401,6 +402,41 @@ What it costs and leaves behind:
   in `~/robot/.env`. With `ROBOT_WATCH_CHAT=` (nothing after the sign) the
   watch starts no conversation and says "Let us have a chat" to whoever
   comes into view. `watch.sh status` names the instruction that is set.
+
+#### Looking with YOLOE
+
+The looks can be made on the Pi itself, by YOLOE (Ultralytics' YOLOE-26, a
+detector that is told in words what to find: here "person"), in place of
+the instruction `Watch`. Nothing is sent anywhere and nothing is paid for;
+everything else about the watch stays as above.
+
+```bash
+ROBOT_WATCH_DETECTOR=yoloe    # a line in ~/robot/.env: YOLOE looks
+ROBOT_WATCH_DETECTOR=api      # or no such line: the instruction Watch
+```
+
+- Every look reads the line, so the next minute's look goes by it, and
+  `watch.sh status` says which one looks.
+- A look takes about four seconds and ends with YOLOE's best score for a
+  person, from 0 to 1: `journalctl -u robot-watch` shows lines such as
+  `person: started the chat 'JustChat' (YOLOE 0.87)`. From 0.20 it counts
+  as somebody there; a line `ROBOT_WATCH_YOLOE_CONFIDENCE=0.3` in `.env`
+  sets another figure. On the robot's own photos, people scored 0.2 to
+  0.9 and empty rooms under 0.1.
+- Unlike the instruction, YOLOE counts a person on a screen or in a
+  picture on the wall.
+- It needs three packages, which `deploy.sh` installs
+  (`requirements-yoloe.txt`), and its model, `~/robot-data/yoloe/person.onnx`.
+  A PC with the yoloe project next to this checkout makes the model and
+  copies it to the Pi, from the checkout:
+
+  ```powershell
+  ..\yoloe\.venv\Scripts\python.exe scripts\yoloe_export.py              # size s
+  ..\yoloe\.venv\Scripts\python.exe scripts\yoloe_export.py --size m     # a larger one
+  ```
+
+  With either missing, every look fails and its line says what is
+  missing: the watch never turns to the paid looks by itself.
 
 ### More than one at a time
 
@@ -658,7 +694,7 @@ anything:
 
 | What | How it is started | Notes |
 |---|---|---|
-| A look, once a minute | The chat program, headless, on the instruction `Watch` | A single task of two calls, started by a timer of the system (`robot-watch.timer`). |
+| A look, once a minute | The chat program, headless, on the instruction `Watch`; with YOLOE, `python -m robot.yoloe` and no run | A single task of two calls, started by a timer of the system (`robot-watch.timer`). |
 | A conversation, when somebody has come into view | A headless interface on the instruction `JustChat`, with Hands-free | Named `watch-` and the time. `bash scripts/watch.sh show` joins it. |
 
 ### Single task or conversation
@@ -1561,6 +1597,7 @@ own, and a line of its own in the cost log.
 
 **The watch.** While it is on, a look every minute: about 0.01 cents each
 on Haiku, about 15 cents a day, with a line in the cost log for every look.
+With YOLOE (`ROBOT_WATCH_DETECTOR=yoloe`) the looks cost nothing.
 Each conversation it starts is a run of its instruction and costs what such
 a run costs (see "Watching: a look through the camera every minute").
 
@@ -1603,6 +1640,7 @@ On the Pi, outside this repository, in `~/robot-data`:
 | `autostart_on` | An empty file: the switch of `autostart.sh`. There while the Pi is to start the interface by itself. |
 | `watch_on`, `watch_state.json` | The switch of `watch.sh`, there while the watch is on, and what the watch saw last. What it saw before the Pi was last started does not count. |
 | `watch_speech/` | The watch's sentences as sound files, one per sentence it has said in the voice and speed in use. |
+| `yoloe/person.onnx` | The model the watch looks with when it uses YOLOE, made on a PC by `scripts/yoloe_export.py`. |
 | `runs/` | One small file per run in progress, removed when the run ends. An empty folder means nothing is running. A file left by a killed run is how its cost gets logged later. A `.tmp` file beside one is a save that was cut off; the next start removes it once its run has gone. |
 | `tmp/` | Files that pass between a run and its child runs, removed afterwards. Here and not in `/tmp`, which on the Pi is held in memory. |
 | `tui_errors.log` | Anything a library printed while the windows were up (normally empty). |
@@ -1645,6 +1683,9 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_POWEROFF_COMMAND` | What is run in place of `sudo poweroff` after a spoken "bye" or "shut down": set it to something harmless to try that out without the Pi going off. |
 | `ROBOT_WATCH_SIZE` | The size of the watch's photo, as `1280x720`, in place of 640 x 360. In `.env`, which every look reads. |
 | `ROBOT_WATCH_CHAT` | The instruction of the conversation the watch starts, in place of `JustChat`; set but empty, it starts none. In `.env`. |
+| `ROBOT_WATCH_DETECTOR` | What the watch's looks use: `yoloe`, YOLOE on the Pi itself, or `api`, the instruction `Watch` (the default). In `.env`. |
+| `ROBOT_WATCH_YOLOE_CONFIDENCE` | The score from which YOLOE's look counts a person, in place of 0.2. In `.env`. |
+| `ROBOT_WATCH_YOLOE_MODEL` | Another model file for YOLOE, in place of `~/robot-data/yoloe/person.onnx`. |
 | `ROBOT_WATCH_DIR` | Where the watch keeps its photo, in place of `/tmp/robot-watch`. |
 | `ROBOT_AUTOSTART_WAIT` | How many seconds the start with the Pi waits for the network and the clock, in place of 180. |
 
@@ -1793,9 +1834,11 @@ ssh pi "bash ~/robot/scripts/deploy.sh"
 
 The tests need no API key and make no network calls: a fake client scripts the
 model's replies, and recorded API replies are replayed through the real SDK.
-There are about 1,900 of them. Some need what only the Pi has (bash, curses,
+There are about 2,000 of them. Some need what only the Pi has (bash, curses,
 tmux, real process groups) and are skipped on Windows, so the suite is run
-on the Pi as well after a deploy:
+on the Pi as well after a deploy. Those of YOLOE's looks need the packages of
+`requirements-yoloe.txt` (`.venv\Scripts\python.exe -m pip install -r
+requirements-yoloe.txt`) and are skipped without them.
 
 ```bash
 cd ~/robot && .venv/bin/python -m unittest discover -s tests -t .
@@ -1803,7 +1846,7 @@ cd ~/robot && .venv/bin/python -m unittest discover -s tests -t .
 
 - `deploy.sh` runs on the Pi: it pulls with `git pull --ff-only` (which
   refuses if the checkout there was edited), installs the pinned packages
-  and tmux, and sets up the `robot-wifi` and `robot-autostart` services and
+  (YOLOE's too) and tmux, and sets up the `robot-wifi` and `robot-autostart` services and
   the watch's timer (`robot-watch`), which it writes but never switches on
   or off. It never starts or restarts the interface: one that is open keeps the old
   program until it is quit and started again, and the deploy says so.
@@ -1836,7 +1879,7 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
 - `robot/main.py`: the command line.
 - `robot/agent.py`: the run loop. `robot/api.py`: the model call and its retries.
 - `robot/console.py`: everything printed and typed, and Ctrl-C handling.
-- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every minute. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
+- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every minute. `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
 - `robot/instructions.py`, `robot/skills.py`: the library and the skills.
 - `robot/memory.py`: what the robot remembers from one run to the next, the
   call that does the remembering, and the `python -m robot.memory` commands.
@@ -1845,9 +1888,9 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
   `python -m robot.system_prompts` commands.
 - `robot/models.py`: model and price tables. `robot/costs.py`, `robot/chats.py`, `robot/history.py`, `robot/datastore.py`, `robot/relay.py`: supporting parts.
 - `robot/tui/`: the windowed interface. `app.py`: the main window and how a run and the screen work side by side. `editor.py`, `skillsui.py`, `memoryui.py`, `promptsui.py`: the Instruction Editor, the Skills Manager, the Memories window and the System Prompts window. `widgets.py`, `dialogs.py`: buttons, lists, text boxes and small windows. `screen.py`: the screen and the keyboard (curses). `text.py`: wrapping and editing text.
-- `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`: the tmux launchers for the chat and the windowed interface. `scripts/child-window.sh`: what a child run's window runs (started by `run_instruction`, not by hand). `scripts/deploy.sh`: run on the Pi to update it. `scripts/wifi-reconnect.sh`: the `robot-wifi` service, which puts the Pi back on the Wi-Fi. `scripts/autostart.sh`: the switch for starting the interface and its run when the Pi starts, and what the `robot-autostart` service runs. `scripts/watch.sh`: the switch of the watch, and what its timer runs. `scripts/pi_photo.py`: run on a PC, fetches a photo from the Pi and opens it. `scripts/pi_sound.py`: the same for a sound recording, which it plays.
+- `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`: the tmux launchers for the chat and the windowed interface. `scripts/child-window.sh`: what a child run's window runs (started by `run_instruction`, not by hand). `scripts/deploy.sh`: run on the Pi to update it. `scripts/wifi-reconnect.sh`: the `robot-wifi` service, which puts the Pi back on the Wi-Fi. `scripts/autostart.sh`: the switch for starting the interface and its run when the Pi starts, and what the `robot-autostart` service runs. `scripts/watch.sh`: the switch of the watch, and what its timer runs. `scripts/pi_photo.py`: run on a PC, fetches a photo from the Pi and opens it. `scripts/pi_sound.py`: the same for a sound recording, which it plays. `scripts/yoloe_export.py`: run on a PC with the yoloe project's Python, makes the model YOLOE's looks use and copies it to the Pi.
 - `tests/`: the test suite. `CLAUDE.md`: the rules and the layout for Claude Code sessions; `docs/claude/`: their detailed notes, one file per topic.
-- `requirements.txt`: the two packages the program needs beyond Python itself, `anthropic` and `python-dotenv`, each pinned to one version. `.gitattributes`: Unix line endings for the scripts.
+- `requirements.txt`: the two packages the program needs beyond Python itself, `anthropic` and `python-dotenv`, each pinned to one version. `requirements-yoloe.txt`: numpy, Pillow and onnxruntime, for the watch's YOLOE alone. `.gitattributes`: Unix line endings for the scripts.
 
 ## Setup on the Pi
 

@@ -31,8 +31,10 @@ class WatchCase(unittest.TestCase):
         self.work = self.folder / "work"
         # No conversation unless a test asks for one, and never a real one:
         # on the Pi the real functions would start an interface, and end the
-        # one the owner's watch has started.
-        patch = mock.patch.dict(os.environ, {watch.WORK_ENV: str(self.work), watch.CHAT_ENV: ""})
+        # one the owner's watch has started. The detector is the default one
+        # unless a test chooses.
+        patch = mock.patch.dict(os.environ, {watch.WORK_ENV: str(self.work), watch.CHAT_ENV: "",
+                                             watch.DETECTOR_ENV: ""})
         patch.start()
         self.addCleanup(patch.stop)
         self.chat_is_running = False
@@ -454,6 +456,15 @@ class TheConversation(WatchCase):
         self.assertEqual(line, "person: the chat is still running")
         self.assertEqual(self.chats, [("start", "JustChat")])
 
+    def test_yoloes_score_comes_before_what_was_done_about_the_chat(self):
+        self.look("PERSON (YOLOE 0.91)")
+        listening = lambda: "the microphone"
+        for minute in (1, 2, 3):
+            self.look("NOBODY (YOLOE 0.02)", in_use=listening, minute=minute)
+        worked, line = self.look("NOBODY (YOLOE 0.01)", in_use=listening, minute=4)
+        self.assertEqual(line, "nobody, not said yet: the microphone in use (YOLOE 0.01); "
+                               "ended the chat: nobody for 3 min")
+
     def test_what_ui_sh_refuses_is_told_in_the_looks_line(self):
         with mock.patch.object(watch, "start_chat",
                                lambda name: "no chat: No saved instruction named 'JustChat'."):
@@ -837,6 +848,174 @@ class TheRunOfALook(WatchCase):
                                side_effect=subprocess.TimeoutExpired("x", 75)):
             with self.assertRaisesRegex(watch.LookFailed, "did not end within 75 s"):
                 watch.ask_the_model(self.work / "photo.jpg", self.work)
+
+
+class TheDetector(WatchCase):
+    """ROBOT_WATCH_DETECTOR: the model through the API, or YOLOE on the Pi."""
+
+    def choose(self, value):
+        patch = mock.patch.dict(os.environ, {watch.DETECTOR_ENV: value})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def stand_ins(self, problem=""):
+        """The two detectors and YOLOE's check, as stand-ins that say who was asked."""
+        from robot import yoloe
+
+        self.asked = []
+        for name, answer in (("ask_the_model", "PERSON"), ("ask_yoloe", "PERSON (YOLOE 0.91)")):
+            patch = mock.patch.object(watch, name, lambda picture, work, name=name, answer=answer:
+                                      self.asked.append(name) or answer)
+            patch.start()
+            self.addCleanup(patch.stop)
+        patch = mock.patch.object(yoloe, "problem", lambda model=None: problem)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def look_as_chosen(self):
+        def take(path):
+            self.photos.append(path)
+            path.write_bytes(b"jpeg")
+
+        return watch.look(self.datadir, photo=take, say=self.said.append, in_use=lambda: "",
+                          now=datetime(2026, 12, 10, 12, 0, 0))
+
+    def test_the_api_unless_yoloe_is_chosen(self):
+        for value, chosen in (("", "api"), ("api", "api"), (" API ", "api"),
+                              ("yoloe", "yoloe"), (" YOLOE\n", "yoloe")):
+            with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: value}):
+                self.assertEqual(watch.detector(), chosen, repr(value))
+        os.environ.pop(watch.DETECTOR_ENV)
+        self.assertEqual(watch.detector(), "api")
+
+    def test_anything_else_is_no_detector(self):
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "claude"}):
+            with self.assertRaisesRegex(watch.LookFailed,
+                                        "ROBOT_WATCH_DETECTOR is 'claude', which is neither "
+                                        "api nor yoloe"):
+                watch.detector()
+
+    def test_a_look_asks_the_model_by_default(self):
+        self.on()
+        self.stand_ins()
+        self.assertEqual(self.look_as_chosen(), (True, "person: said 'Let us have a chat'"))
+        self.assertEqual(self.asked, ["ask_the_model"])
+
+    def test_with_yoloe_chosen_a_look_asks_yoloe_and_the_rest_is_as_ever(self):
+        self.on()
+        self.choose("yoloe")
+        self.stand_ins()
+        worked, line = self.look_as_chosen()
+        self.assertEqual((worked, line), (True, "person: said 'Let us have a chat' (YOLOE 0.91)"))
+        self.assertEqual(self.asked, ["ask_yoloe"])
+        self.assertEqual(self.photos, [self.work / "photo.jpg"])
+        self.assertEqual(self.said, ["Let us have a chat"])
+        self.assertEqual(watch.read_state(self.datadir)["seen"], "person")
+
+    def test_a_detector_that_is_no_detector_fails_the_look_before_the_photo(self):
+        self.on()
+        self.choose("yolo")
+        self.stand_ins()
+        worked, line = self.look_as_chosen()
+        self.assertEqual((worked, line),
+                         (False, "ROBOT_WATCH_DETECTOR is 'yolo', which is neither api nor yoloe"))
+        self.assertEqual((self.photos, self.asked, self.said), ([], [], []))
+
+    def test_yoloe_that_cannot_look_fails_the_look_before_the_photo(self):
+        # Never the paid detector in its place without a word.
+        self.on()
+        self.choose("yoloe")
+        self.stand_ins(problem="not installed: onnxruntime (pip install ...)")
+        worked, line = self.look_as_chosen()
+        self.assertEqual((worked, line),
+                         (False, "YOLOE cannot look: not installed: onnxruntime (pip install ...)"))
+        self.assertEqual((self.photos, self.asked), ([], []))
+
+    def test_the_status_names_the_detector(self):
+        self.on()
+        self.stand_ins()
+        told = watch.status(self.datadir, timer=self.timer)
+        self.assertTrue(any(line.startswith("It looks with the instruction 'Watch' through "
+                                            "Anthropic's API") for line in told), told)
+        self.choose("yoloe")
+        told = watch.status(self.datadir, timer=self.timer)
+        self.assertTrue(any(line.startswith("It looks with YOLOE on the Pi itself") for line in told))
+        self.assertFalse(any(line.startswith("note:") for line in told))
+
+    def test_the_status_says_what_keeps_yoloe_from_looking(self):
+        self.on()
+        self.choose("yoloe")
+        self.stand_ins(problem="no model at /m (scripts/yoloe_export.py makes it, on a PC)")
+        told = watch.status(self.datadir, timer=self.timer)
+        self.assertIn("note: YOLOE cannot look: no model at /m (scripts/yoloe_export.py makes "
+                      "it, on a PC).", told)
+
+    def test_the_status_says_when_the_setting_is_wrong(self):
+        self.on()
+        self.choose("both")
+        told = watch.status(self.datadir, timer=self.timer)
+        self.assertIn("note: ROBOT_WATCH_DETECTOR is 'both', which is neither api nor yoloe: "
+                      "every look fails until it is put right in ~/robot/.env.", told)
+
+    def test_the_status_command_reads_the_detector_from_the_env_file(self):
+        self.on()
+        self.stand_ins()
+        env_file = self.folder / "zz.env"
+        env_file.write_text("ROBOT_WATCH_DETECTOR=yoloe\n", encoding="utf-8")
+        printed = io.StringIO()
+        with mock.patch.dict(os.environ, {"ROBOT_DATA_DIR": str(self.datadir.root)}), \
+                mock.patch.object(main, "ENV_FILE", env_file), \
+                mock.patch.object(watch.shutil, "which", return_value=None), \
+                mock.patch("sys.stdout", printed):
+            os.environ.pop(watch.DETECTOR_ENV)  # not set by hand: only the file names it
+            self.assertEqual(watch.main(["status"]), 0)
+        self.assertIn("It looks with YOLOE on the Pi itself", printed.getvalue())
+
+
+class TheYoloeOfALook(WatchCase):
+    """ask_yoloe, with a stand-in for the program, and once for real."""
+
+    def ask(self, code=0, out=b"", err=b""):
+        def program(command, **how):
+            self.command, self.how = command, how
+            return subprocess.CompletedProcess(command, code, out, err)
+
+        with mock.patch.object(watch.subprocess, "run", side_effect=program):
+            return watch.ask_yoloe(self.work / "photo.jpg", self.work)
+
+    def test_robot_yoloe_looks_at_the_photo_in_a_process_of_its_own(self):
+        import sys
+
+        answer = self.ask(out=b"person 0.91 at 1,2 to 3,4\nPERSON (YOLOE 0.91)\n")
+        self.assertEqual(answer, "PERSON (YOLOE 0.91)")
+        self.assertEqual(self.command, [sys.executable, "-m", "robot.yoloe",
+                                        str(self.work / "photo.jpg")])
+        self.assertEqual(self.how["cwd"], str(REPO))
+        self.assertEqual(self.how["timeout"], watch.YOLOE_TIMEOUT)
+        self.assertEqual(watch.verdict(answer), watch.PERSON)
+        self.assertEqual(watch.verdict("NOBODY (YOLOE 0.03)"), watch.NOBODY)
+
+    def test_what_went_wrong_is_the_looks_line(self):
+        with self.assertRaisesRegex(watch.LookFailed,
+                                    r"^YOLOE failed: no model at /m \(make it\)$"):
+            self.ask(code=1, err=b"no model at /m (make it)\n")
+        with self.assertRaisesRegex(watch.LookFailed, "^YOLOE failed: exit code 0$"):
+            self.ask(code=0, out=b"")  # nothing said is no answer either
+
+    def test_one_that_hangs_is_stopped(self):
+        with mock.patch.object(watch.subprocess, "run",
+                               side_effect=subprocess.TimeoutExpired("x", 60)):
+            with self.assertRaisesRegex(watch.LookFailed, "did not answer within 60 s"):
+                watch.ask_yoloe(self.work / "photo.jpg", self.work)
+
+    def test_for_real_with_no_model_it_says_so(self):
+        # The real program, in a process of its own; there is no model here.
+        self.work.mkdir()
+        with mock.patch.dict(os.environ, {"ROBOT_WATCH_YOLOE_MODEL":
+                                          str(self.folder / "none.onnx")}):
+            with self.assertRaisesRegex(watch.LookFailed,
+                                        r"^YOLOE failed: (no model at .*none\.onnx|not installed)"):
+                watch.ask_yoloe(self.work / "photo.jpg", self.work)
 
 
 class ThePhoto(WatchCase):

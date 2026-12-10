@@ -106,6 +106,33 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     at which the board slows down. What cooling the board has was not
     asked. The robot's own work is far from that load (the thinking is
     done elsewhere); the test suite ended at 53.
+  - On 2026-12-10 a check went past that point, and programs failed
+    there. It ran YOLOE's model sizes over 83 photos for minutes on end
+    with four cores busy (see "Looking with YOLOE" in
+    `docs/claude/watch.md`), beside the watch's looks and the check's own
+    paid runs. At 14:01 the Pi was at 83.2 degrees and `get_throttled`
+    said `0xe0000`: bits 17 to 19, the clock capped, throttled, the soft
+    temperature limit reached. Bits 0 and 16, the voltage, were clear,
+    and nothing is overclocked (`config.txt` sets no `arm_freq` or
+    `over_voltage`). In the four minutes from 13:58, Python programs
+    failed in ways that are no fault of their code: three of the
+    owner's watch looks (`invalid syntax (<string>, line 25)`, `code:
+    co_varnames is too small`, `exit code -11`, a segmentation fault)
+    and five of the check's own runs alike. Those looks did no harm (a
+    failed look changes nothing and the next minute tries again). The
+    check went on with two cores, pausing above 76 degrees: 70 to 77
+    degrees for 35 minutes, and one more look of the owner's failed
+    (14:14, a run that ended without a result), so it was stopped. Of
+    the 454 looks that day until then, those four were the only ones
+    that failed, all in the minutes of the check. So under a load that
+    lasts, this board runs programs wrongly: often above 80 degrees,
+    now and then at 75. Whether the processor, the memory or the supply
+    under load is to blame was not found out (the kernel's
+    `exception-trace` is off, and it logged nothing). A heatsink or a
+    fan would be the first remedy to try, which the owner was told; the
+    rule for checks is in `CLAUDE.md`. A look of the watch, once a
+    minute, was never such a load: the API's took 5.4 s of one core,
+    YOLOE's about 3 s on two.
 - Before it, a Raspberry Pi 3 Model A+ from the evening of 2026-11-22: 512 MB RAM (about
   415 MB usable), 4 cores at up to 1.4 GHz. Until then a Raspberry Pi Zero
   2 W: the same memory, 1.0 GHz. The owner moved the SD card from the one

@@ -9,6 +9,12 @@ main() {
 
   git pull --ff-only
   .venv/bin/python -m pip install -r requirements.txt
+  # What the watch needs to look with YOLOE (see robot/yoloe.py). A failed
+  # install must not fail the deploy: nothing else needs it, and a look with
+  # YOLOE says what is missing.
+  if ! .venv/bin/python -m pip install -r requirements-yoloe.txt; then
+    echo "warning: could not install requirements-yoloe.txt; the watch cannot look with YOLOE" >&2
+  fi
 
   # tmux keeps a chat alive when the SSH connection drops (see chat.sh).
   # A failed install must not fail the deploy: chat.sh works without tmux.
