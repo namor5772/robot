@@ -306,3 +306,10 @@ Read from the Pi that morning, and from the code.
   check's sustained load made four of the owner's looks fail (see
   "Target device"). The Pi's watch looks with YOLOE since 14:28 that day:
   `ROBOT_WATCH_DETECTOR=yoloe` in its `.env`.
+- 2026-12-10, late afternoon: with YOLOE the watch looks every ten seconds
+  and ends its conversation once nobody has been seen for a minute, at the
+  owner's choice; the API's looks stay at one a minute, with three (see
+  "Every ten seconds" in `docs/claude/watch.md`). The robot's own
+  `JustChat` had already put the timer on ten seconds, by editing
+  `deploy.sh` in the Pi's checkout at the owner's word; the commit carries
+  the same timer, and that edit was put back.

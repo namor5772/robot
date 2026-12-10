@@ -67,7 +67,8 @@ class WatchCase(unittest.TestCase):
     def on(self):
         return watch.switch_on(self.datadir, timer=self.timer)
 
-    def look(self, answer="PERSON", *, photo=None, ask=None, say=None, in_use=None, minute=0):
+    def look(self, answer="PERSON", *, photo=None, ask=None, say=None, in_use=None, minute=0,
+             second=0, tick=False):
         def take(path):
             self.photos.append(path)
             path.write_bytes(b"jpeg")
@@ -75,7 +76,7 @@ class WatchCase(unittest.TestCase):
         return watch.look(
             self.datadir, photo=photo or take, ask=ask or (lambda picture, work: answer),
             say=say or self.said.append, in_use=in_use or (lambda: ""),
-            now=datetime(2026, 12, 8, 12, minute, 0))
+            now=datetime(2026, 12, 8, 12, minute, second), tick=tick)
 
 
 class TheAnswer(unittest.TestCase):
@@ -369,6 +370,31 @@ class TheConversation(WatchCase):
         # With the microphone free again the watch says what it sees.
         self.look("NOBODY", minute=5)
         self.assertEqual(self.said, ["I see nobody so I'll stop listening"])
+
+    def test_with_yoloe_the_chat_ends_a_minute_after_the_first_look_that_misses(self):
+        # The owner's word on 2026-12-10, with looks every ten seconds.
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
+            self.look("PERSON (YOLOE 0.80)")
+            listening = lambda: "the microphone"
+            for second in (10, 20, 30, 40, 50):
+                self.look("NOBODY (YOLOE 0.01)", in_use=listening, second=second)
+            worked, line = self.look("NOBODY (YOLOE 0.01)", in_use=listening, minute=1)
+            self.assertEqual(self.chats, [("start", "JustChat")])  # 50 s: not yet
+            worked, line = self.look("NOBODY (YOLOE 0.01)", in_use=listening, minute=1,
+                                     second=10)
+        self.assertEqual(line, "nobody, not said yet: the microphone in use (YOLOE 0.01); "
+                               "ended the chat: nobody for 1 min")
+        self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
+
+    def test_a_look_that_falls_a_second_or_two_short_of_the_minute_still_ends_it(self):
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
+            self.look("PERSON")
+            listening = lambda: "the microphone"
+            self.look("NOBODY", in_use=listening, second=10)  # the count starts here
+            self.look("NOBODY", in_use=listening, minute=1, second=6)  # 56 s
+            self.assertEqual(self.chats, [("start", "JustChat")])
+            worked, line = self.look("NOBODY", in_use=listening, minute=1, second=8)  # 58 s
+        self.assertTrue(line.endswith("ended the chat: nobody for 1 min"), line)
 
     def test_one_look_that_misses_the_person_does_not_end_it(self):
         self.look("PERSON")
@@ -972,6 +998,75 @@ class TheDetector(WatchCase):
         self.assertIn("It looks with YOLOE on the Pi itself", printed.getvalue())
 
 
+class TheTicks(WatchCase):
+    """The timer ticks every ten seconds: YOLOE looks at each tick, the API
+    at the first of each minute only (each of its looks is a paid call)."""
+
+    def setUp(self):
+        super().setUp()
+        self.on()
+
+    def choose(self, value):
+        patch = mock.patch.dict(os.environ, {watch.DETECTOR_ENV: value})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_with_yoloe_every_tick_is_a_look(self):
+        self.choose("yoloe")
+        for second in (0, 10, 20, 30, 40, 50):
+            worked, line = self.look("NOBODY (YOLOE 0.01)", second=second, tick=True)
+            self.assertTrue(line, second)
+        self.assertEqual(len(self.photos), 6)
+
+    def test_with_the_api_only_the_first_tick_of_a_minute_is_a_look(self):
+        for second in (10, 20, 30, 40, 50):
+            self.assertEqual(self.look("NOBODY", second=second, tick=True), (True, ""))
+        self.assertEqual(self.photos, [])
+        worked, line = self.look("NOBODY", second=1, tick=True)  # the tick came a second late
+        self.assertTrue(line)
+        self.assertEqual(len(self.photos), 1)
+
+    def test_a_look_asked_for_by_hand_is_made_at_any_second(self):
+        worked, line = self.look("NOBODY", second=30)
+        self.assertTrue(line)
+        self.assertEqual(len(self.photos), 1)
+
+    def test_a_detector_that_is_no_detector_fails_once_a_minute_not_at_every_tick(self):
+        self.choose("both")
+        self.assertEqual(self.look(second=20, tick=True), (True, ""))
+        worked, line = watch.look(self.datadir, now=datetime(2026, 12, 8, 12, 0, 0), tick=True)
+        self.assertEqual((worked, line),
+                         (False, "ROBOT_WATCH_DETECTOR is 'both', which is neither api nor yoloe"))
+        self.assertEqual(self.photos, [])
+
+    def test_the_status_says_how_often_it_looks_and_when_a_chat_ends(self):
+        told = watch.status(self.datadir, timer=self.timer)
+        self.assertTrue(told[0].startswith("The watch is ON: a look through the camera every "
+                                           "minute,"), told[0])
+        self.assertTrue(any(line.endswith("ends once nobody has been seen for 3 minutes.")
+                            for line in told), told)
+        self.choose("yoloe")
+        from robot import yoloe
+
+        with mock.patch.object(yoloe, "problem", lambda model=None: ""):
+            told = watch.status(self.datadir, timer=self.timer)
+        self.assertTrue(told[0].startswith("The watch is ON: a look through the camera every "
+                                           "ten seconds,"), told[0])
+        self.assertTrue(any(line.endswith("ends once nobody has been seen for 1 minute.")
+                            for line in told), told)
+
+    def test_a_tick_that_is_no_look_leaves_no_line_and_no_last_look(self):
+        printed = io.StringIO()
+        with mock.patch.dict(os.environ, {"ROBOT_DATA_DIR": str(self.datadir.root)}), \
+                mock.patch.object(main, "ENV_FILE", self.folder / "none.env"), \
+                mock.patch.object(watch, "look", return_value=(True, "")) as looked, \
+                mock.patch("sys.stdout", printed):
+            self.assertEqual(watch.main(["tick"]), 0)
+        self.assertEqual(looked.call_args[1], {"tick": True})
+        self.assertEqual(printed.getvalue(), "")
+        self.assertFalse((self.work / "last.txt").exists())
+
+
 class TheYoloeOfALook(WatchCase):
     """ask_yoloe, with a stand-in for the program, and once for real."""
 
@@ -1061,17 +1156,22 @@ class TheTimerDeployWrites(ScriptCase):
                 (units / "robot-watch.timer").read_text(encoding="ascii"),
                 self.lines("systemctl"), done.stdout)
 
-    def test_the_timer_runs_one_look_a_minute_as_the_owner(self):
+    def test_the_timer_ticks_every_ten_seconds_as_the_owner(self):
         import getpass
 
         service, timer, calls, told = self.install()
-        self.assertIn(f"ExecStart={REPO}/.venv/bin/python -m robot.watch look\n", service)
+        # A tick is a look when one is due: every tick with YOLOE, the
+        # first of each minute with the API (watch.due).
+        self.assertIn(f"ExecStart={REPO}/.venv/bin/python -m robot.watch tick\n", service)
         self.assertIn(f"WorkingDirectory={REPO}\n", service)
         self.assertIn(f"User={getpass.getuser()}\n", service)
         self.assertIn("Type=oneshot\n", service)
         # The interface of a conversation that a look starts must outlast it.
         self.assertIn("KillMode=process\n", service)
-        self.assertIn("OnCalendar=*:*:00\n", timer)
+        # Written as the robot's own JustChat first wrote it on the Pi
+        # (2026-12-10), so that the unit there needed no change.
+        self.assertIn("OnCalendar=*:*:00,10,20,30,40,50\n", timer)
+        self.assertIn("Description=Robot: a look through the camera every ten seconds\n", timer)
         self.assertIn("WantedBy=timers.target\n", timer)
         self.assertIn("Setting up robot-watch.timer...", told)
         self.assertEqual(calls, ["daemon-reload"])

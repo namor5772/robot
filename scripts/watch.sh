@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# The watch: the robot looks through its camera once a minute. When somebody
-# has come into view it starts a conversation with them (the instruction
-# JustChat, listening). When nobody has been seen for three minutes it ends
-# that conversation and says "I see nobody so I'll stop listening"; somebody
-# who ended the conversation themselves hears nothing when they leave. In the
-# conversation a spoken "bye" or "shut down" powers the Pi off.
+# The watch: the robot looks through its camera every ten seconds with YOLOE
+# (once a minute with the API). When somebody has come into view it starts a
+# conversation with them (the instruction JustChat, listening). When nobody
+# has been seen for a minute (three with the API) it ends that conversation
+# and says "I see nobody so I'll stop listening"; somebody who ended the
+# conversation themselves hears nothing when they leave. In the conversation
+# a spoken "bye" or "shut down" powers the Pi off.
 #
 #   bash ~/robot/scripts/watch.sh on       from now on, and after every restart
 #   bash ~/robot/scripts/watch.sh off      not any more
 #   bash ~/robot/scripts/watch.sh status   which of the two, and the last look
 #   bash ~/robot/scripts/watch.sh show     join the conversation it has started
 #                                          (Ctrl-B then D leaves it running)
-#   bash ~/robot/scripts/watch.sh look     one look now (what the timer runs)
+#   bash ~/robot/scripts/watch.sh look     one look now (the timer runs "tick"
+#                                          every ten seconds: a look when due)
 #
 # Each look is a short paid run of the instruction "Watch", which "on" makes
 # the first time; with ROBOT_WATCH_DETECTOR=yoloe in ~/robot/.env it is YOLOE

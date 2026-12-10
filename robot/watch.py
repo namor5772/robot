@@ -1,8 +1,10 @@
-"""Watching: a look through the camera once a minute, and a sentence through
-the speakers when what is seen changes.
+"""Watching: a look through the camera every ten seconds (once a minute with
+the API), and a sentence through the speakers when what is seen changes.
 
-A timer on the Pi runs `python -m robot.watch look` every minute (deploy.sh
-sets the timer up, `on` and `off` here start and stop it). One look is:
+A timer on the Pi runs `python -m robot.watch look` every ten seconds
+(deploy.sh sets the timer up, `on` and `off` here start and stop it). YOLOE
+looks at every one of these ticks; the API's paid looks keep to the first of
+each minute, and the other ticks do nothing. One look is:
 
 1. a photo, taken here and kept as one file that the next look replaces;
 2. the answer PERSON or NOBODY, from one of two detectors, which
@@ -101,7 +103,16 @@ CHAT_SESSION = "watch"  # what its interface's name begins with: watch-HHMMSS
 # bare "watch" is what a conversation was named until 2026-12-08.
 _CHAT_SESSION = re.compile(r"^" + CHAT_SESSION + r"(-\d{6})?$")
 SOCKET_ENV = "ROBOT_SOCKET"  # the tmux of the interfaces, as ui.sh has it
-END_CHAT_AFTER = 180  # seconds of nobody in view, then the watch ends it
+# The timer's ticks (deploy.sh): every ten seconds since 2026-12-10, the
+# owner's choice, once YOLOE made a look cost nothing. The API's looks keep to
+# the first tick of each minute: each of them is a paid call.
+TICK = 10
+# Seconds of nobody in view, then the watch ends its conversation: a minute
+# with YOLOE's looks every ten seconds (the owner's word, 2026-12-10), three
+# with the API's once a minute. A look's moment wanders by a second or two,
+# so one that falls just short of the mark still counts (END_SLACK).
+END_CHAT_AFTER = {API: 180, YOLOE: 60}
+END_SLACK = 3
 
 _CHAT_NAME = re.compile(
     r"^" + re.escape(INSTRUCTION) + r"_\d{4}-\d\d-\d\d_\d{6}(_\d+)?\.(json|txt)$")
@@ -278,6 +289,24 @@ def detector() -> str:
     if given == YOLOE:
         return YOLOE
     raise LookFailed(f"{DETECTOR_ENV} is '{given}', which is neither {API} nor {YOLOE}")
+
+
+def due(now: datetime) -> bool:
+    """Whether the timer's tick at `now` is a look: every tick with YOLOE,
+    the first of each minute with the API. A detector that is no detector
+    fails once a minute, not at every tick."""
+    try:
+        return detector() == YOLOE or now.second < TICK
+    except LookFailed:
+        return now.second < TICK
+
+
+def end_after() -> int:
+    """Seconds of nobody in view before the watch ends its conversation."""
+    try:
+        return END_CHAT_AFTER[detector()]
+    except LookFailed:
+        return END_CHAT_AFTER[API]
 
 
 def asker():
@@ -571,13 +600,17 @@ def _say(text: str) -> None:
 
 
 def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
-         now=None) -> tuple:
+         now=None, tick=False) -> tuple:
     """One look. Returns (worked, line): the line says what happened, and
     `worked` is False only when the look was tried and could not be finished.
     `ask` is the detector's function; by default the one ROBOT_WATCH_DETECTOR
-    chooses."""
+    chooses. With `tick` (the timer's), a tick that is no look for that
+    detector returns (True, ''): nothing is done, and nothing is to be said of
+    it. A look asked for by hand is made whenever it is asked for."""
     if not is_on(datadir):
         return True, "the watch is off: no look"
+    if tick and not due(now or datetime.now()):
+        return True, ""
     work = work_dir()
     picture = work / "photo.jpg"
     try:
@@ -601,8 +634,8 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
     ended_note = work / "chat_ended.txt"
     if chat:
         gone_for = _nobody_for(work, seen, now or datetime.now())
-        if gone_for >= END_CHAT_AFTER and chat_running() and end_chat():
-            more += f"; ended the chat: nobody for {int(gone_for // 60)} min"
+        if gone_for >= end_after() - END_SLACK and chat_running() and end_chat():
+            more += f"; ended the chat: nobody for {max(1, round(gone_for / 60))} min"
             _mark(ended_note, True)
         if seen == PERSON:
             _mark(ended_note, False)
@@ -661,7 +694,9 @@ def status(datadir, *, timer=systemctl) -> list:
     if not is_on(datadir):
         lines.append("The watch is OFF: no looks through the camera.")
         return lines
-    lines.append("The watch is ON: a look through the camera every minute, and a sentence "
+    # Whether a tick that is not a minute's first is a look: with YOLOE only.
+    every = "ten seconds" if due(datetime(2000, 1, 1, 0, 0, TICK)) else "minute"
+    lines.append(f"The watch is ON: a look through the camera every {every}, and a sentence "
                  "when what it sees changes.")
     lines.extend(detector_lines())
     code, said = timer("is-active", TIMER)
@@ -690,13 +725,16 @@ def detector_lines() -> list:
         chosen = detector()
     except LookFailed as error:
         return [f"note: {error}: every look fails until it is put right in ~/robot/.env."]
+    minutes = end_after() // 60
+    ends = (f"A conversation it started ends once nobody has been seen for {minutes} "
+            f"minute{'s' if minutes != 1 else ''}.")
     if chosen == API:
         return [f"It looks with the instruction '{INSTRUCTION}' through Anthropic's API, a "
-                f"paid call each time ({DETECTOR_ENV}=yoloe: YOLOE on the Pi instead)."]
+                f"paid call each time ({DETECTOR_ENV}=yoloe: YOLOE on the Pi instead). {ends}"]
     from robot import yoloe
 
     lines = [f"It looks with YOLOE on the Pi itself ({DETECTOR_ENV}=yoloe): no API call. A "
-             f"person counts from a score of {yoloe.confidence():.2f}."]
+             f"person counts from a score of {yoloe.confidence():.2f}. {ends}"]
     trouble = yoloe.problem()
     if trouble:
         lines.append(f"note: YOLOE cannot look: {trouble}.")
@@ -726,9 +764,11 @@ def switch_off(datadir, *, timer=systemctl) -> list:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m robot.watch",
-        description="The watch: a look through the camera every minute.")
+        description="The watch: a look through the camera every ten seconds (YOLOE) or "
+                    "every minute (the API).")
+    # "tick" is what the timer runs every ten seconds: a look when one is due.
     parser.add_argument("action", nargs="?", default="status",
-                        choices=("on", "off", "status", "show", "look", "setup"))
+                        choices=("on", "off", "status", "show", "look", "tick", "setup"))
     args = parser.parse_args(argv)
     from dotenv import load_dotenv
 
@@ -739,8 +779,10 @@ def main(argv=None) -> int:
     # YOLOE's), which the status has to report as the looks will find them.
     load_dotenv(ENV_FILE)
     datadir = DataDir()
-    if args.action == "look":
-        worked, line = look(datadir)
+    if args.action in ("look", "tick"):
+        worked, line = look(datadir, tick=args.action == "tick")
+        if not line:  # a tick that is no look: nothing to log or to show
+            return 0
         line = f"{datetime.now():%Y-%m-%d %H:%M:%S} {line}"
         print(line)
         if is_on(datadir):

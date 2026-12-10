@@ -317,8 +317,9 @@ itself off, and you can take its power away.
 
 ### Watching: a look through the camera every minute
 
-The robot can keep watch by itself: once a minute it takes a photo and looks
-at it, and it acts when what it sees has changed. When somebody has come
+The robot can keep watch by itself: every ten seconds it takes a photo and
+looks at it (once a minute when the looks are the API's, see "Looking with
+YOLOE" below), and it acts when what it sees has changed. When somebody has come
 into view it starts a spoken conversation with them, which begins with a
 greeting of its own. When it ends that conversation because nobody is there
 any more, it says "I see nobody so I'll stop listening" through the
@@ -339,9 +340,10 @@ bash ~/robot/scripts/watch.sh show     # join the conversation it has started
   use YOLOE on the Pi itself, at no cost: see "Looking with YOLOE" below.
 - The photo is one file in `/tmp`, replaced every minute: none is kept. Each
   one is sent to Anthropic to be looked at (not with YOLOE).
-- A look takes about ten seconds and starts on the minute, so the watch
-  notices you up to a minute after you sat down.
-- It looks every minute whatever else is running. What follows a look
+- With YOLOE a look comes every ten seconds and takes about four, so the
+  watch notices you within ten seconds of your sitting down. The API's
+  looks come on the minute and take about ten seconds: up to a minute.
+- It looks whatever else is running. What follows a look
   waits while the microphone or the speakers are in use: the sentence is
   held back, and no conversation is started, until the first look that
   finds them free. So a robot that listens (Hands-free) never hears the
@@ -365,9 +367,9 @@ The conversation it starts:
   is in view.
 - Saying nothing does not end it: it listens for as long as you are in
   view, with no time limit.
-- The watch ends it when its looks have seen nobody for three minutes, and
-  then says "I see nobody so I'll stop listening". One look that sees you
-  again starts the three minutes anew.
+- The watch ends it when its looks have seen nobody for a minute (three
+  minutes with the API's looks), and then says "I see nobody so I'll stop
+  listening". One look that sees you again starts the count anew.
 - Saying "stop" ends it. No new one starts while you stay in view: leave
   for a minute or two and come back, or give `watch.sh on` again, which
   makes the watch forget what it saw last. When you leave after having
@@ -415,10 +417,12 @@ ROBOT_WATCH_DETECTOR=yoloe    # a line in ~/robot/.env: YOLOE looks
 ROBOT_WATCH_DETECTOR=api      # or no such line: the instruction Watch
 ```
 
-- Every look reads the line, so the next minute's look goes by it, and
+- Every look reads the line, so the next look goes by it, and
   `watch.sh status` says which one looks.
-- A look takes about five seconds and ends with YOLOE's best score for a
-  person, from 0 to 1: `journalctl -u robot-watch` shows lines such as
+- With YOLOE there is a look every ten seconds, and a conversation the watch
+  started ends once nobody has been seen for a minute. The API's looks stay
+  at one a minute, each a paid call, and its conversations end after three.
+- Each look's line ends with YOLOE's best score for a person, from 0 to 1: `journalctl -u robot-watch` shows lines such as
   `person: started the chat 'JustChat' (YOLOE 0.87)`. From 0.20 it counts
   as somebody there; a line `ROBOT_WATCH_YOLOE_CONFIDENCE=0.3` in `.env`
   sets another figure. On the robot's own photos, people scored 0.2 to
@@ -694,7 +698,7 @@ anything:
 
 | What | How it is started | Notes |
 |---|---|---|
-| A look, once a minute | The chat program, headless, on the instruction `Watch`; with YOLOE, `python -m robot.yoloe` and no run | A single task of two calls, started by a timer of the system (`robot-watch.timer`). |
+| A look, once a minute (every ten seconds with YOLOE) | The chat program, headless, on the instruction `Watch`; with YOLOE, `python -m robot.yoloe` and no run | A single task of two calls, started by a timer of the system (`robot-watch.timer`, which ticks every ten seconds). |
 | A conversation, when somebody has come into view | A headless interface on the instruction `JustChat`, with Hands-free | Named `watch-` and the time. `bash scripts/watch.sh show` joins it. |
 
 ### Single task or conversation

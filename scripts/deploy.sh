@@ -101,11 +101,13 @@ WantedBy=multi-user.target"
   sudo -n systemctl enable --quiet robot-autostart || return 1
 }
 
-# The timer of the watch: one look through the camera a minute (see watch.sh,
-# which holds the switch). It is only written here. "watch.sh on" is what
-# enables and starts it: a deploy must not begin runs that cost money, nor
-# stop a watch that is on. systemd starts no second look while one is still
-# going, and ends one that hangs. KillMode=process: a look may start the
+# The timer of the watch: a tick every ten seconds (see watch.sh, which holds
+# the switch). YOLOE looks at each tick; the API's paid looks keep to the
+# first of each minute (watch.py's `due`). It is only written here: "watch.sh
+# on" is what enables and starts it, since a deploy must not begin runs that
+# cost money, nor stop a watch that is on. systemd starts no second look while
+# one is still going (a look that takes longer than a tick skips the next one),
+# and ends one that hangs. KillMode=process: a look may start the
 # interface of a conversation (see watch.py), which must outlast the look.
 install_watch_timer() {
   local unit_dir="${ROBOT_SYSTEMD_DIR:-/etc/systemd/system}"
@@ -120,15 +122,15 @@ Description=Robot: one look through the camera
 Type=oneshot
 User=$(id -un)
 WorkingDirectory=$PWD
-ExecStart=$PWD/.venv/bin/python -m robot.watch look
+ExecStart=$PWD/.venv/bin/python -m robot.watch tick
 TimeoutStartSec=150
 KillMode=process"
     else
       wanted="[Unit]
-Description=Robot: a look through the camera every minute
+Description=Robot: a look through the camera every ten seconds
 
 [Timer]
-OnCalendar=*:*:00
+OnCalendar=*:*:00,10,20,30,40,50
 AccuracySec=1s
 
 [Install]

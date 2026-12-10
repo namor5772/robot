@@ -78,7 +78,8 @@ is. The owner approved the plan below before it was built.
   old sentence's file stayed in `watch_speech/`, unused; a session
   removed it that day at the owner's word.
 
-- A timer on the Pi runs `python -m robot.watch look` once a minute. One
+- A timer on the Pi runs `python -m robot.watch look` once a minute (since
+  2026-12-10 `tick` every ten seconds, see "Every ten seconds"). One
   look is three steps, and only the middle one is the model's:
   1. `robot/watch.py` takes the photo itself (`v4l2-ctl`, 1280 x 720 MJPG,
      the same command as the `take-photo` skill's at a smaller size) into
@@ -120,7 +121,8 @@ is. The owner approved the plan below before it was built.
   the watch is on until `off`.
 - `deploy.sh` (`install_watch_timer`) only WRITES `robot-watch.service`
   (`Type=oneshot`, the owner as `User`, `TimeoutStartSec=150`) and
-  `robot-watch.timer` (`OnCalendar=*:*:00`). It never enables, starts or
+  `robot-watch.timer` (`OnCalendar=*:*:00`; since 2026-12-10
+  `*:*:00,10,20,30,40,50`, see "Every ten seconds"). It never enables, starts or
   stops them: a deploy must not begin paid runs or end a watch that is on.
 - No two looks at once: systemd starts no second run of a oneshot service
   that is still going.
@@ -279,9 +281,80 @@ flag which would enable the choice of the watch version system wide."
   view (they asked a minute later whether the watch ran on YOLOE). No
   look had failed since the switch.
 
+## Every ten seconds
+
+Since the afternoon of 2026-12-10, at the owner's choice. They asked for
+the conversation to end after one minute in place of three, "since the
+photo gap is now 10sec not 1min!". It was not: the timer still ticked once
+a minute, and YOLOE had only made a look quicker. Told so, and offered
+looks every ten seconds with the end at one minute, the end at one minute
+with a look a minute (two misses in a row), or no change, they chose the
+first.
+
+- The owner had the robot start on it themselves: at 15:52:14 their
+  `JustChat` conversation, which has the shell (with no guardrails, by
+  their choice), edited `scripts/deploy.sh` in the Pi's checkout (the
+  timer's `Description` and `OnCalendar=*:*:00,10,20,30,40,50`) and wrote
+  the timer unit from it ("JustChat changed it, I asked it to"). The looks
+  went to every ten seconds at once. Nothing else changed: the end was
+  still three minutes, and the API's looks would have gone to six a
+  minute. The edit was in no commit, and a deploy whose pull changes
+  `deploy.sh` refuses while the checkout has such an edit. The session
+  committed the same timer, word for word, so that the unit on the Pi
+  needed no change, and put the file back (`git checkout`) before the
+  deploy, the commit in its place.
+- The timer ticks every ten seconds and runs `python -m robot.watch
+  tick`. `watch.due` says whether a tick is a look: every tick with YOLOE;
+  with the API only the first of each minute, since each of its looks is
+  a paid call, so going back to the API costs what it did. A tick that is
+  no look prints nothing and leaves `last.txt` alone. A wrong
+  `ROBOT_WATCH_DETECTOR` fails once a minute, not at every tick. `watch.sh
+  look`, by hand, looks at once whatever the second. A look that takes
+  longer than ten seconds makes systemd skip the next tick (a oneshot
+  service that is still running is not started again).
+- The end: `END_CHAT_AFTER` is 60 s with YOLOE and 180 with the API (the
+  owner's three minutes stand where the looks are a minute apart). The
+  count starts at the first look that misses the person, and the
+  conversation ends at the look a minute later, the seventh in a row
+  without them: 60 to 70 s after they left. The moment of a look wanders
+  by a second or two (the timer's `AccuracySec=1s`, the look's own time),
+  so one that falls up to 3 s short counts (`END_SLACK`); without that, a
+  look at 59.6 s would have left the end to the next one. The look's line
+  says `nobody for 1 min` (the minutes rounded, at least one).
+- An arrival is seen within ten seconds: a look ends about 4 s after its
+  tick.
+- Seen on the Pi from 15:52 to 16:06 that day, with a conversation of the
+  watch's listening from 15:50: 82 looks and none failed (three were
+  `nobody, not said yet: the microphone in use`, the owner out of view for
+  half a minute); 56.4 degrees; the camera in use 2 to 3 s of every 10
+  (`fuser /dev/video0` once a second: a `v4l2-ctl` each time); the
+  conversation heard 8 messages, and its microphone, the webcam's on the
+  same USB device, had no trouble. A look takes 3.6 s of processor time:
+  the looks keep about a third of one core busy on average. Then the owner
+  restarted the Pi (16:10): the timer came back on the ten seconds, and
+  the first look, finding the owner in view (0.91), started a
+  conversation, as a restart does (see "The conversation with whoever
+  comes into view").
+- Not tried: a recording that starts while a photo is being taken, many
+  times over. The conversation's ear starts `arecord` at every wait for
+  the person, and a photo now takes 2 to 3 s of every 10. On the 3 A+ such
+  a start once failed ("Unable to install hw params", see `CLAUDE.md`); on
+  the Pi 4 it worked three times in three. If it fails, the interface
+  says "Hands-free has stopped listening: ... Type instead." and does not
+  open the microphone again during that wait (`UiConsole.ask`): in a
+  headless conversation nobody types, so it hears nothing more until the
+  watch ends it, a minute after the person has gone. Opening the
+  microphone again after a pause would cure that; not built, the owner
+  was told.
+- The journal: six lines of the watch a minute in place of one, and
+  systemd's own about each start. It is held in memory (`/run`, 760 MB,
+  journald's defaults; 11.6 MB in use that afternoon), so its older lines
+  go sooner than they did.
+
 ## What it waits for
 
-- It looks every minute whatever else is running. Only the sentence
+- It looks every minute (every ten seconds with YOLOE since 2026-12-10)
+  whatever else is running. Only the sentence
   waits: while a recorder or a player runs (`watch.sound_in_use`, a
   process named `arecord` or `aplay` in `/proc`) it is held back, and the
   journal says `person, not said yet: the microphone in use`. A robot
@@ -428,7 +501,8 @@ flag which would enable the choice of the watch version system wide."
   owner's, such as the one autostart brings up, the watch neither speaks
   nor starts anything: there is one microphone.
 - The watch ends the chat when the looks have seen nobody for 180
-  seconds (`END_CHAT_AFTER`; the time of the first such look is in
+  seconds (60 with YOLOE since 2026-12-10, see "Every ten seconds";
+  `END_CHAT_AFTER`; the time of the first such look is in
   `nobody_since.txt` beside the photo, and one look that sees the person
   again starts the count anew). It sends SIGTERM to the interface's
   program (`chat_programs`: `-m robot.tui` with `--headless` and

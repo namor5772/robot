@@ -224,7 +224,8 @@ The full section, with everything that was measured, is in
 
 Never edit files on the Pi directly. Every change goes through git; the Pi only
 receives code via `git pull --ff-only`, which refuses to run if its checkout
-has local edits. `~/robot-data` is the program's own data, not code: the
+has local edits. The robot can make one with its shell (JustChat did, at the
+owner's word, on 2026-12-10): before a deploy, `git -C ~/robot status`. `~/robot-data` is the program's own data, not code: the
 program and its checks may write there.
 
 Keep README.md and this file up to date when features or scripts are added.
@@ -291,11 +292,11 @@ show the user the output. The user does not want to be asked to test things.
     what was pushed meanwhile reaches the Pi with the next deploy after it
     is back (as on 2026-11-25, when a docs commit waited that way).
 - With the watch on (`bash scripts/watch.sh status`, see "The watch") a
-  look (a paid run, or YOLOE on the Pi) takes a photo every minute,
-  whatever else runs, and speaks
-  when the microphone and the speakers are free. A check that uses the
-  camera or the speakers keeps clear of the first seconds of a minute;
-  switching the watch off is the owner's to do or to ask for.
+  look takes a photo every ten seconds with YOLOE (each minute with the
+  API's paid runs), whatever else runs, and speaks when the microphone
+  and the speakers are free. A check that uses the camera or the speakers
+  keeps clear of the first 5 s of each ten; switching the watch off is the
+  owner's to do or to ask for.
 - Four busy cores take the Pi past 80 degrees in minutes, and under a
   load that lasts programs crash: four of the owner's looks did during a
   check on 2026-12-10, one with two cores at 75 degrees (see "Target
