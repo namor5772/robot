@@ -269,12 +269,15 @@ flag which would enable the choice of the watch version system wide."
   (0.01) and 14:31:05 (0.02). Each ended 5 s after the minute (the
   API's 8 to 9 s) and took 3.6 s of processor time in all, the photo
   included (systemd's `Consumed`; the API's 5.4 s), at 51 degrees.
-  Nobody came into view while the session watched, so no change to a
-  person had happened live. The installed program gave PERSON to three
-  of the calibration's photos that the API had called PERSON (0.92,
-  0.54, 0.63) and NOBODY (0.00) to two it had called NOBODY. The owner
-  was told, and that `ROBOT_WATCH_DETECTOR=api` (or removing the line)
-  brings the API's looks back at the next minute.
+  The installed program gave PERSON to three of the calibration's photos
+  that the API had called PERSON (0.92, 0.54, 0.63) and NOBODY (0.00) to
+  two it had called NOBODY. The owner was told, and that
+  `ROBOT_WATCH_DETECTOR=api` (or removing the line) brings the API's
+  looks back at the next minute. The first change to a person live:
+  `14:42:05 nobody, as before (YOLOE 0.00)`, then `14:43:05 person:
+  started the chat 'JustChat' (YOLOE 0.83)`, the owner having come into
+  view (they asked a minute later whether the watch ran on YOLOE). No
+  look had failed since the switch.
 
 ## What it waits for
 
