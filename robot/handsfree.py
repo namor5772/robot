@@ -36,6 +36,37 @@ MIN_LOUD_CHUNKS = 3    # less than this in all was a click, not a word
 MIN_FLOOR = 40.0  # a room is never taken to be quieter than this
 
 LISTENING, HEARING, WORKING = "listening", "hearing", "working"
+REOPENING = "reopening"  # waiting to start the recorder again
+
+# A recorder that ends by itself is started again after REOPEN_AFTER seconds,
+# up to REOPEN_TRIES times in a row; one that gives sound again starts the
+# count anew. Only when every try has failed has listening ended (`problem`).
+# Since 2026-12-10, at the owner's word: the microphone is the webcam's, and
+# with the watch's photo every ten seconds a recorder is more often started
+# while the camera is busy. Without this, a conversation that nobody types to
+# heard nothing more for the rest of the wait.
+REOPEN_AFTER = 3.0
+REOPEN_TRIES = 5
+
+
+def _end(process) -> None:
+    """Kill a recorder, wait for it, and close its pipes. Harmless on one that
+    has ended already."""
+    if process is None:
+        return
+    try:
+        process.kill()
+    except OSError:
+        pass
+    try:
+        process.wait(timeout=2)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    for stream in (process.stdout, process.stderr):
+        try:
+            stream.close()
+        except OSError:
+            pass
 
 
 def level(chunk: bytes) -> float:
@@ -142,18 +173,22 @@ class Ear:
 
     start() opens the microphone, take() gives the words of an utterance once
     there are some (else None), stop() closes the microphone. `state` says
-    what the ear is doing, and `problem` why it is not listening.
+    what the ear is doing, and `problem` why it is not listening. A recorder
+    that ends by itself is started again (see REOPEN_AFTER); `note` then says
+    so, once.
     """
 
     def __init__(self, transcribe=hearing.transcribe):
         self._transcribe = transcribe
         self._heard = queue.Queue()
         self._process = None
+        self._lock = threading.Lock()  # the recorder is swapped while stop() may run
         self._thread = None
         self._stopping = threading.Event()
         self.state = LISTENING
         self.problem = ""   # why listening ended, when it ended by itself
         self.trouble = ""   # the last thing that went wrong without ending it
+        self.note = ""      # something that went wrong and was put right
 
     def start(self) -> bool:
         """Open the microphone. False, with `problem` set, when that cannot be."""
@@ -162,17 +197,22 @@ class Ear:
                             "is not set")
             return False
         try:
-            device, _ = hearing.find_microphone()
-            self._process = subprocess.Popen(
-                ["arecord", "-q", "-D", device, "-t", "raw", "-f", "S16_LE", "-c", "1",
-                 "-r", str(RATE)],
-                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self._process = self._recorder()
         except (OSError, RuntimeError) as error:
             self.problem = str(error)
             return False
         self._thread = threading.Thread(target=self._listen, name="ear", daemon=True)
         self._thread.start()
         return True
+
+    @staticmethod
+    def _recorder():
+        """A recorder running on the microphone. Raises OSError or RuntimeError."""
+        device, _ = hearing.find_microphone()
+        return subprocess.Popen(
+            ["arecord", "-q", "-D", device, "-t", "raw", "-f", "S16_LE", "-c", "1",
+             "-r", str(RATE)],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
     def take(self):
         """The words of an utterance that has been heard, or None."""
@@ -184,36 +224,43 @@ class Ear:
     def stop(self) -> None:
         """Close the microphone. What is being worked out is dropped."""
         self._stopping.set()
-        process = self._process
+        with self._lock:
+            process = self._process
         if process is not None:
             try:
-                process.kill()
+                process.kill()  # ends the thread's wait for sound
             except OSError:
                 pass
         if self._thread is not None:
             self._thread.join(timeout=2)
-        if process is not None:
-            try:
-                process.wait(timeout=2)
-            except (OSError, subprocess.TimeoutExpired):
-                pass
-            for stream in (process.stdout, process.stderr):
-                try:
-                    stream.close()
-                except OSError:
-                    pass
+        with self._lock:  # the one the thread had started, if it swapped it meanwhile
+            process = self._process
+        _end(process)
 
     def _listen(self):
         segmenter = Segmenter()
-        read = self._process.stdout.read
+        process = self._process
+        why, tries = "", 0  # why the recorder ended, while it is being started again
         while not self._stopping.is_set():
-            chunk = read(CHUNK_BYTES)
+            chunk = process.stdout.read(CHUNK_BYTES)
             if len(chunk) < CHUNK_BYTES:  # the recorder has ended
-                if not self._stopping.is_set():
-                    said = self._process.stderr.read().decode("utf-8", "replace")
-                    self.problem = ("the microphone stopped: "
-                                    + (" ".join(said.split())[:200] or "no reason given"))
-                return
+                if self._stopping.is_set():
+                    return
+                said = process.stderr.read().decode("utf-8", "replace")
+                why = why or " ".join(said.split())[:200] or "no reason given"
+                _end(process)
+                process, tries = self._reopen(tries)
+                if process is None:
+                    if not self._stopping.is_set():
+                        self.problem = f"the microphone stopped: {why}" + (
+                            f" (tried {REOPEN_TRIES} times to start it again)"
+                            if REOPEN_TRIES else "")
+                    return
+                segmenter = Segmenter()  # a new recorder starts with its thump again
+                continue
+            if why:  # the new recorder gives sound: listening is as it was
+                self.note = f"the microphone stopped ({why}) and was opened again"
+                why, tries = "", 0
             sound = segmenter.feed(chunk)
             if sound is None:
                 self.state = HEARING if segmenter.hearing else LISTENING
@@ -231,3 +278,28 @@ class Ear:
             else:
                 segmenter.not_speech()
             self.state = LISTENING
+
+    def _reopen(self, tries):
+        """Start the recorder again, after a pause, and again while starting
+        fails (no microphone for a moment: the USB device coming back), up to
+        REOPEN_TRIES tries in a row in all. Returns (the new recorder, the
+        tries so far), or (None, ...) when the ear was stopped meanwhile or no
+        try is left. A recorder that starts and ends at once costs a try too:
+        `_listen` comes back here with the count."""
+        while tries < REOPEN_TRIES:
+            tries += 1
+            self.state = REOPENING
+            if self._stopping.wait(REOPEN_AFTER):
+                return None, tries
+            try:
+                process = self._recorder()
+            except (OSError, RuntimeError):
+                continue
+            with self._lock:
+                if self._stopping.is_set():  # stop() has come and gone: not for anybody
+                    _end(process)
+                    return None, tries
+                self._process = process
+            self.state = LISTENING
+            return process, tries
+        return None, tries

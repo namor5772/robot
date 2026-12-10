@@ -335,17 +335,16 @@ first.
   the first look, finding the owner in view (0.91), started a
   conversation, as a restart does (see "The conversation with whoever
   comes into view").
-- Not tried: a recording that starts while a photo is being taken, many
-  times over. The conversation's ear starts `arecord` at every wait for
-  the person, and a photo now takes 2 to 3 s of every 10. On the 3 A+ such
-  a start once failed ("Unable to install hw params", see `CLAUDE.md`); on
-  the Pi 4 it worked three times in three. If it fails, the interface
-  says "Hands-free has stopped listening: ... Type instead." and does not
-  open the microphone again during that wait (`UiConsole.ask`): in a
-  headless conversation nobody types, so it hears nothing more until the
-  watch ends it, a minute after the person has gone. Opening the
-  microphone again after a pause would cure that; not built, the owner
-  was told.
+- A recording that starts while a photo is being taken: the
+  conversation's ear starts `arecord` at every wait for the person, and a
+  photo now takes 2 to 3 s of every 10. On the 3 A+ such a start once
+  failed ("Unable to install hw params", see `CLAUDE.md`). Until later
+  that day a failed recorder left a headless conversation deaf for the
+  rest of the wait, which nobody ends by typing. Since then, at the
+  owner's word, the ear starts it again after 3 s, up to five times in a
+  row (see "A recorder that ends by itself" in `docs/claude/handsfree.md`).
+  Tried on the Pi 4 the same day: five recorders started in the middle of
+  the watch's photo all worked (nine in nine with the earlier tries).
 - The journal: six lines of the watch a minute in place of one, and
   systemd's own about each start. It is held in memory (`/run`, 760 MB,
   journald's defaults; 11.6 MB in use that afternoon), so its older lines

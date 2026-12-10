@@ -413,6 +413,9 @@ class Console:
         if ear.trouble:
             self._ear_trouble(f"Hands-free could not work out what was said: {ear.trouble}")
             ear.trouble = ""
+        if ear.note:
+            self._ear_trouble(f"Hands-free: {ear.note}.")
+            ear.note = ""
         if ear.problem:
             self._ear_trouble(f"Hands-free has stopped listening: {ear.problem}. Type instead.")
             return False

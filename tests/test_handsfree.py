@@ -190,12 +190,18 @@ def until(condition, seconds=10.0):
 
 
 class TheEar(unittest.TestCase):
-    def ear(self, recorder, transcribe, available=True):
+    def ear(self, recorder, transcribe, available=True, pause=0.01):
+        """An ear on stand-ins. `recorder` is the recorder, or a list of the
+        recorders that each start of one gives in turn. A recorder that ends
+        by itself is started again after `pause` seconds."""
         ear = Ear(transcribe=transcribe)
+        given = ({"side_effect": list(recorder)} if isinstance(recorder, list)
+                 else {"return_value": recorder})
         patches = [
+            mock.patch.object(handsfree, "REOPEN_AFTER", pause),
             mock.patch.object(hearing, "available", return_value=available),
             mock.patch.object(hearing, "find_microphone", return_value=("mic", "Brio 100")),
-            mock.patch.object(handsfree.subprocess, "Popen", return_value=recorder)]
+            mock.patch.object(handsfree.subprocess, "Popen", **given)]
         for patch in patches:
             self.popen = patch.start()
             self.addCleanup(patch.stop)
@@ -246,12 +252,76 @@ class TheEar(unittest.TestCase):
         recorder.give([chunk(9000)] * 10 + [chunk(ROOM)] * END_QUIET_CHUNKS)
         self.assertTrue(until(lambda: ear.take() == "Now it works."))
 
-    def test_a_recorder_that_ends_by_itself_is_a_problem_with_its_reason(self):
-        recorder = FakeRecorder(then_end=True, complaint=b"arecord: audio open error:\n busy\n")
-        ear = self.ear(recorder, lambda wav: "")
+    def busy(self):
+        return FakeRecorder(then_end=True, complaint=b"arecord: audio open error:\n busy\n")
+
+    def test_a_recorder_that_ends_by_itself_is_started_again_and_listening_goes_on(self):
+        # The webcam is the microphone: a recorder started while it takes a
+        # photo can end at once. The next one, a moment later, works.
+        ear = self.ear([self.busy(), FakeRecorder(SAID)], lambda wav: "Still here.")
+        self.assertTrue(ear.start())
+        self.assertTrue(until(lambda: ear.take() == "Still here."))
+        self.assertEqual(self.popen.call_count, 2)
+        self.assertEqual(ear.problem, "")
+        self.assertEqual(ear.note, "the microphone stopped (arecord: audio open error: busy) "
+                                   "and was opened again")
+
+    def test_only_when_every_try_has_failed_has_listening_ended(self):
+        recorders = [self.busy() for _ in range(handsfree.REOPEN_TRIES + 1)]
+        ear = self.ear(recorders, lambda wav: "")
         ear.start()
         self.assertTrue(until(lambda: ear.problem))
-        self.assertEqual(ear.problem, "the microphone stopped: arecord: audio open error: busy")
+        self.assertEqual(ear.problem, "the microphone stopped: arecord: audio open error: busy "
+                                      f"(tried {handsfree.REOPEN_TRIES} times to start it again)")
+        self.assertEqual(self.popen.call_count, handsfree.REOPEN_TRIES + 1)
+        self.assertEqual(ear.note, "")
+
+    def test_the_tries_count_anew_once_a_recorder_gives_sound(self):
+        lasting = FakeRecorder(SAID)  # works, and keeps working
+        ear = self.ear([self.busy(), FakeRecorder([chunk(ROOM)] * 3, then_end=True),
+                        self.busy(), lasting], lambda wav: "At last.")
+        with mock.patch.object(handsfree, "REOPEN_TRIES", 2):
+            ear.start()
+            self.assertTrue(until(lambda: ear.take() == "At last."))
+        self.assertEqual(ear.problem, "")  # three ended, but never two in a row
+
+    def test_a_microphone_that_is_gone_for_a_moment_is_looked_for_again(self):
+        # A USB device that was reset comes back after a second or two.
+        ear = self.ear([self.busy(), FakeRecorder(SAID)], lambda wav: "Back.")
+        looks = [RuntimeError("no microphone was found"), ("mic", "Brio 100")]
+        with mock.patch.object(hearing, "find_microphone",
+                               side_effect=[("mic", "Brio 100")] + looks):
+            ear.start()
+            self.assertTrue(until(lambda: ear.take() == "Back."))
+        self.assertEqual(ear.problem, "")
+
+    def test_while_it_waits_to_start_again_it_says_so_and_a_stop_is_at_once(self):
+        ear = self.ear([self.busy()], lambda wav: "", pause=30)
+        ear.start()
+        self.assertTrue(until(lambda: ear.state == handsfree.REOPENING))
+        started = time.monotonic()
+        ear.stop()
+        self.assertLess(time.monotonic() - started, 2)
+        self.assertFalse(ear._thread.is_alive())
+        self.assertEqual((ear.problem, self.popen.call_count), ("", 1))
+
+    def test_a_recorder_started_as_the_ear_is_stopped_is_ended_too(self):
+        # stop() comes while the next recorder is being started: that one
+        # must not be left recording for nobody.
+        first, second = self.busy(), FakeRecorder(SAID)
+        ear = self.ear(FakeRecorder(), lambda wav: "")
+        given = [first, second]
+
+        def recorder():
+            if len(given) == 1:  # the second start: the stop comes meanwhile
+                ear._stopping.set()
+            return given.pop(0)
+
+        ear._recorder = recorder
+        ear.start()
+        self.assertTrue(until(lambda: second.killed))
+        self.assertTrue(until(lambda: not ear._thread.is_alive()))
+        self.assertEqual(ear.problem, "")
 
     def test_stopping_ends_the_recorder_and_is_no_problem(self):
         recorder = FakeRecorder(SAID[:20])
@@ -300,7 +370,7 @@ class FakeEar:
     opened = []
 
     def __init__(self):
-        self.state, self.problem, self.trouble = handsfree.LISTENING, "", ""
+        self.state, self.problem, self.trouble, self.note = handsfree.LISTENING, "", "", ""
         self.stopped = False
         self.words = FakeEar.script.pop(0) if FakeEar.script else None
         FakeEar.opened.append(self)
@@ -316,6 +386,22 @@ class FakeEar:
 
     def stop(self):
         self.stopped = True
+
+
+class AnEarThatWasOpenedAgain(unittest.TestCase):
+    def test_it_is_told_once_and_listening_goes_on(self):
+        out = io.StringIO()
+        console = Console(stdin=io.StringIO(""), stdout=out, interrupts=NoWaitInterrupts())
+        FakeEar.opened = []
+        ear = FakeEar()
+        ear.note = "the microphone stopped (arecord: busy) and was opened again"
+        self.assertTrue(console._ear_alive(ear))
+        self.assertIn("Hands-free: the microphone stopped (arecord: busy) and was opened again.",
+                      out.getvalue())
+        self.assertEqual(ear.note, "")
+        told = out.getvalue()
+        self.assertTrue(console._ear_alive(ear))
+        self.assertEqual(out.getvalue(), told)
 
 
 def fake_ears(case, *script, starts=True):
@@ -897,7 +983,10 @@ class InTheInterface(MainCase):
             now(handsfree.HEARING), Until(lambda: self.app.ear == handsfree.HEARING, "hearing"),
             self.shows("Hearing you..."),
             now(handsfree.WORKING), Until(lambda: self.app.ear == handsfree.WORKING, "working"),
-            self.shows("Working out what you said..."))
+            self.shows("Working out what you said..."),
+            now(handsfree.REOPENING),
+            Until(lambda: self.app.ear == handsfree.REOPENING, "reopening"),
+            self.shows("The microphone stopped: opening it again..."))
 
 
 class InANarrowWindow(MainCase):

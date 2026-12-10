@@ -1366,13 +1366,20 @@ speaking, so it does not hear itself.
   the two spoken in an interface that was started with `--no-power-off`:
   there they end the conversation and nothing more. The conversation the
   watch starts is not started that way, so they switch the Pi off there too.
+- If the microphone stops by itself while the robot listens (the webcam,
+  which is also the microphone, busy taking the watch's photo; a hiccup on
+  the USB), it is opened again after three seconds, up to five times in a
+  row, and the screen says so once. Meanwhile the interface's bottom line
+  says "The microphone stopped: opening it again...".
 - If the microphone cannot be used (another program has it, or no xAI key),
-  a warning says so once and typing goes on working.
+  a warning says so once and typing goes on working. When another program
+  has it, that warning comes after those five tries, some 15 seconds.
 - Every message is one transcription, about a hundredth of a cent, billed by
   xAI and not in the robot's cost log.
 - There is one microphone and one pair of speakers. Of two runs that both
-  want to listen, the first has the microphone: the second says that it
-  cannot listen, and typing goes on working there. Keep to one hands-free
+  want to listen, the first has the microphone: the second tries for some
+  15 seconds, then says that it cannot listen, and typing goes on working
+  there. Keep to one hands-free
   run at a time.
 - In the chat it is the option `--hands-free`, at a terminal only; in the
   interface it is the Hands-free box, which each interface remembers. A
@@ -1883,7 +1890,7 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
 - `robot/main.py`: the command line.
 - `robot/agent.py`: the run loop. `robot/api.py`: the model call and its retries.
 - `robot/console.py`: everything printed and typed, and Ctrl-C handling.
-- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every minute. `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
+- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every ten seconds (every minute with the API). `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
 - `robot/instructions.py`, `robot/skills.py`: the library and the skills.
 - `robot/memory.py`: what the robot remembers from one run to the next, the
   call that does the remembering, and the `python -m robot.memory` commands.

@@ -313,3 +313,9 @@ Read from the Pi that morning, and from the code.
   `JustChat` had already put the timer on ten seconds, by editing
   `deploy.sh` in the Pi's checkout at the owner's word; the commit carries
   the same timer, and that edit was put back.
+- 2026-12-10, evening: hands-free starts a recorder that ended by itself
+  again, after 3 s and up to five times in a row, at the owner's word (see
+  "A recorder that ends by itself" in `docs/claude/handsfree.md`). 1,985
+  tests on the laptop (78 skipped) and on the Pi; tried on the Pi's real
+  microphone (a killed recorder replaced in 3.3 s; five recorders started
+  during the watch's photo, all working).

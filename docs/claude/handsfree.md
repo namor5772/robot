@@ -271,6 +271,57 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   Windows): the segmenter on made-up sound, the ear on a stand-in recorder
   that writes through a real pipe, and both consoles with a stand-in ear.
 
+## A recorder that ends by itself
+
+Since 2026-12-10, at the owner's word ("build the microphone reopen fix"),
+after the watch went to a photo every ten seconds (see "Every ten seconds"
+in `docs/claude/watch.md`): the microphone is the webcam's, and a recorder
+is now more often started, or running, while the camera takes a photo.
+
+- Until then a recorder that ended by itself ended listening for the rest
+  of the wait (`Ear.problem`: "Hands-free has stopped listening: ... Type
+  instead."), and neither console opened the microphone again before the
+  next wait. In a headless conversation of the watch's nobody types, so it
+  heard nothing more until the watch ended it.
+- Now the ear starts the recorder again itself, on its own thread
+  (`Ear._reopen`), so both consoles' loops are as they were: after
+  `REOPEN_AFTER` (3 s), and again while starting fails (no microphone found
+  for a moment: a USB device coming back after a reset), up to
+  `REOPEN_TRIES` (5) tries in a row. A recorder that starts and ends at
+  once costs a try. One that gives a tenth of a second of sound starts the
+  count anew and leaves `Ear.note`, "the microphone stopped (arecord's
+  complaint) and was opened again", which the console shows once, as
+  "Hands-free: ...". Only when every try has failed is listening at an
+  end, as before: "the microphone stopped: ... (tried 5 times to start it
+  again)". The busy microphone of the check above would now be tried for
+  some 15 s before that.
+- While it waits to start again, `state` is `REOPENING`, and the
+  interface's bottom line says "The microphone stopped: opening it
+  again...". Each new recorder gets a new `Segmenter`, so its first second,
+  the thump of a microphone that was resting, is not looked at.
+- A `stop()` during the pause is at once (the thread waits on the stop's
+  own event). The recorder is swapped under a lock, and one started while
+  `stop()` ran is ended by the thread itself: none is left recording for
+  nobody.
+- Not changed: a microphone that cannot be opened when a wait begins
+  (`start()` False: no recorder program, no key, no microphone found) is
+  tried once in that wait, as before ("one try for each wait, not ten a
+  second", in the tests).
+- Tried on the Pi that day, from a scratch copy, on the real microphone,
+  with a stand-in for the transcription (nothing sent, nothing kept) and
+  no run in progress. An ear's `arecord` killed with SIGKILL was followed
+  3.3 s later by a new one, with the note above and no problem, and after
+  `stop()` none was left. Then, five times, an ear started the moment the
+  watch's `v4l2-ctl` appeared, the photo still going after the start: all
+  five recorded, and the kernel said nothing about the USB. With the three
+  of 2026-12-08 (see "What it waits for" in `docs/claude/watch.md`) and one
+  more that afternoon, nine recorders in nine started during a photo on
+  the Pi 4. The failure of 2026-11-22 was on the 3 A+.
+- Tests: six in `TheEar` (started again and listening goes on; every try
+  failed; the count starts anew; the microphone gone for a moment; a stop
+  during the pause; a recorder started as the ear is stopped), the note
+  shown once by the console, and the interface's bottom line.
+
 ## The program says the replies
 
 Since 2026-12-09, at the owner's word. The owner had asked why a
