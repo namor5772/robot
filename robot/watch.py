@@ -1,10 +1,11 @@
 """Watching: a look through the camera every ten seconds (once a minute with
 the API), and a sentence through the speakers when what is seen changes.
 
-A timer on the Pi runs `python -m robot.watch look` every ten seconds
-(deploy.sh sets the timer up, `on` and `off` here start and stop it). YOLOE
-looks at every one of these ticks; the API's paid looks keep to the first of
-each minute, and the other ticks do nothing. One look is:
+A timer on the Pi runs `python -m robot.watch tick` every ten seconds
+(deploy.sh sets the timer up, `on` and `off` here start and stop it; `look`
+is one look now, by hand). YOLOE looks at every one of these ticks; the
+API's paid looks keep to the first of each minute, and the other ticks do
+nothing. One look is:
 
 1. a photo, taken here and kept as one file that the next look replaces;
 2. the answer PERSON or NOBODY, from one of two detectors, which
@@ -17,14 +18,15 @@ each minute, and the other ticks do nothing. One look is:
 
 So the detector only looks. The photo before it and the speaking after it
 are done here, which keeps a look of the model's at two calls and makes sure
-that the robot does not say the same sentence every minute. Everything after
-the answer is the same whichever detector gave it.
+that the robot does not say the same sentence at every look. Everything
+after the answer is the same whichever detector gave it.
 
 When somebody has come into view the watch starts a conversation with them
 in place of its sentence (the conversation begins with a greeting of its
-own): a saved instruction, run in a headless interface that listens. It ends that conversation when nobody has been seen for some
-minutes. A spoken "bye" or "shut down" in it powers the Pi off, as in any
-conversation.
+own): a saved instruction, run in a headless interface that listens. It
+ends that conversation when nobody has been seen for a minute (three with
+the API's looks, END_CHAT_AFTER). A spoken "bye" or "shut down" in it powers
+the Pi off, as in any conversation.
 
 A look is made whatever else is running. Only the sentence waits: while the
 microphone or the speakers are in use it is held back, so that a robot that
@@ -127,7 +129,8 @@ class LookFailed(Exception):
 
 def work_dir() -> Path:
     """The folder of the photo. The temp folder is memory on the Pi, so a
-    photo a minute wears nothing out and is gone when the Pi is switched off."""
+    photo every ten seconds wears nothing out and is gone when the Pi is
+    switched off."""
     given = os.environ.get(WORK_ENV, "").strip()
     return Path(given) if given else Path(tempfile.gettempdir()) / "robot-watch"
 

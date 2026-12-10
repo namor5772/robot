@@ -306,8 +306,10 @@ interface").
   conversation (see "The watch") and good for any start: `--hands-free`
   (the box ticked for this start, whatever the state file says; a
   headless copy still writes nothing) and `--no-power-off` (a spoken
-  "bye" only ends the conversation). `ui.sh` passes both on like any
-  other word.
+  "bye", and since 2026-12-10 "shut down", only ends the conversation).
+  `ui.sh` passes both on like any other word. The watch has started its
+  conversation without `--no-power-off` since 2026-12-09, at the owner's
+  word; the option stays for any start by hand.
 - Asked BEFORE anything is started (`headless_check`, reached through
   `python -m robot.tui --headless --can-start ...`, which needs no
   terminal and exits 2 with the reason): is the instruction there, and

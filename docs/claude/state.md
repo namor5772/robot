@@ -328,3 +328,19 @@ Read from the Pi that morning, and from the code.
   in-progress record, which the watch reads (see "Every ten seconds" in
   `docs/claude/watch.md`). 1,993 tests on the laptop (78 skipped) and on
   the Pi.
+- 2026-12-10, night: the notes and the README gone over in detail at the
+  owner's request ("update docs in detail") and brought up to the day's
+  changes, mostly the looks every ten seconds. The README's watch section
+  is "Watching: a look through the camera every ten seconds" (its two
+  references follow), and it says what YOLOE's looks cost and leave
+  (nothing: no call, no saved chat, no cost-log line), that a larger
+  photo gains YOLOE nothing (it scales every photo to 640 x 360), the
+  hands-free bottom line's fourth notice, and what `runs/` and
+  `/tmp/robot-watch/` now hold. In the notes: the ear's overview and the
+  light's plan know `reopening` (`handsfree.md`), how a conversation ends
+  and when `ending` is written (`agent.md`), the current command of the
+  watch's conversation and the minute's end where three minutes stood
+  (`watch.md`), the heat of the looks every ten seconds (`hardware.md`),
+  "shut down" beside "bye" (`interface.md`, `memory.md`), and the two
+  index lines in `CLAUDE.md`. The docstrings of `robot/watch.py` say
+  that the timer runs `tick`. No behaviour changed: the same 1,993 tests.

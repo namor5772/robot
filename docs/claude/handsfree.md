@@ -43,16 +43,23 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `handsfree.Ear` runs `arecord` with no length on a thread of its own
   (the same command as hearing's otherwise), feeds the segmenter, has each
   piece transcribed with `hearing.transcribe`, and holds the words for
-  `take()`. `state` is `listening`, `hearing` or `working`. `problem` is
-  set when it stops by itself (no key, no microphone, `arecord` ended:
-  "Device or resource busy" when something else has the microphone), and
-  `trouble` when one transcription failed and it goes on listening.
+  `take()`. `state` is `listening`, `hearing` or `working`, and since
+  2026-12-10 `reopening` while it waits to start a recorder again.
+  `problem` is set when it stops by itself (no key, no microphone,
+  `arecord` ended: "Device or resource busy" when something else has the
+  microphone), and `trouble` when one transcription failed and it goes on
+  listening. Since 2026-12-10 a recorder that ends by itself, or a
+  microphone not found as the wait begins, is first tried again five
+  times, 3 s apart, and `problem` comes only after the last try; `note`
+  says, once, that one came back (see "A recorder that ends by itself").
   `stop()` kills the recorder; words that arrive after that are dropped.
 - The microphone is open only during the wait. The robot's own `speak`
   and `microphone_listen` run between waits, on the same thread that then
   opens the ear, so the robot neither hears itself nor fights itself for
   the microphone. Two interfaces that are both hands-free do: the second
-  one's recorder fails and it says so.
+  one's recorder fails and it says so (since 2026-12-10 after its five
+  tries, some 15 s; it gets the microphone instead if the first lets go
+  of it in that time).
 - The two places that wait:
   - The interface: `UiConsole._read_reply` looks at the reply queue and at
     the ear every tenth of a second, opens and closes the ear as the box
@@ -75,7 +82,12 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   interface's box, which is ticked on the Pi.
 - A warning is shown once per kind of trouble (`Console._ear_trouble`),
   not at every prompt, and one failed start is not tried again within the
-  same wait.
+  same wait. Since 2026-12-10 a start fails only where hearing cannot
+  work at all (no recorder program, no key); a microphone that cannot be
+  opened is tried again by the ear's own thread (see "A recorder that
+  ends by itself"), and the console shows its note or its problem in the
+  same way: "Hands-free: the microphone stopped (...) and was opened
+  again." or "Hands-free has stopped listening: ... Type instead."
 - The interface's bottom row has six boxes now, which do not fit in 72
   columns: `MainWindow.layout` gives them a second row there and the
   output pane one row less.
@@ -267,9 +279,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     `arecord`. The failed try did show the fallback: with the microphone
     taken by the check, the chat said "Hands-free has stopped listening:
     ... Device or resource busy. Type instead." and went on at `you>`.
-- `tests/test_handsfree.py` (59 tests on 2026-12-07; 7 need `select` and are skipped on
-  Windows): the segmenter on made-up sound, the ear on a stand-in recorder
-  that writes through a real pipe, and both consoles with a stand-in ear.
+- `tests/test_handsfree.py` (59 tests on 2026-12-07, 87 on 2026-12-10; 7
+  need `select` and are skipped on Windows): the segmenter on made-up
+  sound, the ear on a stand-in recorder that writes through a real pipe
+  (`TheEar`, with the tries of "A recorder that ends by itself"), the
+  note of an ear that was opened again (`AnEarThatWasOpenedAgain`), both
+  consoles with a stand-in ear, the goodbye, and the replies the program
+  says (`TheProgramSaysTheReplies`).
 
 ## A recorder that ends by itself
 
@@ -419,9 +435,12 @@ runs".
   that listens but is not spoken for would be a new option; not asked
   for.
 - For a check that must stop when `~/robot-data/runs` is not empty:
-  with the watch on, the folder holds the look's own file for the
-  first ten seconds or so of every minute. The first try of this
-  trial stopped on that. Wait out those seconds, then look. That
+  with the watch on and the API's looks, the folder holds the look's own
+  file for the first ten seconds or so of every minute. The first try of
+  this trial stopped on that. Wait out those seconds, then look. A look
+  of YOLOE's (the Pi's since 2026-12-10) is no run and leaves no file
+  there; the watch's conversation does, for as long as it runs, and that
+  one IS a run of the owner's. That
   morning the folder also held a stale `agent_run_4759.json.*.tmp`
   from 06:40 with no process behind it (left alone, the owner told):
   a check goes by the `agent_run_N.json` files and the processes. It was
@@ -499,10 +518,14 @@ be written down here.
   | listens | `listening` | ON |
   | hears somebody speak | `hearing` | ON |
   | has what was said turned into words | `working` | off |
+  | waits to start a recorder again (since 2026-12-10) | `reopening` | off |
 
   After the last word it stays on for the pause that ends a message (15
   chunks) and then goes out: the message is taken. A piece without words
-  puts it back on, as the listening goes on.
+  puts it back on, as the listening goes on. The last row was added on
+  2026-12-10, when the ear got that state (see "A recorder that ends by
+  itself"): a new recorder gets a new `Segmenter`, so after a `reopening`
+  the light stays dark through the lead-in again, as at the start.
 - The owner's decisions, made the same day. The light is green ("A green
   led for listening!"; red or amber had been suggested). And it is built
   with a transistor, on 5 V, for a bright light ("i want the bright
@@ -627,7 +650,10 @@ be written down here.
   - Only an ear that HAS the microphone touches the light. One whose
     start fails ("Device or resource busy") never does. One recorder can
     hold the microphone at a time, so two interfaces cannot fight over
-    the light, and it needs no lock of its own.
+    the light, and it needs no lock of its own. (Since 2026-12-10 such
+    an ear goes on trying for some 15 s and touches the light only once
+    one of its tries has a recorder running; the ear's own lock is for
+    swapping the recorder, not the light.)
   - An ear that has the microphone puts the light out first: that
     clears a light left on by a run that died. In `stop()` the light
     goes out BEFORE the recorder is killed, while the microphone is
@@ -649,7 +675,8 @@ be written down here.
     it does the power-off. On the stand-in recorder: dark for the first
     ten chunks, on after the eleventh, on while hearing, off before the
     transcribing is called, on again after a piece without words, off
-    after `stop()`, off when the recorder ends by itself, and never
+    after `stop()`, off when the recorder ends by itself and while the
+    ear starts it again (on after the new one's lead-in), and never
     touched by an ear that cannot start. For `light.py`: the command,
     nothing without `pinctrl`, and a failing command raises nothing.
   - A second step, if wanted: `microphone_listen` lights the same light

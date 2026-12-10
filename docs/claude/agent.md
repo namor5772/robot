@@ -41,6 +41,16 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   its turn: with Convo on the person is asked for the next message; otherwise
   the run ends (after up to three nudges if the model had been asking through
   `user_prompt` and stopped).
+- A conversation ends in `Agent._next_convo_message` at an end word
+  (`console.CONVO_END_WORDS`: quit, exit, stop, bye and, since 2026-12-10,
+  shut down), an empty reply, a second Ctrl-C in a row, or a reply of None
+  (STOP or a signal while it waits, the end of the input: Ctrl-D or a pipe
+  run dry, a headless console with nobody relaying). For an end word or
+  the empty reply, and only those, the run first writes `ending` into its
+  in-progress record (`_ended_by_person`, see "Cost, chats, records"),
+  before the goodbye a spoken end word gets (`_say_farewell`, see
+  "Hands-free") and before the remembering; a spoken "bye" or "shut down"
+  also sets `power_off` (`agent.POWER_OFF_WORDS`).
 - Tools marked `parallel_safe` run together on a thread pool first; the rest
   run in order on the main thread. Every call gets a result, run or not.
   The marked ones are three: `get_current_datetime`, `get_skill` and

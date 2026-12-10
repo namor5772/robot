@@ -80,8 +80,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   - What grows with a memory: it is in every call of a run that has it
     (read from the cache after the run's first call), and the keeper
     writes it again whole at every run's end, which takes longer and
-    costs more the longer it is. A spoken "bye" powers the Pi off only
-    after that call, so the wait before the power goes grows as well.
+    costs more the longer it is. A spoken "bye" (or "shut down", since
+    2026-12-10) powers the Pi off only after that call, so the wait
+    before the power goes grows as well.
     Not measured: no memory has been rewritten at anything like 6,000
     words.
   - An interface that is open keeps the budgets it started with until
@@ -113,8 +114,12 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   lines that say something other than an end word (the first is the
   run's own task) is settled without a call. A boot that hears only
   "Bye." costs nothing.
-- After a spoken "bye" the order is: the goodbye, "Remembering this
-  conversation...", the cost line, the chat saved, power off.
+- After a spoken "bye" (or "shut down", since 2026-12-10) the order is:
+  the goodbye, "Remembering this conversation...", the cost line, the chat
+  saved, power off. Since 2026-12-10 the run's in-progress record says
+  `ending` from the moment the word is heard, before the goodbye (see
+  "Cost, chats, records" in `docs/claude/agent.md`), so the watch knows
+  the conversation no longer listens while it is being remembered.
 - `manage_instructions` takes and shows `memory`; `--list` and the
   interface's top row say `memory`; the chat's banner says "Memory: on".
 - `python -m robot.memory show` prints the block; `try CHAT.txt [--model

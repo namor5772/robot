@@ -48,8 +48,9 @@ was tried and how, what failed and why, and the owner's decisions.
   `scripts/pi_photo.py`.
 - `docs/claude/hearing.md`: "Hearing". `microphone_listen` and xAI's speech
   to text.
-- `docs/claude/handsfree.md`: "Hands-free". The segmenter, the ear, the
-  spoken goodbye and the power-off. At its end, a planned change: a light
+- `docs/claude/handsfree.md`: "Hands-free". The segmenter, the ear (and
+  how it starts a recorder again), the spoken goodbye and the power-off,
+  the replies the program says. At its end, a planned change: a light
   that shows when it listens (an LED on a GPIO pin, not built).
 - `docs/claude/memory.md`: "Memory". The files, waking and falling asleep,
   named memories, the Memories window, `manage_memories`, the one
@@ -67,10 +68,11 @@ was tried and how, what failed and why, and the owner's decisions.
   At its end, a second planned change: a laser distance sensor on the
   head, aimed by centring the object in the picture (not built).
 - `docs/claude/watch.md`: "The watch". A look through the camera every
-  minute and a sentence when what is seen changes: `watch.sh`, its timer,
-  the instruction `Watch`, what a look costs, and the conversation it
-  starts with whoever comes into view. "What the first two days cost":
-  the looks and the conversations, part by part.
+  ten seconds (YOLOE, on the Pi itself) or every minute (the API's
+  instruction `Watch`), and the conversation it starts with whoever comes
+  into view: `watch.sh`, its timer, "Looking with YOLOE", "Every ten
+  seconds", what a look costs. "What the first two days cost": the looks
+  and the conversations, part by part.
 - `docs/claude/interface.md`: "The windowed interface". "A run and the
   screen", "The screen and the keys", "The windows", "Starting by itself"
   (the autostart, and how to tell which code a running interface has),

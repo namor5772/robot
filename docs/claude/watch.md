@@ -85,11 +85,12 @@ is. The owner approved the plan below before it was built.
 - A timer on the Pi runs `python -m robot.watch look` once a minute (since
   2026-12-10 `tick` every ten seconds, see "Every ten seconds"). One
   look is three steps, and only the middle one is the model's:
-  1. `robot/watch.py` takes the photo itself (`v4l2-ctl`, 1280 x 720 MJPG,
-     the same command as the `take-photo` skill's at a smaller size) into
-     ONE file, `/tmp/robot-watch/photo.jpg`, which the next look replaces.
-     `/tmp` is memory on the Pi: a photo a minute wears nothing out and
-     none is kept.
+  1. `robot/watch.py` takes the photo itself (`v4l2-ctl`, MJPG, the same
+     command as the `take-photo` skill's at a smaller size: 1280 x 720 at
+     first, 640 x 360 since 2026-12-09) into ONE file,
+     `/tmp/robot-watch/photo.jpg`, which the next look replaces. `/tmp` is
+     memory on the Pi: a photo a minute, or every ten seconds since
+     2026-12-10, wears nothing out and none is kept.
   2. It runs the instruction `Watch` as a headless chat (`python -m
      robot.main -l Watch --headless --no-activity --result-file ...
      --extra-file ...`; the extra text names the photo). The run looks at
@@ -168,6 +169,11 @@ flag which would enable the choice of the watch version system wide."
   into 384 x 640 as Ultralytics' `LetterBox` does (a 640 x 360 photo is
   only padded, 12 grey rows above and below), runs the ONNX file with
   onnxruntime, and takes the best score among the rows of its answer.
+  The model's input is fixed at 384 x 640 (read from the file), so a
+  larger photo (`ROBOT_WATCH_SIZE=1280x720`) is scaled down to 640 x 360
+  first: it gains YOLOE nothing, costs the scaling, and a scaled picture
+  scored some people far lower in the calibration's first pass (below).
+  With YOLOE the default size is the one to keep.
   numpy, Pillow and onnxruntime (`requirements-yoloe.txt`, binary wheels,
   which exist for the Pi's Python 3.13 on aarch64) are imported there
   alone, and only when a photo is looked at. `deploy.sh` installs them
@@ -403,7 +409,11 @@ first.
   recording begun in the middle of a photo, three times each. All twelve
   files were whole and the kernel said nothing. A look's photo takes two
   seconds; should one ever collide with a run's own photo, the look fails
-  and the next minute tries again, and the run's photo may fail too.
+  and the next look tries again (the next minute with the API's looks, the
+  next tick with YOLOE's), and the run's photo may fail too. A recorder
+  of a hands-free run that fails that way is started again since
+  2026-12-10 (see "A recorder that ends by itself" in
+  `docs/claude/handsfree.md`).
 - Not tried: two players at once on the speakers. The watch does not
   start its own while one runs; a `speak` of a run that begins in the
   second or two the watch is talking has not been seen.
@@ -417,6 +427,11 @@ first.
   `JustChat` as a conversation that listens:
   `ui.sh -l JustChat --headless --session watch --hands-free
   --no-power-off` (`watch.start_chat`). `watch.sh show` joins it.
+- That was the first version. As it stands since 2026-12-09 (each change
+  is in a point below): no greeting of the watch's before it, a name of
+  its own for every start, and no `--no-power-off`, so the command is
+  `ui.sh -l JustChat --headless --session watch-HHMMSS --hands-free`,
+  with the system's `LANG` added where the timer's service has none.
 - Why `show` and not `ui.sh --session watch`, which the owner was first
   told: with no conversation running, that command STARTS an ordinary
   interface named `watch`. The owner did so at 20:19 that evening ("shows
@@ -469,7 +484,8 @@ first.
     starting beside the first. That is now the look's own doing: with
     one running, a greeting's line ends `; the chat is still running`
     and nothing is started. (It takes somebody who leaves and is back
-    within the three minutes, with the sound free at both looks.)
+    within the three minutes (the one minute with YOLOE, since
+    2026-12-10), with the sound free at both looks.)
   - Tried on the Pi before it was pushed, in a scratch copy with a
     tmux (`zz-ui`) and a data folder of its own, on a Haiku
     instruction `ZZ Chat`: an interface opened by hand as `--session
@@ -499,12 +515,16 @@ first.
 - What follows from that, as the owner was told on 2026-12-09 when they
   asked what a "stop" does while they stay in view: the conversation
   ends, the looks say `person, as before`, and nothing listens until
-  they have been away for one look (with no conversation running the
-  nobody sentence is said at once; the 180 seconds only end a running
-  one) or `watch.sh on` is given again, which forgets what was seen
-  last. And one look that fails to make out a person who has not moved
-  counts as their leaving: the nobody sentence, then at the next look
-  the greeting and a new conversation.
+  they have been away for one look (the 180 seconds, 60 with YOLOE,
+  only end a running conversation) or `watch.sh on` is given again,
+  which forgets what was seen last. And one look that fails to make out
+  a person who has not moved counts as their leaving, then at the next
+  look a new conversation starts. As told that day the missed look said
+  the nobody sentence and the next one greeted; since later that day the
+  missed look says nothing (no conversation was running) and the new
+  conversation greets by itself. With YOLOE there are six looks a minute
+  in place of one, so six chances a minute for such a miss; how often
+  one comes was not counted.
 - A restart of the Pi counts as an arrival, since 2026-12-09. Until
   then it did not: `watch_state.json` is on the card and outlasts a
   restart, so the owner, who restarted the Pi at 06:04 that morning and
@@ -602,23 +622,33 @@ first.
   against 1.4 s from the file for "I see nobody", 2.5 against 2.0 for
   the greeting, playing included) and a fraction of a cent. The wait
   that is felt is the look itself, up to a minute and then about nine
-  seconds, which this does not change. The owner was told so.
+  seconds, which this does not change. The owner was told so. (With
+  YOLOE since 2026-12-10: up to ten seconds, and then about four.)
 - Tried on the Pi from a scratch copy with the real data folder, so the
   two files are there, in the voice in use that day.
 
 ## What it leaves behind
 
-- The cost log gets a line per look, 1,440 a day. They stay. A look with
-  YOLOE (see "Looking with YOLOE") writes none, and no saved chat.
+- With the API's looks the cost log gets a line per look, 1,440 a day.
+  They stay. A look with YOLOE (see "Looking with YOLOE") writes none, and
+  no saved chat; neither does a tick that is no look.
 - Saved chats: the watch removes its own, all but those of the newest 60
   looks (`prune_chats`, by the exact name `Watch_DATE_TIME`). Without that
   it is 2,880 files a day in `saved_chats`.
 - Each look prints one line, which the timer's service puts in the
   journal (`journalctl -u robot-watch`; in memory, gone at a restart), and
-  `status` shows the last one.
+  `status` shows the last one (`last.txt` beside the photo). A tick that
+  is no look prints nothing and leaves `last.txt` as it was.
+- Beside the photo, in `/tmp/robot-watch` (gone at a restart):
+  `last.txt`; `nobody_since.txt`, the time of the first look of a run of
+  looks that saw nobody (the count to the end of a conversation);
+  `chat_ended.txt`, there while the watch has ended a conversation for
+  nobody and not yet said its sentence; and with the API's looks the
+  run's `extra.txt` and `result.json`.
 - A look that failed (no photo, no network, no clear answer, speech that
   could not be made) ends with exit code 1 and changes nothing: the next
-  minute tries again.
+  look tries again (the next minute with the API's looks, the next tick
+  with YOLOE's).
 
 ## What was measured, on the Pi 4 on 2026-12-08
 

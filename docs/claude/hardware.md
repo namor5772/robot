@@ -132,7 +132,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     fan would be the first remedy to try, which the owner was told; the
     rule for checks is in `CLAUDE.md`. A look of the watch, once a
     minute, was never such a load: the API's took 5.4 s of one core,
-    YOLOE's about 3 s on two.
+    YOLOE's about 3 s on two. Since 15:52 that day YOLOE looks every ten
+    seconds (see "Every ten seconds" in `docs/claude/watch.md`): 3.6 s
+    of processor time a look, about a third of one core all the time.
+    With that and a conversation of the watch's listening, the Pi was at
+    56.4 degrees from 15:52 to 16:06, and no look failed.
 - Before it, a Raspberry Pi 3 Model A+ from the evening of 2026-11-22: 512 MB RAM (about
   415 MB usable), 4 cores at up to 1.4 GHz. Until then a Raspberry Pi Zero
   2 W: the same memory, 1.0 GHz. The owner moved the SD card from the one
@@ -507,9 +511,9 @@ amplifier (see "Sound", its section "Planned").
   - The fuse stays in on the bench: the wiring that is tested is then
     the wiring that will run.
 - What a battery changes for the robot:
-  - A switch in the battery's lead is needed. A spoken "bye" powers the Pi
-    off, and it stays off until its power is taken away and given back
-    (see "Hands-free"): the switch does that.
+  - A switch in the battery's lead is needed. A spoken "bye" or "shut
+    down" powers the Pi off, and it stays off until its power is taken
+    away and given back (see "Hands-free"): the switch does that.
   - A Pi that has powered off still draws a little. Left connected for
     days it would empty a pack without protection below its safe voltage:
     it is switched off at the battery.
