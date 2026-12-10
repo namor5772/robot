@@ -348,3 +348,14 @@ Read from the Pi that morning, and from the code.
   skipped, 68 s, 57 to 61 degrees). One run on the laptop had a single
   failure that eight more runs did not repeat; which test it was is not
   known (see `docs/claude/testing.md`).
+- 2026-12-11: with YOLOE the watch looks every twenty seconds in place of
+  every ten, at the owner's word (see "Every twenty seconds" in
+  `docs/claude/watch.md`). The end of its conversation stays at a minute
+  of nobody: the fourth look in a row. Tried on the Pi in a scratch copy
+  before the push (the watch's 103 tests). The deploy was run twice, the
+  second writing the timer (`Setting up robot-watch.timer...`); the watch
+  was on throughout and nothing was restarted by hand. Seen in the
+  journal: looks at 05:40:35 and :45 by the old timer, one extra at
+  05:40:56 as systemd took the new unit, then 05:41:05, :25, :45 and
+  05:42:05, and `watch.sh status` says "every twenty seconds". The same
+  1,993 tests pass on the laptop (78 skipped) and on the Pi.
