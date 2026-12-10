@@ -34,7 +34,7 @@ What it can do, in short:
   remembers of earlier conversations.
 - **Starting by itself.** Switched on, the Pi can come up running an
   instruction and listening, with no screen and no keyboard.
-- **Watching.** Switched on, it looks through its camera every ten seconds
+- **Watching.** Switched on, it looks through its camera every twenty seconds
   (with YOLOE on the Pi itself; once a minute when the looks are the API's)
   and starts a spoken conversation with whoever comes into view.
 
@@ -317,9 +317,9 @@ switches the Pi off (see "Hands-free" under "Tools"). So with autostart on, the 
 give it power, it comes up and listens, you talk, you say "bye", it switches
 itself off, and you can take its power away.
 
-### Watching: a look through the camera every ten seconds
+### Watching: a look through the camera every twenty seconds
 
-The robot can keep watch by itself: every ten seconds it takes a photo and
+The robot can keep watch by itself: every twenty seconds it takes a photo and
 looks at it (once a minute when the looks are the API's, see "Looking with
 YOLOE" below), and it acts when what it sees has changed. When somebody has come
 into view it starts a spoken conversation with them, which begins with a
@@ -345,8 +345,8 @@ bash ~/robot/scripts/watch.sh show     # join the conversation it has started
 - The photo is one file in `/tmp`, replaced at every look: none is kept.
   The API's looks send each one to Anthropic to be looked at; YOLOE's never
   let it leave the Pi.
-- With YOLOE a look comes every ten seconds and takes about four, so the
-  watch notices you within ten seconds of your sitting down. The API's
+- With YOLOE a look comes every twenty seconds and takes about four, so the
+  watch notices you within twenty seconds or so of your sitting down. The API's
   looks come on the minute and take about ten seconds: up to a minute.
 - It looks whatever else is running. What follows a look
   waits while the microphone or the speakers are in use: the sentence is
@@ -376,7 +376,7 @@ The conversation it starts:
   minutes with the API's looks), and then says "I see nobody so I'll stop
   listening". One look that sees you again starts the count anew.
 - Saying "stop" ends it. No new one starts while you stay in view: leave
-  until a look has missed you (ten seconds or so with YOLOE, a minute or
+  until a look has missed you (twenty seconds or so with YOLOE, a minute or
   two with the API's looks) and come back, or give `watch.sh on` again,
   which makes the watch forget what it saw last. When you leave after having
   ended the conversation yourself, the watch says nothing, even while the
@@ -430,7 +430,7 @@ ROBOT_WATCH_DETECTOR=api      # or no such line: the instruction Watch
 
 - Every look reads the line, so the next look goes by it, and
   `watch.sh status` says which one looks.
-- With YOLOE there is a look every ten seconds, and a conversation the watch
+- With YOLOE there is a look every twenty seconds, and a conversation the watch
   started ends once nobody has been seen for a minute. The API's looks stay
   at one a minute, each a paid call, and its conversations end after three.
 - Each look's line ends with YOLOE's best score for a person, from 0 to 1: `journalctl -u robot-watch` shows lines such as
@@ -708,12 +708,12 @@ many can run at once.
 ### By the watch
 
 With the watch on (`bash scripts/watch.sh on`, see "Watching: a look through
-the camera every ten seconds"), two kinds of run start with nobody typing
+the camera every twenty seconds"), two kinds of run start with nobody typing
 anything:
 
 | What | How it is started | Notes |
 |---|---|---|
-| A look, once a minute (every ten seconds with YOLOE) | The chat program, headless, on the instruction `Watch`; with YOLOE, `python -m robot.yoloe` and no run | A single task of two calls, started by a timer of the system (`robot-watch.timer`, which ticks every ten seconds). A look of YOLOE's is no run: no call, no saved chat, no line in the cost log. |
+| A look, once a minute (every twenty seconds with YOLOE) | The chat program, headless, on the instruction `Watch`; with YOLOE, `python -m robot.yoloe` and no run | A single task of two calls, started by a timer of the system (`robot-watch.timer`, which ticks every twenty seconds). A look of YOLOE's is no run: no call, no saved chat, no line in the cost log. |
 | A conversation, when somebody has come into view | A headless interface on the instruction `JustChat`, with Hands-free | Named `watch-` and the time. `bash scripts/watch.sh show` joins it. |
 
 ### Single task or conversation
@@ -754,7 +754,7 @@ anything:
 
 Two things start runs by themselves, and each has a switch that is off
 unless you set it: the start with the Pi (`autostart.sh`) and the watch
-(`watch.sh`), whose timer ticks every ten seconds (a look at every tick with
+(`watch.sh`), whose timer ticks every twenty seconds (a look at every tick with
 YOLOE, at the first of each minute with the API). Nothing else runs on a
 schedule; a headless run is what a scheduled job of your own would use.
 
@@ -1625,12 +1625,12 @@ in the cost log.
 own, and a line of its own in the cost log.
 
 **The watch.** With YOLOE (`ROBOT_WATCH_DETECTOR=yoloe`, as on the Pi since
-2026-12-10) a look every ten seconds, which costs nothing and leaves no line
+2026-12-10) a look every twenty seconds, which costs nothing and leaves no line
 in the cost log. With the API's looks, a look every minute: about 0.01 cents
 each on Haiku, about 15 cents a day, with a line in the cost log for every
 look. Each conversation it starts is a run of its instruction and costs what
 such a run costs: the conversations are most of what the watch costs (see
-"Watching: a look through the camera every ten seconds").
+"Watching: a look through the camera every twenty seconds").
 
 **Hearing and speaking** (xAI, not in the cost log):
 
@@ -1715,7 +1715,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_POWEROFF_COMMAND` | What is run in place of `sudo poweroff` after a spoken "bye" or "shut down": set it to something harmless to try that out without the Pi going off. |
 | `ROBOT_WATCH_SIZE` | The size of the watch's photo, as `1280x720`, in place of 640 x 360. In `.env`, which every look reads. A larger one helps the API's looks only: YOLOE scales every photo to 640 x 360. |
 | `ROBOT_WATCH_CHAT` | The instruction of the conversation the watch starts, in place of `JustChat`; set but empty, it starts none. In `.env`. |
-| `ROBOT_WATCH_DETECTOR` | What the watch's looks use: `yoloe`, YOLOE on the Pi itself, or `api`, the instruction `Watch` (the default). In `.env`. It also sets how often the watch looks (every ten seconds with YOLOE, once a minute with the API) and how soon it ends a conversation nobody is left in (after a minute, or three). |
+| `ROBOT_WATCH_DETECTOR` | What the watch's looks use: `yoloe`, YOLOE on the Pi itself, or `api`, the instruction `Watch` (the default). In `.env`. It also sets how often the watch looks (every twenty seconds with YOLOE, once a minute with the API) and how soon it ends a conversation nobody is left in (after a minute, or three). |
 | `ROBOT_WATCH_YOLOE_CONFIDENCE` | The score from which YOLOE's look counts a person, in place of 0.2. In `.env`. |
 | `ROBOT_WATCH_YOLOE_MODEL` | Another model file for YOLOE, in place of `~/robot-data/yoloe/person.onnx`. |
 | `ROBOT_WATCH_DIR` | Where the watch keeps its photo, in place of `/tmp/robot-watch`. |
@@ -1911,7 +1911,7 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
 - `robot/main.py`: the command line.
 - `robot/agent.py`: the run loop. `robot/api.py`: the model call and its retries.
 - `robot/console.py`: everything printed and typed, and Ctrl-C handling.
-- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every ten seconds (every minute with the API). `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
+- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API). `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
 - `robot/instructions.py`, `robot/skills.py`: the library and the skills.
 - `robot/memory.py`: what the robot remembers from one run to the next, the
   call that does the remembering, and the `python -m robot.memory` commands.

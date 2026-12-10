@@ -43,8 +43,8 @@ REOPENING = "reopening"  # waiting to start the recorder again
 # REOPEN_TRIES times in a row; a recorder that gives sound starts the count
 # anew. Only when every try has failed has listening ended (`problem`).
 # Since 2026-12-10, at the owner's word: the microphone is the webcam's, and
-# with the watch's photo every ten seconds a recorder is more often started
-# while the camera is busy. Without this, a conversation that nobody types to
+# with the watch's photo several times a minute a recorder is more often
+# started while the camera is busy. Without this, a conversation that nobody types to
 # heard nothing more for the rest of the wait.
 REOPEN_AFTER = 3.0
 REOPEN_TRIES = 5

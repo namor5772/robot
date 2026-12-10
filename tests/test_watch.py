@@ -375,16 +375,17 @@ class TheConversation(WatchCase):
         self.assertEqual(self.said, ["I see nobody so I'll stop listening"])
 
     def test_with_yoloe_the_chat_ends_a_minute_after_the_first_look_that_misses(self):
-        # The owner's word on 2026-12-10, with looks every ten seconds.
+        # The owner's word on 2026-12-10; the looks every twenty seconds since
+        # 2026-12-11.
         with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
             self.look("PERSON (YOLOE 0.80)")
             listening = lambda: "the microphone"
-            for second in (10, 20, 30, 40, 50):
+            for second in (20, 40):
                 self.look("NOBODY (YOLOE 0.01)", in_use=listening, second=second)
             worked, line = self.look("NOBODY (YOLOE 0.01)", in_use=listening, minute=1)
-            self.assertEqual(self.chats, [("start", "JustChat")])  # 50 s: not yet
+            self.assertEqual(self.chats, [("start", "JustChat")])  # 40 s: not yet
             worked, line = self.look("NOBODY (YOLOE 0.01)", in_use=listening, minute=1,
-                                     second=10)
+                                     second=20)
         self.assertEqual(line, "nobody, not said yet: the microphone in use (YOLOE 0.01); "
                                "ended the chat: nobody for 1 min")
         self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
@@ -393,10 +394,10 @@ class TheConversation(WatchCase):
         with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
             self.look("PERSON")
             listening = lambda: "the microphone"
-            self.look("NOBODY", in_use=listening, second=10)  # the count starts here
-            self.look("NOBODY", in_use=listening, minute=1, second=6)  # 56 s
+            self.look("NOBODY", in_use=listening, second=20)  # the count starts here
+            self.look("NOBODY", in_use=listening, minute=1, second=16)  # 56 s
             self.assertEqual(self.chats, [("start", "JustChat")])
-            worked, line = self.look("NOBODY", in_use=listening, minute=1, second=8)  # 58 s
+            worked, line = self.look("NOBODY", in_use=listening, minute=1, second=18)  # 58 s
         self.assertTrue(line.endswith("ended the chat: nobody for 1 min"), line)
 
     def test_one_look_that_misses_the_person_does_not_end_it(self):
@@ -471,29 +472,30 @@ class TheConversation(WatchCase):
         self.assertEqual(self.said, [])
 
     def test_leaving_a_conversation_ended_already_is_not_announced_while_it_finishes(self):
-        # They said stop and left. Within ten seconds a look finds it still
+        # They said stop and left. Within twenty seconds a look finds it still
         # running, but only saying goodbye and being remembered: nothing is
         # said (the owner's word, 2026-12-10).
         self.look("PERSON")
         self.chat_is_ending = True
-        worked, line = self.look("NOBODY", second=10)
+        worked, line = self.look("NOBODY", second=20)
         self.assertEqual((worked, line), (True, "nobody: nothing said, the conversation was ending"))
         self.assertEqual(self.said, [])
         self.assertEqual(watch.read_state(self.datadir)["seen"], "nobody")
         self.chat_is_running = False  # it has finished
-        self.assertEqual(self.look("NOBODY", second=20), (True, "nobody, as before"))
+        self.assertEqual(self.look("NOBODY", second=40), (True, "nobody, as before"))
         self.assertEqual(self.said, [])
 
     def test_one_that_finishes_too_slowly_is_ended_and_owes_no_sentence(self):
         with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
             self.look("PERSON")
             self.chat_is_ending = True
-            for second in (10, 20, 30, 40, 50):
+            for second in (20, 40):
                 self.look("NOBODY", second=second)
-            worked, line = self.look("NOBODY", minute=1, second=10)
+            self.look("NOBODY", minute=1)
+            worked, line = self.look("NOBODY", minute=1, second=20)
             self.assertEqual(line, "nobody, as before; ended the chat: nobody for 1 min")
             self.assertFalse((self.work / "chat_ended.txt").exists())
-            self.assertEqual(self.look("NOBODY", minute=1, second=20), (True, "nobody, as before"))
+            self.assertEqual(self.look("NOBODY", minute=1, second=40), (True, "nobody, as before"))
         self.assertEqual(self.said, [])
         self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
 
@@ -1053,7 +1055,7 @@ class TheDetector(WatchCase):
 
 
 class TheTicks(WatchCase):
-    """The timer ticks every ten seconds: YOLOE looks at each tick, the API
+    """The timer ticks every twenty seconds: YOLOE looks at each tick, the API
     at the first of each minute only (each of its looks is a paid call)."""
 
     def setUp(self):
@@ -1067,13 +1069,13 @@ class TheTicks(WatchCase):
 
     def test_with_yoloe_every_tick_is_a_look(self):
         self.choose("yoloe")
-        for second in (0, 10, 20, 30, 40, 50):
+        for second in (0, 20, 40):
             worked, line = self.look("NOBODY (YOLOE 0.01)", second=second, tick=True)
             self.assertTrue(line, second)
-        self.assertEqual(len(self.photos), 6)
+        self.assertEqual(len(self.photos), 3)
 
     def test_with_the_api_only_the_first_tick_of_a_minute_is_a_look(self):
-        for second in (10, 20, 30, 40, 50):
+        for second in (20, 40):
             self.assertEqual(self.look("NOBODY", second=second, tick=True), (True, ""))
         self.assertEqual(self.photos, [])
         worked, line = self.look("NOBODY", second=1, tick=True)  # the tick came a second late
@@ -1105,7 +1107,7 @@ class TheTicks(WatchCase):
         with mock.patch.object(yoloe, "problem", lambda model=None: ""):
             told = watch.status(self.datadir, timer=self.timer)
         self.assertTrue(told[0].startswith("The watch is ON: a look through the camera every "
-                                           "ten seconds,"), told[0])
+                                           "twenty seconds,"), told[0])
         self.assertTrue(any(line.endswith("ends once nobody has been seen for 1 minute.")
                             for line in told), told)
 
@@ -1210,7 +1212,7 @@ class TheTimerDeployWrites(ScriptCase):
                 (units / "robot-watch.timer").read_text(encoding="ascii"),
                 self.lines("systemctl"), done.stdout)
 
-    def test_the_timer_ticks_every_ten_seconds_as_the_owner(self):
+    def test_the_timer_ticks_every_twenty_seconds_as_the_owner(self):
         import getpass
 
         service, timer, calls, told = self.install()
@@ -1222,10 +1224,10 @@ class TheTimerDeployWrites(ScriptCase):
         self.assertIn("Type=oneshot\n", service)
         # The interface of a conversation that a look starts must outlast it.
         self.assertIn("KillMode=process\n", service)
-        # Written as the robot's own JustChat first wrote it on the Pi
-        # (2026-12-10), so that the unit there needed no change.
-        self.assertIn("OnCalendar=*:*:00,10,20,30,40,50\n", timer)
-        self.assertIn("Description=Robot: a look through the camera every ten seconds\n", timer)
+        # Every twenty seconds since 2026-12-11, the owner's word (every ten
+        # the day before).
+        self.assertIn("OnCalendar=*:*:00,20,40\n", timer)
+        self.assertIn("Description=Robot: a look through the camera every twenty seconds\n", timer)
         self.assertIn("WantedBy=timers.target\n", timer)
         self.assertIn("Setting up robot-watch.timer...", told)
         self.assertEqual(calls, ["daemon-reload"])

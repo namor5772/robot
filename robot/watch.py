@@ -1,7 +1,7 @@
-"""Watching: a look through the camera every ten seconds (once a minute with
+"""Watching: a look through the camera every twenty seconds (once a minute with
 the API), and a sentence through the speakers when what is seen changes.
 
-A timer on the Pi runs `python -m robot.watch tick` every ten seconds
+A timer on the Pi runs `python -m robot.watch tick` every twenty seconds
 (deploy.sh sets the timer up, `on` and `off` here start and stop it; `look`
 is one look now, by hand). YOLOE looks at every one of these ticks; the
 API's paid looks keep to the first of each minute, and the other ticks do
@@ -105,13 +105,15 @@ CHAT_SESSION = "watch"  # what its interface's name begins with: watch-HHMMSS
 # bare "watch" is what a conversation was named until 2026-12-08.
 _CHAT_SESSION = re.compile(r"^" + CHAT_SESSION + r"(-\d{6})?$")
 SOCKET_ENV = "ROBOT_SOCKET"  # the tmux of the interfaces, as ui.sh has it
-# The timer's ticks (deploy.sh): every ten seconds since 2026-12-10, the
-# owner's choice, once YOLOE made a look cost nothing. The API's looks keep to
-# the first tick of each minute: each of them is a paid call.
-TICK = 10
+# The timer's ticks (deploy.sh): every twenty seconds since 2026-12-11, the
+# owner's choice (every ten from 2026-12-10, once YOLOE made a look cost
+# nothing). The API's looks keep to the first tick of each minute: each of
+# them is a paid call.
+TICK = 20
 # Seconds of nobody in view, then the watch ends its conversation: a minute
-# with YOLOE's looks every ten seconds (the owner's word, 2026-12-10), three
-# with the API's once a minute. A look's moment wanders by a second or two,
+# with YOLOE's looks (the owner's word, 2026-12-10; the fourth look in a row
+# without the person, at twenty seconds a look), three with the API's once a
+# minute. A look's moment wanders by a second or two,
 # so one that falls just short of the mark still counts (END_SLACK).
 END_CHAT_AFTER = {API: 180, YOLOE: 60}
 END_SLACK = 3
@@ -129,7 +131,7 @@ class LookFailed(Exception):
 
 def work_dir() -> Path:
     """The folder of the photo. The temp folder is memory on the Pi, so a
-    photo every ten seconds wears nothing out and is gone when the Pi is
+    photo every twenty seconds wears nothing out and is gone when the Pi is
     switched off."""
     given = os.environ.get(WORK_ENV, "").strip()
     return Path(given) if given else Path(tempfile.gettempdir()) / "robot-watch"
@@ -683,8 +685,8 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
         return True, f"{seen}: nothing said, no conversation was running{more}"
     if chat and seen == NOBODY and not ended_note.exists() and chat_ending():
         # It runs, but the person has ended it: it only says goodbye or is
-        # being remembered, and listens no more. With a look every ten
-        # seconds the first look after they left often finds it so (the
+        # being remembered, and listens no more. With a look every twenty
+        # seconds the first look after they left can find it so (the
         # owner's word, 2026-12-10: stay quiet then too).
         write_state(datadir, seen, now)
         return True, f"{seen}: nothing said, the conversation was ending{more}"
@@ -731,7 +733,7 @@ def status(datadir, *, timer=systemctl) -> list:
         lines.append("The watch is OFF: no looks through the camera.")
         return lines
     # Whether a tick that is not a minute's first is a look: with YOLOE only.
-    every = "ten seconds" if due(datetime(2000, 1, 1, 0, 0, TICK)) else "minute"
+    every = "twenty seconds" if due(datetime(2000, 1, 1, 0, 0, TICK)) else "minute"
     lines.append(f"The watch is ON: a look through the camera every {every}, and a sentence "
                  "when what it sees changes.")
     lines.extend(detector_lines())
@@ -800,9 +802,9 @@ def switch_off(datadir, *, timer=systemctl) -> list:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m robot.watch",
-        description="The watch: a look through the camera every ten seconds (YOLOE) or "
+        description="The watch: a look through the camera every twenty seconds (YOLOE) or "
                     "every minute (the API).")
-    # "tick" is what the timer runs every ten seconds: a look when one is due.
+    # "tick" is what the timer runs every twenty seconds: a look when one is due.
     parser.add_argument("action", nargs="?", default="status",
                         choices=("on", "off", "status", "show", "look", "tick", "setup"))
     args = parser.parse_args(argv)

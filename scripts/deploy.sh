@@ -101,7 +101,7 @@ WantedBy=multi-user.target"
   sudo -n systemctl enable --quiet robot-autostart || return 1
 }
 
-# The timer of the watch: a tick every ten seconds (see watch.sh, which holds
+# The timer of the watch: a tick every twenty seconds (see watch.sh, which holds
 # the switch). YOLOE looks at each tick; the API's paid looks keep to the
 # first of each minute (watch.py's `due`). It is only written here: "watch.sh
 # on" is what enables and starts it, since a deploy must not begin runs that
@@ -127,10 +127,10 @@ TimeoutStartSec=150
 KillMode=process"
     else
       wanted="[Unit]
-Description=Robot: a look through the camera every ten seconds
+Description=Robot: a look through the camera every twenty seconds
 
 [Timer]
-OnCalendar=*:*:00,10,20,30,40,50
+OnCalendar=*:*:00,20,40
 AccuracySec=1s
 
 [Install]

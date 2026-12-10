@@ -68,10 +68,10 @@ was tried and how, what failed and why, and the owner's decisions.
   At its end, a second planned change: a laser distance sensor on the
   head, aimed by centring the object in the picture (not built).
 - `docs/claude/watch.md`: "The watch". A look through the camera every
-  ten seconds (YOLOE, on the Pi itself) or every minute (the API's
+  twenty seconds (YOLOE, on the Pi itself) or every minute (the API's
   instruction `Watch`), and the conversation it starts with whoever comes
   into view: `watch.sh`, its timer, "Looking with YOLOE", "Every ten
-  seconds", what a look costs. "What the first two days cost": the looks
+  seconds", "Every twenty seconds", what a look costs. "What the first two days cost": the looks
   and the conversations, part by part.
 - `docs/claude/interface.md`: "The windowed interface". "A run and the
   screen", "The screen and the keys", "The windows", "Starting by itself"
@@ -294,10 +294,10 @@ show the user the output. The user does not want to be asked to test things.
     what was pushed meanwhile reaches the Pi with the next deploy after it
     is back (as on 2026-11-25, when a docs commit waited that way).
 - With the watch on (`bash scripts/watch.sh status`, see "The watch") a
-  look takes a photo every ten seconds with YOLOE (each minute with the
+  look takes a photo every twenty seconds with YOLOE (each minute with the
   API's paid runs), whatever else runs, and speaks when the microphone
   and the speakers are free. A check that uses the camera or the speakers
-  keeps clear of the first 5 s of each ten; switching the watch off is the
+  keeps clear of the first 5 s of each twenty; switching the watch off is the
   owner's to do or to ask for.
 - Four busy cores take the Pi past 80 degrees in minutes, and under a
   load that lasts programs crash: four of the owner's looks did during a

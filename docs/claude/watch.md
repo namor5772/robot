@@ -83,14 +83,15 @@ is. The owner approved the plan below before it was built.
   removed it that day at the owner's word.
 
 - A timer on the Pi runs `python -m robot.watch look` once a minute (since
-  2026-12-10 `tick` every ten seconds, see "Every ten seconds"). One
+  2026-12-10 `tick` every ten seconds, see "Every ten seconds", and since
+  2026-12-11 every twenty, see "Every twenty seconds"). One
   look is three steps, and only the middle one is the model's:
   1. `robot/watch.py` takes the photo itself (`v4l2-ctl`, MJPG, the same
      command as the `take-photo` skill's at a smaller size: 1280 x 720 at
      first, 640 x 360 since 2026-12-09) into ONE file,
      `/tmp/robot-watch/photo.jpg`, which the next look replaces. `/tmp` is
-     memory on the Pi: a photo a minute, or every ten seconds since
-     2026-12-10, wears nothing out and none is kept.
+     memory on the Pi: a photo a minute, or every twenty seconds since
+     2026-12-11, wears nothing out and none is kept.
   2. It runs the instruction `Watch` as a headless chat (`python -m
      robot.main -l Watch --headless --no-activity --result-file ...
      --extra-file ...`; the extra text names the photo). The run looks at
@@ -127,7 +128,8 @@ is. The owner approved the plan below before it was built.
 - `deploy.sh` (`install_watch_timer`) only WRITES `robot-watch.service`
   (`Type=oneshot`, the owner as `User`, `TimeoutStartSec=150`) and
   `robot-watch.timer` (`OnCalendar=*:*:00`; since 2026-12-10
-  `*:*:00,10,20,30,40,50`, see "Every ten seconds"). It never enables, starts or
+  `*:*:00,10,20,30,40,50`, see "Every ten seconds", and since 2026-12-11
+  `*:*:00,20,40`, see "Every twenty seconds"). It never enables, starts or
   stops them: a deploy must not begin paid runs or end a watch that is on.
 - No two looks at once: systemd starts no second run of a oneshot service
   that is still going.
@@ -383,9 +385,41 @@ first.
   journald's defaults; 11.6 MB in use that afternoon), so its older lines
   go sooner than they did.
 
+## Every twenty seconds
+
+Since 2026-12-11, at the owner's word: "change the watch gap from 10s to
+20s with all appropriate adjustments". No reason was given. What "Every
+ten seconds" says still holds, with these figures in place of its own:
+
+- The timer: `OnCalendar=*:*:00,20,40`, and its `Description` says twenty
+  seconds. `watch.TICK` is 20. `due` is as it was: every tick with YOLOE;
+  with the API the tick in a minute's first 20 seconds, which is still one
+  a minute (a wrong `ROBOT_WATCH_DETECTOR` fails once a minute as before).
+  A look that takes longer than twenty seconds makes systemd skip the
+  next tick.
+- The end was NOT changed: `END_CHAT_AFTER` is still 60 s with YOLOE, the
+  owner's minute of 2026-12-10, and 60 is three ticks. The count starts
+  at the first look that misses the person and the conversation ends at
+  the look a minute later, the fourth in a row without them (it was the
+  seventh): 60 to 80 s after they left, where it was 60 to 70.
+  `END_SLACK` is as it was.
+- An arrival is seen within twenty seconds, and the look ends about 4 s
+  after its tick. Somebody who has said "stop" and stays away is missed
+  by a look within twenty seconds, which is when a new arrival can count.
+- Three looks a minute in place of six: half the processor time (a look
+  takes 3.6 s of it, so about a sixth of one core on average), half the
+  journal's lines, the camera in use 2 to 3 s of every 20, and half the
+  chances that a recorder starts in the middle of a photo, or that a look
+  finds a conversation the person has ended still finishing.
+- A check that uses the camera or the speakers keeps clear of the first
+  5 s of each twenty (`CLAUDE.md`).
+- The deploy wrote the timer unit anew and reloaded systemd; a timer that
+  runs takes the new times from the reload (see the day's point in
+  `docs/claude/state.md` for what was seen on the Pi).
+
 ## What it waits for
 
-- It looks every minute (every ten seconds with YOLOE since 2026-12-10)
+- It looks every minute (every twenty seconds with YOLOE since 2026-12-11)
   whatever else is running. Only the sentence
   waits: while a recorder or a player runs (`watch.sound_in_use`, a
   process named `arecord` or `aplay` in `/proc`) it is held back, and the
@@ -522,8 +556,8 @@ first.
   look a new conversation starts. As told that day the missed look said
   the nobody sentence and the next one greeted; since later that day the
   missed look says nothing (no conversation was running) and the new
-  conversation greets by itself. With YOLOE there are six looks a minute
-  in place of one, so six chances a minute for such a miss; how often
+  conversation greets by itself. With YOLOE there are three looks a minute
+  in place of one (six on 2026-12-10), so as many chances for such a miss; how often
   one comes was not counted.
 - A restart of the Pi counts as an arrival, since 2026-12-09. Until
   then it did not: `watch_state.json` is on the card and outlasts a
@@ -623,7 +657,7 @@ first.
   the greeting, playing included) and a fraction of a cent. The wait
   that is felt is the look itself, up to a minute and then about nine
   seconds, which this does not change. The owner was told so. (With
-  YOLOE since 2026-12-10: up to ten seconds, and then about four.)
+  YOLOE: up to twenty seconds since 2026-12-11, and then about four.)
 - Tried on the Pi from a scratch copy with the real data folder, so the
   two files are there, in the voice in use that day.
 
