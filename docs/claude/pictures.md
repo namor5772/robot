@@ -52,3 +52,32 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   - `tests/test_pi_photo.py` (21 tests, on every machine) gives it a
     stand-in for `ssh` and `scp`. No test decodes a picture: that was looked
     at by hand, on the desktop, with two photos.
+
+## The webcam
+
+Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
+
+- Attached since 2026-11-20: a Logitech Brio 100 webcam on the Pi's USB
+  port: the data port of the Zero 2 W, from 2026-11-22 the one port of
+  the 3 A+, and since 2026-12-07 one of the four of the Pi 4 (see "Target
+  device"). As `config.txt` stands, its `dtoverlay=dwc2,dr_mode=host` is
+  under `[cm5]` and applies to none of the three boards. The
+  kernel's `uvcvideo` driver takes it as `/dev/video0` (`/dev/video1` is its
+  metadata; the `/dev/video10` and up are the Pi's own codecs, not cameras),
+  and its microphone as a USB sound card. It offers YUYV and MJPG up to
+  1920 x 1080. Nothing in the repo takes photos: the robot does that with
+  the shell tool, told how by its `take-photo` skill, and looks at the file
+  with the `view_image` tool. A photo needs nothing
+  installed, since an MJPG frame is a JPEG file as it comes:
+  `v4l2-ctl -d /dev/video0
+  --set-fmt-video=width=1920,height=1080,pixelformat=MJPG --stream-mmap
+  --stream-skip=30 --stream-count=1 --stream-to=/tmp/photo.jpg` (the 30
+  frames skipped give the camera a second to set its exposure). The user is
+  in the `video` group. Photos are personal: never put one in the repo, and
+  on a PC keep them out of folders that OneDrive copies (on the laptop
+  Pictures is one; the first went to `RobotPhotos` in the user's home folder
+  there). `scripts/pi_photo.py` fetches one to `~/RobotPhotos` on either PC
+  and makes it viewable on Windows (see "Pictures"). The same goes for
+  sound recordings from its microphone: `scripts/pi_sound.py` fetches one to
+  `~/RobotSound` and plays it (see "Sound"). The microphone is also what
+  the `microphone_listen` tool listens through (see "Hearing").

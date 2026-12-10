@@ -131,3 +131,30 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - Two runs of one instruction started by a script in the same second are
   a real case now that headless starts exist: that is how the shared
   saved-chat name was found (see "Cost, chats, records").
+
+## More about checks
+
+Moved here from `CLAUDE.md`, "Running and testing", on 2026-12-11.
+
+- `tests/fakes.py` has a fake client that scripts the model's replies
+  (`FakeClient`, `reply`, `tool_use`, ...), a piped console and a terminal
+  console. `tests/test_wire.py` drives the real SDK over a mock network with
+  recorded replies in `tests/fixtures/*.sse`; `tests/record_fixtures.py`
+  re-records them (paid, a few cents; it scrubs signatures and ids).
+- `--dry-run` prints the exact first request; `--debug` prints every request.
+- Paid checks that need saved instructions or skills create them in
+  `~/robot-data` with names starting `ZZ ` (instructions) and `zz-` (skills),
+  through a small script fed over stdin that uses `robot.instructions` and
+  `robot.skills`, and remove them afterwards. The chats and cost-log lines of
+  those checks are left in place: they are a true record of what was spent.
+- A paid check whose shell commands must not touch the owner's folders (a
+  recording, a photo, a file to play) runs the real program with `HOME` set
+  to a scratch folder and `ROBOT_DATA_DIR` to the real data folder. The key
+  is still found (`.env` is looked for beside the code, not in the home
+  folder), the real skills and instructions are used, and the chat and its
+  cost are recorded as for any run. Only the `~` of the shell tool leads
+  elsewhere: `~/robot-sound` and `~/robot-photos` are then the scratch
+  folder's. Done on 2026-11-23 for the `play-sound` skill (see "Sound").
+- To check that two runs share the prompt cache, start them within five
+  minutes of each other: the second one's first `call 1:` line should show a
+  large `cache_read` and a small `cache_write`.

@@ -78,6 +78,11 @@ was tried and how, what failed and why, and the owner's decisions.
   (the autostart, and how to tell which code a running interface has),
   "A headless interface" (`ui.sh --headless`), "Several screens, several
   interfaces".
+- `docs/claude/layout.md`: "Layout". What each module and each script is.
+- `docs/claude/origin.md`: "Where it comes from". MyAgent, which of its
+  files became which module, what was left out on purpose.
+- `docs/claude/pcs.md`: more on "The two PCs". Working a session from the
+  other PC, and why Git Bash does not work on the desktop.
 
 Keeping it that way:
 
@@ -154,25 +159,13 @@ The full section, with everything that was measured, is in
     `py -3.13 -m venv .venv` and `.venv/Scripts/python.exe -m pip install -r
     requirements.txt`; it has Python 3.13.5, as the Pi has, and the laptop's
     has 3.12.
-- A session on one PC can be worked from the other without the other's
-  checkout coming into it (the owner did so on 2026-11-26): `/remote-control`
-  typed in the session on the laptop, and the session then showed in the
-  Claude app on the desktop. Everything still runs on the PC the session
-  was started on, with its checkout, its key and its tools, and that PC
-  must stay on with the terminal open. The other PC's checkout is not
-  touched: it needs its `git pull --ff-only` as ever.
 - What differs: Git Bash does not work on the desktop, and so neither does
   the Bash tool. Its tries end in `dofork: child -1 - forked process ...
   died unexpectedly, ... exit code 0xC0000142`, or in an exit code and
   nothing else: Git Bash cannot start a second process there. `git` itself
   works, and PowerShell does everything else (see "Running and testing").
-  The reason, as far as it was looked into on 2026-11-22: Windows is set there
-  to load every program at a random address, for the whole system ("Force
-  randomization for images (Mandatory ASLR)" under Exploit protection;
-  `(Get-ProcessMitigation -System).ASLR` says `ForceRelocateImages : ON`), and
-  Git Bash is known to fail in just this way with that. It was not switched
-  off to prove it: it is a security setting of that PC, not to be changed
-  unasked.
+  The reason, as far as it was looked into, is a security setting of that
+  PC (see `docs/claude/pcs.md`): not to be changed unasked.
 
 ## Reaching the Pi
 
@@ -252,11 +245,6 @@ show the user the output. The user does not want to be asked to test things.
   and on the Pi: `.venv/bin/python -m unittest discover -s tests -t .`
   Run both: the Pi has real process groups, curses and bash, and its Python
   (3.13.5) is not the laptop's (3.12).
-- `tests/fakes.py` has a fake client that scripts the model's replies
-  (`FakeClient`, `reply`, `tool_use`, ...), a piped console and a terminal
-  console. `tests/test_wire.py` drives the real SDK over a mock network with
-  recorded replies in `tests/fixtures/*.sse`; `tests/record_fixtures.py`
-  re-records them (paid, a few cents; it scrubs signatures and ids).
 - Tests write only into temp folders, never into the repo or `~/robot-data`.
 - Both PCs DO have an `ANTHROPIC_API_KEY` in their environment. So
   `python -m robot.main` on a PC makes real, billed calls. Paid checks
@@ -345,23 +333,12 @@ show the user the output. The user does not want to be asked to test things.
   `ssh pi "cd ~/robot && .venv/bin/python -" < script.py` or `bash -s`. An
   `ssh` command inside such a script needs `-n`. That is Git Bash's way;
   PowerShell's is in `docs/claude/testing.md`, in the point "On the desktop".
-- `--dry-run` prints the exact first request; `--debug` prints every request.
-- Paid checks that need saved instructions or skills create them in
-  `~/robot-data` with names starting `ZZ ` (instructions) and `zz-` (skills),
-  through a small script fed over stdin that uses `robot.instructions` and
-  `robot.skills`, and remove them afterwards. The chats and cost-log lines of
-  those checks are left in place: they are a true record of what was spent.
-- A paid check whose shell commands must not touch the owner's folders (a
-  recording, a photo, a file to play) runs the real program with `HOME` set
-  to a scratch folder and `ROBOT_DATA_DIR` to the real data folder. The key
-  is still found (`.env` is looked for beside the code, not in the home
-  folder), the real skills and instructions are used, and the chat and its
-  cost are recorded as for any run. Only the `~` of the shell tool leads
-  elsewhere: `~/robot-sound` and `~/robot-photos` are then the scratch
-  folder's. Done on 2026-11-23 for the `play-sound` skill (see "Sound").
-- To check that two runs share the prompt cache, start them within five
-  minutes of each other: the second one's first `call 1:` line should show a
-  large `cache_read` and a small `cache_write`.
+- Paid checks that need saved instructions or skills name them `ZZ ...`
+  and `zz-...` and remove them afterwards; their chats and cost-log lines
+  stay. How, and the scratch `HOME` for a check whose shell commands must
+  not touch the owner's folders, is in `docs/claude/testing.md`, under
+  "More about checks", with the fake client of the unit tests, `--dry-run`
+  and `--debug`, and how to check that two runs share the prompt cache.
 - Some tests start real processes (`test_spawn`, `test_costs`). One such test
   was timing-dependent on a busy Pi and was fixed on 2026-11-16; if a test
   fails once and then passes, find the race instead of rerunning until green
@@ -406,83 +383,19 @@ show the user the output. The user does not want to be asked to test things.
 
 ## Layout
 
-- `robot/main.py`: command line. Chooses the run's settings, shows the banner,
-  asks for the task, starts the agent. Imports nothing heavy, so `--list`,
-  `--skills` and `--help` are instant; the SDK is loaded on a background
-  thread (`ClientLoader`) while the person types.
-- `robot/agent.py`: `Agent`, one run from first message to end.
-- `robot/api.py`: `build_request` (the one place a request is shaped),
-  streaming, and the retry ladder. The only module that imports `anthropic`.
-- `robot/console.py`: `Console` (all output and input) and `Interrupts`.
-- `robot/tools.py`: the Pi's own tools as `Tool` entries in `ALL_TOOLS`.
-- `robot/hearing.py`: recording through the microphone and sending it to
-  xAI's speech-to-text service (see "Hearing"). Standard library only.
-- `robot/handsfree.py`: `Segmenter` (cuts what was said out of the
-  microphone's sound) and `Ear` (the thread that listens while the robot
-  waits). See "Hands-free". Standard library only.
-- `robot/memory.py`: what the robot remembers from one run to the next,
-  and the call that does the remembering (see "Memory").
-- `robot/system_prompts.py`: the named system prompts an instruction can
-  ask for in place of the built-in one, and the tool that writes them (see
-  "System prompts"). Standard library only.
-- `robot/watch.py`: the watch (see "The watch"): one look, the switch, and
-  the instruction and prompt it makes. `scripts/watch.sh` calls it.
-- `robot/yoloe.py`: the watch's YOLOE detector, with onnxruntime. Only it
-  imports numpy, Pillow or onnxruntime.
-- `robot/power.py`: `power_off`, which switches the Pi off after a spoken
-  goodbye (see "Hands-free").
-- `robot/speaking.py`: having xAI turn a text into a WAV file, and playing
-  it (see "Speaking"). Standard library only.
-- `robot/meta.py`: Meta tool schemas, `manage_instructions`, `meta_tools`.
-- `robot/spawn.py`: `run_instruction` (child runs, and the tmux session
-  that shows one with `show_window`).
-- `robot/instructions.py`: `RunSettings`, the library, `settings_from_entry`.
-- `robot/skills.py`: `SkillStore`, SKILL.md format, `manage_skills`.
-- `robot/models.py`: model lists, capability rules, output caps, price tables.
-- `robot/costs.py`: per-call cost, the cost log, the in-progress record.
-- `robot/history.py`: trimming and repairing the message history.
-- `robot/chats.py`, `robot/datastore.py`, `robot/relay.py`, `robot/prompts.py`.
-- `robot/tui/`: the windowed interface (see "The windowed interface").
-  - `text.py`: cell widths, wrapping, and `EditBuffer`, the text of a text box.
-  - `screen.py`: `Screen` (what everything draws on), `CursesScreen`, and
-    `KeyParser`. The only module that imports `curses`, and only inside
-    `CursesScreen`.
-  - `widgets.py`: `Button`, `Checkbox`, `Choice`, `TextField`, `TextArea`,
-    `ListBox`, and `Window` (focus, Tab order, Alt letters, the mouse).
-  - `dialogs.py`: `MessageBox`, `PickDialog`, `TextDialog`, `ChecklistDialog`.
-  - `editor.py`: `InstructionEditor` and its two small windows.
-    `skillsui.py`: `SkillsManager`. `memoryui.py`: `MemoriesWindow`.
-    `promptsui.py`: `SystemPromptsWindow`.
-  - `app.py`: `App` and `MainWindow`, the output pane, and the three classes
-    that join a run to the screen (`UiConsole`, `UiInterrupts`, `Runner`).
-- `scripts/deploy.sh` (runs on the Pi: pull, pip install, install tmux, set
-  up the `robot-wifi` service; its body is in a `main` function so the pull
-  can replace the file safely), `scripts/wifi-reconnect.sh` (that service),
-  `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`,
-  `scripts/child-window.sh` (the window of a child run, see "Meta tools and
-  child runs"), `scripts/autostart.sh` (the interface and its run when the Pi starts, see
-  "Starting by itself").
-- `scripts/pi_photo.py` runs on a PC, not on the Pi: it fetches a photo from
-  the Pi and opens it in the PC's viewer (see "Pictures").
-  `scripts/pi_sound.py` does the same for a sound recording and plays it
-  (see "Sound"); it takes the copying, and the rule about where such files
-  may go, from `pi_photo.py`. `scripts/yoloe_export.py`, with the yoloe
-  project's Python, makes YOLOE's model and copies it to the Pi.
-- `docs/claude/`: the detailed notes for sessions, one file per topic (see
-  "Where the rest is").
+What each module and each script is, file by file, is in
+`docs/claude/layout.md`. What must be known without it:
+
 - `requirements.txt`: `anthropic==2.8.0`, `python-dotenv==1.2.4`. Pinned on
-  purpose: 2.8.0 sends API version 2026-10-21, has no `temperature`
-  parameter, sends the key as a Bearer token, and is built on `httpx2`.
-  `requirements-yoloe.txt`: numpy, Pillow, onnxruntime, for that detector
-  alone; `deploy.sh` installs it. Without it a PC skips 11 of its tests:
-  the laptop's `.venv` has it, the desktop's goes without, at the owner's
-  word (2026-12-10). Do not install it there unasked.
+  purpose (the reasons are in `docs/claude/layout.md`).
+- `requirements-yoloe.txt` is for the watch's detector alone. Without it a
+  PC skips 11 of its tests: the laptop's `.venv` has it, the desktop's goes
+  without, at the owner's word (2026-12-10). Do not install it there
+  unasked.
 - `RandomCommands.txt` in the checkout is the owner's own notes file, not
-  part of the program: it is in `.gitignore` since 2026-11-25, on both
-  PCs, and is left alone.
-- `.venv/` on each PC (gitignored): the same packages, under Python 3.12 on
-  the laptop and 3.13.5 on the desktop.
-- `.gitattributes`: LF line endings for `*.sh`, `*.conf`, `*.sse`.
+  part of the program: it is in `.gitignore` and is left alone.
+- `scripts/pi_photo.py` and `scripts/pi_sound.py` run on a PC, not on the
+  Pi.
 
 ## How the agent works: the standing rules
 
@@ -548,43 +461,11 @@ topic's file.
 
 ## Where it comes from
 
-- MyAgent is the owner's tkinter agent app, in the folder
-  `Claude_Python_Testbed` next to this one on both PCs. Its package cannot
-  be imported on the Pi (every module imports tkinter), so its engine logic
-  was copied and adapted here. That repo documents itself in its `CLAUDE.md`
-  and `docs/claude/myagent/`.
-- Mapping: `streaming_mixin.py` (loop, cost) -> `agent.py`, `costs.py`;
-  `anthropic_mixin.py` -> `api.py`; `ui_mixin.py` capability helpers and the
-  tables in `constants.py` -> `models.py`; `helpers.py` -> `history.py`;
-  `instructions_mixin.py` -> `instructions.py`, `meta.py`; `skills_mixin.py`
-  and `datapaths.py` -> `skills.py`, `spawn.py`, `datastore.py`;
-  `chat_mixin.py` -> `chats.py`; `relay.py` -> `relay.py`.
-- `robot/tui` is new code, not a port: MyAgent's windows are tkinter. It
-  follows MyAgent's layout and habits (START / STOP / Instruction, the
-  editor's list beside its form, the skill list's `[ON]` and `[OD]`, Cycle
-  Mode, where the focus starts). MyAgent's sections in the instruction list,
-  its Apply of an unsaved draft, images, the Mike button that dictates a
-  reply, and window colours are not there.
-- MyAgent's ways of running unattended, and what they are here:
-  `MyAgent.py -l NAME --headless` is `ui.sh -l NAME --headless` (see "A
-  headless interface"), and also `python -m robot.main -l NAME --headless`,
-  which has no window at all and ends at its first question. Of
-  `run_instruction`'s parameters `show_window` is here (a tmux session
-  that shows the child's output) and `headless` is not: a robot child is
-  always headless. MyAgent numbers its instances by itself (1, 2, 3 in
-  the order of starting); here an interface has the name given with
-  `--session`.
-- Left out on purpose: MyAgent's tkinter code, the safety confirm system,
-  other providers, MyAgent's file, document, desktop, browser, mail and MCP
-  tools, OneDrive sharing, images, voice input for replies (the Mike
-  button and Voice Setup; `microphone_listen` IS here, see "Hearing"), the
-  live model listing. MyAgent runs
-  on SDK 0.84.0;
-  this runs on 2.8.0, which is why temperature and several of MyAgent's
-  workarounds are gone.
-- File formats match MyAgent's (`agent_instructions.json`, `SKILL.md`, the
-  cost log, the relay files), so data can be copied across. MyAgent skills
-  name tools the robot lacks (`run_command`, not `run_shell_command`).
+The program is a terminal port of MyAgent, the owner's tkinter agent app,
+in the folder `Claude_Python_Testbed` next to this one on both PCs. Which
+of MyAgent's files became which module, what was left out on purpose and
+which file formats match is in `docs/claude/origin.md`.
+
 - When Anthropic releases a model, update `robot/models.py`: `FALLBACK_MODELS`,
   `MAX_OUTPUT_TOKENS`, the capability rules if the family behaves differently,
   and `PRICING` (plus `FAST_PRICING` and `LONG_CONTEXT_PRICING` where they
@@ -606,30 +487,19 @@ topic's file.
   in the code: each is the first device its program lists. No motors,
   sensors or camera are wired into the code. Ask before assuming any
   hardware that is not listed here.
-- Attached since 2026-11-20: a Logitech Brio 100 webcam on the Pi's USB
-  port: the data port of the Zero 2 W, from 2026-11-22 the one port of
-  the 3 A+, and since 2026-12-07 one of the four of the Pi 4 (see "Target
-  device"). As `config.txt` stands, its `dtoverlay=dwc2,dr_mode=host` is
-  under `[cm5]` and applies to none of the three boards. The
-  kernel's `uvcvideo` driver takes it as `/dev/video0` (`/dev/video1` is its
-  metadata; the `/dev/video10` and up are the Pi's own codecs, not cameras),
-  and its microphone as a USB sound card. It offers YUYV and MJPG up to
-  1920 x 1080. Nothing in the repo takes photos: the robot does that with
-  the shell tool, told how by its `take-photo` skill, and looks at the file
-  with the `view_image` tool. A photo needs nothing
-  installed, since an MJPG frame is a JPEG file as it comes:
-  `v4l2-ctl -d /dev/video0
-  --set-fmt-video=width=1920,height=1080,pixelformat=MJPG --stream-mmap
-  --stream-skip=30 --stream-count=1 --stream-to=/tmp/photo.jpg` (the 30
-  frames skipped give the camera a second to set its exposure). The user is
-  in the `video` group. Photos are personal: never put one in the repo, and
-  on a PC keep them out of folders that OneDrive copies (on the laptop
-  Pictures is one; the first went to `RobotPhotos` in the user's home folder
-  there). `scripts/pi_photo.py` fetches one to `~/RobotPhotos` on either PC
-  and makes it viewable on Windows (see "Pictures"). The same goes for
-  sound recordings from its microphone: `scripts/pi_sound.py` fetches one to
-  `~/RobotSound` and plays it (see "Sound"). The microphone is also what
-  the `microphone_listen` tool listens through (see "Hearing").
+- Attached since 2026-11-20: a Logitech Brio 100 webcam on one of the Pi's
+  USB ports, `/dev/video0`; its microphone is a USB sound card. Its
+  driver, its formats and the command that takes a photo are in
+  `docs/claude/pictures.md`, under "The webcam". Nothing in the repo takes
+  photos: the robot does that with the shell tool, told how by its
+  `take-photo` skill, and looks at the file with the `view_image` tool.
+  Photos are personal: never put one in the repo, and on a PC keep them
+  out of folders that OneDrive copies (on the laptop Pictures is one).
+  `scripts/pi_photo.py` fetches one to `~/RobotPhotos` on either PC (see
+  "Pictures"). The same goes for sound recordings from its microphone:
+  `scripts/pi_sound.py` fetches one to `~/RobotSound` and plays it (see
+  "Sound"). The microphone is also what the `microphone_listen` tool
+  listens through (see "Hearing").
 - Attached since the evening of 2026-11-22: USB-powered stereo speakers on
   the headphone socket of the 3 A+, and since 2026-12-07 on that of the
   Pi 4 (see "Sound"). The robot plays files
