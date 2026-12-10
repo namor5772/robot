@@ -172,6 +172,10 @@ class Agent:
         self.run_cost = costs.RunCost()
         self._speech_before = (hearing.spent(), speaking.spent())
         self.chat_stem = ""
+        # Why the run is ending, once the person has ended its conversation
+        # (an end word, or the empty reply): kept in its in-progress record,
+        # where the watch reads it (watch.chat_ending).
+        self.ending = ""
         self._transcript = None
         self._stop_run = False  # set when a reply to user_prompt ends the run
         # Set when the person ended the conversation by saying "bye" or "shut
@@ -628,9 +632,11 @@ class Agent:
             if reply is None:
                 break  # nobody is there to answer
             if reply == "":
+                self._ended_by_person("the person's empty reply")
                 break  # the empty reply ends a conversation, typed or not
             word = convo_end_word(reply)
             if word:
+                self._ended_by_person(f"the person's word '{word}'")
                 if console.last_reply_heard:
                     self.power_off = self.may_power_off and word in POWER_OFF_WORDS
                     self.power_off_word = word if self.power_off else ""
@@ -895,15 +901,29 @@ class Agent:
                 self.console.warn(long_context_warning)
             # Rewritten after every call, so a run that is killed still gets
             # its cost-log line at the next start.
-            warning = costs.progress_write(
-                self.datadir.runs_dir, os.getpid(), self.run_cost, model=self.model,
-                params=self._params(), seconds=self._working_seconds(),
-                instruction=self.settings.name, chat=self.chat_stem,
-                boot_id=costs.current_boot_id())
-            if warning:
-                self.console.warn(warning)
+            self._write_progress()
         if time.monotonic() - self._last_chat_save >= _CHAT_SAVE_SECONDS:
             self._save_chat()
+
+    def _write_progress(self):
+        """Save the in-progress record: what the cost-log line would say if
+        the run ended now, and whether it is ending."""
+        warning = costs.progress_write(
+            self.datadir.runs_dir, os.getpid(), self.run_cost, model=self.model,
+            params=self._params(), seconds=self._working_seconds(),
+            instruction=self.settings.name, chat=self.chat_stem,
+            boot_id=costs.current_boot_id(), ending=self.ending)
+        if warning:
+            self.console.warn(warning)
+
+    def _ended_by_person(self, why):
+        """The person has ended the conversation: say so in the record at once,
+        before the goodbye and the remembering. The watch then knows that the
+        conversation no longer listens, and does not tell somebody who has
+        just ended it, and left, that it will stop listening."""
+        self.ending = why
+        if not self.dry_run:
+            self._write_progress()
 
     def _note_dropped_thinking(self, dropped):
         # Said once per run for each distinct shape, not on every call.

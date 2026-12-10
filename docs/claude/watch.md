@@ -47,6 +47,10 @@ is. The owner approved the plan below before it was built.
   - neither: nothing is said. The state is written at once and the
     line reads `nobody: nothing said, no conversation was running`. It
     does not wait for the sound to be free: there is nothing to say.
+  - since 2026-12-10, also nothing when a conversation still runs but the
+    person has ended it (an end word, or the empty reply) and it only
+    says goodbye or is being remembered: `nobody: nothing said, the
+    conversation was ending` (see "Every ten seconds").
   Seen live after the deploy, twice, for the case where it is still
   said: `08:37:11 nobody: said 'I see nobody so I'll stop listening';
   ended the chat: nobody for 3 min`, and the same at 08:44:11. Ended
@@ -330,7 +334,22 @@ first.
   listening": the sentence the owner had asked to be left out after a
   conversation they ended themselves (see "What it is"). With a look a
   minute the conversation had mostly finished by the first look that
-  missed them. The owner was told; nothing was changed for it.
+  missed them. Told so, the owner said "make it stay quiet then".
+- Since then a run says in its in-progress record (`runs/agent_run_<pid>.json`,
+  the process of the conversation's interface) that the person has ended
+  it: `ending`, written the moment an end word or the empty reply comes,
+  before the goodbye call, and kept by every later write
+  (`Agent._ended_by_person`). A reply of None (STOP, the watch's own
+  signal, nobody there) does not count. `watch.chat_ending` is true when
+  every conversation of the watch's that runs says so; a record that
+  cannot be read, or does not, is one that still listens. A look that
+  sees nobody then writes the state and says nothing: `nobody: nothing
+  said, the conversation was ending`. One that is still finishing a
+  minute later is ended as any other, and owes no sentence (no
+  `chat_ended.txt`). That the record is named after the process the
+  watch finds was seen on the Pi (a conversation's `robot.tui` 11996,
+  its `agent_run_11996.json`); the whole of it was not seen live, since
+  it needs the owner to say "stop" and leave.
 - Seen on the Pi from 15:52 to 16:06 that day, with a conversation of the
   watch's listening from 15:50: 82 looks and none failed (three were
   `nobody, not said yet: the microphone in use`, the owner out of view for

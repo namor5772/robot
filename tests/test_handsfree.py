@@ -13,7 +13,7 @@ import unittest
 from unittest import mock
 
 from robot import agent as agent_module
-from robot import handsfree, hearing, speaking
+from robot import costs, handsfree, hearing, speaking
 from robot import main as command_line
 from robot.console import Console
 from robot.handsfree import (
@@ -672,6 +672,34 @@ class TheGoodbye(LoopCase):
                                  agent_module.FAREWELL_REQUEST.format(word=plain))
                 self.assertEqual([message["role"] for message in self.made.messages],
                                  ["user", "assistant", "user", "assistant"])
+
+    def endings(self, replies, spoken):
+        """(what the run's record said of its ending, the calls made so far)
+        at each write of the record, through a conversation ended so."""
+        writes = []
+        real = costs.progress_write
+
+        def write(runs_dir, pid, run, **values):
+            writes.append((values.get("ending", ""), len(self.client.requests)))
+            return real(runs_dir, pid, run, **values)
+
+        with mock.patch.object(costs, "progress_write", write):
+            self.end_with(replies, spoken=spoken)
+        return writes
+
+    def test_the_run_says_it_is_ending_before_its_goodbye(self):
+        # The watch reads it: a conversation the person has ended only says
+        # goodbye and is remembered, and is no cause for "I'll stop listening".
+        self.assertEqual(self.endings(["Stop."], spoken=("Stop.",)),
+                         [("", 1), ("the person's word 'stop'", 1),
+                          ("the person's word 'stop'", 2)])
+
+    def test_a_typed_end_word_and_the_empty_reply_say_so_too_but_nobody_answering_does_not(self):
+        for replies, ending in ((["quit"], "the person's word 'quit'"),
+                                ([""], "the person's empty reply"),
+                                ([], "")):  # STOP, or the watch's signal: nobody's word
+            with self.subTest(replies=replies):
+                self.assertEqual(self.endings(replies, spoken=())[-1][0], ending)
 
     def test_the_request_names_the_word_and_what_to_express(self):
         self.end_with(["Stop."], spoken=("Stop.",))

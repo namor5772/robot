@@ -506,6 +506,28 @@ def chat_sessions(proc="/proc") -> dict:
     return found
 
 
+def chat_ending(proc="/proc", runs_dir=None) -> bool:
+    """Whether the watch's conversations that are running are all ending
+    already: the person ended them (an end word, or the empty reply), and
+    they only say their goodbye or are being remembered. Each one's run says
+    so in its in-progress record (agent.Agent.ending). A record that cannot
+    be read, or does not say so, is a conversation that still listens."""
+    numbers = chat_programs(proc)
+    if not numbers:
+        return False
+    from robot import costs
+
+    folder = runs_dir or DataDir().runs_dir
+    for number in numbers:
+        try:
+            record = json.loads(costs.progress_path(folder, number).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return False
+        if not (isinstance(record, dict) and record.get("ending")):
+            return False
+    return True
+
+
 def end_chat() -> bool:
     """End the watch's conversation the way STOP and Quit would: the signal
     has the run wound down (its cost logged, its chat saved) and the
@@ -634,9 +656,13 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
     ended_note = work / "chat_ended.txt"
     if chat:
         gone_for = _nobody_for(work, seen, now or datetime.now())
-        if gone_for >= end_after() - END_SLACK and chat_running() and end_chat():
-            more += f"; ended the chat: nobody for {max(1, round(gone_for / 60))} min"
-            _mark(ended_note, True)
+        if gone_for >= end_after() - END_SLACK and chat_running():
+            # One the person had ended already is only finishing: ended, it
+            # owes no "I'll stop listening".
+            finishing = chat_ending()
+            if end_chat():
+                more += f"; ended the chat: nobody for {max(1, round(gone_for / 60))} min"
+                _mark(ended_note, not finishing)
         if seen == PERSON:
             _mark(ended_note, False)
     before = read_state(datadir).get("seen")
@@ -652,6 +678,13 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
         # so "I'll stop listening" would tell them nothing. The owner's word.
         write_state(datadir, seen, now)
         return True, f"{seen}: nothing said, no conversation was running{more}"
+    if chat and seen == NOBODY and not ended_note.exists() and chat_ending():
+        # It runs, but the person has ended it: it only says goodbye or is
+        # being remembered, and listens no more. With a look every ten
+        # seconds the first look after they left often finds it so (the
+        # owner's word, 2026-12-10: stay quiet then too).
+        write_state(datadir, seen, now)
+        return True, f"{seen}: nothing said, the conversation was ending{more}"
     used = in_use()
     if used:
         # Not written down: the first look that finds the sound free says

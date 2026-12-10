@@ -299,7 +299,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   and the saved chat's name.
 - `~/robot-data/runs/agent_run_<pid>.json` is rewritten after every call and
   removed at the end. A leftover from a killed run is logged at the next start
-  with `unfinished@call<N>`.
+  with `unfinished@call<N>`. Since 2026-12-10 it also says whether the person
+  has ended the run's conversation (`ending`: an end word or the empty reply,
+  written at once, before the goodbye and the remembering), which the watch
+  reads so as not to announce that it will stop listening to a conversation
+  that is only finishing (see "Every ten seconds" in `docs/claude/watch.md`).
 - Each rewrite goes into a temp file beside the record
   (`agent_run_<pid>.json.<random>.tmp`) that is then renamed over it. A run
   killed between the two (a pulled plug, a SIGKILL) leaves the temp file. Since

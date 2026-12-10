@@ -373,8 +373,9 @@ The conversation it starts:
 - Saying "stop" ends it. No new one starts while you stay in view: leave
   for a minute or two and come back, or give `watch.sh on` again, which
   makes the watch forget what it saw last. When you leave after having
-  ended the conversation yourself, the watch says nothing: there is no
-  listening left to stop.
+  ended the conversation yourself, the watch says nothing, even while the
+  robot is still saying goodbye or remembering the conversation: there is
+  no listening left to stop.
 - A spoken "bye" or "shut down" ends it AND switches the Pi off, as in every
   conversation that listens: the Pi then stays off until its power is taken away and
   given back.

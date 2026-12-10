@@ -38,6 +38,7 @@ class WatchCase(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
         self.chat_is_running = False
+        self.chat_is_ending = False  # the person has ended it: it only finishes
         self.chats = []
 
         def start(name):
@@ -52,7 +53,9 @@ class WatchCase(unittest.TestCase):
             return was
 
         for name, stand_in in (("start_chat", start), ("end_chat", end),
-                               ("chat_running", lambda: self.chat_is_running)):
+                               ("chat_running", lambda: self.chat_is_running),
+                               ("chat_ending",
+                                lambda: self.chat_is_running and self.chat_is_ending)):
             patch = mock.patch.object(watch, name, stand_in)
             patch.start()
             self.addCleanup(patch.stop)
@@ -467,6 +470,33 @@ class TheConversation(WatchCase):
         self.assertEqual(line, "nobody: nothing said, no conversation was running")
         self.assertEqual(self.said, [])
 
+    def test_leaving_a_conversation_ended_already_is_not_announced_while_it_finishes(self):
+        # They said stop and left. Within ten seconds a look finds it still
+        # running, but only saying goodbye and being remembered: nothing is
+        # said (the owner's word, 2026-12-10).
+        self.look("PERSON")
+        self.chat_is_ending = True
+        worked, line = self.look("NOBODY", second=10)
+        self.assertEqual((worked, line), (True, "nobody: nothing said, the conversation was ending"))
+        self.assertEqual(self.said, [])
+        self.assertEqual(watch.read_state(self.datadir)["seen"], "nobody")
+        self.chat_is_running = False  # it has finished
+        self.assertEqual(self.look("NOBODY", second=20), (True, "nobody, as before"))
+        self.assertEqual(self.said, [])
+
+    def test_one_that_finishes_too_slowly_is_ended_and_owes_no_sentence(self):
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
+            self.look("PERSON")
+            self.chat_is_ending = True
+            for second in (10, 20, 30, 40, 50):
+                self.look("NOBODY", second=second)
+            worked, line = self.look("NOBODY", minute=1, second=10)
+            self.assertEqual(line, "nobody, as before; ended the chat: nobody for 1 min")
+            self.assertFalse((self.work / "chat_ended.txt").exists())
+            self.assertEqual(self.look("NOBODY", minute=1, second=20), (True, "nobody, as before"))
+        self.assertEqual(self.said, [])
+        self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
+
     def test_seen_gone_while_the_chat_still_runs_it_is_said_as_before(self):
         self.look("PERSON")
         worked, line = self.look("NOBODY", minute=1)  # the sound free: mid-reply
@@ -602,6 +632,30 @@ class StartingAndEndingIt(unittest.TestCase):
             p207=[python, "-m", "robot.tui", "--session", "watch"])
         self.assertEqual(watch.chat_programs(proc), [199, 200])
         self.assertEqual(watch.chat_sessions(proc), {199: "watch-215011", 200: "watch"})
+
+    def test_a_conversation_is_ending_when_its_runs_record_says_so(self):
+        python = ".venv/bin/python"
+        proc = self.proc(
+            p300=[python, "-m", "robot.tui", "--session", "watch-171745", "--headless"],
+            p301=[python, "-m", "robot.tui", "--session", "watch-171800", "--headless"])
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        runs = Path(folder.name)
+
+        def record(pid, ending):
+            (runs / f"agent_run_{pid}.json").write_text(
+                json.dumps({"version": 1, "pid": pid, "ending": ending}), encoding="utf-8")
+
+        self.assertFalse(watch.chat_ending(proc, runs))  # no record yet: it listens
+        record(300, "the person's word 'stop'")
+        self.assertFalse(watch.chat_ending(proc, runs))  # the other has none
+        record(301, "")
+        self.assertFalse(watch.chat_ending(proc, runs))  # the other still listens
+        record(301, "the person's empty reply")
+        self.assertTrue(watch.chat_ending(proc, runs))
+        (runs / "agent_run_300.json").write_text("{half a rec", encoding="utf-8")
+        self.assertFalse(watch.chat_ending(proc, runs))
+        self.assertFalse(watch.chat_ending(self.proc(), runs))  # no conversation at all
 
     def test_an_interface_opened_by_hand_under_that_name_is_no_conversation(self):
         python = ".venv/bin/python"

@@ -966,6 +966,13 @@ class ProgressRecordTests(TempDir):
     def _record(self, pid=4242):
         return json.loads(progress_path(self.runs, pid).read_text(encoding="utf-8"))
 
+    def test_the_record_says_when_the_person_has_ended_the_run(self):
+        # Read by the watch (watch.chat_ending); left out, the run is not ending.
+        self.assertIsNone(self._write(RunCost()))
+        self.assertEqual(self._record()["ending"], "")
+        self.assertIsNone(self._write(RunCost(), ending="the person's word 'stop'"))
+        self.assertEqual(self._record()["ending"], "the person's word 'stop'")
+
     def test_the_path_is_named_by_the_pid(self):
         self.assertEqual(progress_path(self.runs, 4242), self.runs / "agent_run_4242.json")
         self.assertEqual(progress_path(str(self.runs), 7), self.runs / "agent_run_7.json")

@@ -322,3 +322,9 @@ Read from the Pi that morning, and from the code.
   microphone that cannot be opened as listening begins is tried again the
   same way; only a missing recorder program or key is not. 1,987 tests on
   the laptop (78 skipped) and on the Pi.
+- 2026-12-10, evening, later: the watch stays quiet when somebody leaves a
+  conversation they ended themselves that is still finishing (its goodbye,
+  its remembering), at the owner's word: the run says so in its
+  in-progress record, which the watch reads (see "Every ten seconds" in
+  `docs/claude/watch.md`). 1,993 tests on the laptop (78 skipped) and on
+  the Pi.
