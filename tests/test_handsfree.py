@@ -353,12 +353,42 @@ class TheEar(unittest.TestCase):
         self.assertIn("XAI_API_KEY", ear.problem)
         self.popen.assert_not_called()
 
-    def test_no_microphone_is_a_problem_not_a_crash(self):
+    def test_a_microphone_never_found_is_a_problem_after_the_tries_not_a_crash(self):
         ear = self.ear(FakeRecorder(), lambda wav: "")
         with mock.patch.object(hearing, "find_microphone",
                                side_effect=RuntimeError("no microphone was found")):
-            self.assertFalse(ear.start())
-        self.assertEqual(ear.problem, "no microphone was found")
+            self.assertTrue(ear.start())
+            self.assertTrue(until(lambda: ear.problem))
+        self.assertEqual(ear.problem, "the microphone could not be opened: no microphone was "
+                                      f"found (tried {handsfree.REOPEN_TRIES} more times)")
+        self.popen.assert_not_called()
+
+    def test_a_microphone_missing_when_listening_begins_is_tried_again(self):
+        # Gone for a moment as the wait begins (a USB device coming back
+        # after a reset): the next try finds it.
+        ear = self.ear(FakeRecorder(SAID), lambda wav: "Found you.")
+        with mock.patch.object(hearing, "find_microphone",
+                               side_effect=[RuntimeError("no microphone was found"),
+                                            ("mic", "Brio 100")]):
+            self.assertTrue(ear.start())
+            self.assertTrue(until(lambda: ear.take() == "Found you."))
+        self.assertEqual(ear.problem, "")
+        self.assertEqual(ear.note, "the microphone could not be opened at first (no microphone "
+                                   "was found) and was opened a moment later")
+        self.assertEqual(self.popen.call_count, 1)
+
+    def test_a_stop_while_it_tries_to_open_the_microphone_is_at_once(self):
+        ear = self.ear(FakeRecorder(), lambda wav: "", pause=30)
+        with mock.patch.object(hearing, "find_microphone",
+                               side_effect=RuntimeError("no microphone was found")):
+            ear.start()
+            self.assertTrue(until(lambda: ear.state == handsfree.REOPENING))
+            started = time.monotonic()
+            ear.stop()
+        self.assertLess(time.monotonic() - started, 2)
+        self.assertFalse(ear._thread.is_alive())
+        self.assertEqual(ear.problem, "")
+        self.popen.assert_not_called()
 
 
 class FakeEar:
@@ -376,8 +406,10 @@ class FakeEar:
         FakeEar.opened.append(self)
 
     def start(self):
+        # The one reason the real ear does not start at all; a microphone
+        # that cannot be opened yet is tried again on its thread.
         if not FakeEar.starts:
-            self.problem = "no microphone was found"
+            self.problem = "there is no microphone recorder here, or XAI_API_KEY is not set"
         return FakeEar.starts
 
     def take(self):
@@ -468,7 +500,7 @@ class AtTheChatsPrompt(unittest.TestCase):
             self.assertEqual(console.ask(), "first")
             self.assertEqual(console.ask(), "second")
         self.assertEqual(self.out.getvalue().count("Hands-free is not listening"), 1)
-        self.assertIn("no microphone was found. Type instead.", self.out.getvalue())
+        self.assertIn("XAI_API_KEY is not set. Type instead.", self.out.getvalue())
 
     def test_without_hands_free_no_ear_is_opened(self):
         fake_ears(self, "never heard")
@@ -986,7 +1018,7 @@ class InTheInterface(MainCase):
             self.shows("Working out what you said..."),
             now(handsfree.REOPENING),
             Until(lambda: self.app.ear == handsfree.REOPENING, "reopening"),
-            self.shows("The microphone stopped: opening it again..."))
+            self.shows("The microphone is not working: trying again..."))
 
 
 class InANarrowWindow(MainCase):

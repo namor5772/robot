@@ -323,6 +323,14 @@ first.
   says `nobody for 1 min` (the minutes rounded, at least one).
 - An arrival is seen within ten seconds: a look ends about 4 s after its
   tick.
+- Seen at 17:17 that day: the owner said "Stop" (the transcript's last
+  heard line) and left, and the first look without them, within ten
+  seconds, found the conversation still finishing (its goodbye, its
+  remembering), counted it as running, and said "I see nobody so I'll stop
+  listening": the sentence the owner had asked to be left out after a
+  conversation they ended themselves (see "What it is"). With a look a
+  minute the conversation had mostly finished by the first look that
+  missed them. The owner was told; nothing was changed for it.
 - Seen on the Pi from 15:52 to 16:06 that day, with a conversation of the
   watch's listening from 15:50: 82 looks and none failed (three were
   `nobody, not said yet: the microphone in use`, the owner out of view for

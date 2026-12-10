@@ -318,4 +318,7 @@ Read from the Pi that morning, and from the code.
   "A recorder that ends by itself" in `docs/claude/handsfree.md`). 1,985
   tests on the laptop (78 skipped) and on the Pi; tried on the Pi's real
   microphone (a killed recorder replaced in 3.3 s; five recorders started
-  during the watch's photo, all working).
+  during the watch's photo, all working). Then, also at the owner's word, a
+  microphone that cannot be opened as listening begins is tried again the
+  same way; only a missing recorder program or key is not. 1,987 tests on
+  the laptop (78 skipped) and on the Pi.

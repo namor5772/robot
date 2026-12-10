@@ -1368,12 +1368,14 @@ speaking, so it does not hear itself.
   watch starts is not started that way, so they switch the Pi off there too.
 - If the microphone stops by itself while the robot listens (the webcam,
   which is also the microphone, busy taking the watch's photo; a hiccup on
-  the USB), it is opened again after three seconds, up to five times in a
-  row, and the screen says so once. Meanwhile the interface's bottom line
-  says "The microphone stopped: opening it again...".
-- If the microphone cannot be used (another program has it, or no xAI key),
-  a warning says so once and typing goes on working. When another program
-  has it, that warning comes after those five tries, some 15 seconds.
+  the USB), or cannot be found as the robot begins to listen, it is tried
+  again after three seconds, up to five times in a row, and the screen
+  says so once when it works again. Meanwhile the interface's bottom line
+  says "The microphone is not working: trying again...".
+- If the microphone cannot be used (another program has it, none is there,
+  or there is no xAI key), a warning says so once and typing goes on
+  working. Without the key that is at once; otherwise after those five
+  tries, some 15 seconds.
 - Every message is one transcription, about a hundredth of a cent, billed by
   xAI and not in the robot's cost log.
 - There is one microphone and one pair of speakers. Of two runs that both

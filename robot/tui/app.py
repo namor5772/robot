@@ -76,7 +76,7 @@ FLAGS = {"activity": True, "thinking": False, "tool_calls": False, "debug": Fals
 EAR_NOTICES = {handsfree.LISTENING: " Listening: speak, or type your message ",
                handsfree.HEARING: " Hearing you... ",
                handsfree.WORKING: " Working out what you said... ",
-               handsfree.REOPENING: " The microphone stopped: opening it again... "}
+               handsfree.REOPENING: " The microphone is not working: trying again... "}
 
 HELP_TEXT = """\
 GETTING AROUND

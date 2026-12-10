@@ -296,17 +296,29 @@ is now more often started, or running, while the camera takes a photo.
   again)". The busy microphone of the check above would now be tried for
   some 15 s before that.
 - While it waits to start again, `state` is `REOPENING`, and the
-  interface's bottom line says "The microphone stopped: opening it
-  again...". Each new recorder gets a new `Segmenter`, so its first second,
-  the thump of a microphone that was resting, is not looked at.
+  interface's bottom line says "The microphone is not working: trying
+  again..." (until later that day "The microphone stopped: opening it
+  again..."). Each new recorder gets a new `Segmenter`, so its first
+  second, the thump of a microphone that was resting, is not looked at.
 - A `stop()` during the pause is at once (the thread waits on the stop's
   own event). The recorder is swapped under a lock, and one started while
   `stop()` ran is ended by the thread itself: none is left recording for
   nobody.
-- Not changed: a microphone that cannot be opened when a wait begins
-  (`start()` False: no recorder program, no key, no microphone found) is
-  tried once in that wait, as before ("one try for each wait, not ten a
-  second", in the tests).
+- A microphone that cannot be opened when a wait begins, later that day,
+  at the owner's word ("cover the missing microphone at the start too"):
+  it is tried again the same way. `start()` is False only where hearing
+  cannot work at all (no recorder program, or no key), which no pause
+  mends: that is tried once in a wait, as before ("one try for each wait,
+  not ten a second", in the tests, whose stand-in ear now gives that
+  reason). Any other failure to open (no microphone found, the recorder
+  program failing to start) is kept as the reason, and the thread starts
+  with the tries. The note then says "the microphone could not be opened
+  at first (...) and was opened a moment later", and after the last try
+  the problem is "the microphone could not be opened: ... (tried 5 more
+  times)". Not tried live: when the session came to it, a conversation of
+  the owner's had the microphone, and the check stopped itself. What is
+  new there is only the first lookup failing; the tries themselves are
+  the ones tried below.
 - Tried on the Pi that day, from a scratch copy, on the real microphone,
   with a stand-in for the transcription (nothing sent, nothing kept) and
   no run in progress. An ear's `arecord` killed with SIGKILL was followed
@@ -317,10 +329,13 @@ is now more often started, or running, while the camera takes a photo.
   of 2026-12-08 (see "What it waits for" in `docs/claude/watch.md`) and one
   more that afternoon, nine recorders in nine started during a photo on
   the Pi 4. The failure of 2026-11-22 was on the 3 A+.
-- Tests: six in `TheEar` (started again and listening goes on; every try
-  failed; the count starts anew; the microphone gone for a moment; a stop
-  during the pause; a recorder started as the ear is stopped), the note
-  shown once by the console, and the interface's bottom line.
+- Tests: eight in `TheEar` (started again and listening goes on; every
+  try failed; the count starts anew; the microphone gone for a moment; a
+  stop during the pause; a recorder started as the ear is stopped; a
+  microphone missing when listening begins, found on the next try; a stop
+  during those tries) and one changed (a microphone never found is a
+  problem after the tries), the note shown once by the console, and the
+  interface's bottom line.
 
 ## The program says the replies
 

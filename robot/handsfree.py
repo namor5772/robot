@@ -38,9 +38,10 @@ MIN_FLOOR = 40.0  # a room is never taken to be quieter than this
 LISTENING, HEARING, WORKING = "listening", "hearing", "working"
 REOPENING = "reopening"  # waiting to start the recorder again
 
-# A recorder that ends by itself is started again after REOPEN_AFTER seconds,
-# up to REOPEN_TRIES times in a row; one that gives sound again starts the
-# count anew. Only when every try has failed has listening ended (`problem`).
+# A recorder that ends by itself, or a microphone that cannot be opened when
+# listening begins, is tried again after REOPEN_AFTER seconds, up to
+# REOPEN_TRIES times in a row; a recorder that gives sound starts the count
+# anew. Only when every try has failed has listening ended (`problem`).
 # Since 2026-12-10, at the owner's word: the microphone is the webcam's, and
 # with the watch's photo every ten seconds a recorder is more often started
 # while the camera is busy. Without this, a conversation that nobody types to
@@ -174,8 +175,8 @@ class Ear:
     start() opens the microphone, take() gives the words of an utterance once
     there are some (else None), stop() closes the microphone. `state` says
     what the ear is doing, and `problem` why it is not listening. A recorder
-    that ends by itself is started again (see REOPEN_AFTER); `note` then says
-    so, once.
+    that ends by itself, or a microphone that cannot be opened when listening
+    begins, is tried again (see REOPEN_AFTER); `note` then says so, once.
     """
 
     def __init__(self, transcribe=hearing.transcribe):
@@ -189,9 +190,14 @@ class Ear:
         self.problem = ""   # why listening ended, when it ended by itself
         self.trouble = ""   # the last thing that went wrong without ending it
         self.note = ""      # something that went wrong and was put right
+        self._not_opened = ""  # why start() could not open the microphone
 
     def start(self) -> bool:
-        """Open the microphone. False, with `problem` set, when that cannot be."""
+        """Open the microphone. False, with `problem` set, only when hearing
+        cannot work here at all: no recorder program, or no key. A microphone
+        that cannot be opened yet (none found: a USB device coming back after
+        a reset) is tried again on the ear's thread, as a recorder that ends
+        by itself is."""
         if not hearing.available():
             self.problem = (f"there is no microphone recorder here, or {hearing.KEY_ENV} "
                             "is not set")
@@ -199,8 +205,7 @@ class Ear:
         try:
             self._process = self._recorder()
         except (OSError, RuntimeError) as error:
-            self.problem = str(error)
-            return False
+            self._not_opened = " ".join(str(error).split())[:200] or "no reason given"
         self._thread = threading.Thread(target=self._listen, name="ear", daemon=True)
         self._thread.start()
         return True
@@ -240,26 +245,33 @@ class Ear:
     def _listen(self):
         segmenter = Segmenter()
         process = self._process
-        why, tries = "", 0  # why the recorder ended, while it is being started again
+        # Why there is no recorder, while one is being started again, and
+        # whether one had run (it stopped) or none could be opened yet.
+        why, stopped, tries = self._not_opened, False, 0
+        if process is None:
+            process, tries = self._reopen(tries)
+            if process is None:
+                self._give_up(why, stopped)
+                return
         while not self._stopping.is_set():
             chunk = process.stdout.read(CHUNK_BYTES)
             if len(chunk) < CHUNK_BYTES:  # the recorder has ended
                 if self._stopping.is_set():
                     return
-                said = process.stderr.read().decode("utf-8", "replace")
-                why = why or " ".join(said.split())[:200] or "no reason given"
+                if not why:
+                    said = process.stderr.read().decode("utf-8", "replace")
+                    why, stopped = " ".join(said.split())[:200] or "no reason given", True
                 _end(process)
                 process, tries = self._reopen(tries)
                 if process is None:
-                    if not self._stopping.is_set():
-                        self.problem = f"the microphone stopped: {why}" + (
-                            f" (tried {REOPEN_TRIES} times to start it again)"
-                            if REOPEN_TRIES else "")
+                    self._give_up(why, stopped)
                     return
                 segmenter = Segmenter()  # a new recorder starts with its thump again
                 continue
             if why:  # the new recorder gives sound: listening is as it was
-                self.note = f"the microphone stopped ({why}) and was opened again"
+                self.note = (f"the microphone stopped ({why}) and was opened again" if stopped
+                             else f"the microphone could not be opened at first ({why}) and "
+                                  "was opened a moment later")
                 why, tries = "", 0
             sound = segmenter.feed(chunk)
             if sound is None:
@@ -303,3 +315,15 @@ class Ear:
             self.state = LISTENING
             return process, tries
         return None, tries
+
+    def _give_up(self, why, stopped):
+        """Every try has failed: listening is at an end, and `problem` says
+        why. Nothing is said when the ear was stopped meanwhile."""
+        if self._stopping.is_set():
+            return
+        if stopped:
+            self.problem = f"the microphone stopped: {why}" + (
+                f" (tried {REOPEN_TRIES} times to start it again)" if REOPEN_TRIES else "")
+        else:
+            self.problem = f"the microphone could not be opened: {why}" + (
+                f" (tried {REOPEN_TRIES} more times)" if REOPEN_TRIES else "")
