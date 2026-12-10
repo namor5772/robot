@@ -365,7 +365,9 @@ show the user the output. The user does not want to be asked to test things.
 - Some tests start real processes (`test_spawn`, `test_costs`). One such test
   was timing-dependent on a busy Pi and was fixed on 2026-11-16; if a test
   fails once and then passes, find the race instead of rerunning until green
-  (running the suite with all four cores loaded brought that one out).
+  (running the suite with all four cores loaded brought that one out). Keep
+  a run's whole output, or the failure cannot be named
+  (`docs/claude/testing.md`).
 - On the laptop, long heredocs with quotes passed to the Bash tool have
   broken several times, and backslashes in them are rewritten (a `\x11` in a
   heredoc reached the file as the control character itself). Use the Write

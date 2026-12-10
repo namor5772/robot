@@ -10,6 +10,17 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   `relay.clear`. `relay._while_not_in_use` now tries again for up to two
   seconds on a `PermissionError`. Linux has no such rule; on the Pi the first
   try is the only one.
+- Not found, on 2026-12-10, on the laptop: one full run of the 1,993 tests
+  ended `FAILED (failures=1)`, and the eight full runs after it passed, one
+  of them with 12 of the 16 cores kept busy, as did 20 runs of
+  `test_handsfree` alone (its newest tests wait on threads) and the run on
+  the Pi. Which test failed is not known: the command kept only the last
+  four lines (`| Select-Object -Last 4`), and that drops the line of dots,
+  which shows where the `F` fell, and the `FAIL:` block with its
+  traceback. So keep a full run's whole output in a file (`*> FILE` in
+  PowerShell, `> FILE 2>&1` in bash) and read the summary from there. The
+  laptop's own speed varies a lot: the same suite took 58 to 186 s that
+  evening, and the fastest run was the loaded one.
 - On the desktop the Bash tool does not work (see "The two PCs") and the
   PowerShell tool does its job. What was tried there on 2026-11-22, with
   PowerShell 7.7:

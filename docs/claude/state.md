@@ -343,4 +343,8 @@ Read from the Pi that morning, and from the code.
   (`watch.md`), the heat of the looks every ten seconds (`hardware.md`),
   "shut down" beside "bye" (`interface.md`, `memory.md`), and the two
   index lines in `CLAUDE.md`. The docstrings of `robot/watch.py` say
-  that the timer runs `tick`. No behaviour changed: the same 1,993 tests.
+  that the timer runs `tick`. No behaviour changed: the same 1,993 tests
+  pass on the laptop (78 skipped) and, after the deploy, on the Pi (2
+  skipped, 68 s, 57 to 61 degrees). One run on the laptop had a single
+  failure that eight more runs did not repeat; which test it was is not
+  known (see `docs/claude/testing.md`).
