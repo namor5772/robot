@@ -417,7 +417,7 @@ ROBOT_WATCH_DETECTOR=api      # or no such line: the instruction Watch
 
 - Every look reads the line, so the next minute's look goes by it, and
   `watch.sh status` says which one looks.
-- A look takes about four seconds and ends with YOLOE's best score for a
+- A look takes about five seconds and ends with YOLOE's best score for a
   person, from 0 to 1: `journalctl -u robot-watch` shows lines such as
   `person: started the chat 'JustChat' (YOLOE 0.87)`. From 0.20 it counts
   as somebody there; a line `ROBOT_WATCH_YOLOE_CONFIDENCE=0.3` in `.env`

@@ -260,6 +260,21 @@ flag which would enable the choice of the watch version system wide."
   a day: the photo no longer leaves the Pi. A look with YOLOE leaves no
   line in the cost log and no saved chat; `prune_chats` still runs, and
   the newest 60 of the API's looks' chats stay.
+- Live on the Pi since 14:28:33 on 2026-12-10, when the line
+  `ROBOT_WATCH_DETECTOR=yoloe` went into its `.env` (there was none; the
+  file kept its mode 600). The deploy before it installed the packages
+  (the second deploy, as said above), and the export script put the
+  model there in one run from the laptop. The first three looks:
+  `14:29:05 nobody, as before (YOLOE 0.01)`, the same at 14:30:05
+  (0.01) and 14:31:05 (0.02). Each ended 5 s after the minute (the
+  API's 8 to 9 s) and took 3.6 s of processor time in all, the photo
+  included (systemd's `Consumed`; the API's 5.4 s), at 51 degrees.
+  Nobody came into view while the session watched, so no change to a
+  person had happened live. The installed program gave PERSON to three
+  of the calibration's photos that the API had called PERSON (0.92,
+  0.54, 0.63) and NOBODY (0.00) to two it had called NOBODY. The owner
+  was told, and that `ROBOT_WATCH_DETECTOR=api` (or removing the line)
+  brings the API's looks back at the next minute.
 
 ## What it waits for
 

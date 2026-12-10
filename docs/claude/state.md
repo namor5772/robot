@@ -301,6 +301,8 @@ Read from the Pi that morning, and from the code.
   `docs/claude/watch.md`): `robot/yoloe.py`, `scripts/yoloe_export.py`,
   `requirements-yoloe.txt`. Size s and a score of 0.20 were chosen
   against the API's verdicts on 44 of the robot's photos. 1,971 tests on
-  the laptop (78 skipped), 45 of them new; all of them also passed on the
-  Pi in a scratch copy before the push. The check's sustained load made
-  four of the owner's looks fail (see "Target device").
+  the laptop (78 skipped) and on the Pi (2 skipped), 45 of them new; all
+  of them also passed on the Pi in a scratch copy before the push. The
+  check's sustained load made four of the owner's looks fail (see
+  "Target device"). The Pi's watch looks with YOLOE since 14:28 that day:
+  `ROBOT_WATCH_DETECTOR=yoloe` in its `.env`.
