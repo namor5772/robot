@@ -469,8 +469,9 @@ show the user the output. The user does not want to be asked to test things.
   purpose: 2.8.0 sends API version 2026-10-21, has no `temperature`
   parameter, sends the key as a Bearer token, and is built on `httpx2`.
   `requirements-yoloe.txt`: numpy, Pillow, onnxruntime, for that detector
-  alone; `deploy.sh` installs it. Without it a PC skips its tests (the
-  laptop's `.venv` has it since 2026-12-10, the desktop's not yet).
+  alone; `deploy.sh` installs it. Without it a PC skips 11 of its tests:
+  the laptop's `.venv` has it, the desktop's goes without, at the owner's
+  word (2026-12-10). Do not install it there unasked.
 - `RandomCommands.txt` in the checkout is the owner's own notes file, not
   part of the program: it is in `.gitignore` since 2026-11-25, on both
   PCs, and is left alone.
