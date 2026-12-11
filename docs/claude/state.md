@@ -397,5 +397,6 @@ Read from the Pi that morning, and from the code.
   afterwards. The tool itself, on the Pi, on a made-up CMYK picture in
   `/tmp` (removed again): a turn by 30 degrees wrote white corners, at no
   cost. The watch started a hands-free conversation in the minute of the
-  deploy (07:56:45) and it ran throughout: it was left alone, lost
-  nothing to the tests, and keeps the code it loaded until it ends.
+  deploy (07:56:45 by its session name), and the tests ran beside it: it
+  was left alone, was still running when they had ended (seen at
+  07:59:21), and keeps the code it loaded until it ends.
