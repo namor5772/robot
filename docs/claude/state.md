@@ -448,3 +448,19 @@ Read from the Pi that morning, and from the code.
   2,050 tests pass there (3 skipped; 68.7 s, 56.0 degrees at the end).
   Its log and the tests' stale tmux socket were removed from `/tmp`;
   nothing was restarted.
+- 2026-12-12, the day's last: what that measuring had found and left was
+  put right at the owner's word, as in MyAgent's copy the same day (see
+  "What that last measuring found" in "Editing a picture", `pictures.md`).
+  A grey picture of 16 or 32 bits is scaled to 8 bits where a step or a
+  kind of file needs them, and never cut off to a white sheet; `grayscale`
+  and `saturation` leave it and its depth alone; the white of a 32-bit
+  picture is read once, when the file is opened (Claude's choice, not
+  looked at by the owner). `overwrite` of a grey TIFF works on Windows. A
+  LAB picture's `grayscale` and PNG result work, and an adjustment gives
+  it no alpha channel. A grey or an RGB PNG that is clear by a transparent
+  colour stays clear through a step that changes or resamples its pixels,
+  which is wider than the list had named. No description changed; the
+  notes of the steps that make a picture 8-bit say so. Left: a picture of
+  32-bit fractions as PNG. 2,063 tests pass on the laptop (78 skipped), 13
+  of them new in `tests/test_image_edit.py`; twelve tests failed before
+  the change.

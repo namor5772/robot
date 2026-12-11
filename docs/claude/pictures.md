@@ -224,7 +224,8 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     alpha, a palette colour, a grey level, an RGB colour), are white where
     they were clear, as BMP and as JPEG.
 - Found by that last measuring and left, nobody having asked. The first
-  is the largest thing the tool gets wrong:
+  is the largest thing the tool gets wrong. (All four were put right
+  later the same day, at the owner's word: the point after this one.)
   - A grey picture of 16 or 32 bits is turned WHITE by every step that
     makes it 8-bit: `grayscale`, the four adjustments, `blur`,
     `auto_contrast` and `text`; and by saving it as JPEG, BMP, WebP or
@@ -235,11 +236,13 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
   - On Windows, `overwrite` of an uncompressed grey TIFF fails ("Access is
     denied"; nothing is replaced and the temporary file is removed):
     measured for 8-bit and 16-bit grey, while an RGB and a float TIFF were
-    replaced. Pillow maps such a file into memory and keeps it mapped
-    while the name of the opened picture is bound, closed or not, and
-    `edit_file` still holds that name when it moves the result over the
-    original. Dropping the name first releases the file (tried in a
-    probe, not in the tool).
+    replaced. The cause was probed under Pillow 12.1.1, in MyAgent's
+    venv: Pillow maps such a file into memory and keeps it mapped while
+    the name of the opened picture is bound, closed or not, and
+    `edit_file` still held that name when it moved the result over the
+    original. Under 13.0.0 only the failure was measured here, and the
+    same remedy ends it. The Pi is not affected: `overwrite` of a 16-bit
+    TIFF replaced the file there.
   - LAB has more wrong with it than its corners: `grayscale` raises, a PNG
     result raises ("cannot write mode LAB as PNG"; the same for YCbCr),
     and an adjustment gives the picture an alpha channel, because
@@ -248,6 +251,49 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     (measured for brightness: nothing is clear in the result). And Pillow
     13 will not write a 32-bit integer picture as PNG, where 12.1.1 wrote
     16 bits.
+- What that last measuring found, put right on 2026-12-12 at the owner's
+  word, as in MyAgent's copy the same day.
+  - A grey picture of 16 or 32 bits is scaled to 8 bits and never cut
+    off. `grey8` scales it so that its white becomes 255 (a 16-bit one by
+    way of a 32-bit copy, in both byte orders). The steps that work on
+    8-bit pixels (brightness, contrast, sharpness, blur, auto contrast,
+    text) make the picture 8-bit grey and say so in their note:
+    "brightness x1.1 (the 16-bit picture was made 8-bit for this)". The
+    kinds of file that hold 8 bits (JPEG, BMP, GIF, WebP) get the scaled
+    picture. `grayscale` and `saturation` have nothing to do on a grey
+    picture and leave it and its depth alone ("grayscale: nothing to do,
+    the picture is grey already"). A TIFF keeps the depth and a PNG 16
+    bits; a picture of 32-bit whole numbers is written as a 16-bit PNG,
+    cut off at 65535, which Pillow 13 will not do by itself.
+  - The white of a 32-bit picture is read once. It has none of its own,
+    so it is the lightest value in it (the choice recorded above), read
+    when the file is opened and handed to the steps and to the save. A
+    turn or a resize overshoots that value (60000 became 71177): read
+    again afterwards, the white would have moved and the whole picture
+    darkened. Claude's choice as well, not looked at by the owner.
+  - `overwrite` of a grey TIFF works on Windows: `edit_file` lets go of
+    the opened picture's name before the steps.
+  - LAB: `_has_alpha` names the three modes that have an alpha channel,
+    in place of `"A" in im.mode` in four places. `grayscale` goes by way
+    of RGB, an adjustment and text make the picture RGB with no alpha
+    channel, and a PNG or WebP result is made RGB, a YCbCr picture's too.
+  - A transparent colour stays clear. The list named brightness dropping
+    a grey PNG's transparent grey level. Measured, auto contrast and text
+    dropped it too, and a resize, a turn by an odd angle and a blur
+    smeared it, in a grey and in an RGB PNG alike, so the change was made
+    wider than the list: before any step that changes or resamples the
+    pixels such a picture gets an alpha channel in place of the colour
+    (`_alpha_in_place_of_key`), and the result is grey with alpha, or
+    RGBA. A flip, a crop and a turn by 90 degrees keep the colour itself.
+  - The figures, which the tests hold: a 16-bit PNG of 20000 with a
+    square of 60000 is 77 and 233 after such a step and in such a file; a
+    32-bit picture of 20000 and 60000 (or 0.25 and 0.75) is 85 and 255,
+    also after a turn by 30 degrees; a LAB TIFF is grey 74; the two PNGs
+    clear by a colour keep all 1,200 clear pixels through brightness,
+    auto contrast and text, the block's area through a resize and a blur,
+    and get clear corners from a turn.
+  - Left, and never on a list: a picture of 32-bit fractions cannot be
+    saved as PNG (Pillow's "cannot write mode F as PNG"); a TIFF holds it.
 - A photo's EXIF orientation is applied first; the rest of its EXIF (date,
   camera) is written back without the orientation tag and without the
   stored width and height, and its colour profile while the picture keeps
@@ -293,11 +339,15 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
 - Checked on the Pi on 2026-12-11 with `claude-haiku-5-5` (see `state.md`):
   one call with two steps, US$0.0024, the file right when read back. The
   tests pass there with deprecation warnings made errors (Pillow 13).
-- `tests/test_image_edit.py` (57 tests; all but six skipped without
+- `tests/test_image_edit.py` (70 tests; all but six skipped without
   Pillow): each step on real files, the corners of a turn by an odd angle
   read back from the saved file (a LAB and a YCbCr TIFF among them), what
   lies on white in a BMP and in a JPEG, grey pictures of 16 and 32 bits
-  turned by an odd angle, what stays clear in a result saved as
+  (turned by an odd angle, scaled where 8 bits are needed, their depth
+  kept where it can be, the white of 32 bits held through a turn),
+  `overwrite` on a grey TIFF, a LAB picture's grayscale, adjustments and
+  PNG result, a PNG that is clear by a transparent colour, what stays
+  clear in a result saved as
   GIF (through each kind of step, from a PNG with an alpha channel, at
   the half-solid mark, and in a large picture, where the clear entry must
   be inside the file's colour table), the saving rules, the photo

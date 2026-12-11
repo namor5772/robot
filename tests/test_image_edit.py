@@ -473,6 +473,213 @@ class DeepGrey(Case):
                 self.assertEqual((out.mode, out.size), (mode, (100, 200)))
                 self.assertEqual(out.getpixel((90, 10)), value)  # the square, at the top right
 
+    # Where 8 bits are needed the picture is scaled, its white becoming 255.
+    # Pillow's own way cuts every value over 255 off at white: a 16-bit
+    # picture came out of each of these as a white sheet.
+
+    def values(self, path):
+        """(mode, the flat middle, where the lighter square is) of a saved
+        file; the two as 8-bit grey unless the file is deep grey itself."""
+        out = self.opened(path)
+        w, h = out.size
+        deep = out.mode in ("L", "I", "F") or out.mode.startswith("I;16")
+        grey = out if deep else out.convert("L")
+        return out.mode, grey.getpixel((w // 2, h // 2)), grey.getpixel((10, 10))
+
+    def test_a_step_that_needs_8_bits_scales_the_picture_and_says_so(self):
+        pictures = (("scan.png", "I;16", 77, 233), ("scan_be.tif", "I;16B", 77, 233),
+                    ("depth.tif", "I", 85, 255), ("field.tif", "F", 85, 255))
+        steps = ({"op": "brightness", "factor": 1}, {"op": "contrast", "factor": 1},
+                 {"op": "sharpness", "factor": 1}, {"op": "blur", "radius": 0.5},
+                 {"op": "text", "text": "x", "position": "bottom-right"})
+        for name, mode, middle, square in pictures:
+            self.deep(name, mode)
+            for step in steps:
+                with self.subTest(picture=name, step=step["op"]):
+                    done = self.edit([step])
+                    got = self.values(done["path"])
+                    self.assertEqual(got[0], "L")
+                    self.assertAlmostEqual(got[1], middle, delta=1)
+                    self.assertAlmostEqual(got[2], square, delta=2)
+                    self.assertIn("made 8-bit", done["notes"][0])
+
+    def test_auto_contrast_stretches_what_was_scaled(self):
+        self.deep("scan.png", "I;16")
+        mode, middle, square = self.values(self.edit([{"op": "auto_contrast"}])["path"])
+        self.assertEqual((mode, middle), ("L", 0))
+        self.assertGreaterEqual(square, 254)
+
+    def test_grayscale_and_saturation_leave_a_grey_picture_and_its_depth_alone(self):
+        self.deep("scan.png", "I;16")
+        for step in ({"op": "grayscale"}, {"op": "saturation", "factor": 0.5}):
+            with self.subTest(op=step["op"]):
+                done = self.edit([step])
+                self.assertEqual(self.values(done["path"]), ("I;16", 20000, 60000))
+                self.assertIn("nothing to do", done["notes"][0])
+
+    def test_an_8_bit_kind_of_file_gets_the_picture_scaled(self):
+        flip = [{"op": "flip", "direction": "vertical"}]  # the middle stays where it is
+        self.deep("scan.png", "I;16")
+        names = ["scan.jpg", "scan.bmp", "scan.gif"]
+        if features.check("webp"):
+            names.append("scan.webp")
+        for name in names:
+            with self.subTest(name=name):
+                done = self.edit(flip, save_path=str(self.folder / name))
+                self.assertAlmostEqual(self.values(done["path"])[1], 77, delta=3)
+        self.deep("depth.tif", "I")
+        done = self.edit(flip, save_path=str(self.folder / "depth.jpg"))
+        self.assertAlmostEqual(self.values(done["path"])[1], 85, delta=3)
+
+    def test_32_bit_whole_numbers_are_saved_as_a_16_bit_png(self):
+        # Pillow 13 will not write its mode I as PNG; this module makes it 16-bit.
+        self.deep("depth.tif", "I")
+        done = self.edit([{"op": "flip", "direction": "horizontal"}],
+                         save_path=str(self.folder / "depth.png"))
+        out = self.opened(done["path"])
+        self.assertEqual((out.mode, out.getpixel((100, 50)), out.getpixel((190, 10))),
+                         ("I;16", 20000, 60000))
+
+    def test_the_white_of_32_bits_is_read_once_and_held_through_a_turn(self):
+        # A turn overshoots the lightest value (60000 became 71177). Read
+        # again after it, the white would have moved and the picture darkened.
+        for name, mode in (("depth.tif", "I"), ("field.tif", "F")):
+            with self.subTest(name=name):
+                self.deep(name, mode)
+                out = self.opened(self.edit([{"op": "rotate", "degrees": 30},
+                                             {"op": "brightness", "factor": 1}])["path"])
+                self.assertEqual((out.mode, out.getpixel((0, 0))), ("L", 255))
+                self.assertAlmostEqual(out.getpixel((112, 94)), 85, delta=1)
+                out = self.opened(self.edit([{"op": "rotate", "degrees": 30}],
+                                            save_path=str(self.folder / (name + ".jpg")))["path"])
+                self.assertGreaterEqual(out.getpixel((0, 0)), 250)
+                self.assertAlmostEqual(out.getpixel((112, 94)), 85, delta=3)
+
+
+class ReplaceTiff(Case):
+    """`overwrite` on a grey TIFF that is not compressed. Pillow maps such a
+    file into memory and keeps it mapped for as long as the name of the
+    opened picture is bound, and on Windows a mapped file cannot be replaced.
+    (On the Pi it always could.)"""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    @staticmethod
+    def what(path):
+        with Image.open(path) as im:  # a name of its own, gone when this returns
+            return im.mode, im.size
+
+    def test_overwrite_replaces_an_8_bit_and_a_16_bit_grey_tiff(self):
+        for name, im in (("grey8.tif", Image.new("L", (60, 40), 80)),
+                         ("grey16.tif", Image.new("I", (60, 40), 20000).convert("I;16"))):
+            with self.subTest(name=name):
+                self.source = self.folder / name
+                im.save(self.source)
+                done = self.edit([{"op": "rotate", "degrees": 90}], overwrite=True)
+                self.assertTrue(done["replaced"])
+                self.assertEqual(self.what(self.source), (im.mode, (40, 60)))
+        self.assertEqual(self.files(), ["grey16.tif", "grey8.tif"])
+
+
+class Lab(Case):
+    """A LAB picture, beyond its corners. `"A" in mode` was the module's test
+    for an alpha channel, and "LAB" has an A in it."""
+
+    def setUp(self):
+        super().setUp()
+        self.source = self.folder / "lab.tif"
+        Image.new("LAB", (200, 100), (80, 128, 128)).save(self.source)
+
+    def what(self, path):
+        out = self.opened(path)
+        return out.mode, out.convert("RGB").getpixel((100, 50))
+
+    def test_grayscale_makes_it_grey(self):
+        mode, grey = self.what(self.edit([{"op": "grayscale"}])["path"])
+        self.assertEqual(mode, "L")
+        self.assertTrue(near(grey, (74, 74, 74), 3), grey)
+
+    def test_an_adjustment_and_text_give_it_no_alpha_channel(self):
+        for step in ({"op": "brightness", "factor": 1},
+                     {"op": "text", "text": "x", "position": "bottom-right"}):
+            with self.subTest(op=step["op"]):
+                mode, grey = self.what(self.edit([step])["path"])
+                self.assertEqual(mode, "RGB")
+                self.assertTrue(near(grey, (74, 74, 74), 3), grey)
+
+    def test_it_can_be_saved_as_png_and_as_webp(self):
+        names = ["lab.png"] + (["lab.webp"] if features.check("webp") else [])
+        for name in names:
+            with self.subTest(name=name):
+                done = self.edit([{"op": "flip", "direction": "vertical"}],
+                                 save_path=str(self.folder / name))
+                mode, grey = self.what(done["path"])
+                self.assertEqual(mode, "RGB")
+                self.assertTrue(near(grey, (74, 74, 74), 3), grey)
+
+
+class KeyedTransparency(Case):
+    """A grey or an RGB PNG that is clear by a transparent COLOUR and has no
+    alpha channel. A step that changes the pixels lost the colour, and one
+    that resamples them smeared it; the picture now gets an alpha channel
+    before such a step."""
+
+    BLOCK = (160, 70, 200, 100)  # 1,200 pixels, at the bottom right
+
+    def setUp(self):
+        super().setUp()
+        grey = Image.new("L", (200, 100), 80)
+        grey.paste(30, self.BLOCK)
+        grey.save(self.folder / "grey.png", transparency=30)
+        rgb = Image.new("RGB", (200, 100), RED)
+        rgb.paste(BLUE, self.BLOCK)
+        rgb.save(self.folder / "rgb.png", transparency=BLUE)
+
+    def after(self, name, step):
+        """(mode, fully clear pixels, alpha at the top left, pixels less than
+        half solid) of the picture `name` after `step`."""
+        self.source = self.folder / name
+        out = self.opened(self.edit([step])["path"])
+        alpha = out.convert("RGBA").getchannel("A")
+        data = alpha.tobytes()
+        return (out.mode, data.count(0), alpha.getpixel((0, 0)),
+                sum(1 for value in data if value < 128))
+
+    def test_a_step_that_changes_the_pixels_keeps_every_clear_pixel(self):
+        for name in ("grey.png", "rgb.png"):
+            for step in ({"op": "brightness", "factor": 1.2}, {"op": "auto_contrast"},
+                         {"op": "text", "text": "Hi", "position": "top-left"}):
+                with self.subTest(picture=name, step=step["op"]):
+                    mode, clear, _, _ = self.after(name, step)
+                    self.assertIn(mode, ("LA", "RGBA"))
+                    self.assertEqual(clear, 1200)
+
+    def test_a_resize_a_turn_and_a_blur_keep_the_clear_block_whole(self):
+        # With an alpha channel the block keeps its area and gets a soft edge.
+        for name in ("grey.png", "rgb.png"):
+            with self.subTest(picture=name, step="resize"):
+                mode, _, _, block = self.after(name, {"op": "resize", "width": 100})
+                self.assertIn(mode, ("LA", "RGBA"))
+                self.assertEqual(block, 300)  # a quarter of the 1,200
+            with self.subTest(picture=name, step="rotate"):
+                _, clear, corner, _ = self.after(name, {"op": "rotate", "degrees": 30})
+                self.assertEqual(corner, 0)  # a new corner is clear as well
+                self.assertGreater(clear, 22100 + 1000)  # the four corners and the block
+            with self.subTest(picture=name, step="blur"):
+                mode, _, _, block = self.after(name, {"op": "blur", "radius": 2})
+                self.assertIn(mode, ("LA", "RGBA"))
+                self.assertTrue(1150 <= block <= 1250, block)
+
+    def test_a_step_that_leaves_the_pixels_alone_keeps_the_colour_itself(self):
+        for name, mode in (("grey.png", "L"), ("rgb.png", "RGB")):
+            for step in ({"op": "flip", "direction": "horizontal"},
+                         {"op": "rotate", "degrees": 90}):
+                with self.subTest(picture=name, step=step["op"]):
+                    self.assertEqual(self.after(name, step)[:2], (mode, 1200))
+
 
 class BadSteps(Case):
     def test_each_is_a_sentence_and_nothing_is_written(self):

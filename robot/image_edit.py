@@ -30,9 +30,18 @@ The rules:
   PNG, WebP and TIFF as it is, a GIF as its one clear palette entry (every
   pixel less than half solid). A JPEG and a BMP cannot: there the picture is
   laid on white, however it was clear.
-- Grey pictures of 16 and 32 bits turn by any angle and keep their depth; a
-  16-bit one is turned as a 32-bit copy, because Pillow's own turn spoils
-  16-bit pixels.
+- Grey pictures of 16 and 32 bits keep their depth where a step or a kind of
+  file can hold it: a turn by any angle (a 16-bit one as a 32-bit copy,
+  because Pillow's own turn spoils 16-bit pixels), a flip, a crop, a resize;
+  grayscale and saturation, which have nothing to do on a grey picture; a
+  TIFF, and 16 bits of it as a PNG. A step that works on 8-bit pixels (the
+  other adjustments, blur, auto contrast, text) and a kind of file that
+  holds 8 bits get the picture scaled, its white becoming 255, and the
+  step's note says so. Pillow's own conversion would cut it off to a white
+  sheet. A 32-bit picture's white is the lightest value in it when the file
+  is opened.
+- A grey or an RGB picture that is clear by one transparent colour gets an
+  alpha channel before a step that changes or resamples its pixels.
 - Numbers (crop, resize, a text step's x / y and size) are pixels of the
   full-size image as it is at that step.
 - A photo's EXIF orientation is applied first. The rest of its EXIF goes
@@ -274,7 +283,7 @@ def _parse_text(step, index):
 
 # --- applying them ------------------------------------------------------------
 
-def _corner_fill(im):
+def _corner_fill(im, white=None):
     """What a rotation by an odd angle fills the new corners with:
     transparent where the picture can be, white where it cannot. White is
     given in the picture's own kind of colour:
@@ -284,8 +293,8 @@ def _corner_fill(im):
     - In LAB and in YCbCr white is full lightness with nothing on the two
       colour axes; the three 255s are orange in the one and pink in the
       other.
-    - In 16-bit grey it is 65535. A 32-bit grey picture (I, F) has no white
-      of its own and gets the lightest value it holds."""
+    - In a grey picture of 16 or 32 bits it is that picture's white (see
+      white_of), which `white` carries when it has been read already."""
     if im.mode == "RGBA":
         return (255, 255, 255, 0)
     if im.mode in ("LA", "PA"):
@@ -298,11 +307,62 @@ def _corner_fill(im):
         return (0, 0, 0, 0)
     if im.mode in ("LAB", "YCbCr"):
         return (255, 128, 128)
-    if im.mode.startswith("I;16"):
-        return 65535
-    if im.mode in ("I", "F"):
-        return im.getextrema()[1]
+    if is_deep_grey(im):
+        return white_of(im) if white is None else white
     return (255, 255, 255)
+
+
+def _has_alpha(im) -> bool:
+    """Whether the picture has an alpha channel. Asking for an "A" in the
+    mode's name is not the same: "LAB" has one and no alpha channel."""
+    return im.mode in ("RGBA", "LA", "PA")
+
+
+def is_deep_grey(im) -> bool:
+    """A grey picture of more than 8 bits: of 16 (I;16, in either byte
+    order) or of 32 (I for whole numbers, F for fractions)."""
+    return im.mode in ("I", "F") or im.mode.startswith("I;16")
+
+
+def white_of(im):
+    """The value that is white in a grey picture of 16 or 32 bits. In 16
+    bits it is 65535. A 32-bit picture has no white of its own, so it is the
+    lightest value in the picture, and it is read once, when the file is
+    opened, and carried through the steps: a turn or a resize overshoots it,
+    and read again afterwards it would have moved and darkened everything."""
+    return 65535 if im.mode.startswith("I;16") else im.getextrema()[1]
+
+
+def grey8(im, white=None):
+    """A grey picture of 16 or 32 bits as one of 8 bits, scaled so that its
+    white becomes 255. Pillow's own conversion does not scale: it cuts every
+    value over 255 off at white, which turns such a picture into a white
+    sheet. A 16-bit picture goes by way of a 32-bit copy, as in a turn."""
+    from PIL import Image
+
+    if white is None:
+        white = white_of(im)
+    if white <= 0:
+        return Image.new("L", im.size, 0)
+    wide = im.convert("I") if im.mode.startswith("I;16") else im
+    return wide.point(lambda value: value * (255.0 / white)).convert("L")
+
+
+def _alpha_in_place_of_key(im):
+    """A grey or an RGB picture can be clear by one transparent COLOUR
+    instead of an alpha channel. A step that changes the pixels loses that
+    colour and one that resamples them smears it, so before such a step the
+    picture is given an alpha channel in its place."""
+    if im.mode in ("L", "RGB") and "transparency" in im.info:
+        return im.convert("LA" if im.mode == "L" else "RGBA")
+    return im
+
+
+def _made_8_bit(im) -> str:
+    """What the note of a step ends with when the step had to make a grey
+    picture of 16 or 32 bits into one of 8."""
+    bits = "16" if im.mode.startswith("I;16") else "32"
+    return f" (the {bits}-bit picture was made 8-bit for this)"
 
 
 def _keeping_alpha(im, change):
@@ -315,19 +375,32 @@ def _keeping_alpha(im, change):
     return out
 
 
-def apply_operations(im, steps):
+def apply_operations(im, steps, white=None):
     """Apply checked steps to a Pillow image. Returns (image, notes), a short
-    note per step. Raises EditError for a step the picture cannot take."""
+    note per step. Raises EditError for a step the picture cannot take.
+    `white` is the white of a grey picture of 16 or 32 bits; it is read from
+    the picture here when it is not given."""
     from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
     enhancers = {"brightness": ImageEnhance.Brightness, "contrast": ImageEnhance.Contrast,
                  "saturation": ImageEnhance.Color, "sharpness": ImageEnhance.Sharpness}
+    if white is None and is_deep_grey(im):
+        white = white_of(im)
     notes = []
     for index, step in enumerate(steps, 1):
         op = step["op"]
-        if (op in ("blur", "auto_contrast") or op in enhancers) and \
-                im.mode not in ("RGB", "RGBA", "L"):
-            im = im.convert("RGBA" if "A" in im.mode or "transparency" in im.info else "RGB")
+        made_8_bit = ""
+        if op in ("blur", "auto_contrast") or op in enhancers:  # these work on 8-bit pixels
+            if is_deep_grey(im):
+                if op == "saturation":  # a grey picture: no colour to change, no depth to lose
+                    notes.append("saturation: nothing to do, a grey picture has no colour")
+                    continue
+                made_8_bit = _made_8_bit(im)
+                im = grey8(im, white)
+            im = _alpha_in_place_of_key(im)
+            if im.mode not in ("RGB", "RGBA", "L"):
+                im = im.convert("RGBA" if _has_alpha(im) or "transparency" in im.info
+                                else "RGB")
         if op == "rotate":
             # Clockwise for the model; Pillow turns the other way.
             turn = (-step["degrees"]) % 360
@@ -341,7 +414,8 @@ def apply_operations(im, steps):
             else:
                 if im.mode == "P":
                     im = im.convert("RGBA")
-                fill = _corner_fill(im)
+                im = _alpha_in_place_of_key(im)
+                fill = _corner_fill(im, white)
                 if im.mode.startswith("I;16"):
                     # Pillow's own turn spoils 16-bit pixels, so a 32-bit copy
                     # is turned and brought back to the mode the picture had,
@@ -382,32 +456,45 @@ def apply_operations(im, steps):
                                 f"{MAX_EDGE:,}-pixel limit.")
             if im.mode == "P":
                 im = im.convert("RGBA" if "transparency" in im.info else "RGB")
+            im = _alpha_in_place_of_key(im)
             im = im.resize((width, height), Image.LANCZOS)
             notes.append(f"resized from {w}x{h} to {width}x{height}")
         elif op == "grayscale":
-            im = im.convert("LA" if "A" in im.mode else "L")
+            if is_deep_grey(im):  # grey as it is: its depth is left alone
+                notes.append("grayscale: nothing to do, the picture is grey already")
+                continue
+            if im.mode == "LAB":  # Pillow gets from LAB to grey only by way of RGB
+                im = im.convert("RGB")
+            im = im.convert("LA" if _has_alpha(im) else "L")
             notes.append("made grey")
         elif op in enhancers:
             factor = step["factor"]
             im = _keeping_alpha(im, lambda picture: enhancers[op](picture).enhance(factor))
-            notes.append(f"{op} x{factor:g}")
+            notes.append(f"{op} x{factor:g}{made_8_bit}")
         elif op == "blur":
             im = im.filter(ImageFilter.GaussianBlur(step["radius"]))
-            notes.append(f"blurred, radius {step['radius']:g}")
+            notes.append(f"blurred, radius {step['radius']:g}{made_8_bit}")
         elif op == "auto_contrast":
             im = _keeping_alpha(im, ImageOps.autocontrast)
-            notes.append("auto contrast")
+            notes.append(f"auto contrast{made_8_bit}")
         elif op == "text":
-            im, note = draw_text(im, step, index)
+            im, note = draw_text(im, step, index, white)
             notes.append(note)
     return im, notes
 
 
-def draw_text(im, step, index):
+def draw_text(im, step, index, white=None):
     """Draw a checked text step. Returns (image, note). The picture keeps its
-    mode: a grey one gets grey text, a transparent one keeps its clear parts."""
+    mode: a grey one gets grey text, a transparent one keeps its clear parts.
+    A grey picture of 16 or 32 bits is made 8-bit for it, scaled by `white`,
+    and one that is clear by a transparent colour gets an alpha channel."""
     from PIL import Image, ImageDraw
 
+    made_8_bit = ""
+    if is_deep_grey(im):
+        made_8_bit = _made_8_bit(im)
+        im = grey8(im, white)
+    im = _alpha_in_place_of_key(im)
     w, h = im.size
     short = min(w, h)
     size = step["size"] or max(12, round(short / 15))
@@ -449,7 +536,7 @@ def draw_text(im, step, index):
     if mode in ("RGB", "L", "LA"):
         out = out.convert(mode)
     elif mode != "RGBA":
-        out = out.convert("RGBA" if "A" in mode or "transparency" in im.info else "RGB")
+        out = out.convert("RGBA" if _has_alpha(im) or "transparency" in im.info else "RGB")
     shown = step["text"].replace("\n", " / ")
     if len(shown) > 40:
         shown = shown[:37] + "..."
@@ -457,7 +544,7 @@ def draw_text(im, step, index):
     note = f"text {shown!r} at {where}, size {size}, {text_w}x{text_h} pixels"
     if box[0] < 0 or box[1] < 0 or box[2] > w or box[3] > h:
         note += ", PARTLY OUTSIDE the picture and cut off there"
-    return out, note
+    return out, note + made_8_bit
 
 
 # --- where the result goes ---------------------------------------------------------
@@ -501,7 +588,7 @@ def save_format(target: Path) -> str:
 
 
 def _colour_kind(mode: str) -> str:
-    if mode in ("1", "L", "LA", "I", "I;16", "F"):
+    if mode in ("1", "L", "LA", "I", "F") or mode.startswith("I;16"):
         return "grey"
     return "cmyk" if mode == "CMYK" else "rgb"
 
@@ -556,7 +643,7 @@ def _can_be_clear(im) -> bool:
     """Whether the picture can have clear pixels: an alpha channel, or a
     transparent colour named in its info (of a palette, a grey or an RGB
     picture)."""
-    return im.mode in ("RGBA", "LA", "PA") or "transparency" in im.info
+    return _has_alpha(im) or "transparency" in im.info
 
 
 def _laid_on_white(im):
@@ -570,10 +657,21 @@ def _laid_on_white(im):
     return white
 
 
-def _storable(im, kind):
+def _storable(im, kind, white=None):
     """The picture in a mode `kind` can hold. JPEG and BMP have no
     transparency, so a picture that can have clear pixels is laid on white;
-    a GIF has one clear palette entry (see _gif_keeping_clear)."""
+    a GIF has one clear palette entry (see _gif_keeping_clear).
+
+    A grey picture of 16 or 32 bits keeps its depth as a TIFF, and 16 bits
+    of it as a PNG: one of 32-bit whole numbers is cut off at 65535 there
+    (Pillow 13 will not write its mode I as PNG at all). The kinds of file
+    that hold 8 bits get it scaled, `white` being its white (see grey8)."""
+    if is_deep_grey(im):
+        if kind in ("JPEG", "BMP", "GIF", "WEBP"):
+            return grey8(im, white)
+        if kind == "PNG" and im.mode == "I":
+            return im.convert("I;16")
+        return im
     if kind == "JPEG":
         if _can_be_clear(im):
             return _laid_on_white(im)
@@ -585,15 +683,16 @@ def _storable(im, kind):
         if im.mode not in ("RGB", "L", "1", "P"):
             return im.convert("RGB")
     elif kind == "GIF" and im.mode not in ("P", "L", "1"):
-        return _gif_keeping_clear(im) if "A" in im.mode else im.convert("RGB").quantize()
-    elif im.mode == "CMYK" and kind in ("PNG", "WEBP"):
-        return im.convert("RGB")
+        return _gif_keeping_clear(im) if _has_alpha(im) else im.convert("RGB").quantize()
+    elif im.mode in ("CMYK", "LAB", "YCbCr") and kind in ("PNG", "WEBP"):
+        return im.convert("RGB")  # neither kind of file holds these kinds of colour
     return im
 
 
-def write_image(im, target: Path, kind: str, replaces: bool, metadata=None) -> int:
-    """Write the picture; returns its size in bytes."""
-    im = _storable(im, kind)
+def write_image(im, target: Path, kind: str, replaces: bool, metadata=None, white=None) -> int:
+    """Write the picture; returns its size in bytes. `white` is the white of
+    a grey picture of 16 or 32 bits."""
+    im = _storable(im, kind, white)
     options = {"quality": JPEG_QUALITY} if kind in ("JPEG", "WEBP") else {}
     if metadata:
         exif_bytes, profile, colour = metadata
@@ -661,11 +760,19 @@ def edit_file(path_text, operations, save_path="", overwrite=False) -> dict:
         raise
     except Exception as error:
         raise EditError(f"could not read {source} as an image ({error}).") from None
-    im, notes = apply_operations(im, steps)
+    # Pillow maps a grey file that is not compressed into memory, and keeps it
+    # mapped for as long as the name `opened` is bound, closed or not. Windows
+    # will not replace a mapped file, so `overwrite` failed there on such a
+    # TIFF. `im` is a copy that holds its own pixels.
+    del opened
+    # The white of a grey picture of 16 or 32 bits, read before a step can
+    # overshoot it.
+    white = white_of(im) if is_deep_grey(im) else None
+    im, notes = apply_operations(im, steps, white)
     # What goes back into the file is only what kept_metadata chose.
     im.info.pop("exif", None)
     im.info.pop("icc_profile", None)
-    written = write_image(im, target, kind, replaces, metadata)
+    written = write_image(im, target, kind, replaces, metadata, white)
     if turned:
         notes.insert(0, "the photo's orientation tag applied first")
     return {"path": target, "format": kind, "size": im.size, "source_size": source_size,
