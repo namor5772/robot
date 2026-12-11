@@ -438,4 +438,13 @@ Read from the Pi that morning, and from the code.
   there, the largest of it that a grey picture of 16 or 32 bits is turned
   white by every step that makes it 8-bit. 2,050 tests pass on the laptop
   (78 skipped), 8 of them new in `tests/test_image_edit.py`; six tests
-  failed before the change.
+  failed before the change. On the Pi after the deploy, with no run in
+  progress: the 57 tests of `tests/test_image_edit.py` (1 skipped, 1.8
+  s), and the tool itself on made-up pictures in `/tmp` (removed again):
+  a 16-bit PNG turned by 30 degrees was 20000 in the middle and 65535 in
+  the corner, a clear block saved as BMP was white, and a LAB and a YCbCr
+  TIFF had white corners. `overwrite` of a 16-bit TIFF, which fails on
+  Windows, replaced the file on the Pi. Then the whole suite: the same
+  2,050 tests pass there (3 skipped; 68.7 s, 56.0 degrees at the end).
+  Its log and the tests' stale tmux socket were removed from `/tmp`;
+  nothing was restarted.
