@@ -107,9 +107,47 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
   the picture at its step, leaves no file behind, and the error ends with
   "Nothing was written."
 - A multiple of 90 degrees is exact and turns the canvas with the picture;
-  another angle makes the canvas larger (corners transparent, or white in a
-  JPEG). Numbers (crop, resize, a text step's x / y and size) are pixels of
-  the full-size picture as it is at that step.
+  another angle makes the canvas larger and fills its new corners (the
+  next point). Numbers (crop, resize, a text step's x / y and size) are
+  pixels of the full-size picture as it is at that step.
+- The new corners of a turn by an odd angle, as of 2026-12-12. What fills
+  them follows from the picture as it is at that step, not from the kind
+  of file it is saved as. Measured on saved files, a turn by 30 degrees,
+  on the laptop with Pillow 13.0.0:
+  - A picture without transparency (RGB, grey, 1-bit, CMYK): white, as
+    PNG, JPEG, BMP, TIFF and WebP alike. A photo saved as PNG has white
+    corners, not transparent ones.
+  - A picture with an alpha channel (RGBA, grey with alpha): transparent
+    as PNG, WebP and TIFF; white as JPEG, BMP and GIF, which cannot hold
+    transparent corners.
+  - A palette picture (a GIF, an 8-bit PNG) is made RGBA for the turn, so
+    its corners are transparent as PNG, WebP and TIFF, and white as GIF,
+    JPEG and BMP. When a step before the turn has made it RGB (a resize,
+    an adjustment, text) or grey, they are white.
+- Two things about those corners were wrong until 2026-12-12 and were put
+  right at the owner's word, as in MyAgent's copy the same day. A CMYK
+  picture's corners came out BLACK: `_corner_fill` gave it the three 255s
+  that are white in RGB, which in CMYK mean full ink, and Pillow adds full
+  black to them; a CMYK picture's white is no ink, `(0, 0, 0, 0)`. And the
+  `degrees` field said "corners transparent, or white in a JPEG", which a
+  photo saved as PNG does not get; it now says what the point above says,
+  in words the owner was shown first.
+- Found by the same measuring and left as it is, nobody having asked:
+  - YCbCr and LAB pictures (a rare TIFF) get coloured corners, pink and
+    orange, from the same three 255s (seen on pictures made in memory;
+    `(255, 128, 128)` is white in both).
+  - 16- and 32-bit grey pictures (Pillow's modes I;16, I and F) cannot be
+    turned by an odd angle: Pillow refuses the fill ("color must be int or
+    single-element tuple"; for F, "must be real number, not tuple") and
+    nothing is written. A fill that fits would not be enough: Pillow's own
+    bicubic turn of an I;16 picture that was 20000 throughout gave 65322
+    at its centre, so the refusal is the better of the two.
+  - A GIF with a transparent colour, saved as GIF again, loses all of its
+    transparency after a step that makes it RGBA: a turn by an odd angle,
+    a resize, an adjustment, text (2,000 clear pixels before, none after).
+    A flip, a crop and a turn by 90 degrees keep them, and so does saving
+    the result as PNG. `grayscale` keeps them as PNG, GIF and WebP, and
+    loses them as TIFF.
 - A photo's EXIF orientation is applied first; the rest of its EXIF (date,
   camera) is written back without the orientation tag and without the
   stored width and height, and its colour profile while the picture keeps
@@ -155,7 +193,8 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
 - Checked on the Pi on 2026-12-11 with `claude-haiku-5-5` (see `state.md`):
   one call with two steps, US$0.0024, the file right when read back. The
   tests pass there with deprecation warnings made errors (Pillow 13).
-- `tests/test_image_edit.py` (37 tests; all but five skipped without
-  Pillow): each step on real files, the saving rules, the photo details,
-  the text, the answer in words, the schema, and the lists that name the
-  tool.
+- `tests/test_image_edit.py` (42 tests; all but six skipped without
+  Pillow): each step on real files, the corners of a turn by an odd angle
+  read back from the saved file, the saving rules, the photo details, the
+  text, the answer in words, the schema and what its `degrees` field says,
+  and the lists that name the tool.

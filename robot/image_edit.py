@@ -21,7 +21,11 @@ The rules:
   file first and then moved over it, so a failed save leaves it whole.
 - Rotation is clockwise. A multiple of 90 degrees is exact and turns the
   canvas with the picture; any other angle makes the canvas larger so that
-  nothing is cut off.
+  nothing is cut off. What fills the new corners follows from the picture
+  as it is at that step, not from the kind of file it will be saved as:
+  transparent where it has an alpha channel (or is still a palette picture),
+  white otherwise. A kind of file that cannot hold transparency (JPEG, BMP,
+  GIF) then has them white.
 - Numbers (crop, resize, a text step's x / y and size) are pixels of the
   full-size image as it is at that step.
 - A photo's EXIF orientation is applied first. The rest of its EXIF goes
@@ -265,7 +269,10 @@ def _parse_text(step, index):
 
 def _corner_fill(im):
     """What a rotation by an odd angle fills the new corners with:
-    transparent where the picture can be, white where it cannot."""
+    transparent where the picture can be, white where it cannot. White is
+    given in the picture's own kind of colour. A CMYK picture counts ink, so
+    its white is no ink at all; the three 255s that are white in RGB mean
+    full ink there, and Pillow adds full black to them."""
     if im.mode == "RGBA":
         return (255, 255, 255, 0)
     if im.mode in ("LA", "PA"):
@@ -274,6 +281,8 @@ def _corner_fill(im):
         return 255
     if im.mode == "1":
         return 1
+    if im.mode == "CMYK":
+        return (0, 0, 0, 0)
     return (255, 255, 255)
 
 

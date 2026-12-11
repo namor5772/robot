@@ -14,7 +14,7 @@ from robot.tui import editor
 
 HAVE_PILLOW = importlib.util.find_spec("PIL") is not None
 if HAVE_PILLOW:
-    from PIL import Image, ImageCms
+    from PIL import Image, ImageCms, features
 
 BLUE = (0, 0, 255)
 RED = (200, 0, 0)
@@ -53,6 +53,13 @@ class TheTool(unittest.TestCase):
         self.assertIn("The result is text", text)
         for word in ("display", "show", "screen", "preview"):
             self.assertNotIn(word, text.lower())
+
+    def test_the_rotate_field_says_what_the_new_corners_are(self):
+        fields = self.definition().definition["input_schema"]["properties"]["operations"]
+        text = fields["items"]["properties"]["degrees"]["description"]
+        self.assertNotIn("corners transparent, or white in a JPEG", text)
+        self.assertIn("white in a picture without transparency", text)
+        self.assertIn("alpha channel", text)
 
     def test_an_instruction_can_block_it_and_the_watch_does(self):
         self.assertIn("edit_image", editor.TOOL_NAMES)
@@ -149,6 +156,77 @@ class Steps(Case):
                                      {"op": "rotate", "degrees": 45}])["path"])
         self.assertEqual(out.mode, "RGBA")
         self.assertEqual(out.getpixel((0, 0))[3], 0)
+
+
+class Corners(Case):
+    """What a turn by an odd angle fills the new corners with, read back from
+    the file that was saved."""
+
+    TURN = [{"op": "rotate", "degrees": 30}]
+
+    def corner(self, picture, name, save_as=None):
+        """Save `picture` as `name` (once), turn it by 30 degrees, into
+        `save_as` when given, and say what the top-left corner of the result
+        is: (its mode, "white", "clear" or the pixel)."""
+        self.source = self.folder / name
+        if not self.source.exists():
+            picture.save(self.source)
+        options = {"save_path": str(self.folder / save_as)} if save_as else {}
+        out = self.opened(self.edit(self.TURN, **options)["path"])
+        red, green, blue, alpha = out.convert("RGBA").getpixel((0, 0))
+        if alpha == 0:
+            return out.mode, "clear"
+        return out.mode, "white" if min(red, green, blue) >= 245 else (red, green, blue, alpha)
+
+    def test_a_cmyk_picture_gets_white_corners_not_black_ones(self):
+        ink = (0, 255, 255, 0)  # red, as amounts of ink
+        steps = image_edit.parse_operations(self.TURN)
+        turned, _ = image_edit.apply_operations(Image.new("CMYK", (200, 100), ink), steps)
+        self.assertEqual(turned.getpixel((0, 0)), (0, 0, 0, 0))  # no ink: the white of the paper
+        self.assertEqual(turned.getpixel((turned.width // 2, turned.height // 2)), ink)
+        printed = Image.new("CMYK", (200, 100), ink)
+        self.assertEqual(self.corner(printed, "print.tif"), ("CMYK", "white"))
+        kept = self.opened(self.folder / "print_edited.tif")
+        self.assertEqual(kept.getpixel((0, 0)), (0, 0, 0, 0))  # a TIFF keeps it to the digit
+        self.assertEqual(self.corner(printed, "print.jpg"), ("CMYK", "white"))
+        self.assertEqual(self.corner(printed, "print.jpg", save_as="print.png"), ("RGB", "white"))
+
+    def test_without_transparency_the_corners_are_white_in_every_kind_of_file(self):
+        red = Image.new("RGB", (200, 100), RED)
+        cases = [("photo.png", red), ("photo.jpg", red), ("photo.bmp", red), ("photo.tif", red),
+                 ("grey.png", Image.new("L", (200, 100), 80)),
+                 ("bit.png", Image.new("1", (200, 100), 0))]
+        if features.check("webp"):
+            cases.append(("photo.webp", red))
+        for name, picture in cases:
+            with self.subTest(name=name):
+                self.assertEqual(self.corner(picture, name)[1], "white")
+        # A photo saved as PNG does not turn transparent there.
+        self.assertEqual(self.corner(red, "photo.jpg", save_as="photo_as.png"), ("RGB", "white"))
+
+    def test_an_alpha_channel_gives_clear_corners_where_the_file_can_hold_them(self):
+        clear = Image.new("RGBA", (200, 100), RED + (255,))
+        self.assertEqual(self.corner(clear, "logo.png"), ("RGBA", "clear"))
+        self.assertEqual(self.corner(clear, "logo.tif"), ("RGBA", "clear"))
+        self.assertEqual(self.corner(Image.new("LA", (200, 100), (80, 255)), "grey.png"),
+                         ("LA", "clear"))
+        if features.check("webp"):
+            self.assertEqual(self.corner(clear, "logo.png", save_as="logo.webp"),
+                             ("RGBA", "clear"))
+        for name in ("flat.jpg", "flat.bmp", "flat.gif"):  # none of the three can
+            with self.subTest(name=name):
+                self.assertEqual(self.corner(clear, "logo.png", save_as=name)[1], "white")
+
+    def test_a_palette_picture_may_get_clear_corners(self):
+        palette = Image.new("RGB", (200, 100), RED).quantize(8)
+        # Turned while it is still a palette picture it is made RGBA first...
+        self.assertEqual(self.corner(palette, "art.png"), ("RGBA", "clear"))
+        self.assertEqual(self.corner(palette, "art.gif")[1], "white")  # ...which no GIF holds,
+        # and a step before the turn that made it RGB leaves the corners white.
+        self.source = self.folder / "art.png"
+        out = self.opened(self.edit([{"op": "resize", "width": 100}] + self.TURN)["path"])
+        self.assertEqual(out.mode, "RGB")
+        self.assertTrue(near(out.getpixel((0, 0)), (255, 255, 255), 5))
 
 
 class BadSteps(Case):

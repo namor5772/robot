@@ -380,3 +380,15 @@ Read from the Pi that morning, and from the code.
   "Editing a picture" in `pictures.md`). A sentence in the description
   pointing to `view_image` for crops and placed text is the owner's to
   decide; not added.
+- 2026-12-12: `edit_image`, two faults in a turn by an odd angle put right
+  at the owner's word, as in MyAgent's copy the same day (see "Editing a
+  picture" in `pictures.md`). A CMYK picture's new corners came out black
+  and are white now. And the `degrees` field, which promised "corners
+  transparent, or white in a JPEG", says what a saved file gets: white
+  without transparency, transparent with an alpha channel as PNG, WebP or
+  TIFF, in words the owner was shown first. Measured in this repo's own
+  `.venv` before the change (Pillow 13.0.0, where MyAgent's has 12.1.1):
+  the same results in both. What the measuring also found, and nobody
+  asked to change, is listed there. 2,035 tests pass on the laptop (78
+  skipped), 5 of them new in `tests/test_image_edit.py`; the two for the
+  faults failed before the change.

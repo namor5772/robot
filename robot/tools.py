@@ -283,7 +283,11 @@ ALL_TOOLS = [
                                 "rotate: degrees CLOCKWISE (90 turns right, -90 or 270 "
                                 "left, 180). Multiples of 90 are exact and swap width and "
                                 "height; other angles make the canvas larger so nothing is "
-                                "cut off (corners transparent, or white in a JPEG).")},
+                                "cut off. The new corners are white in a picture without "
+                                "transparency (a photo); in one with an alpha channel they "
+                                "are transparent if it is saved as PNG, WebP or TIFF, and "
+                                "white otherwise. A GIF or 8-bit PNG may get transparent "
+                                "corners too.")},
                             "direction": {"type": "string", "enum": ["horizontal", "vertical"],
                                           "description": (
                                               "flip: horizontal swaps left and right, "
