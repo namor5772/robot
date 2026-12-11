@@ -292,8 +292,17 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     clear by a colour keep all 1,200 clear pixels through brightness,
     auto contrast and text, the block's area through a resize and a blur,
     and get clear corners from a turn.
-  - Left, and never on a list: a picture of 32-bit fractions cannot be
-    saved as PNG (Pillow's "cannot write mode F as PNG"); a TIFF holds it.
+  - Left, measured, and never on a list. A picture of 32-bit fractions
+    cannot be saved as PNG (Pillow's "cannot write mode F as PNG"); a TIFF
+    holds it. The white of a 32-bit picture is read once per call: a file
+    that a turn or a resize has gone through holds the overshoot, so a
+    later call on it reads a lighter white. Turned by 30 degrees and then
+    brightened in one call, a picture of 20000 and 60000 is 85 in the
+    middle and 255 in the corner; brightened in a second call on the
+    turned file, it is 74 and 223. And a 16-bit grey PNG whose
+    transparency is a transparent grey level loses it in a step that
+    needs 8 bits (nothing is clear afterwards): the level stays in 16-bit
+    terms on the 8-bit picture. A flip keeps it.
 - A photo's EXIF orientation is applied first; the rest of its EXIF (date,
   camera) is written back without the orientation tag and without the
   stored width and height, and its colour profile while the picture keeps

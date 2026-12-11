@@ -475,4 +475,7 @@ Read from the Pi that morning, and from the code.
   1,200 clear pixels through `brightness`; a LAB TIFF made grey was 74.
   Then the whole suite: the same 2,063 tests pass there (3 skipped; 68.9
   s, 56.9 degrees at the end). Its log and the tests' stale tmux socket
-  were removed from `/tmp`; nothing was restarted.
+  were removed from `/tmp`; nothing was restarted. Two limits measured on
+  the laptop afterwards, and left, are in `pictures.md`: the white of a
+  32-bit picture is read once per call, and a 16-bit grey PNG's
+  transparent grey level is lost in a step that needs 8 bits.
