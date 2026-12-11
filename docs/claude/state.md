@@ -391,4 +391,11 @@ Read from the Pi that morning, and from the code.
   the same results in both. What the measuring also found, and nobody
   asked to change, is listed there. 2,035 tests pass on the laptop (78
   skipped), 5 of them new in `tests/test_image_edit.py`; the two for the
-  faults failed before the change.
+  faults failed before the change. After the deploy the same 2,035 pass
+  on the Pi (3 skipped; 67 s, 57.4 degrees at the end), run as a detached
+  job; its log and the tests' stale tmux socket were removed from `/tmp`
+  afterwards. The tool itself, on the Pi, on a made-up CMYK picture in
+  `/tmp` (removed again): a turn by 30 degrees wrote white corners, at no
+  cost. The watch started a hands-free conversation in the minute of the
+  deploy (07:56:45) and it ran throughout: it was left alone, lost
+  nothing to the tests, and keeps the code it loaded until it ends.
