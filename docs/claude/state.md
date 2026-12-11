@@ -413,4 +413,15 @@ Read from the Pi that morning, and from the code.
   words unchanged. 2,042 tests pass on the laptop (78 skipped), 7 of them
   new in `tests/test_image_edit.py`; eight tests failed before the change
   (five of the seven, the two corner tests whose GIF lines were turned
-  round, and the one for the field's wording).
+  round, and the one for the field's wording). On the Pi after the
+  deploy, the watch had a hands-free conversation running (begun at
+  08:30:45 by its session name), so only light checks were made beside
+  it: the 49 tests of `tests/test_image_edit.py` (1 skipped, 1.7 s), and
+  the tool itself on a made-up GIF of 2,000 clear pixels in `/tmp`
+  (removed again), which kept 500 after a resize to half, 2,000 after a
+  brightness step and 24,111 after a turn by 30 degrees, the laptop's
+  figures. The whole suite waited for that conversation to end, which it
+  had by the next look: the same 2,042 tests pass on the Pi (3 skipped;
+  67.7 s, 56.4 degrees at the end), with no run in progress when they
+  started or when they had ended. Their log and the tests' stale tmux
+  socket were removed from `/tmp`; nothing was restarted.
