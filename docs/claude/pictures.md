@@ -118,12 +118,14 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     PNG, JPEG, BMP, TIFF and WebP alike. A photo saved as PNG has white
     corners, not transparent ones.
   - A picture with an alpha channel (RGBA, grey with alpha): transparent
-    as PNG, WebP and TIFF; white as JPEG, BMP and GIF, which cannot hold
+    as PNG, WebP, TIFF and, since later that day, GIF (see "A GIF keeps
+    what is clear", below); white as JPEG and BMP, which cannot hold
     transparent corners.
   - A palette picture (a GIF, an 8-bit PNG) is made RGBA for the turn, so
-    its corners are transparent as PNG, WebP and TIFF, and white as GIF,
+    its corners are transparent as PNG, WebP, TIFF and GIF, and white as
     JPEG and BMP. When a step before the turn has made it RGB (a resize,
     an adjustment, text) or grey, they are white.
+  Every line of this list was measured again after the change to GIF.
 - Two things about those corners were wrong until 2026-12-12 and were put
   right at the owner's word, as in MyAgent's copy the same day. A CMYK
   picture's corners came out BLACK: `_corner_fill` gave it the three 255s
@@ -142,12 +144,46 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     nothing is written. A fill that fits would not be enough: Pillow's own
     bicubic turn of an I;16 picture that was 20000 throughout gave 65322
     at its centre, so the refusal is the better of the two.
-  - A GIF with a transparent colour, saved as GIF again, loses all of its
+  - A GIF with a transparent colour, saved as GIF again, lost all of its
     transparency after a step that makes it RGBA: a turn by an odd angle,
     a resize, an adjustment, text (2,000 clear pixels before, none after).
-    A flip, a crop and a turn by 90 degrees keep them, and so does saving
+    A flip, a crop and a turn by 90 degrees kept them, and so did saving
     the result as PNG. `grayscale` keeps them as PNG, GIF and WebP, and
-    loses them as TIFF.
+    loses them as TIFF. Put right later the same day: the next point.
+  - A picture with clear pixels saved as BMP shows the colour that lay
+    under them (a BMP has no transparency, and unlike a JPEG the picture
+    is not laid on white). The new corners of a turn are white there only
+    because the colour under them is white. Found on 2026-12-12 with the
+    GIF change, and left.
+- A GIF keeps what is clear, since 2026-12-12, at the owner's word, as in
+  MyAgent's copy the same day. A result saved as GIF used to go through a
+  plain `quantize()`, which drops the alpha: a GIF with a transparent
+  colour came back solid after any step that had made it RGBA, and a PNG
+  with an alpha channel saved as `.gif` lost its transparency too. A GIF
+  knows clear and solid and nothing between, so now the picture gets up to
+  255 colours and one more palette entry, the clear one, for every pixel
+  that is less than half solid (`_gif_keeping_clear`, `GIF_CLEAR_UNDER`).
+  A picture with nothing clear is written as before.
+  - The clear entry comes straight after the picture's own colours. A
+    fixed entry 255 was tried first and was wrong on a large picture:
+    Pillow tidies the palette of a small GIF and writes a large one's as
+    it is, and at 800 x 600 in two colours the file declared a colour
+    table of 4 entries while naming entry 255 as the clear one. Pillow
+    read that back; another program need not.
+  - Handing the RGBA picture to Pillow's own GIF writer was tried too: it
+    keeps the fully clear pixels and leaves a half-clear one solid.
+  - What follows: the new corners of a turn are clear in a GIF as well
+    (the list above), so a GIF without transparency, turned by 30 degrees
+    and saved as GIF, has clear corners where it had white ones. The
+    `degrees` field names GIF beside PNG, WebP and TIFF; its other words
+    are as they were.
+  - Measured after the change, on the laptop with Pillow 13.0.0, a GIF of
+    2,000 clear pixels saved as GIF again: a flip, a crop and a turn by 90
+    degrees 2,000, as before; brightness, auto contrast, text and
+    grayscale 2,000; a blur of radius 2 1,997; a resize to half the size
+    500; a turn by 30 degrees 24,111, the four corners and the patch. A
+    PNG whose alpha channel holds 1,200 clear pixels, saved as `.gif`:
+    1,200.
 - A photo's EXIF orientation is applied first; the rest of its EXIF (date,
   camera) is written back without the orientation tag and without the
   stored width and height, and its colour profile while the picture keeps
@@ -193,8 +229,11 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
 - Checked on the Pi on 2026-12-11 with `claude-haiku-5-5` (see `state.md`):
   one call with two steps, US$0.0024, the file right when read back. The
   tests pass there with deprecation warnings made errors (Pillow 13).
-- `tests/test_image_edit.py` (42 tests; all but six skipped without
+- `tests/test_image_edit.py` (49 tests; all but six skipped without
   Pillow): each step on real files, the corners of a turn by an odd angle
-  read back from the saved file, the saving rules, the photo details, the
-  text, the answer in words, the schema and what its `degrees` field says,
-  and the lists that name the tool.
+  read back from the saved file, what stays clear in a result saved as
+  GIF (through each kind of step, from a PNG with an alpha channel, at
+  the half-solid mark, and in a large picture, where the clear entry must
+  be inside the file's colour table), the saving rules, the photo
+  details, the text, the answer in words, the schema and what its
+  `degrees` field says, and the lists that name the tool.

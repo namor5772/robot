@@ -285,9 +285,9 @@ ALL_TOOLS = [
                                 "height; other angles make the canvas larger so nothing is "
                                 "cut off. The new corners are white in a picture without "
                                 "transparency (a photo); in one with an alpha channel they "
-                                "are transparent if it is saved as PNG, WebP or TIFF, and "
-                                "white otherwise. A GIF or 8-bit PNG may get transparent "
-                                "corners too.")},
+                                "are transparent if it is saved as PNG, WebP, TIFF or GIF, "
+                                "and white otherwise. A GIF or 8-bit PNG may get "
+                                "transparent corners too.")},
                             "direction": {"type": "string", "enum": ["horizontal", "vertical"],
                                           "description": (
                                               "flip: horizontal swaps left and right, "

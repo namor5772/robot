@@ -60,6 +60,7 @@ class TheTool(unittest.TestCase):
         self.assertNotIn("corners transparent, or white in a JPEG", text)
         self.assertIn("white in a picture without transparency", text)
         self.assertIn("alpha channel", text)
+        self.assertIn("TIFF or GIF", text)  # a GIF holds clear corners as well
 
     def test_an_instruction_can_block_it_and_the_watch_does(self):
         self.assertIn("edit_image", editor.TOOL_NAMES)
@@ -213,20 +214,122 @@ class Corners(Case):
         if features.check("webp"):
             self.assertEqual(self.corner(clear, "logo.png", save_as="logo.webp"),
                              ("RGBA", "clear"))
-        for name in ("flat.jpg", "flat.bmp", "flat.gif"):  # none of the three can
+        # A GIF holds them in its one clear palette entry (see GifTransparency).
+        self.assertEqual(self.corner(clear, "logo.png", save_as="logo.gif"), ("P", "clear"))
+        for name in ("flat.jpg", "flat.bmp"):  # neither of the two can
             with self.subTest(name=name):
                 self.assertEqual(self.corner(clear, "logo.png", save_as=name)[1], "white")
 
     def test_a_palette_picture_may_get_clear_corners(self):
         palette = Image.new("RGB", (200, 100), RED).quantize(8)
-        # Turned while it is still a palette picture it is made RGBA first...
+        # Turned while it is still a palette picture it is made RGBA first, so
+        # its corners are clear, as a PNG and as a GIF...
         self.assertEqual(self.corner(palette, "art.png"), ("RGBA", "clear"))
-        self.assertEqual(self.corner(palette, "art.gif")[1], "white")  # ...which no GIF holds,
-        # and a step before the turn that made it RGB leaves the corners white.
+        self.assertEqual(self.corner(palette, "art.gif"), ("P", "clear"))
+        # ...and a step before the turn that made it RGB leaves the corners white.
         self.source = self.folder / "art.png"
         out = self.opened(self.edit([{"op": "resize", "width": 100}] + self.TURN)["path"])
         self.assertEqual(out.mode, "RGB")
         self.assertTrue(near(out.getpixel((0, 0)), (255, 255, 255), 5))
+
+
+class GifTransparency(Case):
+    """A result saved as GIF keeps what was clear in the picture. A GIF knows
+    clear and solid and nothing between: one palette entry is the clear one,
+    for every pixel that is less than half solid."""
+
+    def setUp(self):
+        super().setUp()
+        # Red, the 50 x 40 pixels at its bottom right in the GIF's transparent colour.
+        im = Image.new("RGB", (200, 100), RED)
+        im.paste(BLUE, (150, 60, 200, 100))
+        im = im.quantize(8)
+        self.source = self.folder / "logo.gif"
+        im.save(self.source, transparency=im.getpixel((190, 90)))
+
+    def clear(self, path):
+        """How many pixels of the file are fully clear."""
+        return self.opened(path).convert("RGBA").getchannel("A").tobytes().count(0)
+
+    def with_alpha(self, name, size, blocks):
+        """A red PNG with an alpha channel and the given (box, colour) blocks;
+        it becomes the source."""
+        im = Image.new("RGBA", size, RED + (255,))
+        for box, colour in blocks:
+            im.paste(colour, box)
+        self.source = self.folder / name
+        im.save(self.source)
+
+    def test_steps_that_make_it_rgba_keep_every_clear_pixel(self):
+        self.assertEqual(self.clear(self.source), 2000)
+        for name, steps in (("brightness", [{"op": "brightness", "factor": 1.2}]),
+                            ("text", [{"op": "text", "text": "Hi", "position": "top-left"}])):
+            with self.subTest(step=name):
+                done = self.edit(steps)
+                self.assertEqual(done["format"], "GIF")
+                self.assertEqual(self.clear(done["path"]), 2000)
+
+    def test_a_resize_and_a_turn_keep_the_clear_patch(self):
+        count = self.clear(self.edit([{"op": "resize", "width": 100}])["path"])
+        self.assertTrue(450 <= count <= 550, count)
+        done = self.edit([{"op": "rotate", "degrees": 30}])
+        turned = self.opened(done["path"]).convert("RGBA")
+        self.assertEqual(turned.getpixel((0, 0))[3], 0)  # a new corner
+        self.assertEqual(turned.getpixel((162, 157))[3], 0)  # the middle of the patch, turned
+        self.assertTrue(near(turned.getpixel((112, 94)), RED, 5))  # the picture itself
+        count = self.clear(done["path"])  # four corners, about 22,100, and the patch
+        self.assertTrue(23500 <= count <= 25000, count)
+
+    def test_steps_that_leave_it_a_palette_picture_keep_them_as_they_always_did(self):
+        for steps in ([{"op": "flip", "direction": "horizontal"}],
+                      [{"op": "rotate", "degrees": 90}],
+                      [{"op": "crop", "left": 100, "top": 0, "right": 200, "bottom": 100}]):
+            with self.subTest(op=steps[0]["op"]):
+                self.assertEqual(self.clear(self.edit(steps)["path"]), 2000)
+
+    def test_a_png_with_an_alpha_channel_saved_as_gif(self):
+        self.with_alpha("clear.png", (200, 100), [((0, 0, 40, 30), (0, 0, 0, 0))])
+        done = self.edit([{"op": "flip", "direction": "horizontal"}],
+                         save_path=str(self.folder / "clear.gif"))
+        self.assertEqual(self.clear(done["path"]), 1200)
+        out = self.opened(done["path"]).convert("RGBA")
+        self.assertEqual(out.getpixel((190, 10))[3], 0)  # the block, flipped across
+        self.assertEqual(out.getpixel((5, 90)), RED + (255,))
+
+    def test_less_than_half_solid_is_clear_and_the_rest_solid(self):
+        self.with_alpha("soft.png", (40, 10), [((0, 0, 10, 10), BLUE + (127,)),
+                                               ((10, 0, 20, 10), BLUE + (128,))])
+        done = self.edit([{"op": "flip", "direction": "vertical"}],
+                         save_path=str(self.folder / "soft.gif"))
+        out = self.opened(done["path"]).convert("RGBA")
+        self.assertEqual(out.getpixel((5, 5))[3], 0)  # alpha 127
+        self.assertEqual(out.getpixel((15, 5)), BLUE + (255,))  # alpha 128
+        self.assertEqual(self.clear(done["path"]), 100)
+
+    def test_a_picture_with_nothing_clear_gets_no_clear_entry(self):
+        self.source = self.picture("solid.png")
+        done = self.edit([{"op": "brightness", "factor": 1.1}],
+                         save_path=str(self.folder / "solid.gif"))
+        self.assertNotIn("transparency", self.opened(done["path"]).info)
+        self.with_alpha("channel.png", (20, 20), [])  # an alpha channel, solid everywhere
+        done = self.edit([{"op": "brightness", "factor": 1.1}],
+                         save_path=str(self.folder / "channel.gif"))
+        self.assertNotIn("transparency", self.opened(done["path"]).info)
+        self.assertEqual(self.clear(done["path"]), 0)
+
+    def test_a_large_picture_has_its_clear_entry_inside_the_colour_table(self):
+        # Pillow tidies the palette of a small GIF and writes a large one's as
+        # it is: an entry far beyond the few colours in use would be outside
+        # the colour table the file declares.
+        self.with_alpha("big.png", (800, 600), [((0, 0, 200, 150), (0, 0, 0, 0))])
+        done = self.edit([{"op": "flip", "direction": "vertical"}],
+                         save_path=str(self.folder / "big.gif"))
+        self.assertEqual(self.clear(done["path"]), 30000)
+        data = done["path"].read_bytes()
+        entries = 2 ** ((data[10] & 7) + 1)  # the size of the global colour table
+        control = data.find(b"\x21\xf9\x04")  # the block that names the clear entry
+        self.assertTrue(data[control + 3] & 1)
+        self.assertLess(data[control + 6], entries)
 
 
 class BadSteps(Case):

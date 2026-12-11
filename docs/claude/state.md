@@ -400,3 +400,17 @@ Read from the Pi that morning, and from the code.
   deploy (07:56:45 by its session name), and the tests ran beside it: it
   was left alone, was still running when they had ended (seen at
   07:59:21), and keeps the code it loaded until it ends.
+- 2026-12-12, later: a result saved as GIF keeps what is clear in the
+  picture, at the owner's word, as in MyAgent's copy the same day (see "A
+  GIF keeps what is clear" in "Editing a picture", `pictures.md`). One of
+  the things the morning's measuring had found and left: a GIF with a
+  transparent colour came back solid after a turn by an odd angle, a
+  resize, an adjustment or text, and a PNG with an alpha channel saved as
+  `.gif` lost its transparency. The picture now gets up to 255 colours
+  and one more palette entry, the clear one, for every pixel less than
+  half solid. So the new corners of a turn are clear in a GIF too, and
+  the `degrees` field names GIF beside PNG, WebP and TIFF, its other
+  words unchanged. 2,042 tests pass on the laptop (78 skipped), 7 of them
+  new in `tests/test_image_edit.py`; eight tests failed before the change
+  (five of the seven, the two corner tests whose GIF lines were turned
+  round, and the one for the field's wording).
