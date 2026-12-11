@@ -248,7 +248,10 @@ class SmallWindows(EditorCase):
 
     def test_a_blocked_tool_this_program_does_not_know_stays_blocked(self):
         self.library(Report=dict(REPORT, blocked_tools=["send_mail", "web_search"]))
-        self.editor("down", "alt+l", self.shows("[ ] send_mail", "[ ] web_search"),
+        # The unknown tool is the list's last row: below the fold of this
+        # window since edit_image made the list one row longer.
+        self.editor("down", "alt+l", self.shows("[ ] web_search"),
+                    "end", self.shows("[ ] send_mail"),
                     "w", " ", "alt+o", "alt+s")
         self.assertEqual(self.saved("Report")["blocked_tools"], ["send_mail"])
 

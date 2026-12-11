@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from robot import hearing, speaking
+from robot import hearing, image_edit, speaking
 
 @dataclass
 class Tool:
@@ -99,6 +99,18 @@ def _image_media_type(head: bytes):
     if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
         return "image/webp"
     return None
+
+
+def edit_image(tool_input: dict) -> str:
+    """Edit an image file on the Pi (see image_edit.py). The answer is text
+    only: the new file, its size, and what each step did."""
+    try:
+        done = image_edit.edit_file(tool_input.get("path"), tool_input.get("operations"),
+                                    tool_input.get("save_path") or "",
+                                    bool(tool_input.get("overwrite", False)))
+    except image_edit.EditError as error:
+        raise ValueError(f"{error} Nothing was written.") from None
+    return image_edit.describe(done)
 
 
 def view_image(tool_input: dict) -> list:
@@ -227,6 +239,129 @@ ALL_TOOLS = [
         run=view_image,
         is_available=lambda: True,
         parallel_safe=True,
+    ),
+    Tool(
+        definition={
+            "name": "edit_image",
+            "description": (
+                "Edit an image file stored on the Raspberry Pi this program is running "
+                "on: rotate, flip, crop, resize, grayscale, brightness / contrast / "
+                "saturation / sharpness, blur, auto contrast, and text (a caption, label, "
+                "date or watermark drawn on the picture). The steps run in the order "
+                "given, in one call. By default the result is saved beside the original "
+                "as <name>_edited.<ext> and the original is left unchanged; give "
+                "save_path for another name or format (.jpg .png .webp .bmp .gif .tif), "
+                "or overwrite true to replace a file. The result is text: the new file's "
+                "path, its width and height in pixels, and what each step did. Crop and "
+                "resize numbers, and a text step's x, y and size, are pixels of the "
+                "full-size image as it is at that step; a text step's named positions "
+                "(top-left, center, bottom-right and so on) need no measuring. A photo's "
+                "orientation tag is applied first; its other details and colour profile "
+                "are kept."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "description": (
+                            "The path of the image file. '~' and paths relative to the "
+                            "home directory work too."
+                        ),
+                    },
+                    "operations": {
+                        "type": "array",
+                        "description": (
+                            "The steps, applied in order. Each is an object with 'op' "
+                            "and the fields that op uses."
+                        ),
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                            "op": {"type": "string", "enum": list(image_edit.OPERATIONS)},
+                            "degrees": {"type": "number", "description": (
+                                "rotate: degrees CLOCKWISE (90 turns right, -90 or 270 "
+                                "left, 180). Multiples of 90 are exact and swap width and "
+                                "height; other angles make the canvas larger so nothing is "
+                                "cut off (corners transparent, or white in a JPEG).")},
+                            "direction": {"type": "string", "enum": ["horizontal", "vertical"],
+                                          "description": (
+                                              "flip: horizontal swaps left and right, "
+                                              "vertical turns it upside down.")},
+                            "left": {"type": "integer", "description": "crop: left edge."},
+                            "top": {"type": "integer", "description": "crop: top edge."},
+                            "right": {"type": "integer", "description":
+                                      "crop: right edge (the first column left out)."},
+                            "bottom": {"type": "integer", "description":
+                                       "crop: bottom edge (the first row left out)."},
+                            "width": {"type": "integer", "description":
+                                      "resize: new width; alone, it keeps the proportions."},
+                            "height": {"type": "integer", "description":
+                                       "resize: new height; alone, it keeps the proportions."},
+                            "factor": {"type": "number", "description": (
+                                "brightness, contrast, saturation, sharpness: 1 leaves it "
+                                "as it is, 1.3 is 30% more, 0.7 is 30% less (saturation 0 "
+                                "is grey). 0 to 10.")},
+                            "radius": {"type": "number", "description":
+                                       "blur: radius in pixels, 0.1 to 100."},
+                            "text": {"type": "string", "description":
+                                     "text: the words to draw; \\n starts a new line."},
+                            "position": {"type": "string", "enum": list(image_edit.TEXT_POSITIONS),
+                                         "description": (
+                                             "text: where it goes, set in from the edges by "
+                                             "margin. Give this or x and y.")},
+                            "x": {"type": "integer", "description":
+                                  "text: left edge of the text (with y, instead of position)."},
+                            "y": {"type": "integer", "description":
+                                  "text: top edge of the text (with x)."},
+                            "margin": {"type": "integer", "description": (
+                                "text with position: distance from the edges. Default 3% "
+                                "of the shorter side.")},
+                            "size": {"type": "integer", "description": (
+                                "text: letter height in pixels, 4 to 2000. Default 1/15 of "
+                                "the shorter side.")},
+                            "color": {"type": "string", "description": (
+                                "text: a colour name (white, black, yellow) or hex (#ff8800; "
+                                "#ffffff80 is half transparent). Default white.")},
+                            "outline": {"type": "string", "description": (
+                                "text: colour of an edge around the letters, so they stand "
+                                "out on any background. Default black; 'none' for no edge.")},
+                            "outline_width": {"type": "integer", "description":
+                                              "text: width of that edge. Default about 1/18 "
+                                              "of the size."},
+                            "background": {"type": "string", "description": (
+                                "text: colour of a box behind the text, for example "
+                                "#00000099 for a dark band you can partly see through. "
+                                "Default none.")},
+                            "font": {"type": "string", "description": (
+                                "text: the path of a .ttf or .otf font file. Default: a "
+                                "built-in font for Latin letters.")},
+                            },
+                            "required": ["op"],
+                        },
+                    },
+                    "save_path": {
+                        "type": "string",
+                        "description": (
+                            "A file to write the result to instead. Refused if it exists, "
+                            "unless overwrite is true. Without an extension it gets the "
+                            "original's."
+                        ),
+                    },
+                    "overwrite": {
+                        "type": "boolean",
+                        "description": (
+                            "Replace an existing file: the original when there is no "
+                            "save_path, otherwise save_path. Default false."
+                        ),
+                    },
+                },
+                "required": ["path", "operations"],
+                "additionalProperties": False,
+            },
+        },
+        run=edit_image,
+        is_available=image_edit.pillow_present,
     ),
     Tool(
         definition={

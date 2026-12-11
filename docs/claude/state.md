@@ -359,3 +359,9 @@ Read from the Pi that morning, and from the code.
   05:40:56 as systemd took the new unit, then 05:41:05, :25, :45 and
   05:42:05, and `watch.sh status` says "every twenty seconds". The same
   1,993 tests pass on the laptop (78 skipped) and on the Pi.
+- 2026-12-11: `edit_image`, at the owner's request: an image file edited
+  in one call with Pillow (rotate, flip, crop, resize, grey, the four
+  adjustments, blur, auto contrast, text), the original kept, the answer
+  in words with no picture sent back (see "Editing a picture" in
+  `pictures.md`). Offered where Pillow is, so on the Pi; the watch's
+  instruction blocks it. 2,030 tests pass on the laptop (78 skipped).

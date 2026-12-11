@@ -477,7 +477,9 @@ which file formats match is in `docs/claude/origin.md`.
 
 - Shell scripts and tmux config keep LF line endings.
 - Keep dependencies light: the program was built for boards with 512 MB RAM
-  and should still run on one, and nothing that needs compiling on the Pi. The program itself uses the standard library plus the two pinned packages.
+  and should still run on one, and nothing that needs compiling on the Pi. The program itself uses the standard library plus the two pinned packages;
+  Pillow, where it is installed (with `requirements-yoloe.txt`), is imported
+  by `yoloe.py` and `image_edit.py` alone, when they run.
 - For any Anthropic API change, load the `claude-api` skill first; model IDs
   and request shapes change often. Test what the API accepts with a paid check
   on Haiku before relying on it.

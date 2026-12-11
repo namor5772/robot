@@ -27,7 +27,8 @@ META_TOOL_NAMES = ("manage_instructions", "manage_skills", "manage_memories",
 
 # Every tool a run can be offered, for the list of tools an instruction may use.
 TOOL_NAMES = (
-    "run_shell_command", "get_current_datetime", "view_image", "microphone_listen", "speak",
+    "run_shell_command", "get_current_datetime", "view_image", "edit_image",
+    "microphone_listen", "speak",
     "voice_settings", "user_prompt", "conversation_cost", "get_skill", "web_search",
 ) + META_TOOL_NAMES
 

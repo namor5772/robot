@@ -190,6 +190,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   "Pictures"), `user_prompt`, server-side `web_search`
   (`models.web_search_tool`: `web_search_20260209`, `max_uses` 5; its
   definition alone is about 6,000 tokens of every request).
+- `edit_image` where Pillow can be imported: on the Pi it comes with
+  `requirements-yoloe.txt` (see "Editing a picture" in `pictures.md`).
 - `microphone_listen` where `arecord` exists and `XAI_API_KEY` is set (see
   "Hearing"), and `speak` with `voice_settings` where `aplay` exists and
   the key is set (see "Speaking"). On a PC none of the three is ever

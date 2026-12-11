@@ -1,0 +1,403 @@
+"""The edit_image tool and robot/image_edit.py: an image file edited in one
+call, with Pillow, the answer in words. Skipped where Pillow is missing (it
+comes with requirements-yoloe.txt), as the YOLOE tests are."""
+
+import importlib.util
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from robot import image_edit, tools, watch
+from robot.tui import editor
+
+HAVE_PILLOW = importlib.util.find_spec("PIL") is not None
+if HAVE_PILLOW:
+    from PIL import Image, ImageCms
+
+BLUE = (0, 0, 255)
+RED = (200, 0, 0)
+
+
+def near(pixel, colour, tolerance=40):
+    return all(abs(a - b) <= tolerance for a, b in zip(pixel[:3], colour))
+
+
+class TheTool(unittest.TestCase):
+    def definition(self):
+        return next(t for t in tools.ALL_TOOLS if t.definition["name"] == "edit_image")
+
+    def test_offered_where_pillow_is_and_not_alongside_others(self):
+        tool = self.definition()
+        self.assertFalse(tool.parallel_safe)  # it writes
+        self.assertEqual(tool.is_available(), HAVE_PILLOW)
+        with mock.patch("importlib.util.find_spec", return_value=None):
+            self.assertFalse(tool.is_available())
+
+    def test_it_follows_view_image(self):
+        names = [t.definition["name"] for t in tools.ALL_TOOLS]
+        self.assertEqual(names.index("edit_image"), names.index("view_image") + 1)
+
+    def test_the_schema(self):
+        schema = self.definition().definition["input_schema"]
+        self.assertEqual(schema["required"], ["path", "operations"])
+        fields = schema["properties"]["operations"]["items"]["properties"]
+        self.assertEqual(tuple(fields["op"]["enum"]), image_edit.OPERATIONS)
+        self.assertEqual(set(fields["position"]["enum"]), set(image_edit.TEXT_POSITIONS))
+        for field in fields.values():
+            self.assertIsInstance(field["type"], str)  # one type each, no unions
+
+    def test_the_description_promises_words_not_a_picture(self):
+        text = self.definition().definition["description"]
+        self.assertIn("The result is text", text)
+        for word in ("display", "show", "screen", "preview"):
+            self.assertNotIn(word, text.lower())
+
+    def test_an_instruction_can_block_it_and_the_watch_does(self):
+        self.assertIn("edit_image", editor.TOOL_NAMES)
+        self.assertNotIn("edit_image", editor.META_TOOL_NAMES)
+        self.assertIn("edit_image", watch.BLOCKED_TOOLS)
+        self.assertNotIn("view_image", watch.BLOCKED_TOOLS)
+
+
+@unittest.skipUnless(HAVE_PILLOW, "Pillow is not installed")
+class Case(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.source = self.picture("wide.png")
+
+    def picture(self, name, size=(400, 200), kind="PNG"):
+        """Red, with a blue square in its top-left corner."""
+        im = Image.new("RGB", size, RED)
+        im.paste(BLUE, (0, 0, 50, 50))
+        path = self.folder / name
+        im.save(path, format=kind)
+        return path
+
+    def edit(self, steps, **options):
+        return image_edit.edit_file(str(self.source), steps, **options)
+
+    def opened(self, path):
+        im = Image.open(path)
+        self.addCleanup(im.close)
+        return im
+
+    def files(self):
+        return sorted(p.name for p in self.folder.iterdir())
+
+
+class Steps(Case):
+    def test_rotate_90_is_clockwise_and_turns_the_canvas(self):
+        out = self.opened(self.edit([{"op": "rotate", "degrees": 90}])["path"])
+        self.assertEqual(out.size, (200, 400))
+        self.assertTrue(near(out.getpixel((190, 10)), BLUE))  # top-left went top-right
+
+    def test_minus_90_and_270_turn_the_other_way(self):
+        for degrees in (-90, 270):
+            out = self.opened(self.edit([{"op": "rotate", "degrees": degrees}])["path"])
+            self.assertTrue(near(out.getpixel((10, 390)), BLUE))  # bottom-left
+
+    def test_another_angle_grows_the_canvas_and_a_whole_turn_does_nothing(self):
+        width, height = self.edit([{"op": "rotate", "degrees": 30}])["size"]
+        self.assertTrue(width > 400 and height > 200)
+        done = self.edit([{"op": "rotate", "degrees": 360}])
+        self.assertEqual(done["size"], (400, 200))
+        self.assertIn("nothing to do", done["notes"][0])
+
+    def test_flip(self):
+        out = self.opened(self.edit([{"op": "flip", "direction": "horizontal"}])["path"])
+        self.assertTrue(near(out.getpixel((390, 10)), BLUE))
+        out = self.opened(self.edit([{"op": "flip", "direction": "vertical"}])["path"])
+        self.assertTrue(near(out.getpixel((10, 190)), BLUE))
+
+    def test_crop_and_a_crop_outside_writes_nothing(self):
+        out = self.opened(self.edit([{"op": "crop", "left": 0, "top": 0, "right": 50,
+                                      "bottom": 50}])["path"])
+        self.assertEqual(out.size, (50, 50))
+        before = self.files()
+        with self.assertRaises(image_edit.EditError) as caught:
+            self.edit([{"op": "crop", "left": 0, "top": 0, "right": 500, "bottom": 10}])
+        self.assertIn("400x200", str(caught.exception))
+        self.assertEqual(self.files(), before)
+
+    def test_numbers_are_of_the_picture_as_it_is_at_that_step(self):
+        done = self.edit([{"op": "rotate", "degrees": 90},
+                          {"op": "crop", "left": 0, "top": 0, "right": 200, "bottom": 300}])
+        self.assertEqual(done["size"], (200, 300))
+
+    def test_resize_keeps_the_proportions_with_one_side(self):
+        self.assertEqual(self.edit([{"op": "resize", "width": 100}])["size"], (100, 50))
+        self.assertEqual(self.edit([{"op": "resize", "height": 100}])["size"], (200, 100))
+        self.assertEqual(self.edit([{"op": "resize", "width": 30, "height": 70}])["size"],
+                         (30, 70))
+
+    def test_the_adjustments(self):
+        done = self.edit([{"op": "brightness", "factor": 1.5}, {"op": "contrast", "factor": 0.8},
+                          {"op": "saturation", "factor": 0}, {"op": "sharpness", "factor": 2},
+                          {"op": "blur", "radius": 2}, {"op": "auto_contrast"},
+                          {"op": "grayscale"}])
+        self.assertEqual(len(done["notes"]), 7)
+        self.assertEqual(self.opened(done["path"]).mode, "L")
+
+    def test_a_transparent_picture_stays_transparent(self):
+        self.source = self.folder / "clear.png"
+        Image.new("RGBA", (40, 40), (10, 200, 10, 0)).save(self.source)
+        out = self.opened(self.edit([{"op": "brightness", "factor": 1.2},
+                                     {"op": "rotate", "degrees": 45}])["path"])
+        self.assertEqual(out.mode, "RGBA")
+        self.assertEqual(out.getpixel((0, 0))[3], 0)
+
+
+class BadSteps(Case):
+    def test_each_is_a_sentence_and_nothing_is_written(self):
+        cases = [
+            ([], "non-empty"),
+            ("rotate", "non-empty"),
+            ([{"op": "spin"}], "unknown op"),
+            (["rotate"], "must be an object"),
+            ([{"op": "rotate"}], "'degrees' is required"),
+            ([{"op": "rotate", "degrees": "a lot"}], "must be a number"),
+            ([{"op": "flip", "direction": "sideways"}], "direction"),
+            ([{"op": "crop", "left": 10, "top": 0, "right": 5, "bottom": 9}], "left < right"),
+            ([{"op": "crop", "left": 0.5, "top": 0, "right": 5, "bottom": 9}], "whole number"),
+            ([{"op": "resize"}], "give 'width'"),
+            ([{"op": "resize", "width": 0}], "1 to"),
+            ([{"op": "brightness", "factor": 11}], "0 to 10"),
+            ([{"op": "blur", "radius": 0}], "0.1 to 100"),
+            ([{"op": "grayscale"}] * (image_edit.MAX_OPERATIONS + 1), "at most"),
+        ]
+        before = self.files()
+        for steps, words in cases:
+            with self.subTest(steps=str(steps)[:60]):
+                with self.assertRaises(image_edit.EditError) as caught:
+                    self.edit(steps)
+                self.assertIn(words, str(caught.exception))
+        self.assertEqual(self.files(), before)
+
+    def test_op_names_in_any_case(self):
+        self.assertEqual(image_edit.parse_operations([{"op": "GrayScale"}]),
+                         [{"op": "grayscale"}])
+
+
+class Saving(Case):
+    def test_beside_the_original_numbered_and_the_original_kept(self):
+        original = self.source.read_bytes()
+        first = self.edit([{"op": "grayscale"}])
+        second = self.edit([{"op": "grayscale"}])
+        self.assertEqual(first["path"].name, "wide_edited.png")
+        self.assertEqual(second["path"].name, "wide_edited_2.png")
+        self.assertEqual(self.source.read_bytes(), original)
+
+    def test_a_taken_save_path_needs_overwrite(self):
+        taken = self.picture("taken.png", size=(10, 10))
+        with self.assertRaises(image_edit.EditError) as caught:
+            self.edit([{"op": "grayscale"}], save_path=str(taken))
+        self.assertIn("already exists", str(caught.exception))
+        done = self.edit([{"op": "grayscale"}], save_path=str(taken), overwrite=True)
+        self.assertTrue(done["replaced"])
+        self.assertEqual(self.opened(taken).size, (400, 200))
+
+    def test_overwrite_alone_replaces_the_original_and_leaves_no_temporary_file(self):
+        self.edit([{"op": "rotate", "degrees": 90}], overwrite=True)
+        self.assertEqual(self.opened(self.source).size, (200, 400))
+        self.assertEqual(self.files(), ["wide.png"])
+
+    def test_the_extension_decides_the_kind(self):
+        self.assertEqual(self.edit([{"op": "grayscale"}],
+                                   save_path=str(self.folder / "out.jpg"))["format"], "JPEG")
+        self.assertEqual(self.edit([{"op": "grayscale"}],
+                                   save_path=str(self.folder / "bare"))["path"].name, "bare.png")
+        for bad in ("out.xyz", "no_such_folder/x.png"):
+            with self.assertRaises(image_edit.EditError):
+                self.edit([{"op": "grayscale"}], save_path=str(self.folder / bad))
+
+    def test_paths_relative_to_the_home_folder(self):
+        with mock.patch.object(Path, "home", return_value=self.folder):
+            done = image_edit.edit_file("wide.png", [{"op": "grayscale"}],
+                                        save_path="relative.png")
+        self.assertEqual(done["path"], self.folder / "relative.png")
+
+    def test_transparent_to_jpeg_lies_on_white(self):
+        self.source = self.folder / "clear.png"
+        Image.new("RGBA", (20, 20), (0, 0, 0, 0)).save(self.source)
+        done = self.edit([{"op": "flip", "direction": "vertical"}],
+                         save_path=str(self.folder / "clear.jpg"))
+        self.assertTrue(near(self.opened(done["path"]).getpixel((10, 10)), (255, 255, 255), 5))
+
+    def test_a_webcam_style_jpeg(self):
+        self.source = self.picture("photo.jpg", size=(640, 360), kind="JPEG")
+        done = self.edit([{"op": "resize", "width": 320}])
+        self.assertEqual(done["size"], (320, 180))
+
+    def test_not_an_image_and_no_file(self):
+        (self.folder / "bad.png").write_text("not an image")
+        for path, words in ((self.folder / "bad.png", "could not read"),
+                            (self.folder / "none.png", "no file"),
+                            (self.folder, "is a folder")):
+            with self.assertRaises(image_edit.EditError) as caught:
+                image_edit.edit_file(str(path), [{"op": "grayscale"}])
+            self.assertIn(words, str(caught.exception))
+        with self.assertRaises(image_edit.EditError):
+            image_edit.edit_file("", [{"op": "grayscale"}])
+
+    def test_several_frames_are_refused(self):
+        self.source = self.folder / "moving.gif"
+        frames = [Image.new("RGB", (10, 10), colour) for colour in (RED, BLUE, (0, 200, 0))]
+        frames[0].save(self.source, save_all=True, append_images=frames[1:])
+        with self.assertRaises(image_edit.EditError) as caught:
+            self.edit([{"op": "grayscale"}])
+        self.assertIn("3 frames", str(caught.exception))
+
+
+class PhotoDetails(Case):
+    def phone_photo(self):
+        im = Image.new("RGB", (400, 200), RED)
+        im.paste(BLUE, (0, 0, 50, 50))
+        exif = Image.Exif()
+        exif[0x0112] = 6  # to be turned 90 degrees clockwise when shown
+        exif[0x010F] = "TestCam"
+        inner = exif.get_ifd(0x8769)
+        inner[0x9003] = "2026:12:11 09:00:00"
+        inner[0xA002], inner[0xA003] = 400, 200
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        self.source = self.folder / "phone.jpg"
+        im.save(self.source, format="JPEG", exif=exif.tobytes(), icc_profile=profile)
+        return profile
+
+    def test_orientation_applied_the_rest_kept(self):
+        profile = self.phone_photo()
+        done = self.edit([{"op": "crop", "left": 0, "top": 0, "right": 100, "bottom": 100}])
+        self.assertIn("orientation", done["notes"][0])
+        out = self.opened(done["path"])
+        exif = out.getexif()
+        self.assertIn(exif.get(0x0112, 1), (None, 1))
+        self.assertEqual(exif.get(0x010F), "TestCam")
+        inner = exif.get_ifd(0x8769)
+        self.assertEqual(inner.get(0x9003), "2026:12:11 09:00:00")
+        self.assertNotIn(0xA002, inner)
+        self.assertEqual(out.info.get("icc_profile"), profile)
+
+    def test_a_grey_result_has_no_colour_profile(self):
+        self.phone_photo()
+        out = self.opened(self.edit([{"op": "grayscale"}])["path"])
+        self.assertNotIn("icc_profile", out.info)
+        self.assertEqual(out.getexif().get(0x010F), "TestCam")
+
+
+class Text(Case):
+    def setUp(self):
+        super().setUp()
+        self.source = self.folder / "black.png"
+        Image.new("RGB", (600, 400), (0, 0, 0)).save(self.source)
+
+    def ink(self, steps):
+        done = self.edit(steps)
+        out = self.opened(done["path"])
+        return done, out, out.convert("L").point(lambda v: 255 if v > 20 else 0).getbbox()
+
+    def test_named_positions(self):
+        expected = {"top-left": lambda b: b[0] < 60 and b[1] < 60,
+                    "top-right": lambda b: b[2] > 540 and b[1] < 60,
+                    "bottom-left": lambda b: b[0] < 60 and b[3] > 340,
+                    "bottom-right": lambda b: b[2] > 540 and b[3] > 340,
+                    "center": lambda b: abs((b[0] + b[2]) / 2 - 300) < 6
+                    and abs((b[1] + b[3]) / 2 - 200) < 6}
+        for position, fits in expected.items():
+            with self.subTest(position=position):
+                _, _, box = self.ink([{"op": "text", "text": "Hello", "position": position,
+                                       "outline": "none"}])
+                self.assertTrue(fits(box), box)
+
+    def test_x_and_y(self):
+        _, _, box = self.ink([{"op": "text", "text": "Hello", "x": 250, "y": 150,
+                               "outline": "none"}])
+        self.assertTrue(0 <= box[0] - 250 <= 5 and 0 <= box[1] - 150 <= 3, box)
+
+    def test_the_defaults(self):
+        done, out, _ = self.ink([{"op": "text", "text": "HHHH", "position": "center"}])
+        self.assertIn("size 27", done["notes"][0])  # 400 / 15
+        self.assertIn((255, 255, 255), {c for _, c in out.getcolors(1_000_000)})
+
+    def test_half_transparent_and_a_band(self):
+        _, out, _ = self.ink([{"op": "text", "text": "IIII", "position": "center",
+                               "size": 120, "color": "#ffffff80", "outline": "none"}])
+        brightest = max(v for _, v in out.convert("L").getcolors(1_000_000))
+        self.assertTrue(110 <= brightest <= 145, brightest)
+        _, out, box = self.ink([{"op": "text", "text": "Hi", "position": "top-left",
+                                 "background": "red", "outline": "none", "size": 40}])
+        self.assertEqual(out.getpixel((box[0] + 1, box[1] + 1)), (255, 0, 0))
+
+    def test_outside_refused_partly_outside_said(self):
+        before = self.files()
+        with self.assertRaises(image_edit.EditError) as caught:
+            self.edit([{"op": "text", "text": "gone", "x": 900, "y": 10}])
+        self.assertIn("wholly outside", str(caught.exception))
+        self.assertEqual(self.files(), before)
+        done, _, _ = self.ink([{"op": "text", "text": "cut off here", "x": 560, "y": 10}])
+        self.assertIn("PARTLY OUTSIDE", done["notes"][0])
+
+    def test_lines_and_a_grey_picture(self):
+        done, _, _ = self.ink([{"op": "text", "text": "one\nthree three",
+                                "position": "center"}])
+        self.assertNotIn(".0x", done["notes"][0])
+        self.source = self.folder / "grey.png"
+        Image.new("L", (100, 100), 0).save(self.source)
+        out = self.opened(self.edit([{"op": "text", "text": "A", "x": 10, "y": 10,
+                                      "color": "red"}])["path"])
+        self.assertEqual(out.mode, "L")
+
+    def test_bad_text_steps(self):
+        cases = [
+            ({"op": "text", "position": "top"}, "'text' must be"),
+            ({"op": "text", "text": "a"}, "give 'position'"),
+            ({"op": "text", "text": "a", "position": "top", "x": 1, "y": 1}, "not both"),
+            ({"op": "text", "text": "a", "x": 1}, "'y' is required"),
+            ({"op": "text", "text": "a", "position": "upper"}, "unknown position"),
+            ({"op": "text", "text": "a", "position": "top", "color": "blurple"}, "not a colour"),
+            ({"op": "text", "text": "a", "position": "top", "font": "no_such_font_xyz"},
+             "was not found"),
+            ({"op": "text", "text": "a", "position": "top", "size": 3}, "'size' must be"),
+            ({"op": "text", "text": "a", "position": "top", "margin": -1}, "negative"),
+        ]
+        before = self.files()
+        for step, words in cases:
+            with self.subTest(step=str(step)[:60]):
+                with self.assertRaises(image_edit.EditError) as caught:
+                    self.edit([step])
+                self.assertIn(words, str(caught.exception))
+        self.assertEqual(self.files(), before)
+
+    def test_a_font_by_path(self):
+        fonts = [Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "arial.ttf",
+                 Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")]
+        font = next((f for f in fonts if f.is_file()), None)
+        if font is None:
+            self.skipTest("no font file on this machine (the Pi has none)")
+        done, _, _ = self.ink([{"op": "text", "text": "Font", "position": "center",
+                                "font": str(font)}])
+        self.assertIn("text 'Font'", done["notes"][0])
+
+
+class TheAnswer(Case):
+    def test_words_only_naming_the_file_its_size_and_the_steps(self):
+        answer = tools.edit_image({"path": str(self.source),
+                                   "operations": [{"op": "rotate", "degrees": 90}]})
+        self.assertIsInstance(answer, str)
+        self.assertIn(str(self.folder / "wide_edited.png"), answer)
+        self.assertIn("200x400 pixels", answer)
+        self.assertIn("the original was 400x200", answer)
+        self.assertIn("rotated 90 degrees clockwise", answer)
+        self.assertIn("The original file is unchanged.", answer)
+
+    def test_an_error_says_nothing_was_written(self):
+        with self.assertRaises(ValueError) as caught:
+            tools.edit_image({"path": str(self.source), "operations": [{"op": "spin"}]})
+        self.assertIn("Nothing was written.", str(caught.exception))
+        self.assertIs(type(caught.exception), ValueError)
+
+
+if __name__ == "__main__":
+    unittest.main()

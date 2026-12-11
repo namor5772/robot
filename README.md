@@ -1160,6 +1160,7 @@ the cost log.
 | `run_shell_command` | always | Runs any bash command on the Pi as its user, with sudo. |
 | `get_current_datetime` | always | Reads the Pi's clock. |
 | `view_image` | always | Shows the model an image file on the Pi (a photo it took, for instance), so that it can say what is in it. |
+| `edit_image` | if Pillow is installed (it is on the Pi) | Edits an image file on the Pi in one call: rotate, flip, crop, resize, grey, brightness / contrast / saturation / sharpness, blur, auto contrast, and text (a caption, label or watermark). Keeps the original and answers in words: the new file, its size, what each step did. |
 | `microphone_listen` | if the Pi has a microphone's recorder and an xAI key | Listens through the Pi's microphone for some seconds and gives the model what was said, as text. |
 | `speak` | if the Pi has a sound player and an xAI key | Says a text out loud through the Pi's speakers, and keeps the speech as a WAV file. |
 | `voice_settings` | with `speak` | Lists the voices there are, and saves the voice and the speed that `speak` uses. |

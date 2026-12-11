@@ -1,0 +1,605 @@
+"""Editing an image file: what the edit_image tool does (see tools.py).
+
+A list of steps is applied to the file in one go, with Pillow, and the result
+is written to a new file beside it unless the model asks for another name or
+to replace a file. Nothing is shown to anyone: the tool answers in words (the
+new file, its size, what each step did), and the model looks at the result
+with view_image only if it wants to.
+
+Pillow is not one of the program's two pinned packages. It is on the Pi for
+the watch's YOLOE detector (requirements-yoloe.txt), and it is imported here
+only when an edit runs, so the program starts as before; edit_image is
+offered only where Pillow can be found (tools.py).
+
+The rules:
+- The original is kept unless `overwrite` is true. Without a `save_path` the
+  result is `<stem>_edited<ext>` beside it (then `_edited_2`, `_3`, ...). A
+  `save_path` that exists is refused unless `overwrite` is true.
+- Every step is checked before the file is opened, and the whole list before
+  anything is written, so a bad step leaves no file behind. A new file is
+  opened for exclusive creation; a replaced one is written to a temporary
+  file first and then moved over it, so a failed save leaves it whole.
+- Rotation is clockwise. A multiple of 90 degrees is exact and turns the
+  canvas with the picture; any other angle makes the canvas larger so that
+  nothing is cut off.
+- Numbers (crop, resize, a text step's x / y and size) are pixels of the
+  full-size image as it is at that step.
+- A photo's EXIF orientation is applied first. The rest of its EXIF goes
+  back into the new file without the orientation tag (or a viewer would turn
+  the picture again) and without the stored width and height (wrong after a
+  crop). Its colour profile goes back while the picture keeps its kind of
+  colour (a grey result of a colour photo has none).
+- Text is drawn on a transparent layer laid over the picture, so a colour
+  with transparency blends. The default font is Pillow's own, which needs no
+  fonts installed (the Pi has none); `font` takes the path of a font file.
+"""
+
+import math
+import os
+import tempfile
+from pathlib import Path
+
+OPERATIONS = ("rotate", "flip", "crop", "resize", "grayscale", "brightness", "contrast",
+              "saturation", "sharpness", "blur", "auto_contrast", "text")
+
+# What the result can be saved as, by extension.
+SAVE_FORMATS = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG", ".bmp": "BMP",
+                ".gif": "GIF", ".webp": "WEBP", ".tif": "TIFF", ".tiff": "TIFF"}
+# Which of those keep an EXIF block and a colour profile when Pillow writes them.
+EXIF_FORMATS = ("JPEG", "PNG", "WEBP", "TIFF")
+ICC_FORMATS = ("JPEG", "PNG", "WEBP", "TIFF")
+
+MAX_SOURCE_BYTES = 100 * 1024 * 1024  # a larger file is not opened
+MAX_EDGE = 20_000  # the longest side a resize may make
+MAX_OPERATIONS = 30
+JPEG_QUALITY = 92
+FACTOR_RANGE = (0.0, 10.0)  # brightness, contrast, saturation, sharpness; 1 = as it was
+BLUR_RANGE = (0.1, 100.0)
+MAX_TEXT_CHARS = 1000
+TEXT_SIZE_RANGE = (4, 2000)
+OUTLINE_RANGE = (0, 200)
+# A text step's named places: (across, down).
+TEXT_POSITIONS = {
+    "top-left": ("left", "top"), "top": ("center", "top"), "top-right": ("right", "top"),
+    "left": ("left", "middle"), "center": ("center", "middle"), "right": ("right", "middle"),
+    "bottom-left": ("left", "bottom"), "bottom": ("center", "bottom"),
+    "bottom-right": ("right", "bottom"),
+}
+
+_ORIENTATION = 0x0112
+_EXIF_IFD = 0x8769
+_STORED_SIZE = (0xA002, 0xA003)  # PixelXDimension, PixelYDimension
+
+
+class EditError(ValueError):
+    """What was wrong, in a sentence for the model. Nothing has been written."""
+
+
+def pillow_present() -> bool:
+    """Whether Pillow can be imported here, without importing it."""
+    import importlib.util
+
+    return importlib.util.find_spec("PIL") is not None
+
+
+def _resolve(path_text: str) -> Path:
+    """A path as the other tools take it: '~' expanded, and a relative path
+    taken from the home folder, where the shell tool starts."""
+    path = Path(path_text.strip()).expanduser()
+    return path if path.is_absolute() else Path.home() / path
+
+
+# --- checking the steps -------------------------------------------------------
+
+def _number(step, key, index):
+    value = step.get(key)
+    if value is None or value == "":
+        raise EditError(f"step {index} ({step.get('op')}): '{key}' is required.")
+    if isinstance(value, bool):
+        raise EditError(f"step {index} ({step.get('op')}): '{key}' must be a number.")
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        raise EditError(f"step {index} ({step.get('op')}): '{key}' must be a number, "
+                        f"not {value!r}.") from None
+
+
+def _whole(step, key, index, required=True):
+    if not required and step.get(key) in (None, ""):
+        return None
+    value = _number(step, key, index)
+    if value != int(value):
+        raise EditError(f"step {index} ({step.get('op')}): '{key}' must be a whole "
+                        f"number of pixels, not {value:g}.")
+    return int(value)
+
+
+def _in_range(value, bounds, what, index, op):
+    low, high = bounds
+    if not low <= value <= high:
+        raise EditError(f"step {index} ({op}): '{what}' must be {low:g} to {high:g} "
+                        f"(got {value:g}).")
+
+
+def parse_operations(operations) -> list:
+    """The model's steps, checked, each reduced to what its op uses.
+    Raises EditError."""
+    if not isinstance(operations, list) or not operations:
+        raise EditError("'operations' must be a non-empty list of steps, for example "
+                        "[{\"op\": \"rotate\", \"degrees\": 90}].")
+    if len(operations) > MAX_OPERATIONS:
+        raise EditError(f"at most {MAX_OPERATIONS} steps in one call "
+                        f"({len(operations)} given).")
+    steps = []
+    for index, step in enumerate(operations, 1):
+        if not isinstance(step, dict):
+            raise EditError(f"step {index} must be an object with an 'op', not {step!r}.")
+        op = str(step.get("op") or "").strip().lower()
+        if op not in OPERATIONS:
+            raise EditError(f"step {index}: unknown op {step.get('op')!r}; the ops are "
+                            f"{', '.join(OPERATIONS)}.")
+        step = dict(step, op=op)
+        if op == "rotate":
+            steps.append({"op": op, "degrees": _number(step, "degrees", index)})
+        elif op == "flip":
+            direction = str(step.get("direction") or "").strip().lower()
+            if direction not in ("horizontal", "vertical"):
+                raise EditError(f"step {index} (flip): 'direction' must be 'horizontal' "
+                                "(left and right swapped) or 'vertical' (upside down).")
+            steps.append({"op": op, "direction": direction})
+        elif op == "crop":
+            box = [_whole(step, key, index) for key in ("left", "top", "right", "bottom")]
+            if box[0] < 0 or box[1] < 0 or box[2] <= box[0] or box[3] <= box[1]:
+                raise EditError(f"step {index} (crop): need 0 <= left < right and "
+                                f"0 <= top < bottom (got {box}).")
+            steps.append({"op": op, "box": tuple(box)})
+        elif op == "resize":
+            width = _whole(step, "width", index, required=False)
+            height = _whole(step, "height", index, required=False)
+            if width is None and height is None:
+                raise EditError(f"step {index} (resize): give 'width', 'height' or both "
+                                "(one alone keeps the proportions).")
+            for name, value in (("width", width), ("height", height)):
+                if value is not None:
+                    _in_range(value, (1, MAX_EDGE), name, index, op)
+            steps.append({"op": op, "width": width, "height": height})
+        elif op in ("brightness", "contrast", "saturation", "sharpness"):
+            factor = _number(step, "factor", index)
+            _in_range(factor, FACTOR_RANGE, "factor", index, op)
+            steps.append({"op": op, "factor": factor})
+        elif op == "blur":
+            radius = _number(step, "radius", index)
+            _in_range(radius, BLUR_RANGE, "radius", index, op)
+            steps.append({"op": op, "radius": radius})
+        elif op == "text":
+            steps.append(_parse_text(step, index))
+        else:  # grayscale, auto_contrast
+            steps.append({"op": op})
+    return steps
+
+
+def _colour(step, key, index, default=None):
+    """An RGBA colour from a name or hex (#rgb, #rrggbb, #rrggbbaa); None when
+    it is absent with no default, or 'none'."""
+    from PIL import ImageColor
+
+    raw = step.get(key)
+    if raw in (None, ""):
+        raw = default
+    if raw is None or str(raw).strip().lower() in ("none", "transparent"):
+        return None
+    try:
+        rgb = ImageColor.getrgb(str(raw).strip())
+    except (ValueError, AttributeError):
+        raise EditError(f"step {index} (text): '{key}' {raw!r} is not a colour; use a name "
+                        "(white, black, yellow) or hex (#ff8800, or #ff880080 for half "
+                        "transparent).") from None
+    return tuple(rgb) + ((255,) if len(rgb) == 3 else ())
+
+
+def load_font(spec: str, size: int):
+    """Pillow's own font when `spec` is empty, else the font file it names
+    (a path, '~' and the home folder as for other paths, or a file name
+    Pillow finds among the system's fonts). Raises EditError."""
+    from PIL import ImageFont
+
+    if not spec:
+        return ImageFont.load_default(size=size)
+    candidates = [str(_resolve(spec)), spec]
+    if "." not in os.path.basename(spec):
+        candidates += [spec + ".ttf", spec + ".otf", spec + ".ttc"]
+    for name in candidates:
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    raise EditError(f"font {spec!r} was not found; give the path of a .ttf or .otf file, "
+                    "or leave 'font' out for the built-in font.")
+
+
+def _parse_text(step, index):
+    text = step.get("text")
+    if not isinstance(text, str) or not text.strip():
+        raise EditError(f"step {index} (text): 'text' must be the words to draw "
+                        "(\\n starts a new line).")
+    text = text.replace("\r\n", "\n")
+    if len(text) > MAX_TEXT_CHARS:
+        raise EditError(f"step {index} (text): at most {MAX_TEXT_CHARS} characters "
+                        f"({len(text)} given).")
+    position = str(step.get("position") or "").strip().lower().replace("_", "-")
+    position = {"centre": "center", "middle": "center"}.get(position, position)
+    has_xy = step.get("x") not in (None, "") or step.get("y") not in (None, "")
+    if position and has_xy:
+        raise EditError(f"step {index} (text): give 'position' or 'x' and 'y', not both.")
+    x = y = None
+    if has_xy:
+        x, y = _whole(step, "x", index), _whole(step, "y", index)
+    elif not position:
+        raise EditError(f"step {index} (text): give 'position' (one of "
+                        f"{', '.join(TEXT_POSITIONS)}) or 'x' and 'y'.")
+    elif position not in TEXT_POSITIONS:
+        raise EditError(f"step {index} (text): unknown position {step.get('position')!r}; "
+                        f"the positions are {', '.join(TEXT_POSITIONS)}.")
+    size = _whole(step, "size", index, required=False)
+    if size is not None:
+        _in_range(size, TEXT_SIZE_RANGE, "size", index, "text")
+    margin = _whole(step, "margin", index, required=False)
+    if margin is not None and margin < 0:
+        raise EditError(f"step {index} (text): 'margin' cannot be negative.")
+    outline_width = _whole(step, "outline_width", index, required=False)
+    if outline_width is not None:
+        _in_range(outline_width, OUTLINE_RANGE, "outline_width", index, "text")
+    font = str(step.get("font") or "").strip()
+    if font:
+        load_font(font, 12)  # a font that will not load stops the edit before it starts
+    return {"op": "text", "text": text, "position": position or None, "x": x, "y": y,
+            "size": size, "margin": margin,
+            "color": _colour(step, "color", index, "white"),
+            "outline": _colour(step, "outline", index, "black"),
+            "outline_width": outline_width,
+            "background": _colour(step, "background", index),
+            "font": font}
+
+
+# --- applying them ------------------------------------------------------------
+
+def _corner_fill(im):
+    """What a rotation by an odd angle fills the new corners with:
+    transparent where the picture can be, white where it cannot."""
+    if im.mode == "RGBA":
+        return (255, 255, 255, 0)
+    if im.mode in ("LA", "PA"):
+        return (255, 0)
+    if im.mode == "L":
+        return 255
+    if im.mode == "1":
+        return 1
+    return (255, 255, 255)
+
+
+def _keeping_alpha(im, change):
+    """Apply `change` to the colour of an RGBA picture and keep its alpha."""
+    if im.mode != "RGBA":
+        return change(im)
+    alpha = im.getchannel("A")
+    out = change(im.convert("RGB"))
+    out.putalpha(alpha)
+    return out
+
+
+def apply_operations(im, steps):
+    """Apply checked steps to a Pillow image. Returns (image, notes), a short
+    note per step. Raises EditError for a step the picture cannot take."""
+    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+
+    enhancers = {"brightness": ImageEnhance.Brightness, "contrast": ImageEnhance.Contrast,
+                 "saturation": ImageEnhance.Color, "sharpness": ImageEnhance.Sharpness}
+    notes = []
+    for index, step in enumerate(steps, 1):
+        op = step["op"]
+        if (op in ("blur", "auto_contrast") or op in enhancers) and \
+                im.mode not in ("RGB", "RGBA", "L"):
+            im = im.convert("RGBA" if "A" in im.mode or "transparency" in im.info else "RGB")
+        if op == "rotate":
+            # Clockwise for the model; Pillow turns the other way.
+            turn = (-step["degrees"]) % 360
+            exact = {90: Image.Transpose.ROTATE_90, 180: Image.Transpose.ROTATE_180,
+                     270: Image.Transpose.ROTATE_270}
+            if turn == 0:
+                notes.append("rotate by a whole turn: nothing to do")
+                continue
+            if turn in exact:
+                im = im.transpose(exact[turn])
+            else:
+                if im.mode == "P":
+                    im = im.convert("RGBA")
+                im = im.rotate(turn, resample=Image.BICUBIC, expand=True,
+                               fillcolor=_corner_fill(im))
+            way = "clockwise" if step["degrees"] > 0 else "anticlockwise"
+            notes.append(f"rotated {abs(step['degrees']):g} degrees {way}, "
+                         f"now {im.size[0]}x{im.size[1]}")
+        elif op == "flip":
+            if step["direction"] == "horizontal":
+                im = ImageOps.mirror(im)
+                notes.append("flipped horizontally (left and right swapped)")
+            else:
+                im = ImageOps.flip(im)
+                notes.append("flipped vertically (upside down)")
+        elif op == "crop":
+            left, top, right, bottom = step["box"]
+            w, h = im.size
+            if right > w or bottom > h:
+                raise EditError(f"step {index} (crop): the box {list(step['box'])} reaches "
+                                f"outside the image, which is {w}x{h} pixels at that step.")
+            im = im.crop((left, top, right, bottom))
+            notes.append(f"cropped to {right - left}x{bottom - top}, from x={left}, y={top}")
+        elif op == "resize":
+            w, h = im.size
+            width, height = step["width"], step["height"]
+            if width is None:
+                width = max(1, round(w * height / h))
+            elif height is None:
+                height = max(1, round(h * width / w))
+            if max(width, height) > MAX_EDGE:
+                raise EditError(f"step {index} (resize): {width}x{height} is over the "
+                                f"{MAX_EDGE:,}-pixel limit.")
+            if im.mode == "P":
+                im = im.convert("RGBA" if "transparency" in im.info else "RGB")
+            im = im.resize((width, height), Image.LANCZOS)
+            notes.append(f"resized from {w}x{h} to {width}x{height}")
+        elif op == "grayscale":
+            im = im.convert("LA" if "A" in im.mode else "L")
+            notes.append("made grey")
+        elif op in enhancers:
+            factor = step["factor"]
+            im = _keeping_alpha(im, lambda picture: enhancers[op](picture).enhance(factor))
+            notes.append(f"{op} x{factor:g}")
+        elif op == "blur":
+            im = im.filter(ImageFilter.GaussianBlur(step["radius"]))
+            notes.append(f"blurred, radius {step['radius']:g}")
+        elif op == "auto_contrast":
+            im = _keeping_alpha(im, ImageOps.autocontrast)
+            notes.append("auto contrast")
+        elif op == "text":
+            im, note = draw_text(im, step, index)
+            notes.append(note)
+    return im, notes
+
+
+def draw_text(im, step, index):
+    """Draw a checked text step. Returns (image, note). The picture keeps its
+    mode: a grey one gets grey text, a transparent one keeps its clear parts."""
+    from PIL import Image, ImageDraw
+
+    w, h = im.size
+    short = min(w, h)
+    size = step["size"] or max(12, round(short / 15))
+    font = load_font(step["font"], size)
+    outline = step["outline"]
+    if outline is None:
+        stroke = 0
+    elif step["outline_width"] is not None:
+        stroke = step["outline_width"]
+    else:
+        stroke = max(1, round(size / 18))
+    across, down = TEXT_POSITIONS.get(step["position"] or "", ("left", "top"))
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    style = {"font": font, "stroke_width": stroke, "align": across}
+    # Measured lines can come back in fractions of a pixel: round outwards.
+    x0, y0, x1, y1 = draw.multiline_textbbox((0, 0), step["text"], **style)
+    x0, y0, x1, y1 = math.floor(x0), math.floor(y0), math.ceil(x1), math.ceil(y1)
+    text_w, text_h = x1 - x0, y1 - y0
+    pad = max(2, round(size / 4)) if step["background"] else 0
+    if step["position"]:
+        margin = step["margin"] if step["margin"] is not None else round(short * 0.03)
+        edge = margin + pad
+        left = {"left": edge, "center": (w - text_w) // 2, "right": w - edge - text_w}[across]
+        top = {"top": edge, "middle": (h - text_h) // 2, "bottom": h - edge - text_h}[down]
+    else:
+        left, top = step["x"], step["y"]
+    box = (left - pad, top - pad, left + text_w + pad, top + text_h + pad)
+    if box[2] <= 0 or box[3] <= 0 or box[0] >= w or box[1] >= h:
+        raise EditError(f"step {index} (text): the text ({text_w}x{text_h} pixels at size "
+                        f"{size}) would lie wholly outside the image, which is {w}x{h} "
+                        "pixels at that step.")
+    if step["background"]:
+        draw.rectangle(box, fill=step["background"])
+    draw.multiline_text((left - x0, top - y0), step["text"], fill=step["color"],
+                        stroke_fill=outline, **style)
+    mode = im.mode
+    out = Image.alpha_composite(im.convert("RGBA"), layer)
+    if mode in ("RGB", "L", "LA"):
+        out = out.convert(mode)
+    elif mode != "RGBA":
+        out = out.convert("RGBA" if "A" in mode or "transparency" in im.info else "RGB")
+    shown = step["text"].replace("\n", " / ")
+    if len(shown) > 40:
+        shown = shown[:37] + "..."
+    where = step["position"] or f"x={left}, y={top}"
+    note = f"text {shown!r} at {where}, size {size}, {text_w}x{text_h} pixels"
+    if box[0] < 0 or box[1] < 0 or box[2] > w or box[3] > h:
+        note += ", PARTLY OUTSIDE the picture and cut off there"
+    return out, note
+
+
+# --- where the result goes ---------------------------------------------------------
+
+def _free_name(path: Path) -> Path:
+    candidate = path.with_name(f"{path.stem}_edited{path.suffix}")
+    number = 2
+    while candidate.exists():
+        candidate = path.with_name(f"{path.stem}_edited_{number}{path.suffix}")
+        number += 1
+    return candidate
+
+
+def output_path(source: Path, save_path: str, overwrite: bool):
+    """(where the result goes, whether that replaces a file). Raises EditError."""
+    if save_path:
+        target = _resolve(save_path)
+        if not target.suffix:
+            target = target.with_name(target.name + source.suffix)
+        if target.is_dir():
+            raise EditError(f"save_path {target} is a folder; give a file name.")
+        if target.exists():
+            if not overwrite:
+                raise EditError(f"{target} already exists; pass overwrite true to replace "
+                                "it, or give another save_path.")
+            return target, True
+        if not target.parent.is_dir():
+            raise EditError(f"the folder {target.parent} does not exist.")
+        return target, False
+    if overwrite:
+        return source, True
+    return _free_name(source), False
+
+
+def save_format(target: Path) -> str:
+    kind = SAVE_FORMATS.get(target.suffix.lower())
+    if not kind:
+        raise EditError(f"cannot save as {target.suffix or 'a file without an extension'}; "
+                        f"use one of {', '.join(sorted(SAVE_FORMATS))}.")
+    return kind
+
+
+def _colour_kind(mode: str) -> str:
+    if mode in ("1", "L", "LA", "I", "I;16", "F"):
+        return "grey"
+    return "cmyk" if mode == "CMYK" else "rgb"
+
+
+def kept_metadata(im):
+    """(EXIF bytes or None, colour profile or None, the picture's kind of
+    colour), read after the orientation has been applied."""
+    exif_bytes = None
+    try:
+        exif = im.getexif()
+        exif.pop(_ORIENTATION, None)
+        try:
+            inner = exif.get_ifd(_EXIF_IFD)
+            for tag in _STORED_SIZE:
+                inner.pop(tag, None)
+        except Exception:  # an odd block is written back as it is
+            pass
+        if len(exif):
+            exif_bytes = exif.tobytes()
+    except Exception:  # an unreadable block is left out, not a failure
+        exif_bytes = None
+    return exif_bytes, im.info.get("icc_profile"), _colour_kind(im.mode)
+
+
+def _storable(im, kind):
+    """The picture in a mode `kind` can hold. JPEG has no transparency, so a
+    transparent picture is laid on white."""
+    from PIL import Image
+
+    if kind == "JPEG":
+        if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
+            rgba = im.convert("RGBA")
+            white = Image.new("RGB", rgba.size, (255, 255, 255))
+            white.paste(rgba, mask=rgba.getchannel("A"))
+            return white
+        if im.mode not in ("RGB", "L", "CMYK"):
+            return im.convert("RGB")
+    elif kind == "BMP" and im.mode not in ("RGB", "L", "1", "P"):
+        return im.convert("RGB")
+    elif kind == "GIF" and im.mode not in ("P", "L", "1"):
+        return (im.convert("RGBA") if "A" in im.mode else im.convert("RGB")).quantize()
+    elif im.mode == "CMYK" and kind in ("PNG", "WEBP"):
+        return im.convert("RGB")
+    return im
+
+
+def write_image(im, target: Path, kind: str, replaces: bool, metadata=None) -> int:
+    """Write the picture; returns its size in bytes."""
+    im = _storable(im, kind)
+    options = {"quality": JPEG_QUALITY} if kind in ("JPEG", "WEBP") else {}
+    if metadata:
+        exif_bytes, profile, colour = metadata
+        if exif_bytes and kind in EXIF_FORMATS:
+            options["exif"] = exif_bytes
+        if profile and kind in ICC_FORMATS and _colour_kind(im.mode) == colour:
+            options["icc_profile"] = profile
+    if replaces:
+        handle, temporary = tempfile.mkstemp(prefix=".edit_image_", suffix=target.suffix,
+                                             dir=target.parent)
+        try:
+            with os.fdopen(handle, "wb") as out:
+                im.save(out, format=kind, **options)
+            os.replace(temporary, target)
+        except BaseException:
+            Path(temporary).unlink(missing_ok=True)
+            raise
+    else:
+        try:
+            with open(target, "xb") as out:
+                im.save(out, format=kind, **options)
+        except FileExistsError:
+            raise EditError(f"{target} appeared while the edit was running; nothing was "
+                            "overwritten.") from None
+        except BaseException:
+            target.unlink(missing_ok=True)
+            raise
+    return target.stat().st_size
+
+
+def edit_file(path_text, operations, save_path="", overwrite=False) -> dict:
+    """The whole edit. Returns {"path", "format", "size", "source_size",
+    "bytes", "notes", "replaced"}; raises EditError, with nothing written."""
+    if not isinstance(path_text, str) or not path_text.strip():
+        raise EditError("'path' must be the path of an image file.")
+    source = _resolve(path_text)
+    if source.is_dir():
+        raise EditError(f"{source} is a folder, not an image file.")
+    if not source.is_file():
+        raise EditError(f"there is no file at {source}")
+    if source.stat().st_size > MAX_SOURCE_BYTES:
+        raise EditError(f"{source} is over {MAX_SOURCE_BYTES // (1024 * 1024)} MB.")
+    if not pillow_present():
+        raise EditError("Pillow is not installed here, so images cannot be edited.")
+    steps = parse_operations(operations)
+    target, replaces = output_path(source, str(save_path or "").strip(), bool(overwrite))
+    kind = save_format(target)
+    from PIL import Image, ImageOps
+
+    try:
+        with Image.open(source) as opened:
+            frames = getattr(opened, "n_frames", 1)
+            if frames > 1:
+                raise EditError(f"{source.name} has {frames} frames (an animation or a "
+                                "multi-page file); only single pictures are edited.")
+            opened.load()
+            source_size = opened.size
+            try:
+                turned = opened.getexif().get(_ORIENTATION, 1) not in (None, 1)
+            except Exception:
+                turned = False
+            im = ImageOps.exif_transpose(opened)
+            metadata = kept_metadata(im)
+    except EditError:
+        raise
+    except Exception as error:
+        raise EditError(f"could not read {source} as an image ({error}).") from None
+    im, notes = apply_operations(im, steps)
+    # What goes back into the file is only what kept_metadata chose.
+    im.info.pop("exif", None)
+    im.info.pop("icc_profile", None)
+    written = write_image(im, target, kind, replaces, metadata)
+    if turned:
+        notes.insert(0, "the photo's orientation tag applied first")
+    return {"path": target, "format": kind, "size": im.size, "source_size": source_size,
+            "bytes": written, "notes": notes, "replaced": replaces}
+
+
+def describe(done: dict) -> str:
+    """The tool's answer: the new file, its size and what each step did."""
+    width, height = done["size"]
+    source_w, source_h = done["source_size"]
+    verb = "Replaced" if done["replaced"] else "Saved"
+    text = (f"{verb} {done['path']}: {done['format']}, {width}x{height} pixels (the "
+            f"original was {source_w}x{source_h}), {done['bytes']:,} bytes. Steps: "
+            + "; ".join(done["notes"]) + ".")
+    if not done["replaced"]:
+        text += " The original file is unchanged."
+    return text

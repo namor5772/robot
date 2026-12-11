@@ -24,7 +24,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `robot/watch.py`: the watch (see "The watch"): one look, the switch, and
   the instruction and prompt it makes. `scripts/watch.sh` calls it.
 - `robot/yoloe.py`: the watch's YOLOE detector, with onnxruntime. Only it
-  imports numpy, Pillow or onnxruntime.
+  imports numpy or onnxruntime; Pillow it shares with `image_edit.py`.
+- `robot/image_edit.py`: the `edit_image` tool's work, with Pillow,
+  imported only when an edit runs (see "Editing a picture" in
+  `pictures.md`).
 - `robot/power.py`: `power_off`, which switches the Pi off after a spoken
   goodbye (see "Hands-free").
 - `robot/speaking.py`: having xAI turn a text into a WAV file, and playing

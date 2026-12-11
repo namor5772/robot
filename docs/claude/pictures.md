@@ -81,3 +81,58 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
   sound recordings from its microphone: `scripts/pi_sound.py` fetches one to
   `~/RobotSound` and plays it (see "Sound"). The microphone is also what
   the `microphone_listen` tool listens through (see "Hearing").
+
+## Editing a picture
+
+- `edit_image` (in `tools.py`, the work in `robot/image_edit.py`, since
+  2026-12-11, at the owner's request) edits an image file on the Pi in one
+  call: a list of steps, run in order. The steps: `rotate` (degrees
+  clockwise), `flip` (horizontal or vertical), `crop`, `resize` (one side
+  alone keeps the proportions), `grayscale`, `brightness`, `contrast`,
+  `saturation`, `sharpness` (a factor, 1 = as it was), `blur` (a radius),
+  `auto_contrast`, and `text` (a caption, label, date or watermark).
+- It is blind, at the owner's word: the Pi shows no pictures, so the tool
+  answers in words alone (the new file, its width and height, what each
+  step did) and sends no picture back. The model can still look at the
+  result with `view_image`, which sends the picture to the API, when an
+  instruction asks it to. The description says nothing about showing.
+- The original is kept: the result is `<name>_edited.<ext>` beside it
+  (`_edited_2`, ... when taken), or `save_path`, whose extension picks the
+  kind (`.jpg .png .webp .bmp .gif .tif`). A `save_path` that exists, or
+  the original itself, is replaced only with `overwrite` true, through a
+  temporary file moved over it. A new file is created exclusively. Paths
+  are taken as `view_image` takes them: `~`, or relative to the home folder.
+- Every step is checked before the file is opened, and all of them before
+  anything is written: a bad step, or a crop or a text that falls outside
+  the picture at its step, leaves no file behind, and the error ends with
+  "Nothing was written."
+- A multiple of 90 degrees is exact and turns the canvas with the picture;
+  another angle makes the canvas larger (corners transparent, or white in a
+  JPEG). Numbers (crop, resize, a text step's x / y and size) are pixels of
+  the full-size picture as it is at that step.
+- A photo's EXIF orientation is applied first; the rest of its EXIF (date,
+  camera) is written back without the orientation tag and without the
+  stored width and height, and its colour profile while the picture keeps
+  its kind of colour. The webcam's photos have neither; Pillow reads them
+  as they come (the missing Huffman tables, above, are no trouble to it),
+  and the file it writes is a complete JPEG, which Windows' viewer opens.
+- Text: one of nine named positions (set in by `margin`, by default 3% of
+  the shorter side) or `x` / `y`; `size` (by default 1/15 of the shorter
+  side), `color` (names or hex, `#rrggbbaa` for transparency; white), an
+  `outline` (black, `none` for none), a `background` box, `\n` for more
+  lines. It is drawn on a transparent layer laid over the picture. The Pi
+  has no fonts installed, so the default is Pillow's own (Aileron, Latin
+  letters); `font` takes the path of a `.ttf` / `.otf` file.
+- Pillow is not one of the two pinned packages: it is on the Pi for YOLOE
+  (`requirements-yoloe.txt`, 13.0.0 on the Pi and both PCs that day).
+  `image_edit.py` imports it only when an edit runs, and the tool is
+  offered only where it can be found (`image_edit.pillow_present`). Not run
+  alongside other tools (it writes). The watch's instruction blocks it
+  (`watch.BLOCKED_TOOLS`); the `Watch` instruction already on the Pi was
+  made before, from the older list, and was left as it is.
+- A port of MyAgent's tool of the same day, with its rules; MyAgent's
+  returns the edited picture to its model, this one does not.
+- `tests/test_image_edit.py` (37 tests; all but five skipped without
+  Pillow): each step on real files, the saving rules, the photo details,
+  the text, the answer in words, the schema, and the lists that name the
+  tool.
