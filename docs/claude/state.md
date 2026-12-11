@@ -364,4 +364,12 @@ Read from the Pi that morning, and from the code.
   adjustments, blur, auto contrast, text), the original kept, the answer
   in words with no picture sent back (see "Editing a picture" in
   `pictures.md`). Offered where Pillow is, so on the Pi; the watch's
-  instruction blocks it. 2,030 tests pass on the laptop (78 skipped).
+  instruction blocks it. 2,030 tests pass on the laptop (78 skipped)
+  and, after the deploy, on the Pi (3 skipped: the usual two and the
+  font-file test, the Pi having no fonts; 67 s, 55.5 degrees). A paid
+  check on the Pi, in a scratch data folder and on a made-up picture in
+  `/tmp` (both removed): `claude-haiku-5-5`, asked to turn a 640 x 360
+  picture to portrait and caption it, made one call with both steps,
+  named the corner the marked square had moved to from the geometry and
+  said that it had not looked (US$0.0024); the file read back right. No
+  interface was running, so none was restarted.

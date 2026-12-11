@@ -132,6 +132,9 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
   made before, from the older list, and was left as it is.
 - A port of MyAgent's tool of the same day, with its rules; MyAgent's
   returns the edited picture to its model, this one does not.
+- Checked on the Pi on 2026-12-11 with `claude-haiku-5-5` (see `state.md`):
+  one call with two steps, US$0.0024, the file right when read back. The
+  tests pass there with deprecation warnings made errors (Pillow 13).
 - `tests/test_image_edit.py` (37 tests; all but five skipped without
   Pillow): each step on real files, the saving rules, the photo details,
   the text, the answer in words, the schema, and the lists that name the
