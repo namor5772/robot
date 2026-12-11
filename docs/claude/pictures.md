@@ -132,6 +132,26 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
   made before, from the older list, and was left as it is.
 - A port of MyAgent's tool of the same day, with its rules; MyAgent's
   returns the edited picture to its model, this one does not.
+- Compared with MyAgent's on 2026-12-11, on the laptop: the same schema
+  (the four inputs, the twelve steps and their 22 fields, the same two
+  required), the same saving rules, and the same pictures. Seven sets of
+  steps (rotate by 90 and by 33, crop, flip, resize, the four adjustments,
+  grey, blur, auto contrast, text by position and by x / y) were run
+  through both modules on one made-up picture, saved as PNG and as JPEG:
+  all fourteen results were the same pixel for pixel. The code itself was
+  written again (three small helpers alone are the same), with comments of
+  its own. What differs: MyAgent's sends the picture back and is one of its
+  Desktop tools; the wording of the description; and a relative path,
+  which MyAgent takes from the folder it was started in and this one from
+  the home folder. Text is drawn with whatever font the machine has, so
+  it can look different on the Pi.
+- Why no picture comes back: sending it would add its tokens (up to about
+  1,600 for a photo scaled down) to every edit, and they would stay in the
+  conversation, while a rotate, a resize or an adjustment is known from
+  the words alone. Where the result depends on the picture (a crop around
+  something, text at x / y) the model has to choose to look with
+  `view_image`. One sentence in the description saying so was put to the
+  owner on 2026-12-11 and not decided: not added.
 - Checked on the Pi on 2026-12-11 with `claude-haiku-5-5` (see `state.md`):
   one call with two steps, US$0.0024, the file right when read back. The
   tests pass there with deprecation warnings made errors (Pillow 13).

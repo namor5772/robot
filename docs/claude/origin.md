@@ -14,7 +14,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   and `datapaths.py` -> `skills.py`, `spawn.py`, `datastore.py`;
   `chat_mixin.py` -> `chats.py`; `relay.py` -> `relay.py`;
   `image_edit.py` -> `image_edit.py` (2026-12-11; this one answers in
-  words and sends no picture back).
+  words and sends no picture back; the pictures it saves are the same as
+  MyAgent's, compared the same day, see "Editing a picture").
 - `robot/tui` is new code, not a port: MyAgent's windows are tkinter. It
   follows MyAgent's layout and habits (START / STOP / Instruction, the
   editor's list beside its form, the skill list's `[ON]` and `[OD]`, Cycle

@@ -373,3 +373,10 @@ Read from the Pi that morning, and from the code.
   named the corner the marked square had moved to from the geometry and
   said that it had not looked (US$0.0024); the file read back right. No
   interface was running, so none was restarted.
+- 2026-12-11: `edit_image` compared with MyAgent's, on the laptop, with no
+  change to the code: the same schema and the same pictures (fourteen
+  edits, pixel for pixel), the differences being the picture MyAgent sends
+  back, the description's wording and where a relative path starts (see
+  "Editing a picture" in `pictures.md`). A sentence in the description
+  pointing to `view_image` for crops and placed text is the owner's to
+  decide; not added.
