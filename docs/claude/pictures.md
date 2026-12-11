@@ -137,13 +137,15 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
 - Found by the same measuring and left as it is, nobody having asked:
   - YCbCr and LAB pictures (a rare TIFF) get coloured corners, pink and
     orange, from the same three 255s (seen on pictures made in memory;
-    `(255, 128, 128)` is white in both).
+    `(255, 128, 128)` is white in both). Put right later the same day:
+    see "The three that had been left", below.
   - 16- and 32-bit grey pictures (Pillow's modes I;16, I and F) cannot be
     turned by an odd angle: Pillow refuses the fill ("color must be int or
     single-element tuple"; for F, "must be real number, not tuple") and
     nothing is written. A fill that fits would not be enough: Pillow's own
     bicubic turn of an I;16 picture that was 20000 throughout gave 65322
-    at its centre, so the refusal is the better of the two.
+    at its centre, so the refusal is the better of the two. Put right
+    later the same day, by turning a 32-bit copy: below.
   - A GIF with a transparent colour, saved as GIF again, lost all of its
     transparency after a step that makes it RGBA: a turn by an odd angle,
     a resize, an adjustment, text (2,000 clear pixels before, none after).
@@ -154,7 +156,7 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     under them (a BMP has no transparency, and unlike a JPEG the picture
     is not laid on white). The new corners of a turn are white there only
     because the colour under them is white. Found on 2026-12-12 with the
-    GIF change, and left.
+    GIF change, and left; put right later the same day: below.
 - A GIF keeps what is clear, since 2026-12-12, at the owner's word, as in
   MyAgent's copy the same day. A result saved as GIF used to go through a
   plain `quantize()`, which drops the alpha: a GIF with a transparent
@@ -184,6 +186,68 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     500; a turn by 30 degrees 24,111, the four corners and the patch. A
     PNG whose alpha channel holds 1,200 clear pixels, saved as `.gif`:
     1,200.
+- The three that had been left, put right on 2026-12-12 at the owner's
+  word, as in MyAgent's copy the same day. Each was measured again first,
+  on files, in this repo's own `.venv` (Pillow 13.0.0).
+  - What is clear lies on white in a BMP. A BMP has no transparency, and
+    the picture was not laid on white as a JPEG is: the colour under the
+    clear pixels showed. The measuring also found two holes in the JPEG's
+    own rule: a grey or an RGB picture whose transparency is a transparent
+    COLOUR, not an alpha channel, kept that colour in a JPEG too. One test
+    now serves both kinds of file (`_can_be_clear`: an alpha channel, or a
+    `transparency` in the picture's info), and one helper lays the picture
+    on white (`_laid_on_white`). A palette picture with nothing clear is
+    still a palette BMP, a grey one still grey. A JPEG of a grey picture
+    with a transparent grey level is RGB now, as one with an alpha channel
+    always was.
+  - LAB and YCbCr corners are white: `(255, 128, 128)` in both, full
+    lightness with nothing on the two colour axes. A LAB TIFF and a YCbCr
+    TIFF both go through the whole tool here. Pillow 12.1.1, which
+    MyAgent's venv has, cannot read back the YCbCr TIFF it wrote, so the
+    test for it is skipped there with the reason; 13.0.0 opens one as
+    YCbCr. A JPEG opens as RGB in both.
+  - Grey pictures of 16 and 32 bits turn by any angle. The refusal came
+    from the fill, the three 255s. For 16 bits a fill that fits is not
+    enough (above), so a 32-bit copy is turned and brought back to the
+    mode the picture had, which cuts values off at 65535. Not by way of
+    plain `I;16`: a big-endian picture (`I;16B`, as a TIFF from such a
+    machine opens) came out of that as 255. Its corners are the white of
+    16 bits, 65535. The 32-bit modes, I and F, have no white of their own:
+    their corners get the lightest value in the picture. That choice was
+    Claude's and has not been looked at by the owner.
+  - Measured after the change: a 16-bit PNG, a 16-bit TIFF and a
+    big-endian 16-bit TIFF of 20000 throughout, turned by 30 degrees, are
+    20000 in the middle and 65535 in the corners, in their own mode; a
+    32-bit integer and a 32-bit float TIFF keep their middle (20000, 0.25)
+    and have their lightest value (60000, 0.75) in the corners. Five
+    pictures, each clear in its own way (an alpha channel, grey with
+    alpha, a palette colour, a grey level, an RGB colour), are white where
+    they were clear, as BMP and as JPEG.
+- Found by that last measuring and left, nobody having asked. The first
+  is the largest thing the tool gets wrong:
+  - A grey picture of 16 or 32 bits is turned WHITE by every step that
+    makes it 8-bit: `grayscale`, the four adjustments, `blur`,
+    `auto_contrast` and `text`; and by saving it as JPEG, BMP, WebP or
+    GIF. (A float picture between 0 and 1 turns black.) Pillow cuts the
+    values off where it should scale them: 20000 of 65535 becomes 255.
+    Only the steps that keep the mode (a flip, a crop, a resize, a turn)
+    and a TIFF result (a PNG too, for 16 bits) keep the picture.
+  - On Windows, `overwrite` of an uncompressed grey TIFF fails ("Access is
+    denied"; nothing is replaced and the temporary file is removed):
+    measured for 8-bit and 16-bit grey, while an RGB and a float TIFF were
+    replaced. Pillow maps such a file into memory and keeps it mapped
+    while the name of the opened picture is bound, closed or not, and
+    `edit_file` still holds that name when it moves the result over the
+    original. Dropping the name first releases the file (tried in a
+    probe, not in the tool).
+  - LAB has more wrong with it than its corners: `grayscale` raises, a PNG
+    result raises ("cannot write mode LAB as PNG"; the same for YCbCr),
+    and an adjustment gives the picture an alpha channel, because
+    `"A" in im.mode` is true of "LAB".
+  - A grey PNG's transparent grey level is dropped by an adjustment
+    (measured for brightness: nothing is clear in the result). And Pillow
+    13 will not write a 32-bit integer picture as PNG, where 12.1.1 wrote
+    16 bits.
 - A photo's EXIF orientation is applied first; the rest of its EXIF (date,
   camera) is written back without the orientation tag and without the
   stored width and height, and its colour profile while the picture keeps
@@ -229,9 +293,11 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
 - Checked on the Pi on 2026-12-11 with `claude-haiku-5-5` (see `state.md`):
   one call with two steps, US$0.0024, the file right when read back. The
   tests pass there with deprecation warnings made errors (Pillow 13).
-- `tests/test_image_edit.py` (49 tests; all but six skipped without
+- `tests/test_image_edit.py` (57 tests; all but six skipped without
   Pillow): each step on real files, the corners of a turn by an odd angle
-  read back from the saved file, what stays clear in a result saved as
+  read back from the saved file (a LAB and a YCbCr TIFF among them), what
+  lies on white in a BMP and in a JPEG, grey pictures of 16 and 32 bits
+  turned by an odd angle, what stays clear in a result saved as
   GIF (through each kind of step, from a PNG with an alpha channel, at
   the half-solid mark, and in a large picture, where the clear entry must
   be inside the file's colour table), the saving rules, the photo

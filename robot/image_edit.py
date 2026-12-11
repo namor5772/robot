@@ -28,7 +28,11 @@ The rules:
   then has them white.
 - What is clear in a picture stays clear where the kind of file can hold it:
   PNG, WebP and TIFF as it is, a GIF as its one clear palette entry (every
-  pixel less than half solid). A JPEG is laid on white.
+  pixel less than half solid). A JPEG and a BMP cannot: there the picture is
+  laid on white, however it was clear.
+- Grey pictures of 16 and 32 bits turn by any angle and keep their depth; a
+  16-bit one is turned as a 32-bit copy, because Pillow's own turn spoils
+  16-bit pixels.
 - Numbers (crop, resize, a text step's x / y and size) are pixels of the
   full-size image as it is at that step.
 - A photo's EXIF orientation is applied first. The rest of its EXIF goes
@@ -273,9 +277,15 @@ def _parse_text(step, index):
 def _corner_fill(im):
     """What a rotation by an odd angle fills the new corners with:
     transparent where the picture can be, white where it cannot. White is
-    given in the picture's own kind of colour. A CMYK picture counts ink, so
-    its white is no ink at all; the three 255s that are white in RGB mean
-    full ink there, and Pillow adds full black to them."""
+    given in the picture's own kind of colour:
+    - A CMYK picture counts ink, so its white is no ink at all; the three
+      255s that are white in RGB mean full ink there, and Pillow adds full
+      black to them.
+    - In LAB and in YCbCr white is full lightness with nothing on the two
+      colour axes; the three 255s are orange in the one and pink in the
+      other.
+    - In 16-bit grey it is 65535. A 32-bit grey picture (I, F) has no white
+      of its own and gets the lightest value it holds."""
     if im.mode == "RGBA":
         return (255, 255, 255, 0)
     if im.mode in ("LA", "PA"):
@@ -286,6 +296,12 @@ def _corner_fill(im):
         return 1
     if im.mode == "CMYK":
         return (0, 0, 0, 0)
+    if im.mode in ("LAB", "YCbCr"):
+        return (255, 128, 128)
+    if im.mode.startswith("I;16"):
+        return 65535
+    if im.mode in ("I", "F"):
+        return im.getextrema()[1]
     return (255, 255, 255)
 
 
@@ -325,8 +341,17 @@ def apply_operations(im, steps):
             else:
                 if im.mode == "P":
                     im = im.convert("RGBA")
-                im = im.rotate(turn, resample=Image.BICUBIC, expand=True,
-                               fillcolor=_corner_fill(im))
+                fill = _corner_fill(im)
+                if im.mode.startswith("I;16"):
+                    # Pillow's own turn spoils 16-bit pixels, so a 32-bit copy
+                    # is turned and brought back to the mode the picture had,
+                    # which cuts values off at 65535. Not by way of plain
+                    # I;16: a big-endian picture comes out of that as 255.
+                    depth = im.mode
+                    im = im.convert("I").rotate(turn, resample=Image.BICUBIC, expand=True,
+                                                fillcolor=fill).convert(depth)
+                else:
+                    im = im.rotate(turn, resample=Image.BICUBIC, expand=True, fillcolor=fill)
             way = "clockwise" if step["degrees"] > 0 else "anticlockwise"
             notes.append(f"rotated {abs(step['degrees']):g} degrees {way}, "
                          f"now {im.size[0]}x{im.size[1]}")
@@ -527,22 +552,38 @@ def _gif_keeping_clear(im):
     return out
 
 
-def _storable(im, kind):
-    """The picture in a mode `kind` can hold. JPEG has no transparency, so a
-    transparent picture is laid on white; a GIF has one clear palette entry
-    (see _gif_keeping_clear)."""
+def _can_be_clear(im) -> bool:
+    """Whether the picture can have clear pixels: an alpha channel, or a
+    transparent colour named in its info (of a palette, a grey or an RGB
+    picture)."""
+    return im.mode in ("RGBA", "LA", "PA") or "transparency" in im.info
+
+
+def _laid_on_white(im):
+    """The picture on a white ground, for a kind of file without
+    transparency, where a clear pixel would show the colour under it."""
     from PIL import Image
 
+    rgba = im.convert("RGBA")
+    white = Image.new("RGB", rgba.size, (255, 255, 255))
+    white.paste(rgba, mask=rgba.getchannel("A"))
+    return white
+
+
+def _storable(im, kind):
+    """The picture in a mode `kind` can hold. JPEG and BMP have no
+    transparency, so a picture that can have clear pixels is laid on white;
+    a GIF has one clear palette entry (see _gif_keeping_clear)."""
     if kind == "JPEG":
-        if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
-            rgba = im.convert("RGBA")
-            white = Image.new("RGB", rgba.size, (255, 255, 255))
-            white.paste(rgba, mask=rgba.getchannel("A"))
-            return white
+        if _can_be_clear(im):
+            return _laid_on_white(im)
         if im.mode not in ("RGB", "L", "CMYK"):
             return im.convert("RGB")
-    elif kind == "BMP" and im.mode not in ("RGB", "L", "1", "P"):
-        return im.convert("RGB")
+    elif kind == "BMP":
+        if _can_be_clear(im):
+            return _laid_on_white(im)
+        if im.mode not in ("RGB", "L", "1", "P"):
+            return im.convert("RGB")
     elif kind == "GIF" and im.mode not in ("P", "L", "1"):
         return _gif_keeping_clear(im) if "A" in im.mode else im.convert("RGB").quantize()
     elif im.mode == "CMYK" and kind in ("PNG", "WEBP"):

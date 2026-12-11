@@ -425,3 +425,17 @@ Read from the Pi that morning, and from the code.
   67.7 s, 56.4 degrees at the end), with no run in progress when they
   started or when they had ended. Their log and the tests' stale tmux
   socket were removed from `/tmp`; nothing was restarted.
+- 2026-12-12, later still: the three things that measuring had found and
+  left were put right at the owner's word, as in MyAgent's copy the same
+  day (see "The three that had been left" in "Editing a picture",
+  `pictures.md`). What is clear in a picture lies on white in a BMP, as
+  in a JPEG, and in both now however it is clear (a grey or an RGB
+  picture's transparent colour had shown in a JPEG too). LAB and YCbCr
+  corners are white. Grey pictures of 16 and 32 bits turn by any angle, a
+  16-bit one as a 32-bit copy; a 32-bit picture's corners get the lightest
+  value in it, a choice of Claude's that the owner has not looked at. No
+  description changed. What this measuring found and left is listed
+  there, the largest of it that a grey picture of 16 or 32 bits is turned
+  white by every step that makes it 8-bit. 2,050 tests pass on the laptop
+  (78 skipped), 8 of them new in `tests/test_image_edit.py`; six tests
+  failed before the change.

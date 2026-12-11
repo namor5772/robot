@@ -192,6 +192,34 @@ class Corners(Case):
         self.assertEqual(self.corner(printed, "print.jpg"), ("CMYK", "white"))
         self.assertEqual(self.corner(printed, "print.jpg", save_as="print.png"), ("RGB", "white"))
 
+    def test_lab_and_ycbcr_corners_are_white_in_their_own_kind_of_colour(self):
+        # White there is full lightness and nothing on the two colour axes.
+        steps = image_edit.parse_operations(self.TURN)
+        for mode in ("LAB", "YCbCr"):
+            with self.subTest(mode=mode):
+                turned, _ = image_edit.apply_operations(
+                    Image.new(mode, (200, 100), (80, 128, 128)), steps)
+                self.assertEqual(turned.mode, mode)
+                self.assertEqual(turned.getpixel((0, 0)), (255, 128, 128))
+                self.assertTrue(near(turned.convert("RGB").getpixel((0, 0)), (255, 255, 255), 3))
+
+    def test_a_lab_tiff_gets_white_corners(self):
+        self.assertEqual(self.corner(Image.new("LAB", (200, 100), (80, 128, 128)), "lab.tif"),
+                         ("LAB", "white"))
+
+    def test_a_ycbcr_tiff_gets_white_corners_where_pillow_reads_one(self):
+        path = self.folder / "ycc.tif"
+        Image.new("YCbCr", (200, 100), (80, 128, 128)).save(path)
+        try:
+            with Image.open(path) as probe:
+                probe.load()
+                mode = probe.mode
+        except OSError as error:
+            self.skipTest(f"this Pillow does not read back a YCbCr TIFF it wrote ({error})")
+        if mode != "YCbCr":
+            self.skipTest(f"this Pillow opens a YCbCr TIFF as {mode}")
+        self.assertEqual(self.corner(None, "ycc.tif"), ("YCbCr", "white"))
+
     def test_without_transparency_the_corners_are_white_in_every_kind_of_file(self):
         red = Image.new("RGB", (200, 100), RED)
         cases = [("photo.png", red), ("photo.jpg", red), ("photo.bmp", red), ("photo.tif", red),
@@ -330,6 +358,120 @@ class GifTransparency(Case):
         control = data.find(b"\x21\xf9\x04")  # the block that names the clear entry
         self.assertTrue(data[control + 3] & 1)
         self.assertLess(data[control + 6], entries)
+
+
+class OnWhite(Case):
+    """A picture with clear pixels, saved as a kind of file that has no
+    transparency (JPEG, BMP), lies on white, however it is clear: by an alpha
+    channel, or by a transparent colour of a palette, a grey or an RGB
+    picture."""
+
+    BLOCK = (160, 70, 200, 100)  # 40 x 30, at the bottom right
+
+    def clear_pictures(self):
+        """(what makes it clear, path): five PNGs with the block clear."""
+        rgba = Image.new("RGBA", (200, 100), RED + (255,))
+        rgba.paste((0, 0, 255, 0), self.BLOCK)
+        palette = Image.new("RGB", (200, 100), RED)
+        palette.paste(BLUE, self.BLOCK)
+        palette = palette.quantize(8)
+        grey = Image.new("L", (200, 100), 80)
+        grey.paste(30, self.BLOCK)
+        keyed = Image.new("RGB", (200, 100), RED)
+        keyed.paste(BLUE, self.BLOCK)
+        made = [("an alpha channel", rgba, {}),
+                ("grey with alpha", rgba.convert("LA"), {}),
+                ("a palette colour", palette, {"transparency": palette.getpixel((180, 90))}),
+                ("a grey level", grey, {"transparency": 30}),
+                ("an RGB colour", keyed, {"transparency": BLUE})]
+        pictures = []
+        for number, (what, im, how) in enumerate(made):
+            path = self.folder / f"clear{number}.png"
+            im.save(path, **how)
+            pictures.append((what, path))
+        return pictures
+
+    def test_what_was_clear_is_white_in_a_bmp_and_in_a_jpeg(self):
+        for what, path in self.clear_pictures():
+            for ending in (".bmp", ".jpg"):
+                with self.subTest(clear_by=what, saved_as=ending):
+                    self.source = path
+                    done = self.edit([{"op": "flip", "direction": "horizontal"}],
+                                     save_path=str(path.with_suffix(ending)))
+                    rgb = self.opened(done["path"]).convert("RGB")
+                    block = rgb.getpixel((20, 85))  # flipped across to the bottom left
+                    self.assertTrue(near(block, (255, 255, 255), 12), block)
+                    self.assertFalse(near(rgb.getpixel((180, 20)), (255, 255, 255), 60))
+
+    def test_a_picture_with_nothing_clear_is_saved_as_it_always_was(self):
+        pictures = {"palette": Image.new("RGB", (40, 20), RED).quantize(8),
+                    "grey": Image.new("L", (40, 20), 80),
+                    "rgb": Image.new("RGB", (40, 20), RED)}
+        for name, ending, mode in (("palette", ".bmp", "P"), ("grey", ".bmp", "L"),
+                                   ("grey", ".jpg", "L"), ("rgb", ".bmp", "RGB")):
+            with self.subTest(picture=name, saved_as=ending):
+                self.source = self.folder / f"{name}.png"
+                pictures[name].save(self.source)
+                done = self.edit([{"op": "flip", "direction": "vertical"}],
+                                 save_path=str(self.folder / f"{name}_out{ending}"))
+                self.assertEqual(self.opened(done["path"]).mode, mode)
+
+
+class DeepGrey(Case):
+    """Grey pictures of 16 and 32 bits turn by any angle and keep their
+    depth. Pillow's own turn spoils 16-bit pixels, so a 32-bit copy is turned
+    and brought back."""
+
+    def setUp(self):
+        # Pillow maps a grey TIFF into memory, and on Windows a mapped file
+        # cannot be removed while a failed test still holds its picture. This
+        # class has a folder of its own, whose clean-up may fail quietly.
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def deep(self, name, mode):
+        """A grey picture of 20000 (0.25 as a float) with a lighter square of
+        50 x 50 at the top left; it becomes the source. Made in a 32-bit mode
+        and converted, because pasting a number into a 16-bit picture writes
+        another number."""
+        if mode == "F":
+            im = Image.new("F", (200, 100), 0.25)
+            im.paste(0.75, (0, 0, 50, 50))
+        else:
+            im = Image.new("I", (200, 100), 20000)
+            im.paste(60000, (0, 0, 50, 50))
+            if mode != "I":
+                im = im.convert(mode)
+        self.source = self.folder / name
+        im.save(self.source)
+
+    def turned(self):
+        out = self.opened(self.edit([{"op": "rotate", "degrees": 30}])["path"])
+        return out.mode, out.size, out.getpixel((112, 94)), out.getpixel((0, 0))
+
+    def test_16_bits_turn_with_the_pixels_right_and_white_corners(self):
+        for name, mode in (("scan.png", "I;16"), ("scan.tif", "I;16"), ("scan_be.tif", "I;16B")):
+            with self.subTest(name=name):
+                self.deep(name, mode)
+                self.assertEqual(self.opened(self.source).mode, mode)
+                # The middle to the digit, and the corner the white of 16 bits.
+                self.assertEqual(self.turned(), (mode, (224, 188), 20000, 65535))
+
+    def test_32_bits_turn_and_the_corners_take_the_lightest_value_in_the_picture(self):
+        for name, mode, middle, lightest in (("depth.tif", "I", 20000, 60000),
+                                             ("field.tif", "F", 0.25, 0.75)):
+            with self.subTest(name=name):
+                self.deep(name, mode)
+                self.assertEqual(self.turned(), (mode, (224, 188), middle, lightest))
+
+    def test_a_right_angle_is_still_exact(self):
+        for name, mode, value in (("scan.png", "I;16", 60000), ("field.tif", "F", 0.75)):
+            with self.subTest(name=name):
+                self.deep(name, mode)
+                out = self.opened(self.edit([{"op": "rotate", "degrees": 90}])["path"])
+                self.assertEqual((out.mode, out.size), (mode, (100, 200)))
+                self.assertEqual(out.getpixel((90, 10)), value)  # the square, at the top right
 
 
 class BadSteps(Case):
