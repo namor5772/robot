@@ -463,4 +463,16 @@ Read from the Pi that morning, and from the code.
   notes of the steps that make a picture 8-bit say so. Left: a picture of
   32-bit fractions as PNG. 2,063 tests pass on the laptop (78 skipped), 13
   of them new in `tests/test_image_edit.py`; twelve tests failed before
-  the change.
+  the change. On the Pi after the deploy, with no run in progress: the 70
+  tests of `tests/test_image_edit.py` (1 skipped, 2.2 s), and the tool
+  itself on made-up pictures in `/tmp` (removed again), with the laptop's
+  figures: a 16-bit PNG after `brightness` at 1 was 77 in the middle and
+  233 in its lighter square, and its note said "(the 16-bit picture was
+  made 8-bit for this)"; as JPEG it was 77; after `grayscale` it was
+  still 16-bit and 20000; 32-bit whole numbers became a 16-bit PNG; a
+  32-bit picture turned by 30 degrees and saved as JPEG was 85 in the
+  middle and 255 in the corner; a grey PNG clear by a colour kept its
+  1,200 clear pixels through `brightness`; a LAB TIFF made grey was 74.
+  Then the whole suite: the same 2,063 tests pass there (3 skipped; 68.9
+  s, 56.9 degrees at the end). Its log and the tests' stale tmux socket
+  were removed from `/tmp`; nothing was restarted.
