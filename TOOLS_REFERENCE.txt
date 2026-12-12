@@ -416,8 +416,9 @@ SECTION 6 - META TOOLS (Meta switch required)
 Six tools in robot/meta.py with which the agent manages its own instructions,
 skills, memories and system prompts, starts other runs, and moves to a
 stronger model. All six are offered when the instruction has Meta on, and
-none when it is off, whatever its blocked_tools say. Together they add about
-4,000 tokens to every request.
+none when it is off, whatever its blocked_tools say. Their descriptions added
+about 3,500 tokens to every request when they were five (measured on
+2026-11-28, before manage_system_prompts).
 
 Only run_instruction is parallel-safe.
 
@@ -480,8 +481,8 @@ Parallel    : No
 Notes       : A new or changed skill takes effect from the next run. Bundled
               files are addressed by a path inside the skill's folder:
               absolute paths, ".." and SKILL.md itself are refused.
-              read_file returns at most 200,000 characters. The model can
-              write skills that later runs load.
+              read_file returns text only, at most 200,000 bytes of it. The
+              model can write skills that later runs load.
 
 --------------------------------------------------------------------------------
 6.3  manage_memories
@@ -625,9 +626,11 @@ An instruction's blocked_tools is a hard blocklist for its runs:
 The list is set in the interface's Instruction Editor, or with
 manage_instructions (where an update replaces the whole list).
 
-What a request weighs, measured on the Pi on 2026-11-28, before web_fetch was
-added (about 500 tokens): 13,756 tokens with Meta on, 9,803 with Meta off,
-6,815 with Meta off and five tools blocked.
+What a request weighed, measured on the Pi on 2026-11-28: 13,756 tokens with
+Meta on, 9,803 with Meta off, 6,815 with Meta off and five tools blocked.
+Four tools have come since and are not in those figures: conversation_cost,
+manage_system_prompts, edit_image and web_fetch (about 500 tokens, measured
+on 2026-12-12).
 
 
 ================================================================================

@@ -574,3 +574,13 @@ Read from the Pi that morning, and from the code.
   Then, at the owner's word, `web_fetch` was blocked in the two saved
   instructions that blocked `web_search`, `Zero state chat` and `Watch`;
   nothing else in the instruction file changed.
+- 2026-12-13: `TOOLS_REFERENCE.txt` written at the owner's request, in the
+  layout of MyAgent's file of that name: all eighteen tools, each with its
+  inputs, results, when it is offered, cost and limits (see "Tools" in
+  `agent.md`). No code changed. A script checked it against
+  `editor.TOOL_NAMES` and every schema. 2,095 tests pass on the laptop
+  (78 skipped); the Pi's were not run again, as nothing they test moved.
+  Found while writing it: `agent.md` named three parallel-safe tools and
+  the code marks four (`view_image` too), put right; and the `meta`
+  field's description in `manage_instructions` names four Meta tools
+  where six are offered, left as it is and told to the owner.
