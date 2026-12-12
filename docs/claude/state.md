@@ -499,4 +499,17 @@ Read from the Pi that morning, and from the code.
   tests pass on the laptop (78 skipped), 11 of them new in
   `tests/test_image_edit.py`; eight of the eleven failed before the
   change, and the 81 of that file pass with deprecation warnings made
-  errors.
+  errors. On the Pi after the deploy, with no run in progress: those 81
+  tests, deprecation warnings made errors there too (1 skipped, 2.8 s),
+  and the tool itself on made-up pictures in `/tmp` (removed again), with
+  the laptop's figures: a picture of fractions saved as PNG was 16-bit,
+  21845 and 65535; a 32-bit picture turned by 30 degrees held 60000 (and
+  0.75) at most, and a second call on the turned file gave 85 and 255; the
+  16-bit PNG clear by one grey level kept its 1,200 clear pixels through
+  `brightness` and `text`, was white under them as JPEG and BMP and clear
+  as GIF and WebP, and its resize and its turn said "(the 16-bit picture
+  was made 8-bit for this)"; a grey and an RGB PNG clear by a colour kept
+  all 1,200 as TIFF, WebP and GIF. Then the whole suite: the same 2,074
+  tests pass there (3 skipped; 68.7 s, 58.4 degrees at the end). Its log
+  and the tests' stale tmux socket were removed from `/tmp`; nothing was
+  restarted.
