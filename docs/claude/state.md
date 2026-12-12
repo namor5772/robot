@@ -529,4 +529,19 @@ Read from the Pi that morning, and from the code.
   description changed. 2,078 tests pass on the laptop (78 skipped), 4
   more than before in `tests/test_image_edit.py` (85); seven tests' held
   figures were changed by measurement, and against the code as it was
-  the new ones fail as measured (a crop: 85 and then 254).
+  the new ones fail as measured (a crop: 85 and then 254). On the Pi
+  after the deploy, with no run in progress: those 85 tests with
+  deprecation warnings made errors (1 skipped, 2.6 s), and the tool
+  itself on made-up pictures in `/tmp` (removed again), with the laptop's
+  figures: a crop that leaves the lighter part out, the shrink of a dot,
+  a turn and a resize each gave 77 in one call and 77 in a second call
+  on the result (63 and 63 for fractions); a picture at the white of its
+  kind held 65535, and 1.0, at most after a turn and a resize; a picture
+  beyond the white of its kind gave 25 and then 77 once the far part was
+  cropped away, and 25 both times when some of it was kept; 1000 and
+  4000 in 32 bits were shown as 3 and 15, a mask of 0 and 1 as black,
+  and a ramp of 1000 to 4060 had 256 grey levels after `auto_contrast`;
+  20000 and 60000 were 77 and 233 in 16 and in 32 bits alike. Then the
+  whole suite: the same 2,078 tests pass there (3 skipped; 69.1 s, 57.9
+  degrees at the end). Its log and the tests' stale tmux socket were
+  removed from `/tmp`; nothing was restarted.
