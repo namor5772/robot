@@ -565,4 +565,9 @@ Read from the Pi that morning, and from the code.
   from its own code in the same call: the model's slip, shown as
   `[tool: web_fetch]` and then `[tool: web_fetch: https://example.com]`.
   All the paid calls together cost under a cent. The scratch copy and its
-  data folder were removed afterwards.
+  data folder were removed afterwards. On the Pi after the deploy
+  (`88fcfa4`): all 2,095 tests pass in the checkout (3 skipped; 69.0 s,
+  59.4 degrees at the end), and `--dry-run` of the Default chat on Haiku
+  5.5, with a data folder of its own, lists `web_fetch` in its banner and
+  declares `web_search_20260209` and `web_fetch_20260209` in its first
+  request. No robot program was running, so none had old code to restart.
