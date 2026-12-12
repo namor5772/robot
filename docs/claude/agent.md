@@ -53,8 +53,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   also sets `power_off` (`agent.POWER_OFF_WORDS`).
 - Tools marked `parallel_safe` run together on a thread pool first; the rest
   run in order on the main thread. Every call gets a result, run or not.
-  The marked ones are three: `get_current_datetime`, `get_skill` and
-  `run_instruction` (which is how several children start in one turn).
+  The marked ones are four: `get_current_datetime`, `view_image`,
+  `get_skill` and `run_instruction` (which is how several children start
+  in one turn).
   The shell, `speak` and `microphone_listen` are not, on purpose (see
   "Sound" and "Speaking").
 - At the end (`_end_run`, every step best-effort): cost-log line, in-progress
@@ -236,6 +237,15 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   call's cache write: 13,756 tokens with Meta on, 9,803 with Meta off,
   6,815 with Meta off and five tools blocked (see "State on 2026-11-28"
   for the costs).
+- `TOOLS_REFERENCE.txt` in the repo's root (2026-12-13, at the owner's
+  request: "describes every tool available to the robot (analagous to that
+  for MyAgent)") describes all eighteen for the owner: inputs, results,
+  when offered, cost, limits. It follows the layout of MyAgent's file of
+  that name and takes no facts from it (MyAgent's is a snapshot of an
+  early version). A tool that is added or changed is changed there in the
+  same commit. It was checked with a script that took `editor.TOOL_NAMES`
+  and every schema and looked for each input and each choice in the
+  tool's section; plain ASCII, 80 columns.
 - `blocked_tools` removes tools from the offer and refuses them at dispatch.
 - The shell tool has NO guardrails by the owner's explicit choice (2026-11-15):
   no confirmation, no allowlist, no blocked commands, and MyAgent's

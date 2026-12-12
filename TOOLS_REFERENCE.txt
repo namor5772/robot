@@ -1,0 +1,692 @@
+================================================================================
+Robot - Complete Tool Reference
+================================================================================
+
+Written on 2026-12-13 from the code as it was that day.
+
+This document describes every tool the robot's agent can be offered: what it
+does, what it takes, what comes back, when it is offered, and what it costs.
+It is the robot's counterpart of MyAgent's TOOLS_REFERENCE.txt.
+
+The robot has one provider (Anthropic) and one target machine (a Raspberry
+Pi), so there are no provider or operating-system columns here. What decides
+whether a run is offered a tool is:
+
+  * what is on the machine (bash, arecord, aplay, Pillow, the xAI key)
+  * the instruction's Meta switch
+  * whether any skill is "on demand" for the run
+  * the instruction's list of blocked tools (blocked_tools)
+
+Where the tools are defined (the code is the authority, not this file):
+
+  robot/tools.py ........ the Pi's own tools (ALL_TOOLS)
+  robot/agent.py ........ user_prompt, conversation_cost, get_skill
+  robot/meta.py ......... the six Meta tools
+  robot/models.py ....... the two tools Anthropic's servers run
+  robot/tui/editor.py ... TOOL_NAMES: all eighteen, in the order used here
+
+Tool counts at a glance:
+
+  The Pi's own tools .......... 7   (shell, clock, pictures, hearing, speech)
+  Tools of the run ............ 2   (user_prompt, conversation_cost)
+  Dynamic tools ............... 1   (get_skill - when a skill is on demand)
+  Server-side tools ........... 2   (web_search, web_fetch)
+  Meta tools .................. 6   (gated by the Meta switch)
+                               ----
+  Total possible .............. 18
+
+A tool changes: this file changes with it, in the same commit.
+
+
+================================================================================
+SECTION 1 - TOOL AVAILABILITY MATRIX
+================================================================================
+
+Legend:
+  Yes   = offered
+  No    = never offered there
+  Cond  = offered when the condition in the last column holds
+
+"On the Pi" is the robot as it is set up. "On a PC" is the program run on a
+Windows PC for development (unit tests, --dry-run).
+
+                           | On the Pi | On a PC | Condition
+  -------------------------|-----------|---------|---------------------------
+  THE PI'S OWN TOOLS       |           |         |
+    run_shell_command      | Yes       | No      | a POSIX system with bash
+    get_current_datetime   | Yes       | Yes     | none
+    view_image             | Yes       | Yes     | none
+    edit_image             | Cond      | Cond    | Pillow can be imported
+    microphone_listen      | Cond      | No      | arecord and XAI_API_KEY
+    speak                  | Cond      | No      | aplay and XAI_API_KEY
+    voice_settings         | Cond      | No      | aplay and XAI_API_KEY
+                           |           |         |
+  TOOLS OF THE RUN         |           |         |
+    user_prompt            | Yes       | Yes     | none
+    conversation_cost      | Yes       | Yes     | none
+                           |           |         |
+  DYNAMIC TOOLS            |           |         |
+    get_skill              | Cond      | Cond    | a skill is on demand
+                           |           |         |
+  SERVER-SIDE TOOLS        |           |         |
+    web_search             | Yes       | Yes     | none
+    web_fetch              | Yes       | Yes     | none
+                           |           |         |
+  META TOOLS               |           |         |
+    manage_instructions    | Cond      | Cond    | Meta on
+    manage_skills          | Cond      | Cond    | Meta on, skills loaded
+    manage_memories        | Cond      | Cond    | Meta on
+    manage_system_prompts  | Cond      | Cond    | Meta on
+    run_instruction        | Cond      | Cond    | Meta on
+    upgrade_model          | Cond      | Cond    | Meta on
+
+On top of the matrix, every tool named in an instruction's blocked_tools is
+left out of that instruction's runs (see Section 7).
+
+The list is fixed once, when the run starts, together with the system prompt.
+Nothing that happens during the run adds or removes a tool: a skill set to
+"on demand" in the middle of a run brings get_skill from the next run on.
+
+
+================================================================================
+SECTION 2 - THE PI'S OWN TOOLS
+================================================================================
+
+Seven tools in robot/tools.py. Each runs on the Pi, in the robot's own
+program. Each has a check that is made once at the start of a run; a tool
+whose check fails is not offered.
+
+--------------------------------------------------------------------------------
+2.1  run_shell_command
+--------------------------------------------------------------------------------
+Description : Run a bash command on the Pi and get back its exit code and
+              its output. It is the tool for everything no other tool covers:
+              looking at the system, reading and writing files, installing
+              software, running scripts, taking a photo, recording and playing
+              sound.
+Inputs      : command (string, required - the bash command line)
+              timeout_seconds (number, optional - default 60)
+Returns     : "exit code: N", then "stdout:" and "stderr:" where there was
+              any. Each of the two is trimmed in the middle beyond 20,000
+              characters. A command that runs out of time is killed and the
+              result says "timed out after N seconds and was killed".
+Available   : On a POSIX system where bash is found. Never on Windows.
+Parallel    : No (it runs on the main thread, in the order asked)
+Cost        : None
+Safety      : NO guardrails, by the owner's explicit choice: no confirmation,
+              no allowlist, no blocked commands. The command runs as the
+              robot's own user with that user's full access, sudo included
+              where it needs no password. An instruction that should not have
+              the shell blocks it (blocked_tools).
+Notes       : Each call is a fresh shell in the home folder: "cd" and
+              variables do not carry over, so steps are chained with "&&".
+              The command gets no keyboard input. It runs in a process group
+              of its own, and the whole group is killed at the timeout and at
+              Ctrl-C or STOP. Something meant to keep running is detached
+              (nohup ... &).
+
+--------------------------------------------------------------------------------
+2.2  get_current_datetime
+--------------------------------------------------------------------------------
+Description : Read the Pi's clock: date, day of the week, local time and
+              timezone.
+Inputs      : none
+Returns     : One line, for example
+              "Sunday 13 December 2026, 10:15:00 UTC (UTC+0000)"
+Available   : Always
+Parallel    : Yes (parallel-safe)
+Cost        : None
+Notes       : The Pi has no clock of its own. Started with no network it
+              carries an old date until a network gives it the time, and the
+              tool reports whatever the clock says.
+
+--------------------------------------------------------------------------------
+2.3  view_image
+--------------------------------------------------------------------------------
+Description : Look at an image file on the Pi. This is how the robot sees:
+              the picture itself goes back to the model.
+Inputs      : path (string, required - "~" and paths relative to the home
+                    folder work)
+Returns     : Two parts: a line naming the file, its kind and its size, then
+              the image.
+Available   : Always
+Parallel    : Yes (parallel-safe)
+Cost        : None of its own. Every image looked at stays in the
+              conversation and costs a few thousand tokens in each later
+              request.
+Limits      : JPEG, PNG, GIF and WebP, told by the file's first bytes and
+              not by its name. At most 3,500,000 bytes. A missing, empty,
+              too large or unrecognised file is an error.
+Notes       : Nothing in the program takes photos. The robot takes one with
+              the shell tool, told how by its take-photo skill, and then
+              looks at the file with this tool.
+
+--------------------------------------------------------------------------------
+2.4  edit_image
+--------------------------------------------------------------------------------
+Description : Edit an image file on the Pi. Several steps run in the order
+              given, in one call.
+Inputs      : path (string, required)
+              operations (array, required - at most 30 steps; each is an
+                          object with "op" and the fields that op uses)
+              save_path (string, optional - another file to write to)
+              overwrite (boolean, optional, default false)
+Steps       : op is one of:
+              rotate ........ degrees (clockwise; multiples of 90 are exact,
+                              other angles enlarge the canvas)
+              flip .......... direction ("horizontal" / "vertical")
+              crop .......... left, top, right, bottom (pixels)
+              resize ........ width, height (one alone keeps the proportions;
+                              the longest side may be 20,000 at most)
+              grayscale ..... no fields
+              brightness .... factor (0 to 10; 1 leaves it as it is)
+              contrast ...... factor
+              saturation .... factor (0 is grey)
+              sharpness ..... factor
+              blur .......... radius (0.1 to 100 pixels)
+              auto_contrast . no fields
+              text .......... text (at most 1,000 characters), then either
+                              position (top-left, top, top-right, left,
+                              center, right, bottom-left, bottom,
+                              bottom-right) with margin, or x and y; and
+                              size (4 to 2000), color, outline,
+                              outline_width, background, font (a .ttf or
+                              .otf file)
+Returns     : Text only: the new file's path, its width and height, and what
+              each step did. The picture does not come back; view_image shows
+              it.
+Available   : Where Pillow can be imported. On the Pi it is installed with
+              requirements-yoloe.txt.
+Parallel    : No
+Cost        : None
+Notes       : By default the result is saved beside the original as
+              <name>_edited.<ext> and the original is left as it was.
+              save_path chooses another name or format (.jpg .jpeg .png .bmp
+              .gif .webp .tif .tiff) and is refused if the file exists,
+              unless overwrite is true. A source file over 100 MB is not
+              opened. A photo's orientation tag is applied first; its other
+              details and its colour profile are kept where the format holds
+              them. On an error nothing is written.
+
+--------------------------------------------------------------------------------
+2.5  microphone_listen
+--------------------------------------------------------------------------------
+Description : Listen through the Pi's microphone for a number of seconds and
+              get back what was said, as text. This is how the robot hears
+              when it is asked to listen.
+Inputs      : seconds (number, optional - default 5, maximum 120)
+Returns     : 'Microphone transcript (N s through <device>, transcribed by
+              <model> in N s, about $N): "the words"'. Silence is reported
+              as silence and nothing is uploaded. Sound with no speech in it
+              is reported as "no speech was recognised".
+Available   : Where arecord exists and XAI_API_KEY is set. Never on a PC.
+Parallel    : No (on the main thread, so Ctrl-C and STOP end the listening
+              at once; one microphone serves one call)
+Cost        : xAI's speech to text: 10 cents for an hour of sound, so a
+              fraction of a cent a call. Stated in the result; not in the
+              cost log, which is for Anthropic's calls.
+Notes       : The microphone is the first capture device arecord lists
+              (ROBOT_MIC_DEVICE overrules it). The call returns only when
+              the time is up. Only words come back: not who spoke, not how
+              it sounded, no other sounds. The recording is not kept.
+              This tool is not hands-free listening: with Hands-free on, the
+              program itself listens while it waits for a reply, and what was
+              said arrives as the person's message, with no tool call.
+
+--------------------------------------------------------------------------------
+2.6  speak
+--------------------------------------------------------------------------------
+Description : Say a text out loud through the Pi's speakers. xAI's text to
+              speech makes the voice, the sound is saved as a WAV file and
+              played, and the call returns when it has been played to its
+              end.
+Inputs      : text (string, required - at most 2,000 characters)
+              play (boolean, optional, default true - false makes the file
+                    without playing it)
+              voice (string, optional - a voice for this one call)
+              speed (number, optional - 0.7 to 1.5 for this one call)
+Returns     : "Spoken through <device>: N characters as N s of speech in the
+              voice '<name>', about $N, saved as <file>. The sound was sent
+              to the speakers; whether it was heard is not known." With
+              play false: "Speech made, not played: ...".
+Available   : Where aplay exists and XAI_API_KEY is set. Never on a PC.
+Parallel    : No (on the main thread, so Ctrl-C and STOP cut the sound off
+              at once, and two voices are never mixed)
+Cost        : xAI's text to speech: 15 dollars for a million characters,
+              about a cent and a half for a thousand. Stated in the result;
+              not in the cost log.
+Notes       : The speakers are the first playback device aplay lists
+              (ROBOT_SPEAKER_DEVICE overrules it). The WAV files are kept in
+              ~/robot-sound. If the playing fails, the error says where the
+              finished file is. The robot cannot hear itself, and it is told
+              not to listen in the same turn as it speaks.
+              In a conversation started with Hands-free on, the program says
+              the robot's replies itself; that is not this tool.
+
+--------------------------------------------------------------------------------
+2.7  voice_settings
+--------------------------------------------------------------------------------
+Description : See or change the voice speak talks in, and its speed.
+Inputs      : action ("list" / "set", required)
+              voice (string - for set: the voice to use from now on)
+              speed (number - for set: 0.7 to 1.5; 1.0 is the usual speed)
+Returns     : list: the voice and speed in use, the names of all the voices
+              the service has, and the range of the speed.
+              set: "Saved." and the voice and speed now in use.
+Available   : Where aplay exists and XAI_API_KEY is set. Never on a PC.
+Parallel    : No
+Cost        : None (listing the voices is not billed by the character)
+Notes       : set needs a voice, a speed or both, and refuses a voice the
+              service does not list. What is set is written to
+              voice_settings.json in the data folder and holds from the next
+              thing spoken on, in this run and in every later one. To try a
+              voice once, speak takes voice for a single call.
+
+
+================================================================================
+SECTION 3 - TOOLS OF THE RUN
+================================================================================
+
+Two tools in robot/agent.py. They are there and not in tools.py because they
+need the run itself: its console, and its account of what it has cost.
+
+--------------------------------------------------------------------------------
+3.1  user_prompt
+--------------------------------------------------------------------------------
+Description : Show the person a message or a question and wait for the
+              reply.
+Inputs      : message (string, required)
+Returns     : The reply as typed (or as spoken, with Hands-free on).
+Available   : Always
+Parallel    : No (it needs the person at the keyboard)
+Cost        : None
+Notes       : In a single task run this is the ONLY way to get an answer: a
+              question written as ordinary text ends the model's turn, and
+              with it the run. In a conversation (Convo on) the robot simply
+              replies and the program asks for the next message, so the tool
+              is seldom needed there.
+              An empty reply stops the run, and so does the word "exit"; the
+              model is told so in the result. Who answers depends on how the
+              run was started: the person at the terminal or in the
+              interface, the next piped line, or for a child run its
+              parent's prepared answers or the person at the parent's
+              terminal. A headless run with nobody to ask gets the empty
+              reply.
+
+--------------------------------------------------------------------------------
+3.2  conversation_cost
+--------------------------------------------------------------------------------
+Description : Say what this conversation has cost so far, in US dollars.
+Inputs      : none
+Returns     : Two parts and their sum: what the model's calls have cost
+              (with their number and their tokens), and an estimate of what
+              hearing and speaking have cost through xAI.
+Available   : Always
+Parallel    : No
+Cost        : None
+Notes       : The figure runs up to and including the call that asked for
+              it. The reply that reports it comes after and is not in it,
+              and neither is what remembering the conversation costs when it
+              ends. After upgrade_model it gives the split by model; a model
+              with no price row is in the tokens and not in the dollars.
+              It knows this conversation only: not earlier ones, and not the
+              cost of child runs, which are the children's own.
+
+
+================================================================================
+SECTION 4 - DYNAMIC TOOLS
+================================================================================
+
+--------------------------------------------------------------------------------
+4.1  get_skill
+--------------------------------------------------------------------------------
+Description : Fetch the full text of an on-demand skill by its name.
+Inputs      : skill_name (string, required - limited by an enum to the
+                          skills that are on demand for this run)
+Returns     : The skill's text. When the skill has bundled files, a last
+              line names its folder, so that they can be run with the shell.
+              "Skill not found or not on-demand: <name>" otherwise.
+Available   : Only when at least one skill is on demand for the run. With
+              none, the tool is not sent to the API.
+Parallel    : Yes (parallel-safe)
+Cost        : None
+Skill modes :
+  * disabled  - the skill is on disk and not used
+  * enabled   - its text is part of the system prompt of every run
+  * on_demand - its name and description are listed in the system prompt,
+                and the text is fetched with get_skill when it is needed
+              An instruction may carry a map of its own (skill_modes); every
+              skill the map does not name is then disabled for its runs.
+
+
+================================================================================
+SECTION 5 - SERVER-SIDE TOOLS
+================================================================================
+
+Two tools that run on Anthropic's servers. The robot only declares them in
+its request: there is nothing to implement on the Pi, and their results come
+back inside the model's reply. robot/models.py makes the declarations
+(server_tools), search before fetch.
+
+The memory keeper's call at the end of a run sends neither.
+
+--------------------------------------------------------------------------------
+5.1  web_search
+--------------------------------------------------------------------------------
+Description : Search the web.
+Declared as : type web_search_20260209, max_uses 5 (at most five searches
+              in one request)
+              Haiku before 5, and a session in which the API has refused the
+              current tools, get web_search_20250305.
+Returns     : Search results with titles, addresses and text, inside the
+              model's reply.
+Available   : Always, unless blocked by name
+Cost        : Anthropic bills each search, on top of the tokens of what it
+              found. The fee is part of the run's cost.
+Notes       : Its definition alone is about 6,000 tokens of every request.
+              On the screen a search shows as "[tool: web_search: QUERY]".
+
+--------------------------------------------------------------------------------
+5.2  web_fetch
+--------------------------------------------------------------------------------
+Description : Read the whole text of a web page or a PDF.
+Declared as : type web_fetch_20260209, no max_uses
+              The older variant is web_fetch_20250910, by the same rule as
+              for web_search. Neither needs a beta header.
+Returns     : The page's text, inside the model's reply.
+Available   : Always, unless blocked by name. It is blocked on its own: an
+              instruction that blocks web_search is still offered web_fetch.
+Cost        : No fee of its own, only the tokens of what was read.
+Limits      : The API's rules: only an address that has already come up in
+              the conversation (in a message, in a search result, or in the
+              result of one of the robot's own tools). Not one that is only
+              in the system prompt, so not one from the memory or from an
+              enabled skill. No JavaScript, no private addresses, robots.txt
+              is obeyed, and a result may come from Anthropic's cache.
+Notes       : About 500 tokens of every request. On the screen a fetch shows
+              as "[tool: web_fetch: ADDRESS]".
+
+Not declared: code execution. MyAgent declares it; the robot does not.
+
+
+================================================================================
+SECTION 6 - META TOOLS (Meta switch required)
+================================================================================
+
+Six tools in robot/meta.py with which the agent manages its own instructions,
+skills, memories and system prompts, starts other runs, and moves to a
+stronger model. All six are offered when the instruction has Meta on, and
+none when it is off, whatever its blocked_tools say. Together they add about
+4,000 tokens to every request.
+
+Only run_instruction is parallel-safe.
+
+--------------------------------------------------------------------------------
+6.1  manage_instructions
+--------------------------------------------------------------------------------
+Description : List, read, create, update or delete the saved instructions
+              (agent_instructions.json in the data folder). An instruction
+              is a saved task with the settings to run it with.
+Inputs      : action ("list" / "read" / "create" / "update" / "delete")
+              name (string - required for all except list)
+              text (string - required for create)
+              notes (string - never sent to the model; "" clears)
+              meta (boolean - offer the Meta tools)
+              conversational (boolean - Convo mode)
+              memory (boolean), memory_name (string - "" is the shared one)
+              system_prompt (string - the name of a prompt that exists; ""
+                             or "default" is the built-in one)
+              model (string - an Anthropic model id)
+              thinking_mode ("off" / "adaptive" / "low" / "medium" / "high" /
+                             "xhigh" / "max")
+              thinking_budget (integer - older models only)
+              fast_mode (boolean)
+              upgrade_target (object: model, level, fast)
+              blocked_tools (array of tool names)
+              skill_modes (object: skill name to mode)
+Returns     : Action-specific text
+Parallel    : No
+Notes       : The instruction that is running can be read and updated; the
+              change is saved and takes effect the next time it runs. The
+              entry named "Default" holds the settings of a chat started
+              without naming an instruction; deleted, it is made again with
+              the built-in settings at the next start.
+              create takes the model and thinking level of the calling run
+              where none is given. On update, blocked_tools replaces the
+              whole list, and skill_modes is merged into the map that is
+              there. A thinking level the model lacks is replaced by the
+              nearest it has when a run starts.
+
+--------------------------------------------------------------------------------
+6.2  manage_skills
+--------------------------------------------------------------------------------
+Description : Manage the skills on disk: each a folder with a SKILL.md and,
+              perhaps, bundled files beside it (scripts/, references/).
+Inputs      : action ("list" / "read" / "create" / "update" / "delete" /
+                      "list_files" / "read_file" / "write_file" /
+                      "delete_file")
+              name (string - required for all except list; on create it must
+                    be kebab-case, at most 64 characters)
+              content (string - the skill's text; required for create)
+              description (string - what it does and when to use it; an
+                           on-demand skill is listed by it)
+              mode ("disabled" / "enabled" / "on_demand"; create defaults
+                    to disabled)
+              file_path (string - RELATIVE path of a bundled file)
+              file_content (string - the whole text, for write_file)
+Returns     : Action-specific text
+Available   : Meta on, and the run has its skills loaded
+Parallel    : No
+Notes       : A new or changed skill takes effect from the next run. Bundled
+              files are addressed by a path inside the skill's folder:
+              absolute paths, ".." and SKILL.md itself are refused.
+              read_file returns at most 200,000 characters. The model can
+              write skills that later runs load.
+
+--------------------------------------------------------------------------------
+6.3  manage_memories
+--------------------------------------------------------------------------------
+Description : Look at and add to the memories: what the robot remembers from
+              one run to the next. A memory is a text and a diary.
+Inputs      : action ("list" / "read" / "remember" / "edit" / "copy")
+              name (string - "shared" or a memory's name; left out, it is
+                    the memory of this run)
+              text (string - for remember: one or two sentences, at most
+                    1,000 characters)
+              content (string - for edit: the whole memory as it should
+                       read, at most 80,000 characters)
+              new_name (string - for copy)
+Returns     : list: each memory, its size, its diary's length and the
+              instructions that use it.
+              read: the memory's text between two marks, then the newest 20
+              diary entries.
+              remember / edit / copy: a line that says what was done.
+Parallel    : No
+Notes       : A run with memory is told its memory once, at its start, and
+              the program puts the conversation into it when the run ends.
+              The tool is for acting before then: remember adds one dated
+              line at once, so that it is kept even if the run is cut off.
+              What it writes is part of the memory from the next run on, not
+              of this conversation. edit replaces the whole text and refuses
+              an empty one, and content that holds diary entries. The text a
+              memory had before a change is kept among its earlier states.
+              There is NO delete and NO roll_back, at the owner's word: both
+              are the owner's, in the interface's Memories window. A run
+              without memory of its own must give name.
+
+--------------------------------------------------------------------------------
+6.4  manage_system_prompts
+--------------------------------------------------------------------------------
+Description : Look at, write, copy and delete the named system prompts. An
+              instruction that names one is sent it in place of the WHOLE
+              built-in prompt; its enabled skills and its memory are still
+              added after it.
+Inputs      : action ("list" / "read" / "create" / "update" / "copy" /
+                      "delete")
+              name (string - 1 to 40 letters, digits, spaces, - or _;
+                    "default" is the built-in one, for read and copy only)
+              content (string - for create and update: the whole text)
+              new_name (string - for copy)
+Returns     : list: every prompt, its size and the instructions that use it.
+              read: the prompt's text. Other actions: what was done.
+Parallel    : No
+Notes       : The built-in prompt is not a file and cannot be changed or
+              deleted; copy from "default" is the way to start from it. With
+              no name, read and copy mean the prompt of this run. A change
+              reaches the next run of each instruction that names the
+              prompt, never a run in progress. The text a prompt had before
+              an update or a delete is kept on disk.
+              The built-in prompt has two forms, one for a single task run
+              and one for a conversation. A named prompt is sent as it is to
+              either kind, so one that drops the rule about user_prompt
+              leaves a single task run unable to ask anything.
+
+--------------------------------------------------------------------------------
+6.5  run_instruction
+--------------------------------------------------------------------------------
+Description : Run a saved instruction as a child run: a separate process of
+              this program.
+Inputs      : name (string, required - the saved instruction)
+              wait (boolean, default false - true blocks until the child
+                    has finished and returns its report)
+              timeout_seconds (integer, default 600 - only with wait)
+              extra_text (string - added after the child's instruction as a
+                          labelled block, for this run only)
+              prepend_text (string - put in front of it, for this run only)
+              show_window (boolean, default false - show what the child
+                           writes in a tmux session of its own)
+              answers (array of strings - replies to the child's questions,
+                       in order)
+Returns     : Without wait: "Launched instruction '<name>' (PID N)", with
+              who answers its questions and, if asked for, the window's
+              session.
+              With wait: the child's final report, at most 20,000
+              characters, with each question it asked and what it got.
+Parallel    : Yes (parallel-safe: several calls in one turn start their
+              children side by side)
+Cost        : Every child is a paid run of its own. Its cost is in the cost
+              log under its own name, and not in its parent's
+              conversation_cost.
+Limits      : At most 8 children alive at once in the whole tree of runs,
+              the children of children counted with them. A child is started
+              only while about 110 MB of memory is free (80 for the child,
+              30 to spare). A child may start children; those may not. A
+              start that is refused says why.
+Questions   : A child's questions (its user_prompt calls and the turns of a
+              Convo child) are answered from answers, each with the next
+              entry. When the list is used up the next question gets the
+              empty reply, which stops the child cleanly. Without answers, a
+              waited child's question is put to the person at this run's
+              terminal, and a child nobody waits for stops at its first
+              question.
+Notes       : A child is always headless and always its parent's own
+              process. show_window changes only where its output goes: a
+              tmux session named child-<name>-<pid> shows it, takes no
+              typing, and closes when the child ends. Where no window can be
+              opened the child runs without one and the result says so.
+              A waited child that runs out of time is stopped; time the
+              person takes to answer its questions does not count. Stopping
+              the parent stops a waited child too.
+
+--------------------------------------------------------------------------------
+6.6  upgrade_model
+--------------------------------------------------------------------------------
+Description : Move THIS run to the instruction's upgrade model for the rest
+              of the run, from the next call on.
+Inputs      : none
+Returns     : "Upgraded: <old> -> <new> (<level>) for the rest of this
+              run", or why nothing changed: no upgrade model set, already on
+              it, already upgraded.
+Parallel    : No
+Cost        : None of its own. The calls after it are priced as the new
+              model's.
+Notes       : The target is the instruction's upgrade_target, or by default
+              claude-fable-5-2 at Max, standard speed. A run upgrades once.
+              Nothing is written to the saved instruction. The cost log's
+              line notes the model the run started on and the call at which
+              it changed.
+
+
+================================================================================
+SECTION 7 - BLOCKING TOOLS
+================================================================================
+
+An instruction's blocked_tools is a hard blocklist for its runs:
+
+  * A blocked tool is left out of the request, so the model is not told of
+    it. That also saves its tokens.
+  * Called anyway, it is refused: the result says the tool is hard-blocked
+    for this instruction and must not be tried again.
+  * web_search and web_fetch are blocked by the same list, each by its own
+    name.
+  * The Meta tools are offered or not by the Meta switch. With Meta on, a
+    single one of them can still be blocked by name.
+
+The list is set in the interface's Instruction Editor, or with
+manage_instructions (where an update replaces the whole list).
+
+What a request weighs, measured on the Pi on 2026-11-28, before web_fetch was
+added (about 500 tokens): 13,756 tokens with Meta on, 9,803 with Meta off,
+6,815 with Meta off and five tools blocked.
+
+
+================================================================================
+SECTION 8 - PARALLEL TOOL EXECUTION
+================================================================================
+
+When the model asks for several tools in one turn, the calls are parted in
+two. Those marked parallel-safe run together on a thread pool first; the rest
+run one after another on the main thread, in the order asked. Every call
+gets a result, run or not, and the results go back in the order of the calls.
+
+Parallel-safe:
+
+  get_current_datetime   reads the clock
+  view_image             reads a file
+  get_skill              reads a skill's text
+  run_instruction        only starts and watches a process, which is how
+                         several children start in one turn
+
+Everything else is sequential on purpose. The shell changes the machine.
+speak and microphone_listen share one set of speakers and one microphone, and
+on the main thread Ctrl-C and STOP end them at once. user_prompt needs the
+person. The other Meta tools write files that the next call may read.
+
+The two server-side tools are not part of this: Anthropic runs them while the
+model is still replying.
+
+After STOP, a call that had not begun gets the result
+"[Not run: the user pressed STOP]".
+
+
+================================================================================
+SECTION 9 - WHAT IS NOT A TOOL
+================================================================================
+
+Things the robot does that have no tool of their own:
+
+  * Taking a photo, recording sound, playing a sound file. Done with
+    run_shell_command, told how by the skills take-photo, record-sound and
+    play-sound.
+  * Hands-free listening and the spoken replies of a hands-free
+    conversation. The program does both itself (see 2.5 and 2.6).
+  * Remembering a conversation. The program does it when a run with memory
+    ends, with a model call of its own that has no tools.
+  * Switching the Pi off. A conversation ended by a spoken "bye" or "shut
+    down" does that; the model has no tool for it (though the shell could).
+  * The watch. A timer on the Pi looks through the camera; it is not a tool
+    of any run.
+
+Left out on purpose, and not to be added unasked:
+
+  * Guardrails on the shell tool.
+  * delete and roll_back in manage_memories.
+  * A browser on the Pi. The robot searches and reads the web through the
+    two server-side tools.
+  * MyAgent's desktop, browser, mail, file, Excel and clipboard tools. The
+    Pi has no desktop; files are the shell's.
+  * Code execution as a declared server-side tool.
+
+================================================================================
+END OF DOCUMENT
+================================================================================

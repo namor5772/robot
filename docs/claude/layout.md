@@ -67,6 +67,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   (see "Sound"); it takes the copying, and the rule about where such files
   may go, from `pi_photo.py`. `scripts/yoloe_export.py`, with the yoloe
   project's Python, makes YOLOE's model and copies it to the Pi.
+- `TOOLS_REFERENCE.txt`: every tool a run can be offered, described in
+  full, for the owner (see "Tools" in `agent.md`).
 - `docs/claude/`: the detailed notes for sessions, one file per topic (see
   "Where the rest is").
 - `requirements.txt`: `anthropic==2.8.0`, `python-dotenv==1.2.4`. Pinned on
