@@ -526,7 +526,7 @@ def ask_model(client, console, interrupts, model, system, user, learned=None):
     return api.call_model(
         client, _Quiet(console), interrupts, model=model, system_prompt=system,
         messages=[{"role": "user", "content": user}], client_tools=[], web_search=False,
-        thinking_mode=models.coerce_mode(model, "low"), learned=learned)
+        web_fetch=False, thinking_mode=models.coerce_mode(model, "low"), learned=learned)
 
 
 def remember(store, entry, client, console, interrupts, *, ended=None, learned=None,

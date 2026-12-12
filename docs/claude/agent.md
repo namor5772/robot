@@ -189,7 +189,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - Always: `run_shell_command`, `get_current_datetime`, `view_image` (see
   "Pictures"), `user_prompt`, server-side `web_search`
   (`models.web_search_tool`: `web_search_20260209`, `max_uses` 5; its
-  definition alone is about 6,000 tokens of every request).
+  definition alone is about 6,000 tokens of every request) and, since
+  2026-12-12 at the owner's request ("add web_fetch to the robot like
+  MyAgent has"), server-side `web_fetch` (see "Web fetch" below).
 - `edit_image` where Pillow can be imported: on the Pi it comes with
   `requirements-yoloe.txt` (see "Editing a picture" in `pictures.md`).
 - `microphone_listen` where `arecord` exists and `XAI_API_KEY` is set (see
@@ -201,8 +203,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - With Meta on: `manage_instructions`, `manage_skills`, `manage_memories`
   (see "Memory"), `manage_system_prompts` (since 2026-11-30, see "System
   prompts"), `run_instruction`, `upgrade_model` (about 3,500 more tokens
-  when they were five). Sixteen tools in all, in the order of
-  `editor.TOOL_NAMES`.
+  when they were five). Eighteen tools in all since `web_fetch`, in the
+  order of `editor.TOOL_NAMES`.
 - `conversation_cost` (always offered, since 2026-11-29, at the owner's
   request: "so that the AI (Otto) could tell me the current total costs of
   a conversation ... not just the speech costs"). It is in `agent.py`
@@ -241,8 +243,56 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   timeout, `/dev/null` stdin and output trimming are plumbing.
 - Consequence: the model can read `~/robot/.env`, edit the checkout (which
   would make `git pull --ff-only` refuse), act as root on text from a web
-  search, and write skills that later runs load. The banner lists the skills
-  in use for that reason.
+  search or a fetched page, and write skills that later runs load. The
+  banner lists the skills in use for that reason.
+
+### Web fetch
+
+Added on 2026-12-12 at the owner's request, after a plan for a browser on
+the Pi was weighed and not taken up (the owner: "just keep using the cloud
+server browser").
+
+- `models.web_fetch_tool`: `web_fetch_20260209`, as MyAgent declares it;
+  Haiku before 5, and a session that has learned `server_tools_20260209`
+  off, get `web_fetch_20250910`. No beta header for either: the older one
+  was tried on Haiku 4.5 on 2026-12-12 and fetched without one (MyAgent
+  still sends `web-fetch-2025-09-10` with it). No `max_uses`: a fetch has
+  no fee of its own, only the tokens of what it read, and MyAgent sets none.
+- `models.server_tools` gives both web tools, search first, and is what
+  `api.build_request` and the saved chat (`Agent._save_chat`) declare, so
+  the two cannot differ. MyAgent also declares `code_execution_20260521`;
+  the robot does not (the API brings code execution in for the web tools'
+  filtering by itself).
+- Blocked by name like any tool, and on its own: an instruction that
+  blocks `web_search` still gets `web_fetch`. The memory keeper's call sends
+  neither (`memory.py`), and the watch's instruction blocks both
+  (`watch.BLOCKED_TOOLS`).
+- The retry rung that learns the current web tools off now also matches an
+  error naming `web_fetch_20260209`, and fires whenever either tool is in
+  the request; it moves both to the older variants.
+- A fetch shows as `[tool: web_fetch: ADDRESS]`, called directly or from
+  the model's own code. A call whose input has no `url` shows no address.
+- What it can fetch (the API's rules): only an address that has already
+  come up in the conversation: in a message, in a search result, or in a
+  result of the robot's own tools (the shell's output, `get_skill`). Not
+  one that is only in the system prompt, so not one in the memory or in a
+  skill that is ON. No JavaScript, no private addresses, `robots.txt`
+  obeyed; results may come from Anthropic's cache.
+- Weight: 532 tokens on top of `web_search`, measured on the Pi with Haiku
+  5.5 on 2026-12-12: the same one-line run sent 7,674 tokens with
+  `web_fetch` and 7,142 with it blocked (both with the shell, speech,
+  hearing and both picture tools blocked).
+- Tested: `tests/fixtures/fetch.sse`, recorded on the Pi on 2026-12-12
+  with Haiku 5.5 (`python -m tests.record_fixtures fetch`). The model
+  fetched example.com from its own code; `tests/test_wire.py` replays the
+  reply through the real SDK and checks that the fetched page goes back
+  unchanged on the next request.
+- Two saved instructions on the Pi blocked `web_search` before this and
+  are now offered `web_fetch`: `Zero state chat` (it blocked every tool
+  there was) and `Watch` (made before `edit_image` and `web_fetch` were
+  added to `watch.BLOCKED_TOOLS`; the watch looks with YOLOE now, so the
+  instruction is not used). Both were left as they are: blocking the tool
+  there is the owner's to do or to ask for.
 
 ## Input, output and Ctrl-C
 

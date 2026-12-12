@@ -141,9 +141,12 @@ class SkillsAndTools(MainCase):
         store = self.skills()
         settings = instructions.RunSettings()
         names = main.offered_tool_names(settings, store)
-        self.assertEqual(names[-4:], ["user_prompt", "conversation_cost", "get_skill",
-                                      "web_search"])
+        self.assertEqual(names[-5:], ["user_prompt", "conversation_cost", "get_skill",
+                                      "web_search", "web_fetch"])
         settings.blocked_tools = ["web_search", "get_skill"]
+        self.assertEqual(main.offered_tool_names(settings, store)[-2:],
+                         ["conversation_cost", "web_fetch"])
+        settings.blocked_tools = ["web_fetch", "web_search", "get_skill"]
         self.assertEqual(main.offered_tool_names(settings, store)[-1], "conversation_cost")
         self.assertNotIn("get_skill", main.offered_tool_names(instructions.RunSettings(), None))
 

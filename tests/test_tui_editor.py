@@ -257,23 +257,28 @@ class SmallWindows(EditorCase):
 
     def test_without_meta_its_four_tools_are_shown_switched_off(self):
         # Report has Meta off. A tick would promise a tool that no run of it gets.
+        # upgrade_model, the last row, is below the fold of this window since
+        # web_fetch made the list one row longer: it is looked at after End.
         self.editor("down", "alt+l", self.shows(
             "[-] manage_instructions  (needs Meta)", "[-] manage_skills  (needs Meta)",
-            "[-] run_instruction  (needs Meta)", "[-] upgrade_model  (needs Meta)",
+            "[-] run_instruction  (needs Meta)",
             "[x] run_shell_command", "[x] microphone_listen", "[x] get_skill",
-            "[x] web_search", "[-] needs the Meta box ticked."),
+            "[x] web_search", "[x] web_fetch", "[-] needs the Meta box ticked."),
             self.lacks("[x] manage_skills", "A cleared tool is blocked."),
-            "end", " ", "up", " ",              # Space does nothing on those rows
+            "end", self.shows("[-] upgrade_model  (needs Meta)"),
+            " ", "up", " ",                     # Space does nothing on those rows
             self.shows("[-] upgrade_model", "[-] run_instruction"),
             "alt+o", self.shows("Tools: all allowed."), self.lacks("(changed)"))
 
     def test_with_meta_its_four_tools_can_be_ticked_and_cleared(self):
-        # Zebra has Meta on.
+        # Zebra has Meta on. upgrade_model is the last row, below the fold
+        # until End.
         self.editor("down", "down", "alt+l", self.shows(
             "[x] manage_instructions", "[x] manage_skills", "[x] run_instruction",
-            "[x] upgrade_model", "A cleared tool is blocked."),
+            "A cleared tool is blocked."),
             self.lacks("(needs Meta)", "[-]"),
-            "end", " ", self.shows("[ ] upgrade_model"), "alt+o", "alt+s")
+            "end", self.shows("[x] upgrade_model"),
+            " ", self.shows("[ ] upgrade_model"), "alt+o", "alt+s")
         self.assertEqual(self.saved("Zebra")["blocked_tools"], ["upgrade_model"])
 
     def test_the_tools_window_goes_by_the_meta_box_as_it_is_on_the_form(self):

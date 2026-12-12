@@ -222,13 +222,13 @@ class MetaInARun(unittest.TestCase):
         self.assertEqual(self.tool_names(self.client.requests[0]),
                          ["user_prompt", "conversation_cost", "manage_instructions", "manage_skills",
                           "manage_memories", "manage_system_prompts", "run_instruction",
-                          "upgrade_model", "web_search"])
+                          "upgrade_model", "web_search", "web_fetch"])
 
     def test_meta_off_offers_none_of_them(self):
         made = self.make([reply(text_block("ok"))], meta=False)
         made.run()
         self.assertEqual(self.tool_names(self.client.requests[0]),
-                         ["user_prompt", "conversation_cost", "web_search"])
+                         ["user_prompt", "conversation_cost", "web_search", "web_fetch"])
 
     def test_only_a_run_that_can_upgrade_is_told_about_upgrading(self):
         made = self.make([reply(text_block("ok"))])

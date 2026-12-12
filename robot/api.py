@@ -105,8 +105,9 @@ def cache_messages(messages, max_breakpoints=2):
 
 
 def build_request(*, model, system_prompt, messages, client_tools, web_search=True,
-                  thinking_mode="adaptive", thinking_budget=models.DEFAULT_THINKING_BUDGET,
-                  fast_mode=False, learned=None, standard_speed=False, run_facts=""):
+                  web_fetch=True, thinking_mode="adaptive",
+                  thinking_budget=models.DEFAULT_THINKING_BUDGET, fast_mode=False,
+                  learned=None, standard_speed=False, run_facts=""):
     """Everything one call sends: (kwargs, betas, info).
 
     The live call, --debug and --dry-run all use this one function, so what
@@ -114,11 +115,9 @@ def build_request(*, model, system_prompt, messages, client_tools, web_search=Tr
     """
     learned = learned or Learned()
     tools = list(client_tools)
-    betas = []
-    if web_search:
-        search_tool, search_betas = models.web_search_tool(model, learned.unsupported)
-        tools.append(search_tool)
-        betas.extend(search_betas)
+    server, betas = models.server_tools(model, learned.unsupported,
+                                        web_search=web_search, web_fetch=web_fetch)
+    tools.extend(server)
 
     kwargs = {
         "model": model,
@@ -310,10 +309,13 @@ def _stream_once(client, console, interrupts, kwargs, betas):
                     elif kind == "content_block_stop":
                         console.thinking_end()
                         block = getattr(event, "content_block", None)
-                        if (_field(block, "type") == "server_tool_use"
-                                and _field(block, "name") == "web_search"):
-                            query = (_field(block, "input") or {}).get("query", "")
-                            console.tool_line("web_search", query)
+                        if _field(block, "type") == "server_tool_use":
+                            name = _field(block, "name")
+                            given = _field(block, "input") or {}
+                            if name == "web_search":
+                                console.tool_line("web_search", given.get("query", ""))
+                            elif name == "web_fetch":
+                                console.tool_line("web_fetch", given.get("url", ""))
                     elif kind == "message_delta":
                         stop_details = _field(event.delta, "stop_details") or stop_details
                 final = stream.get_final_message()
@@ -330,7 +332,7 @@ def _stream_once(client, console, interrupts, kwargs, betas):
 
 
 def call_model(client, console, interrupts, *, model, system_prompt, messages, client_tools,
-               web_search=True, thinking_mode="adaptive",
+               web_search=True, web_fetch=True, thinking_mode="adaptive",
                thinking_budget=models.DEFAULT_THINKING_BUDGET, fast_mode=False,
                learned=None, max_retries=MAX_RETRIES, run_facts="") -> CallResult:
     """One call to the model, with the retry ladder.
@@ -345,9 +347,9 @@ def call_model(client, console, interrupts, *, model, system_prompt, messages, c
     def request():
         return build_request(
             model=model, system_prompt=system_prompt, messages=messages,
-            client_tools=client_tools, web_search=web_search, thinking_mode=thinking_mode,
-            thinking_budget=thinking_budget, fast_mode=fast_mode, learned=learned,
-            standard_speed=standard_speed, run_facts=run_facts)
+            client_tools=client_tools, web_search=web_search, web_fetch=web_fetch,
+            thinking_mode=thinking_mode, thinking_budget=thinking_budget, fast_mode=fast_mode,
+            learned=learned, standard_speed=standard_speed, run_facts=run_facts)
 
     def interrupted_result(text="", usage=None, fast=False):
         content = [{"type": "text", "text": text}] if text else []
@@ -426,12 +428,13 @@ def call_model(client, console, interrupts, *, model, system_prompt, messages, c
                 console.activity("Thinking-binding controls are not available on this API "
                                  "key - retrying without them...")
                 continue
-            if (web_search and "server_tools_20260209" not in learned.unsupported
+            if ((web_search or web_fetch) and "server_tools_20260209" not in learned.unsupported
                     and ("programmatic tool calling" in message
-                         or "web_search_20260209" in message)):
+                         or "web_search_20260209" in message
+                         or "web_fetch_20260209" in message)):
                 learned.unsupported.add("server_tools_20260209")
-                console.activity(f"{model} does not take the current web search tool - "
-                                 "retrying with the older variant...")
+                console.activity(f"{model} does not take the current web tools - "
+                                 "retrying with the older variants...")
                 continue
             real_cap = history.parse_output_cap(message)
             if real_cap and real_cap < kwargs.get("max_tokens", 0):

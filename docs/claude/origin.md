@@ -39,6 +39,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   on SDK 0.84.0;
   this runs on 2.8.0, which is why temperature and several of MyAgent's
   workarounds are gone.
+- Anthropic's server tools: MyAgent declares `web_search`, `web_fetch` and
+  `code_execution`. The port took `web_search` alone; `web_fetch` came on
+  2026-12-12, at the owner's request ("like MyAgent has"), and
+  `code_execution` is still not declared (see "Web fetch" in `agent.md`).
 - File formats match MyAgent's (`agent_instructions.json`, `SKILL.md`, the
   cost log, the relay files), so data can be copied across. MyAgent skills
   name tools the robot lacks (`run_command`, not `run_shell_command`).

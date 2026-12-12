@@ -25,8 +25,9 @@ What it can do, in short:
   or by another run as its child.
 - **Skills.** Pieces of know-how that every run can draw on, always or on
   demand.
-- **Tools.** A shell on the Pi with no restrictions, web search, looking at
-  pictures, hearing speech, speaking, and tools with which it manages its own
+- **Tools.** A shell on the Pi with no restrictions, web search and reading
+  web pages, looking at pictures, hearing speech, speaking, and tools with
+  which it manages its own
   instructions, skills and memories.
 - **Hands-free.** It listens whenever it waits for you, answers aloud if told
   to, and switches itself off at a spoken "bye" or "shut down".
@@ -1031,7 +1032,7 @@ the order the model reads it:
 
 | # | Part | What is in it |
 |---|---|---|
-| 1 | The tool definitions | Every tool this run is offered: its name, a description and its inputs. Meta adds six; the instruction's blocked tools are left out. It is the largest part: the web search definition alone is about 6,000 tokens. |
+| 1 | The tool definitions | Every tool this run is offered: its name, a description and its inputs. Meta adds six; the instruction's blocked tools are left out. It is the largest part: the web search definition alone is about 6,000 tokens, and web fetch adds about 500 more. |
 | 2 | System block 1 | The system prompt (the built-in one, or the instruction's own), then the full text of every skill that is ON, each under a heading `## Skill: name`, then the list of OD skills under `## On-Demand Skills`, one line each with its name and description. |
 | 3 | System block 2 | The memory, if Memory is on: an introduction, when the robot was last awake and what time it is now, what it remembers, the newest seven entries of its diary, and where the full transcripts are. Then "About this run": which instruction and which model. |
 | 4 | The first message | The instruction's text, as if you had typed it. With no text (Default has none) it is what you type or say first. A child run's parent can add text before and after it. |
@@ -1063,8 +1064,8 @@ The model keeps nothing between calls. Every call sends everything again:
   same way. Each call sends the whole conversation so far, and the newest
   part of it is cached too, so only what was added since the last call is
   paid for in full.
-- **The model's replies are kept whole**, its thinking and its web search
-  results included. A reply that was cut off, refused or interrupted is kept
+- **The model's replies are kept whole**, its thinking, its web search
+  results and the pages it fetched included. A reply that was cut off, refused or interrupted is kept
   as its text.
 - **A conversation too long for the model** has its oldest rounds dropped,
   and the run goes on.
@@ -1168,6 +1169,7 @@ the cost log.
 | `conversation_cost` | always | Says what this conversation has cost so far: the model's calls, and an estimate for hearing and speaking. |
 | `get_skill` | if a skill is on demand | Fetches an on-demand skill's text. |
 | `web_search` | always | Searches the web on Anthropic's servers, up to 5 searches per request. |
+| `web_fetch` | always | Reads the whole text of a web page or a PDF on Anthropic's servers. Only an address that has already come up in the conversation: one you gave, one a search found, or one in a tool's result (not one in the memory or in a skill that is ON: those travel in the system prompt). It runs no JavaScript and cannot reach addresses on your own network. |
 | `manage_instructions` | Meta on | Lists, reads, creates, updates and deletes instructions. |
 | `manage_skills` | Meta on | The same for skills and their bundled files. |
 | `manage_memories` | Meta on | Lists and reads the memories, adds a thing to one at once, corrects one, copies one. It cannot delete one (see "Memory"). |
@@ -1179,7 +1181,7 @@ Meta is the only group of tools. It is one switch on an instruction, and it
 turns the last six on together: the tools with which the robot works on its
 own setup. Their descriptions added about 3,500 tokens to every request when
 they were five. The
-first ten are not grouped: each is offered on its own, whenever it can work.
+first twelve are not grouped: each is offered on its own, whenever it can work.
 The start banner of every run lists the tools that run has.
 
 ### How a tool works
@@ -1213,9 +1215,11 @@ another program on the Pi (`run_shell_command` starts bash,
 to another service (hearing and speaking go to xAI). `run_instruction`
 starts a second copy of the robot program.
 
-`web_search` is the exception: it has no function here. The search is run on
-Anthropic's servers while the model is answering, and the results come back
-inside the same reply.
+`web_search` and `web_fetch` are the exceptions: they have no function here.
+A search or a fetch is run on Anthropic's servers while the model is
+answering, and the results come back inside the same reply. The page a fetch
+reads goes to the model as text, so it can steer the model as anything else
+it reads can; nothing in it is run on the Pi.
 
 A tool that is not in the list does not exist for the model. Blocking a tool
 for an instruction takes its definition out of the request; a call to it
@@ -1605,7 +1609,7 @@ for hearing and speaking. The robot's cost log holds Anthropic's part only.
 **The model.** The first call of a run costs the most, because the system
 prompt and the tool list are written to the prompt cache: about 14,000
 tokens with Meta on and the Pi's skills as they are (about 10,000 with Meta
-off). Later calls read them back at a fraction of the price, as long as the
+off), measured on 2026-11-28; web fetch has added about 500 since. Later calls read them back at a fraction of the price, as long as the
 next call comes within five minutes.
 
 | | Haiku 5.5 | Opus 5.5 (the default) |
@@ -1613,6 +1617,7 @@ next call comes within five minutes.
 | The first call of a run, Meta on | about 0.2 cents | about 7 cents |
 | A later call in a short conversation | about 0.02 cents | under 1 cent |
 | A web search, on top of its tokens | 1 cent | 1 cent |
+| A web page fetched: no fee, only its tokens (a typical page is about 2,500) | about 0.03 cents | about 1 cent |
 | A 1920 x 1080 photo looked at | well under 0.1 cents | about a cent |
 
 A long run costs more with every call, because the whole conversation is

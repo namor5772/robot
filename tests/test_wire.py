@@ -97,8 +97,9 @@ class WhatIsSent(WireCase):
         self.assertEqual(body["system"], [{"type": "text", "text": "You are a robot.",
                                            "cache_control": {"type": "ephemeral"}}])
         self.assertEqual([tool["name"] for tool in body["tools"]],
-                         ["get_current_datetime", "web_search"])
+                         ["get_current_datetime", "web_search", "web_fetch"])
         self.assertEqual(body["tools"][1]["type"], "web_search_20260209")
+        self.assertEqual(body["tools"][2], {"type": "web_fetch_20260209", "name": "web_fetch"})
         self.assertEqual(body["messages"], [{"role": "user", "content": [
             {"type": "text", "text": "hello", "cache_control": {"type": "ephemeral"}}]}])
 
@@ -144,6 +145,22 @@ class RecordedReplies(WireCase):
         self.assertLessEqual({"thinking", "server_tool_use", "web_search_tool_result", "text"},
                              kinds)
         self.assertIn("[tool: web_search: ", self.out.getvalue())
+
+    def test_a_web_fetch_reply(self):
+        # Recorded on 2026-12-12: Haiku 5.5 fetched the page from its own code
+        # (the current tool's filtering), so the fetch's caller is that code.
+        result = self.call(self.client(stream("fetch")))
+        self.assertEqual(result.stop_reason, "end_turn")
+        self.assertIn("Example Domain", result.text)
+        self.assertEqual(result.usage["web_search_requests"], 0)
+        kinds = [block.type for block in result.content]
+        self.assertIn("web_fetch_tool_result", kinds)
+        self.assertIn("code_execution_tool_result", kinds)
+        fetched = next(block for block in result.content
+                       if block.type == "web_fetch_tool_result")
+        self.assertEqual(fetched.content.type, "web_fetch_result")
+        self.assertEqual(fetched.content.url, "https://example.com")
+        self.assertIn("[tool: web_fetch: https://example.com]", self.out.getvalue())
 
     def test_thinking_is_shown_when_asked_for(self):
         self.console, self.out = piped_console("", show_thinking=True)
@@ -196,6 +213,26 @@ class Replay(WireCase):
         self.assertEqual(len(searches), 2)
         self.assertEqual(searches[0]["content"][0]["encrypted_content"], "ENCRYPTED_PLACEHOLDER")
         self.assertTrue(searches[0]["content"][0]["url"].startswith("http"))
+
+    def test_a_fetched_page_goes_back_as_it_came(self):
+        messages = [{"role": "user", "content": "What is the heading of https://example.com?"}]
+        client = self.client(stream("fetch"), stream("text"))
+        first = self.call(client, messages)
+        messages.append({"role": "assistant", "content": first.content})
+        messages.append({"role": "user", "content": "thanks"})
+        self.call(client, messages)
+
+        echoed = self.body()["messages"][1]["content"]
+        self.assertEqual([block["type"] for block in echoed],
+                         [block.type for block in first.content])
+        fetched = next(block for block in echoed if block["type"] == "web_fetch_tool_result")
+        received = next(block for block in first.content
+                        if block.type == "web_fetch_tool_result")
+        self.assertEqual(fetched["tool_use_id"], received.tool_use_id)
+        self.assertEqual(fetched["caller"]["type"], "code_execution_20260120")
+        page = fetched["content"]["content"]
+        self.assertEqual(page["title"], "Example Domain")
+        self.assertIn("documentation examples", page["source"]["data"])
 
 
 class RealErrors(WireCase):

@@ -24,7 +24,7 @@ class ConversationCost(LoopCase):
         made = self.make([reply(text_block("ok"))], meta=False)
         made.run()
         names = [tool["name"] for tool in self.client.requests[0]["tools"]]
-        self.assertEqual(names, ["user_prompt", "conversation_cost", "web_search"])
+        self.assertEqual(names, ["user_prompt", "conversation_cost", "web_search", "web_fetch"])
 
     def test_it_can_be_blocked_like_any_tool(self):
         made = self.make([reply(text_block("ok"))], blocked_tools=["conversation_cost"])

@@ -255,7 +255,8 @@ show the user the output. The user does not want to be asked to test things.
   Piped lines are echoed, and the end of input ends the conversation.
   `--model claude-haiku-5-5` keeps checks cheap (a whole chat for well under a
   cent); the default Opus chat costs about 7 cents to start (about 14,000
-  tokens written to the cache with Meta on, measured on 2026-11-28).
+  tokens written to the cache with Meta on, measured on 2026-11-28;
+  `web_fetch` added about 500 on 2026-12-12).
 - The instruction of a paid check blocks the tools it has no use for
   (`blocked_tools`: `speak`, `microphone_listen`, `voice_settings`, and
   the shell where it is not needed), and its text says "use no tools"

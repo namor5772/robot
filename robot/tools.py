@@ -507,9 +507,9 @@ ALL_TOOLS = [
     ),
 ]
 
-# Web search is not listed here: it runs on Anthropic's servers, so there is
-# nothing to implement. Its declaration depends on the model and comes from
-# models.web_search_tool.
+# Web search and web fetch are not listed here: they run on Anthropic's
+# servers, so there is nothing to implement. Their declarations depend on the
+# model and come from models.server_tools.
 
 
 def available_tools() -> dict[str, Tool]:

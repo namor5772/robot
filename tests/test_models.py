@@ -102,6 +102,8 @@ FAST_CAPABLE = {
 BINDING = {"prefix_mismatch_behavior": "drop_block"}
 NEW_SEARCH = {"type": "web_search_20260209", "name": "web_search", "max_uses": 5}
 BASIC_SEARCH = {"type": "web_search_20250305", "name": "web_search", "max_uses": 5}
+NEW_FETCH = {"type": "web_fetch_20260209", "name": "web_fetch"}
+BASIC_FETCH = {"type": "web_fetch_20250910", "name": "web_fetch"}
 
 
 def rates(input_, output, cache_write, cache_read):
@@ -416,6 +418,56 @@ class WebSearchToolTests(unittest.TestCase):
         tool["max_uses"] = 99
         betas.append("x")
         self.assertEqual(models.web_search_tool("claude-opus-5-5"), (NEW_SEARCH, []))
+
+
+class WebFetchToolTests(unittest.TestCase):
+    def test_current_models_get_the_current_tool_without_betas(self):
+        for model in ("claude-sonnet-5", "claude-opus-5-5", "claude-fable-5-2",
+                      "claude-opus-4-5", "claude-haiku-5-5", "claude-haiku-5-5-20261007"):
+            with self.subTest(model=model):
+                self.assertEqual(models.web_fetch_tool(model), (NEW_FETCH, []))
+
+    def test_haiku_before_5_gets_the_basic_tool(self):
+        for model in ("claude-haiku-4-5", "claude-haiku-4-5-20251001"):
+            with self.subTest(model=model):
+                self.assertEqual(models.web_fetch_tool(model), (BASIC_FETCH, []))
+
+    def test_it_falls_back_with_the_search_tool(self):
+        # One learned-off key for both: the API takes or refuses the pair.
+        self.assertEqual(models.web_fetch_tool("claude-sonnet-5", {"server_tools_20260209"}),
+                         (BASIC_FETCH, []))
+        self.assertEqual(models.web_fetch_tool("claude-sonnet-5", {"speed"}), (NEW_FETCH, []))
+        self.assertEqual(models.web_fetch_tool("claude-sonnet-5", None), (NEW_FETCH, []))
+
+    def test_a_fetch_has_no_fee_and_so_no_cap(self):
+        for model in ("claude-opus-5-5", "claude-haiku-4-5"):
+            tool, _ = models.web_fetch_tool(model)
+            self.assertEqual(set(tool), {"type", "name"})
+
+    def test_each_call_returns_new_objects(self):
+        tool, betas = models.web_fetch_tool("claude-opus-5-5")
+        tool["max_uses"] = 99
+        betas.append("x")
+        self.assertEqual(models.web_fetch_tool("claude-opus-5-5"), (NEW_FETCH, []))
+
+
+class ServerToolsTests(unittest.TestCase):
+    def test_both_by_default_search_first(self):
+        self.assertEqual(models.server_tools("claude-opus-5-5"), ([NEW_SEARCH, NEW_FETCH], []))
+        self.assertEqual(models.server_tools("claude-haiku-4-5"),
+                         ([BASIC_SEARCH, BASIC_FETCH], []))
+
+    def test_each_can_be_left_out(self):
+        self.assertEqual(models.server_tools("claude-opus-5-5", web_search=False),
+                         ([NEW_FETCH], []))
+        self.assertEqual(models.server_tools("claude-opus-5-5", web_fetch=False),
+                         ([NEW_SEARCH], []))
+        self.assertEqual(models.server_tools("claude-opus-5-5", web_search=False,
+                                             web_fetch=False), ([], []))
+
+    def test_a_learned_off_session_gets_both_basic_tools(self):
+        self.assertEqual(models.server_tools("claude-opus-5-5", {"server_tools_20260209"}),
+                         ([BASIC_SEARCH, BASIC_FETCH], []))
 
 
 class FableFeaturesTests(unittest.TestCase):

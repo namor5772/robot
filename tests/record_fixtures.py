@@ -6,10 +6,13 @@ into tests/fixtures/:
     python -m tests.record_fixtures text   > tests/fixtures/text.sse
     python -m tests.record_fixtures tool   > tests/fixtures/tool.sse
     python -m tests.record_fixtures search > tests/fixtures/search.sse
+    python -m tests.record_fixtures fetch  > tests/fixtures/fetch.sse
 
 The output is the raw event stream the API sent, with signatures, encrypted
 content and ids replaced by placeholders: the repo is public, and the tests
 only need the shape. tests/test_wire.py replays these through the real SDK.
+The fetch scenario reads example.com, a page kept for examples, so what it
+brings back is public too.
 """
 
 import json
@@ -23,11 +26,14 @@ CLOCK_TOOL = {
     "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
 }
 SCENARIOS = {
-    "text": dict(prompt="Say hello in exactly five words.", tools=[], web_search=False),
+    "text": dict(prompt="Say hello in exactly five words.", tools=[], web_search=False,
+                 web_fetch=False),
     "tool": dict(prompt="What time is it? Call your clock tool; do not answer yet.",
-                 tools=[CLOCK_TOOL], web_search=False),
+                 tools=[CLOCK_TOOL], web_search=False, web_fetch=False),
     "search": dict(prompt="Search the web for the capital of Australia. Answer in one "
-                          "short sentence.", tools=[], web_search=True),
+                          "short sentence.", tools=[], web_search=True, web_fetch=False),
+    "fetch": dict(prompt="Fetch https://example.com and give the page's heading in one "
+                         "short sentence.", tools=[], web_search=False, web_fetch=True),
 }
 _OPAQUE_KEYS = {"signature": "SIGNATURE_PLACEHOLDER",
                 "encrypted_content": "ENCRYPTED_PLACEHOLDER",
@@ -81,7 +87,8 @@ def record(name: str) -> str:
     kwargs, betas, _ = api.build_request(
         model=MODEL, system_prompt=SYSTEM,
         messages=[{"role": "user", "content": scenario["prompt"]}],
-        client_tools=scenario["tools"], web_search=scenario["web_search"], thinking_mode="low")
+        client_tools=scenario["tools"], web_search=scenario["web_search"],
+        web_fetch=scenario["web_fetch"], thinking_mode="low")
     if not kwargs["tools"]:
         del kwargs["tools"]
     kwargs["max_tokens"] = 4000

@@ -545,3 +545,24 @@ Read from the Pi that morning, and from the code.
   whole suite: the same 2,078 tests pass there (3 skipped; 69.1 s, 57.9
   degrees at the end). Its log and the tests' stale tmux socket were
   removed from `/tmp`; nothing was restarted.
+- 2026-12-12, later: `web_fetch` added at the owner's request ("add
+  web_fetch to the robot like MyAgent has"), after a plan for a browser on
+  the Pi had been weighed and dropped by the owner (see "Web fetch" in
+  `agent.md`). Declared as MyAgent does, blocked by name on its own, sent by
+  neither the memory keeper nor the watch's instruction as made from now
+  on. 2,095 tests pass on the laptop (78 skipped), 17 more than before.
+  Tried before pushing, in a scratch copy on the Pi (`/tmp/robot-try`, a
+  data folder of its own, the shell, speech, hearing and both picture
+  tools blocked): all 2,093 tests it had pass (3 skipped; 68.6 s, 58.9
+  degrees at the end; the two tests of the fixture came after it);
+  `tests/fixtures/fetch.sse` was recorded on Haiku 5.5; Haiku 4.5 fetched
+  with the older tool and no beta header; and a
+  two-turn conversation of the program on Haiku 5.5 fetched example.com
+  and answered from it ("Example Domain"), its second call, which sent
+  the fetched page back, was accepted, and the saved chat declares
+  `web_fetch_20260209`. In that run Haiku 5.5 first called the tool with
+  its address wrapped in `params`, got `invalid_tool_input`, and fetched
+  from its own code in the same call: the model's slip, shown as
+  `[tool: web_fetch]` and then `[tool: web_fetch: https://example.com]`.
+  All the paid calls together cost under a cent. The scratch copy and its
+  data folder were removed afterwards.

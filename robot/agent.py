@@ -169,6 +169,7 @@ class Agent:
         self.tools = {}
         self.client_tool_defs = []
         self.web_search = True
+        self.web_fetch = True
         self.run_cost = costs.RunCost()
         self._speech_before = (hearing.spent(), speaking.spent())
         self.chat_stem = ""
@@ -368,6 +369,7 @@ class Agent:
                       if name not in blocked}
         self.client_tool_defs = [tool.definition for tool in self.tools.values()]
         self.web_search = "web_search" not in blocked
+        self.web_fetch = "web_fetch" not in blocked
         # Which instruction and which model: sent as a block of its own after
         # the shared prompt. It names the model the run starts on and, like
         # the rest, stays as it is even if the run is upgraded later.
@@ -398,6 +400,7 @@ class Agent:
         return dict(
             model=self.model, system_prompt=self.system_prompt, messages=self.messages,
             client_tools=self.client_tool_defs, web_search=self.web_search,
+            web_fetch=self.web_fetch,
             thinking_mode=self.thinking_mode, thinking_budget=self.settings.thinking_budget,
             fast_mode=self.fast_mode, learned=self.learned, run_facts=self.run_facts)
 
@@ -956,9 +959,9 @@ class Agent:
             return
         self._last_chat_save = time.monotonic()
         try:
-            tools = list(self.client_tool_defs)
-            if self.web_search:
-                tools.append(models.web_search_tool(self.model, self.learned.unsupported)[0])
+            tools = list(self.client_tool_defs) + models.server_tools(
+                self.model, self.learned.unsupported, web_search=self.web_search,
+                web_fetch=self.web_fetch)[0]
             system_prompt = "\n\n".join(part for part in (self.system_prompt, self.run_facts)
                                         if part)
             payload = chats.chat_payload(

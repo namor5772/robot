@@ -180,7 +180,7 @@ def offered_tool_names(settings, skills) -> list:
     if settings.meta:
         names += ["manage_instructions", "manage_skills", "manage_memories",
                   "manage_system_prompts", "run_instruction", "upgrade_model"]
-    names.append("web_search")
+    names += ["web_search", "web_fetch"]
     blocked = set(settings.blocked_tools or ())
     return [name for name in names if name not in blocked]
 

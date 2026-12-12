@@ -378,20 +378,59 @@ def filter_listing(model_ids: list[str]) -> list[str]:
     return [mid for mid in (model_ids or []) if not mid.startswith(DEPRECATED_MODEL_PREFIXES)]
 
 
+def _basic_web_tools(model: str, unsupported) -> bool:
+    """Whether this model, in this session, takes the basic web tools.
+
+    The current web tools filter what they bring back with code the model
+    writes. Haiku before 5 cannot do that, and a session that has seen the
+    API reject the current tools ("server_tools_20260209" in `unsupported`)
+    stops sending them.
+    """
+    haiku = parse_major_minor(_model_id(model), ("claude-haiku-",))
+    return (haiku is not None and haiku < (5, 0)) or (
+        "server_tools_20260209" in (unsupported or ()))
+
+
 def web_search_tool(model: str, unsupported=frozenset()) -> tuple[dict, list[str]]:
     """The web search declaration for this model, and the beta headers it needs.
 
-    The current tool filters its results with code the model writes. Haiku
-    before 5 cannot do that and takes the basic tool, as does a session that
-    has seen the API reject the current one ("server_tools_20260209" in
-    `unsupported`). Neither needs a beta header. max_uses caps the searches in
-    one request, because each search is billed.
+    The current tool or the basic one (see _basic_web_tools); neither needs a
+    beta header. max_uses caps the searches in one request, because each
+    search is billed.
     """
-    haiku = parse_major_minor(_model_id(model), ("claude-haiku-",))
-    basic = (haiku is not None and haiku < (5, 0)) or (
-        "server_tools_20260209" in (unsupported or ()))
+    basic = _basic_web_tools(model, unsupported)
     tool_type = "web_search_20250305" if basic else "web_search_20260209"
     return {"type": tool_type, "name": "web_search", "max_uses": 5}, []
+
+
+def web_fetch_tool(model: str, unsupported=frozenset()) -> tuple[dict, list[str]]:
+    """The web fetch declaration for this model, and the beta headers it needs.
+
+    It reads the whole text of a page or a PDF whose address has already come
+    up in the conversation. The current tool or the basic one, by the same
+    rule as web search (see _basic_web_tools); neither needs a beta header.
+    A fetch has no fee of its own, only the tokens of what it read, so there
+    is no max_uses: MyAgent declares it the same way.
+    """
+    basic = _basic_web_tools(model, unsupported)
+    tool_type = "web_fetch_20250910" if basic else "web_fetch_20260209"
+    return {"type": tool_type, "name": "web_fetch"}, []
+
+
+def server_tools(model: str, unsupported=frozenset(), *, web_search=True,
+                 web_fetch=True) -> tuple[list[dict], list[str]]:
+    """The tools Anthropic runs, as this request declares them, with their betas.
+
+    Search comes before fetch, as in MyAgent. The request and the saved chat
+    both take their list from here, so the two cannot differ.
+    """
+    tools, betas = [], []
+    for wanted, declare in ((web_search, web_search_tool), (web_fetch, web_fetch_tool)):
+        if wanted:
+            tool, tool_betas = declare(model, unsupported)
+            tools.append(tool)
+            betas.extend(tool_betas)
+    return tools, betas
 
 
 def fable_features(model: str, unsupported=frozenset()) -> dict | None:

@@ -11,6 +11,11 @@ from tests.fakes import (FakeClient, InterruptDuring, NoWaitInterrupts, Obj, bad
 TOOLS = [{"name": "user_prompt", "description": "ask", "input_schema": {"type": "object"}}]
 
 
+def tool_types(kwargs) -> dict:
+    """The declared tools of a request, by name: name -> type."""
+    return {tool["name"]: tool.get("type") for tool in kwargs.get("tools", ())}
+
+
 def build(model="claude-opus-5-5", **overrides):
     args = dict(model=model, system_prompt="You are a robot.",
                 messages=[{"role": "user", "content": "hi"}], client_tools=TOOLS)
@@ -112,7 +117,8 @@ class RequestShape(unittest.TestCase):
         self.assertEqual(kwargs["thinking"], {"type": "enabled", "budget_tokens": 4096})
         self.assertNotIn("fallbacks", kwargs)
         self.assertEqual(betas, [])
-        self.assertEqual(kwargs["tools"][-1]["type"], "web_search_20250305")
+        self.assertEqual(tool_types(kwargs)["web_search"], "web_search_20250305")
+        self.assertEqual(tool_types(kwargs)["web_fetch"], "web_fetch_20250910")
 
     def test_fast_mode_only_where_the_model_has_it(self):
         kwargs, betas, info = build(fast_mode=True)
@@ -132,16 +138,29 @@ class RequestShape(unittest.TestCase):
         self.assertNotIn("fallbacks", kwargs)
         self.assertNotIn("block_binding", kwargs["thinking"])
         self.assertEqual(kwargs["max_tokens"], 64000)
-        self.assertEqual(kwargs["tools"][-1]["type"], "web_search_20250305")
+        self.assertEqual(tool_types(kwargs)["web_search"], "web_search_20250305")
+        self.assertEqual(tool_types(kwargs)["web_fetch"], "web_fetch_20250910")
         self.assertEqual(betas, [])
         self.assertEqual(info, {"fast": False, "fallbacks": False, "block_binding": False})
 
-    def test_web_search_can_be_left_out(self):
-        kwargs, _, _ = build(web_search=False)
-        self.assertEqual([tool["name"] for tool in kwargs["tools"]], ["user_prompt"])
+    def test_the_two_web_tools_come_last_search_first(self):
         kwargs, _, _ = build()
-        self.assertEqual(kwargs["tools"][-1],
-                         {"type": "web_search_20260209", "name": "web_search", "max_uses": 5})
+        self.assertEqual(kwargs["tools"][-2:], [
+            {"type": "web_search_20260209", "name": "web_search", "max_uses": 5},
+            {"type": "web_fetch_20260209", "name": "web_fetch"}])
+
+    def test_each_web_tool_can_be_left_out(self):
+        kwargs, _, _ = build(web_search=False)
+        self.assertEqual([tool["name"] for tool in kwargs["tools"]], ["user_prompt", "web_fetch"])
+        kwargs, _, _ = build(web_fetch=False)
+        self.assertEqual([tool["name"] for tool in kwargs["tools"]], ["user_prompt", "web_search"])
+        kwargs, _, _ = build(web_search=False, web_fetch=False)
+        self.assertEqual([tool["name"] for tool in kwargs["tools"]], ["user_prompt"])
+
+    def test_a_call_that_offers_nothing_declares_no_tools(self):
+        # The memory's own calls: no tools of the program's, and neither web tool.
+        kwargs, _, _ = build(client_tools=[], web_search=False, web_fetch=False)
+        self.assertNotIn("tools", kwargs)
 
     def test_the_request_can_be_described_as_json(self):
         kwargs, betas, _ = build(messages=[
@@ -196,6 +215,12 @@ class Ladder(unittest.TestCase):
                              input={"query": "sydney weather"}, id="s1"),
                          text_block("Rain."))])
         self.assertIn("[tool: web_search: sydney weather]", self.shown())
+
+    def test_a_web_fetch_shows_its_address(self):
+        self.call([reply(Obj(type="server_tool_use", name="web_fetch",
+                             input={"url": "https://example.com"}, id="f1"),
+                         text_block("Example Domain."))])
+        self.assertIn("[tool: web_fetch: https://example.com]", self.shown())
 
     def test_rate_limits_back_off_and_retry(self):
         result = self.call([rate_limited(), rate_limited(), reply(text_block("ok"))])
@@ -268,7 +293,23 @@ class Ladder(unittest.TestCase):
         self.call([bad_request("claude-x does not support programmatic tool calling"),
                    reply(text_block("ok"))])
         self.assertIn("server_tools_20260209", self.learned.unsupported)
-        self.assertEqual(self.client.requests[1]["tools"][-1]["type"], "web_search_20250305")
+        self.assertEqual(tool_types(self.client.requests[1]),
+                         {"user_prompt": None, "web_search": "web_search_20250305",
+                          "web_fetch": "web_fetch_20250910"})
+        self.assertIn("does not take the current web tools", self.shown())
+
+    def test_a_refused_fetch_tool_falls_back_too(self):
+        self.call([bad_request("tools.2: web_fetch_20260209 is not supported on this model"),
+                   reply(text_block("ok"))], web_search=False)
+        self.assertIn("server_tools_20260209", self.learned.unsupported)
+        self.assertEqual(tool_types(self.client.requests[1])["web_fetch"], "web_fetch_20250910")
+
+    def test_without_either_web_tool_such_an_error_is_raised(self):
+        with self.assertRaises(Exception) as caught:
+            self.call([bad_request("web_fetch_20260209 is not supported"),
+                       reply(text_block("never"))], web_search=False, web_fetch=False)
+        self.assertEqual(type(caught.exception).__name__, "BadRequestError")
+        self.assertNotIn("server_tools_20260209", self.learned.unsupported)
 
     def test_a_lower_output_ceiling_is_learned_from_the_error(self):
         self.call([bad_request("max_tokens: 128000 > 64000, which is the maximum allowed "

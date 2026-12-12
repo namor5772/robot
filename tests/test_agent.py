@@ -97,7 +97,7 @@ class SingleTaskRuns(LoopCase):
         self.assertIn("server-side-fallback-2026-07-01", request["betas"])
         self.assertEqual(request["system"][0]["cache_control"], {"type": "ephemeral"})
         names = [tool["name"] for tool in request["tools"]]
-        self.assertEqual(names, ["user_prompt", "conversation_cost", "web_search"])
+        self.assertEqual(names, ["user_prompt", "conversation_cost", "web_search", "web_fetch"])
         # The task is the first user message, carrying the newest cache marker.
         first = request["messages"][0]
         self.assertEqual(first["role"], "user")
@@ -160,9 +160,25 @@ class SingleTaskRuns(LoopCase):
                          blocked_tools=["echo", "web_search"])
         made.run()
         names = [tool["name"] for tool in self.client.requests[0]["tools"]]
-        self.assertEqual(names, ["user_prompt", "conversation_cost"])
+        # The two web tools are blocked one by one: blocking search leaves fetch.
+        self.assertEqual(names, ["user_prompt", "conversation_cost", "web_fetch"])
         self.assertEqual(self.calls, [])
         self.assertIn("HARD-BLOCKED", made.messages[2]["content"][0]["content"])
+
+    def test_blocking_both_web_tools_leaves_no_server_tool(self):
+        made = self.make([reply(text_block("ok"))], blocked_tools=["web_fetch", "web_search"])
+        made.run()
+        names = [tool["name"] for tool in self.client.requests[0]["tools"]]
+        self.assertEqual(names, ["user_prompt", "conversation_cost"])
+
+    def test_the_saved_chat_declares_the_tools_the_request_did(self):
+        made = self.make([reply(text_block("ok"))], blocked_tools=["web_search"])
+        made.run()
+        saved = json.loads((self.datadir.chats_dir / f"{made.chat_stem}.json")
+                           .read_text(encoding="utf-8"))
+        self.assertEqual([tool["name"] for tool in saved["tools"]],
+                         [tool["name"] for tool in self.client.requests[0]["tools"]])
+        self.assertEqual(saved["tools"][-1], {"type": "web_fetch_20260209", "name": "web_fetch"})
 
     def test_the_tool_list_and_system_prompt_do_not_change_during_a_run(self):
         made = None
