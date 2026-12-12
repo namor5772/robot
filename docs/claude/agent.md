@@ -288,11 +288,15 @@ server browser").
   reply through the real SDK and checks that the fetched page goes back
   unchanged on the next request.
 - Two saved instructions on the Pi blocked `web_search` before this and
-  are now offered `web_fetch`: `Zero state chat` (it blocked every tool
+  were then offered `web_fetch`: `Zero state chat` (it blocked every tool
   there was) and `Watch` (made before `edit_image` and `web_fetch` were
   added to `watch.BLOCKED_TOOLS`; the watch looks with YOLOE now, so the
-  instruction is not used). Both were left as they are: blocking the tool
-  there is the owner's to do or to ask for.
+  instruction is not used). At the owner's word the same day, `web_fetch`
+  was added to the blocked tools of both, by a script fed over stdin that
+  changed those two lists only and checked that nothing else in the file
+  moved (no robot program was running). Neither blocks `edit_image`, which
+  came after both: `Zero state chat` is offered `edit_image` alone, and
+  `Watch` `view_image` and `edit_image`.
 
 ## Input, output and Ctrl-C
 

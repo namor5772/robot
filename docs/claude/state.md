@@ -571,3 +571,6 @@ Read from the Pi that morning, and from the code.
   5.5, with a data folder of its own, lists `web_fetch` in its banner and
   declares `web_search_20260209` and `web_fetch_20260209` in its first
   request. No robot program was running, so none had old code to restart.
+  Then, at the owner's word, `web_fetch` was blocked in the two saved
+  instructions that blocked `web_search`, `Zero state chat` and `Watch`;
+  nothing else in the instruction file changed.

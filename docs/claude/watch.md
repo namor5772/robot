@@ -141,8 +141,9 @@ is. The owner approved the plan below before it was built.
   writes them again, and they can be changed in the editor and the System
   Prompts window. The two sentences are `watch.SENTENCES`, in code.
   The `Watch` instruction on the Pi was made before `edit_image` and
-  `web_fetch` joined the blocked list, and blocks neither; it was left as
-  it is (see "Web fetch" in `agent.md`).
+  `web_fetch` joined the blocked list. `web_fetch` was blocked in it at
+  the owner's word on 2026-12-12; `edit_image` is still not (see "Web
+  fetch" in `agent.md`).
 
 ## Looking with YOLOE
 
