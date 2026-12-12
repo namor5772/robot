@@ -50,8 +50,8 @@ MANAGE_INSTRUCTIONS_TOOL = {
                 "type": "boolean",
                 "description": (
                     "Give runs of this instruction the Meta tools: manage_instructions, "
-                    "manage_skills, run_instruction and upgrade_model (default false on "
-                    "create)"
+                    "manage_skills, manage_memories, manage_system_prompts, "
+                    "run_instruction and upgrade_model (default false on create)"
                 ),
             },
             "conversational": {

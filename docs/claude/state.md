@@ -583,4 +583,6 @@ Read from the Pi that morning, and from the code.
   Found while writing it: `agent.md` named three parallel-safe tools and
   the code marks four (`view_image` too), put right; and the `meta`
   field's description in `manage_instructions` names four Meta tools
-  where six are offered, left as it is and told to the owner.
+  where six are offered, told to the owner, who had the two missing names
+  (`manage_memories`, `manage_system_prompts`) added the same day ("do the
+  small fix"); nothing else in the description changed.
