@@ -292,7 +292,9 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     clear by a colour keep all 1,200 clear pixels through brightness,
     auto contrast and text, the block's area through a resize and a blur,
     and get clear corners from a turn.
-  - Left, measured, and never on a list. A picture of 32-bit fractions
+  - Left, measured, and never on a list. (All three were put right later
+    the same day, at the owner's word: the point after this one.) A
+    picture of 32-bit fractions
     cannot be saved as PNG (Pillow's "cannot write mode F as PNG"); a TIFF
     holds it. The white of a 32-bit picture is read once per call: a file
     that a turn or a resize has gone through holds the overshoot, so a
@@ -303,6 +305,72 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     transparency is a transparent grey level loses it in a step that
     needs 8 bits (nothing is clear afterwards): the level stays in 16-bit
     terms on the 8-bit picture. A flip keeps it.
+- The three that were left, put right on 2026-12-12 at the owner's word
+  ("fix the remaining left items in both repos"), as in MyAgent's copy the
+  same day.
+  - A picture of 32-bit fractions can be saved as PNG. A PNG holds whole
+    numbers of up to 16 bits, so the picture is scaled, its white becoming
+    65535 (`_grey16`): 0.25 and 0.75 are 21845 and 65535 in the file. A
+    picture with nothing above zero in it is black. One of 32-bit whole
+    numbers keeps its numbers there, as before, and is not scaled. That
+    the fractions are scaled by the picture's white, as they are for the
+    kinds of file that hold 8 bits, is Claude's choice and has not been
+    looked at by the owner.
+  - A turn by an odd angle and a resize leave nothing in a 32-bit picture
+    that is lighter than its white (`_held_at_white`). Both overshoot, and
+    the file kept the overshoot: a picture of 20000 and 60000 held 66512
+    after a turn by 30 degrees and 69410 after a resize to one and a half
+    times its size. Its white being the lightest value in it, whoever read
+    the file next found a lighter white and a darker picture (76 and 230
+    for 85 and 255). Now the file holds 60000 at most, and a second call
+    on it gives the first call's figures. What a step makes darker than
+    the picture was is left in, as in any picture: Claude's choice too.
+  - A 16-bit grey PNG that is clear by one grey level stays clear. Pillow
+    has no 16-bit grey with an alpha channel, and the level is a 16-bit
+    number: `grey8` now looks for it before it scales, and gives back
+    8-bit grey with an alpha channel (mode LA), clear where the pixels
+    had the level. Measured, the same fault showed in more places than
+    the list had named, and the change covers them. The kinds of file
+    that hold 8 bits: a JPEG and a BMP showed the level's grey (194)
+    where they lay a picture on white, and a GIF and a WebP were solid.
+    And a resize and a turn by an odd angle, which smeared the clear
+    block (1,924 of 2,700 pixels still clear after the one, 1,000 of
+    1,200 after the other): those two steps now make such a picture 8-bit
+    as well and say so in their note, because nothing else keeps its
+    clear part whole. That choice, the clear part before the depth, is
+    Claude's and has not been looked at by the owner. A flip, a crop, a
+    turn by 90 degrees and a PNG keep the 16 bits and the level. A TIFF
+    keeps the 16 bits and has nowhere to put the level: left as it is.
+  - Found beside them by the same measuring, and put right with them. A
+    picture that is clear by one transparent colour or palette entry, and
+    saved with no step that had given it an alpha channel, was solid as a
+    TIFF (a grey PNG, an RGB PNG, a GIF) and, the RGB one, as a WebP. Both
+    kinds of file hold an alpha channel and nothing else that is clear,
+    so such a picture is given one on its way into them
+    (`_alpha_for_what_is_clear`). And an RGB PNG with a transparent
+    colour could not be saved as a GIF at all: Pillow's GIF writer failed
+    on it ("unsupported operand type(s) for &: 'tuple' and 'int'") and
+    nothing was written.
+  - The figures, which the tests hold: all 1,200 clear pixels of the
+    16-bit picture after brightness, contrast, sharpness, auto contrast
+    and text, and in a GIF and a WebP; white under them in a JPEG and a
+    BMP; a quarter of them, 300, less than half solid after a resize to
+    half the size; clear corners after a turn. All 1,200 of a grey and of
+    an RGB PNG as TIFF, WebP and GIF.
+  - No description changed, and no note got new words: the two steps use
+    the words the 8-bit steps already had.
+  - What this does not end. The overshoot is gone, but the white of a
+    32-bit picture is still the lightest value its FILE holds, and a crop
+    or a shrink can move that. Measured afterwards on a picture of 20000
+    with a lighter part of 60000 (and the same with 0.25 and 0.75): with
+    the lighter part cropped away, one call that also saves as JPEG gives
+    85, and a second call on the saved TIFF gives 254, a white sheet; a
+    dot of 2 x 2 pixels shrunk to a quarter of the size leaves 27645 as
+    the lightest value, and the second call gives 184 for 85. A crop that
+    keeps part of the lighter square gives 85 both ways. It follows from
+    the rule that such a picture's white is its lightest value, and only
+    another rule would end it (one that does not depend on what the file
+    holds): not built, the owner's to decide.
 - A photo's EXIF orientation is applied first; the rest of its EXIF (date,
   camera) is written back without the orientation tag and without the
   stored width and height, and its colour profile while the picture keeps
@@ -348,14 +416,20 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
 - Checked on the Pi on 2026-12-11 with `claude-haiku-5-5` (see `state.md`):
   one call with two steps, US$0.0024, the file right when read back. The
   tests pass there with deprecation warnings made errors (Pillow 13).
-- `tests/test_image_edit.py` (70 tests; all but six skipped without
+- `tests/test_image_edit.py` (81 tests; all but six skipped without
   Pillow): each step on real files, the corners of a turn by an odd angle
   read back from the saved file (a LAB and a YCbCr TIFF among them), what
   lies on white in a BMP and in a JPEG, grey pictures of 16 and 32 bits
   (turned by an odd angle, scaled where 8 bits are needed, their depth
-  kept where it can be, the white of 32 bits held through a turn),
+  kept where it can be, the white of 32 bits held through a turn and
+  nothing lighter left by a turn or a resize, a later call on a turned
+  file, fractions as a 16-bit PNG),
   `overwrite` on a grey TIFF, a LAB picture's grayscale, adjustments and
-  PNG result, a PNG that is clear by a transparent colour, what stays
+  PNG result, a PNG that is clear by a transparent colour (through the
+  steps, and as TIFF, WebP and GIF with no such step; a GIF's clear entry
+  as TIFF), a 16-bit grey PNG that is clear by one grey level (the steps
+  that need 8 bits, a resize, a turn and a blur, the kinds of file that
+  hold 8 bits, what keeps its 16 bits and its level, a TIFF), what stays
   clear in a result saved as
   GIF (through each kind of step, from a PNG with an alpha channel, at
   the half-solid mark, and in a large picture, where the clear entry must

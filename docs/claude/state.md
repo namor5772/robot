@@ -479,3 +479,24 @@ Read from the Pi that morning, and from the code.
   the laptop afterwards, and left, are in `pictures.md`: the white of a
   32-bit picture is read once per call, and a 16-bit grey PNG's
   transparent grey level is lost in a step that needs 8 bits.
+- 2026-12-12, after that: the three things left were put right at the
+  owner's word ("fix the remaining left items in both repos"), as in
+  MyAgent's copy the same day (see "The three that were left" in "Editing
+  a picture", `pictures.md`). A picture of 32-bit fractions is saved as a
+  16-bit PNG, scaled so that its white is 65535. A turn and a resize
+  leave nothing in a 32-bit picture lighter than its white, so a later
+  call on the file finds the same white. A 16-bit grey PNG that is clear
+  by one grey level stays clear, as 8-bit grey with an alpha channel:
+  after a step that needs 8 bits, after a resize or a turn by an odd
+  angle (which now make it 8-bit and say so), and in the kinds of file
+  that hold 8 bits. Found beside them and put right as well: a picture
+  clear by one colour or palette entry was solid as a TIFF, an RGB one as
+  a WebP too, and an RGB one could not be saved as a GIF. Three choices
+  in this are Claude's and have not been looked at by the owner: the
+  fractions are scaled by the picture's white; only what is lighter than
+  the white is cut off; and in a resize and a turn a 16-bit picture's
+  clear part is kept before its depth. No description changed. 2,074
+  tests pass on the laptop (78 skipped), 11 of them new in
+  `tests/test_image_edit.py`; eight of the eleven failed before the
+  change, and the 81 of that file pass with deprecation warnings made
+  errors.
