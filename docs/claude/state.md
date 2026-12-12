@@ -513,3 +513,20 @@ Read from the Pi that morning, and from the code.
   tests pass there (3 skipped; 68.7 s, 58.4 degrees at the end). Its log
   and the tests' stale tmux socket were removed from `/tmp`; nothing was
   restarted.
+- 2026-12-12, the day's last: the white of a 32-bit picture was changed
+  at the owner's word, as in MyAgent's copy the same day (see "The white
+  of a 32-bit picture" in "Editing a picture", `pictures.md`). It is the
+  white of the picture's kind, 1.0 for fractions and 65535 for whole
+  numbers, and no longer the lightest value in the file, so a crop, a
+  shrink, a turn or a resize cannot move it: a second call on the result
+  gives what the first call gave (77 and 77, where a crop gave 85 and
+  then 254). A picture that uses a small part of that range looks dark,
+  as a 16-bit one does; `auto_contrast` now stretches a grey picture of
+  16 or 32 bits on its own numbers (256 grey levels of a ramp where
+  there were 13), which nobody asked for. A picture whose values go
+  beyond the white of its kind keeps the old rule, and there a crop can
+  still move the white: Claude's choice, not looked at by the owner. No
+  description changed. 2,078 tests pass on the laptop (78 skipped), 4
+  more than before in `tests/test_image_edit.py` (85); seven tests' held
+  figures were changed by measurement, and against the code as it was
+  the new ones fail as measured (a crop: 85 and then 254).

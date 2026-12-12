@@ -214,7 +214,9 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     machine opens) came out of that as 255. Its corners are the white of
     16 bits, 65535. The 32-bit modes, I and F, have no white of their own:
     their corners get the lightest value in the picture. That choice was
-    Claude's and has not been looked at by the owner.
+    Claude's and has not been looked at by the owner. (Replaced later the
+    same day, at the owner's word, by the white of the picture's kind:
+    "The white of a 32-bit picture", further down.)
   - Measured after the change: a 16-bit PNG, a 16-bit TIFF and a
     big-endian 16-bit TIFF of 20000 throughout, turned by 30 degrees, are
     20000 in the middle and 65535 in the corners, in their own mode; a
@@ -270,7 +272,10 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     when the file is opened and handed to the steps and to the save. A
     turn or a resize overshoots that value (60000 became 71177): read
     again afterwards, the white would have moved and the whole picture
-    darkened. Claude's choice as well, not looked at by the owner.
+    darkened. Claude's choice as well, not looked at by the owner. (Since
+    later that day this holds only for a picture whose values go beyond
+    the white of its kind: "The white of a 32-bit picture", further
+    down.)
   - `overwrite` of a grey TIFF works on Windows: `edit_file` lets go of
     the opened picture's name before the steps.
   - LAB: `_has_alpha` names the three modes that have an alpha channel,
@@ -359,7 +364,8 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     an RGB PNG as TIFF, WebP and GIF.
   - No description changed, and no note got new words: the two steps use
     the words the 8-bit steps already had.
-  - What this does not end. The overshoot is gone, but the white of a
+  - What this does not end. (Ended later the same day at the owner's
+    word: the next point.) The overshoot is gone, but the white of a
     32-bit picture is still the lightest value its FILE holds, and a crop
     or a shrink can move that. Measured afterwards on a picture of 20000
     with a lighter part of 60000 (and the same with 0.25 and 0.75): with
@@ -371,6 +377,60 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
     the rule that such a picture's white is its lightest value, and only
     another rule would end it (one that does not depend on what the file
     holds): not built, the owner's to decide.
+- The white of a 32-bit picture, changed on 2026-12-12 at the owner's
+  word. Asked whether to change the rule so that a crop can no longer
+  move it, the owner said yes. As in MyAgent's copy the same day.
+  - `white_of` gives a 32-bit grey picture the white of its kind
+    (`WHITE_OF_KIND`): 1.0 for fractions that go no higher than 1, and
+    65535 for whole numbers that go no higher than that, so that the same
+    numbers look the same in 16 and in 32 bits. It does not depend on
+    what a file holds, so no step can move it. Until then every 32-bit
+    picture's white was the lightest value in it; that stays only for a
+    picture whose values go beyond the white of its kind.
+  - Every reader of the white goes through `white_of`, so that function
+    is the whole change. `_held_at_white` has a second task: it keeps a
+    picture within its kind. One that reaches 65535 or 1.0 overshoots it
+    in a turn, and saved like that the file would lie beyond the white of
+    its kind.
+  - Measured before and after, "one call" being a call that also saves
+    an 8-bit picture and "second call" one that does so on the result
+    saved as a TIFF. A picture of 20000 and 60000 with the lighter part
+    cropped away: 85 and then 254 before, 77 and 77 after. A dot of 2 x 2
+    pixels shrunk to a quarter of the size: 85 and 184 before, 77 and 77
+    after. A turn by 30 degrees and a resize: the same in both calls,
+    before and after. With 0.25 and 0.75 the figure after is 63.
+  - What follows from the rule and changes how such pictures look. 20000
+    and 60000 are 77 and 233, as in a 16-bit picture (they were 85 and
+    255); 0.25 and 0.75 are 63 and 191. The new corners of a turn by an
+    odd angle are 65535 or 1.0. A picture of fractions saved as PNG is
+    scaled by 1.0: 0.25 and 0.75 are 16384 and 49151. And a picture that
+    uses a small part of the range of its kind looks dark, as a 16-bit
+    one always did: 1000 and 4000 in 32 bits are 3 and 15 (they were 63
+    and 255), 0.01 and 0.04 are 2 and 10, and a mask of 0 and 1 is black.
+  - Auto contrast stretches a grey picture of 16 or 32 bits on its own
+    numbers. Nobody asked for this; it was done because the new rule
+    would otherwise have spoiled the tool's own way of making a dark
+    picture visible. `auto_contrast` made the picture 8-bit first and
+    stretched it afterwards: a ramp of 256 values from 1000 to 4060,
+    squeezed into 13 grey levels on the way, stayed at 13. A 32-bit
+    picture had escaped that under the old rule (194 levels), a 16-bit
+    one never had. `grey8` with `stretch` takes the darkest value to 0
+    and the lightest to 255 before the picture is 8-bit: 256 levels for
+    that ramp in 32 bits and in 16 bits of both byte orders, and a mask
+    of 0 and 1 comes out black and white. The note is the one it had.
+  - What this does not end, a choice of Claude's that the owner has not
+    looked at. A picture whose values go beyond the white of its kind
+    (fractions over 1, whole numbers over 65535) keeps the lightest value
+    in it for a white: cut off at 1.0 or at 65535 it would be a white
+    sheet. For such a picture a crop can still move the white, and can
+    carry the picture across the line: 20000 with a part of 200000 is 25
+    in one call, and with that part cropped away the result holds nothing
+    over 65535 and is 77 in a second call (0.25 with a part of 5.0: 12,
+    then 63). No rule read from the pixels can end that, because a crop
+    can cross any line drawn through the values. Only a white written
+    into the file would. Not built; a test holds the figures, so that
+    changing it is a decision.
+  - No description changed, and no note's wording.
 - A photo's EXIF orientation is applied first; the rest of its EXIF (date,
   camera) is written back without the orientation tag and without the
   stored width and height, and its colour profile while the picture keeps
@@ -416,14 +476,17 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
 - Checked on the Pi on 2026-12-11 with `claude-haiku-5-5` (see `state.md`):
   one call with two steps, US$0.0024, the file right when read back. The
   tests pass there with deprecation warnings made errors (Pillow 13).
-- `tests/test_image_edit.py` (81 tests; all but six skipped without
+- `tests/test_image_edit.py` (85 tests; all but six skipped without
   Pillow): each step on real files, the corners of a turn by an odd angle
   read back from the saved file (a LAB and a YCbCr TIFF among them), what
   lies on white in a BMP and in a JPEG, grey pictures of 16 and 32 bits
   (turned by an odd angle, scaled where 8 bits are needed, their depth
-  kept where it can be, the white of 32 bits held through a turn and
-  nothing lighter left by a turn or a resize, a later call on a turned
-  file, fractions as a 16-bit PNG),
+  kept where it can be, the white of 32 bits not moved by a crop, a
+  shrink, a turn or a resize, a picture at the white of its kind kept
+  within it, one beyond it holding nothing lighter and its white still
+  moved by a crop, the same numbers looking the same in 16 and in 32
+  bits, small numbers dark and auto contrast on the picture's own
+  numbers, fractions as a 16-bit PNG),
   `overwrite` on a grey TIFF, a LAB picture's grayscale, adjustments and
   PNG result, a PNG that is clear by a transparent colour (through the
   steps, and as TIFF, WebP and GIF with no such step; a GIF's clear entry
