@@ -186,11 +186,24 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 
 ## Planned: an amplifier on the GPIO pins and one speaker
 
-Planned by the owner on 2026-12-04, NOT built and nothing of it tried: no
-part is wired, and no setting of the Pi was changed. What follows is from
-the parts' documentation and from reading the code, to be checked when the
-parts are there. Until then everything above still holds: the USB-powered
-stereo speakers on the headphone socket are what the robot has.
+Planned by the owner on 2026-12-04. What follows is from the parts'
+documentation and from reading the code, to be checked when the parts are
+there.
+
+- 2026-12-15: the parts came (the speaker is an "S.U HIBOX3070-K, 4 Ohm
+  3W"), and at the owner's request `/boot/firmware/config.txt` on the Pi
+  (the Pi 4) was changed as the Software point below says: `dtparam=audio=
+  off`, `dtoverlay=vc4-kms-v3d,noaudio`, and under `[all]`
+  `dtoverlay=max98357a,no-sdmode`. The Pi's README of overlays confirms
+  both: `no-sdmode` leaves SD alone, and without it the driver takes
+  GPIO4. The file as it was is kept beside it as `config.txt.before-amp`.
+  The change takes effect at the next start, which also takes the
+  headphone socket away: from then on the old speakers are silent. The
+  amplifier is wired with the Pi switched off, on pin 2 for its 5V (pin 4
+  is the listening light's, see "Hands-free"). Not yet wired, started or
+  heard when this was written; the `play-sound` skill (disabled that day)
+  still names `CARD=Headphones` and gets the new card's name once
+  `aplay -l` shows it.
 
 - The parts: Adafruit's "I2S 3W Class D Amplifier Breakout - MAX98357A"
   and its "Mono Enclosed Speaker with Plain Wires - 3W 4 Ohm". They would

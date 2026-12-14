@@ -109,7 +109,9 @@ The full section, with everything that was measured, is in
   and before 2026-11-22 on the Zero 2 W.
 - The board has four USB ports: the webcam is in one and a keyboard in
   another. Its headphone socket has the speakers (tried on 2026-12-08). The
-  webcam's microphone is the sound card NAMED `B100`.
+  webcam's microphone is the sound card NAMED `B100`. Since 2026-12-15
+  `config.txt` switches the socket off and an I2S amplifier on (GPIO18,
+  19, 21) from the next start: see "Sound", its section "Planned".
 - 64-bit Raspberry Pi OS Lite (Trixie), Python 3.13.5, no tkinter
 - Hostname `robot.local`, user `grobliro`, repo checkout at `~/robot`
 - Virtual environment: `~/robot/.venv` (created with `--system-site-packages`)
