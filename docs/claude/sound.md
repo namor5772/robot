@@ -198,12 +198,34 @@ there.
   both: `no-sdmode` leaves SD alone, and without it the driver takes
   GPIO4. The file as it was is kept beside it as `config.txt.before-amp`.
   The change takes effect at the next start, which also takes the
-  headphone socket away: from then on the old speakers are silent. The
-  amplifier is wired with the Pi switched off, on pin 2 for its 5V (pin 4
-  is the listening light's, see "Hands-free"). Not yet wired, started or
-  heard when this was written; the `play-sound` skill (disabled that day)
-  still names `CARD=Headphones` and gets the new card's name once
-  `aplay -l` shows it.
+  headphone socket away: from then on the old speakers are silent.
+- Built the same morning, as in the wiring table below, with the Pi
+  switched off: the owner soldered the header and the screw terminal, put
+  the amplifier on a breadboard and ran female jumpers to the header. Vin
+  is on pin 2 (pin 4 is the listening light's, see "Hands-free"). A photo
+  of the wiring caught the 5V jumper one breadboard column to the right of
+  Vin's, which would have left the amplifier unpowered; the owner moved it
+  before starting the Pi. Check that column first if the speaker is ever
+  silent.
+- After the start (10:32): `aplay -l` lists one playback device, `card 0:
+  MAX98357A [MAX98357A], device 0: bcm2835-i2s-HiFi HiFi-0`, the webcam's
+  microphone is card 1 (`B100`), and `pinctrl get 18,19,21` shows the three
+  pins as `PCM_CLK`, `PCM_FS` and `PCM_DOUT`. `vcgencmd get_throttled`
+  said `0x0`.
+- Within two minutes the watch had seen the owner and its conversation
+  spoke: `aplay -q -D plughw:CARD=MAX98357A,DEV=0 .../say_938.wav`, chosen
+  by `speaking.find_speakers` with no change of code. The card ran at
+  48 kHz, 2 channels, S16_LE (`/proc/asound/card0/pcm0p/sub0/hw_params`):
+  `plughw` turns the 24 kHz mono speech into that.
+- The card has ONE sub-device (`Subdevices: 0/1` while it played), where
+  the socket had eight: two plays at once no longer mix, the second is
+  refused while the first plays.
+- The `play-sound` skill (disabled that day) was changed by `manage_skills`
+  in a script fed over stdin: `CARD=MAX98357A` in its command, one speaker
+  on an amplifier in its text, the socket's level (`amixer`) replaced by
+  "there is no volume for you to set", and a point on one sound at a time.
+  The skill as it was is in `~/robot-data/tmp/play-sound.SKILL.md.before-amp`.
+  No other skill named the socket.
 
 - The parts: Adafruit's "I2S 3W Class D Amplifier Breakout - MAX98357A"
   and its "Mono Enclosed Speaker with Plain Wires - 3W 4 Ohm". They would

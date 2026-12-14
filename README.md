@@ -1284,11 +1284,12 @@ says how long and how loud it is, and plays it to its end through the PC's
 speakers. Put a recording's file name after it for another one, or
 `--no-play` to have it only described. Nothing on the Pi is changed.
 
-With speakers on the Pi's headphone socket (the Pi 4 and the Pi 3 A+ have
-one, the Zero 2 W does not) and a skill that says how, the robot also plays sound with the
-shell tool: one of its recordings, or any other WAV file. It cannot hear what
-it plays, and it cannot tell whether the speakers are switched on: when it
-says that it played a file, the sound was sent to them.
+With a speaker (since 2026-12-15 one on an I2S amplifier on the GPIO pins,
+see "Hardware"; before that speakers on the headphone socket) and a skill
+that says how, the robot also plays sound with the shell tool: one of its
+recordings, or any other WAV file. It cannot hear what it plays, and it
+cannot tell whether the speaker is connected: when it says that it played a
+file, the sound was sent to it. The amplifier plays one sound at a time.
 
 ### Hearing
 
@@ -1310,7 +1311,8 @@ this way is kept nowhere on the Pi. It needs `XAI_API_KEY=...` in
 `speak` is how the robot talks. It sends a text of up to 2,000 characters
 to xAI's text-to-speech service, saves what comes back as
 `speech_<date>_<time>.wav` in `robot-sound` in the Pi's home folder, and
-plays it through the speakers on the headphone socket; the tool returns when
+plays it through the speaker (the first sound output `aplay -l` lists:
+the amplifier since 2026-12-15); the tool returns when
 the file has been played to its end. Asked for the file alone (`play` false),
 it makes it and does not play it. The service costs $15 for
 a million characters, about a tenth of a cent for a sentence; like hearing,
@@ -1945,7 +1947,7 @@ The robot as it stands:
 | System | 64-bit Raspberry Pi OS Lite (Trixie), Python 3.13, tmux 3.5. No desktop. |
 | Card | 32 GB SD card. |
 | Camera and microphone | A Logitech Brio 100 webcam on a USB port. |
-| Speakers | USB-powered stereo speakers on the headphone socket. |
+| Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered by the Pi: Vin to pin 2 (5V), GND to pin 6, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). `/boot/firmware/config.txt` has `dtoverlay=max98357a,no-sdmode`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. |
 | Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi; one is attached. |
 | Network | Wi-Fi. The Pi is `robot.local`, and its address comes from the router. |
 

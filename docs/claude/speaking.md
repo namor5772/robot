@@ -67,9 +67,12 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - The file is kept: `~/robot-sound/speech_<date>_<time>.wav`, mono, 16 bit,
   24 kHz, 48 KB a second, beside the recordings, so that `play-sound` can
   play it again. Nothing removes them.
-- It is played with `aplay -q -D plughw:CARD=Headphones,DEV=0`: the first
+- It is played with `aplay -q -D plughw:CARD=MAX98357A,DEV=0` since
+  2026-12-15 (`CARD=Headphones` before, see "Sound"): the first
   playback device `aplay -l` lists, named by its card
-  (`speaking.find_speakers`; `ROBOT_SPEAKER_DEVICE` overrules it). With
+  (`speaking.find_speakers`; `ROBOT_SPEAKER_DEVICE` overrules it). The
+  change of card needed no change of code: the first sentence after the
+  restart went to the amplifier by itself. With
   `play` false the file is made and not played. A failure to play still
   says where the file is.
 - One call takes 2,000 characters at most (`MAX_CHARS`), about two minutes

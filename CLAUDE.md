@@ -108,10 +108,11 @@ The full section, with everything that was measured, is in
   board to board. What is dated before 2026-12-07 was measured on the 3 A+,
   and before 2026-11-22 on the Zero 2 W.
 - The board has four USB ports: the webcam is in one and a keyboard in
-  another. Its headphone socket has the speakers (tried on 2026-12-08). The
-  webcam's microphone is the sound card NAMED `B100`. Since 2026-12-15
-  `config.txt` switches the socket off and an I2S amplifier on (GPIO18,
-  19, 21) from the next start: see "Sound", its section "Planned".
+  another. The webcam's microphone is the sound card NAMED `B100`. Since
+  2026-12-15 the sound comes from one speaker on an I2S amplifier on the
+  GPIO pins (GPIO18, 19, 21), the sound card `MAX98357A` and the only
+  playback device; the headphone socket is switched off in `config.txt`
+  (see "Sound").
 - 64-bit Raspberry Pi OS Lite (Trixie), Python 3.13.5, no tkinter
 - Hostname `robot.local`, user `grobliro`, repo checkout at `~/robot`
 - Virtual environment: `~/robot/.venv` (created with `--system-site-packages`)
@@ -505,8 +506,11 @@ which file formats match is in `docs/claude/origin.md`.
   `scripts/pi_sound.py` fetches one to `~/RobotSound` and plays it (see
   "Sound"). The microphone is also what the `microphone_listen` tool
   listens through (see "Hearing").
-- Attached since the evening of 2026-11-22: USB-powered stereo speakers on
-  the headphone socket of the 3 A+, and since 2026-12-07 on that of the
-  Pi 4 (see "Sound"). The robot plays files
-  through them with the shell tool, told how by its `play-sound` skill, and
-  talks through them with the `speak` tool (see "Speaking").
+- Attached since 2026-12-15: one 4 Ohm 3 W speaker on an Adafruit
+  MAX98357A I2S amplifier, wired to the GPIO pins and powered by the Pi
+  (see "Sound"). From 2026-11-22 to then: USB-powered stereo speakers on
+  the headphone socket. The robot plays files through the speaker with the
+  shell tool, told how by its `play-sound` skill, and talks through it
+  with the `speak` tool (see "Speaking"). The amplifier plays ONE sound at
+  a time: a second `aplay` while one plays fails with "Device or resource
+  busy" (the socket mixed up to eight).
