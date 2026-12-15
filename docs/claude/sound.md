@@ -260,6 +260,21 @@ there.
     conversation. With a person in view of the watch, a free moment does
     not stay free: ask the owner to step out of view, or have the watch
     paused, before a check that plays or records.
+  - The owner then put the two capacitors across Vin and GND at the
+    amplifier: by ear, the click at the END was gone, the one at the start
+    not.
+  - Then SD was wired to pin 7 (GPIO4), and `config.txt` got
+    `dtoverlay=max98357a` without `no-sdmode` (the file before is
+    `config.txt.before-sdmode`). After the restart (11:52) `pinctrl get 4`
+    showed `GPIO4 = output`, low between sounds, and by ear there was no
+    click at the start or the end any more.
+  - But speech crackled ALL the time, where before it had crackled a
+    little just after the start. `get_throttled` was `0x0` and the kernel
+    had nothing to say. The likely cause, not yet measured: 3.3 V on SD
+    selects the left channel at full level, where the pull-up's level
+    selected (L+R)/2, so speech (mono, sent on both channels) reaches the
+    chip 6 dB louder than before, on a speaker that was already loud (see
+    the beep test above): clipping, or the supply dipping at the peaks.
 - The `play-sound` skill (disabled that day) was changed by `manage_skills`
   in a script fed over stdin: `CARD=MAX98357A` in its command, one speaker
   on an amplifier in its text, the socket's level (`amixer`) replaced by
