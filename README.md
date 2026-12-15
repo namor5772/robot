@@ -1164,7 +1164,7 @@ the cost log.
 | `edit_image` | if Pillow is installed (it is on the Pi) | Edits an image file on the Pi in one call: rotate, flip, crop, resize, grey, brightness / contrast / saturation / sharpness, blur, auto contrast, and text (a caption, label or watermark). Keeps the original and answers in words: the new file, its size, what each step did. |
 | `microphone_listen` | if the Pi has a microphone's recorder and an xAI key | Listens through the Pi's microphone for some seconds and gives the model what was said, as text. |
 | `speak` | if the Pi has a sound player and an xAI key | Says a text out loud through the Pi's speakers, and keeps the speech as a WAV file. |
-| `voice_settings` | with `speak` | Lists the voices there are, and saves the voice and the speed that `speak` uses. |
+| `voice_settings` | with `speak` | Lists the voices there are, and saves the voice and the speed that `speak` uses, and the speaker's volume. |
 | `user_prompt` | always | Asks you a question and waits for the answer. |
 | `conversation_cost` | always | Says what this conversation has cost so far: the model's calls, and an estimate for hearing and speaking. |
 | `get_skill` | if a skill is on demand | Fetches an on-demand skill's text. |
@@ -1327,6 +1327,12 @@ hear itself and cannot tell whether the speakers are on. Together with
 `microphone_listen` it can be talked with: tell it, typed, to listen, and to
 answer aloud. In a hands-free conversation neither tool is needed for that:
 the program listens and says the replies itself (see "Hands-free").
+
+Ask the robot for the speaker's volume too: "set the volume to 45", or "a
+bit quieter" (`voice_settings` again).
+It goes from 0 to 50, the loudest, in steps of 1 dB (ten steps down sound
+about half as loud), holds from the next sound on, and is kept across
+restarts of the Pi. It is the volume of everything the speaker plays.
 
 The voice and its speed are yours to choose: ask the robot which voices
 it has, to switch to one, or to speak faster or slower. `voice_settings`

@@ -8,6 +8,11 @@ the standard library, with the key that hearing uses.
 Which voice speaks, and how fast, is kept in a small file in the data folder.
 It is read at every call, so a change holds from the next sentence on, in
 every run on this Pi.
+
+How loud the speaker is belongs to the Pi's sound system, not to that file:
+a volume control of the sound card (one the Pi's ALSA setup makes, see
+VOLUME_CONTROL), set with `amixer` and kept across restarts with `alsactl
+store`. It holds at once, for everything the speaker plays.
 """
 
 import io
@@ -20,6 +25,7 @@ import threading
 import urllib.error
 import urllib.request
 import wave
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -44,6 +50,15 @@ SETTINGS_NAME = "voice_settings.json"  # in the data folder
 RESULT_PREFIX = "Spoken"
 
 _CARD_LINE = re.compile(r"^card \d+: (\S+) \[(.*?)\], device (\d+):", re.MULTILINE)
+
+# The speaker's volume: a control by this name on the first sound card that
+# has one. On the Pi it is ALSA's softvol, made in /etc/asound.conf (see
+# docs/claude/sound.md); a card without it has no volume to set here.
+VOLUME_CONTROL = "Speaker Playback Volume"
+NO_VOLUME = "the speaker here has no volume that can be set"
+_VOLUME_RANGE = re.compile(r"\bmin=(-?\d+),max=(-?\d+)")
+_VOLUME_NOW = re.compile(r"^\s*: values=(-?\d+)", re.MULTILINE)
+_VOLUME_DB = re.compile(r"dBscale-min=(-?\d+(?:\.\d+)?)dB,step=(\d+(?:\.\d+)?)dB")
 
 
 def available() -> bool:
@@ -70,6 +85,93 @@ def find_speakers():
         raise RuntimeError("no sound output was found (aplay -l lists no playback device)")
     card, label, device = found.groups()
     return f"plughw:CARD={card},DEV={device}", label or card
+
+
+@dataclass(frozen=True)
+class Volume:
+    """The speaker's volume as its control states it: the level, the range,
+    and where the control says so, the decibels at the lowest level and per
+    step."""
+    card: str
+    level: int
+    lowest: int
+    highest: int
+    db_lowest: float = None
+    db_step: float = None
+
+    def words(self) -> str:
+        said = f"The volume is {self.level}"
+        if self.db_step is not None:
+            decibels = self.db_lowest + self.db_step * (self.level - self.lowest)
+            said += f" ({round(decibels, 2):g} dB)"
+        said += f"; it goes from {self.lowest} to {self.highest}, the loudest"
+        if self.db_step is not None:
+            said += f", in steps of {self.db_step:g} dB"
+        return said + "."
+
+
+def _quietly(command):
+    """Run a short command; its CompletedProcess, or None where it could not
+    be run at all."""
+    try:
+        return subprocess.run(command, capture_output=True, text=True, errors="replace",
+                              stdin=subprocess.DEVNULL, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def _complaint(done) -> str:
+    if done is None:
+        return "the command could not be run"
+    said = " ".join((done.stderr or done.stdout or "").split())[:300]
+    return said or f"code {done.returncode}"
+
+
+def find_volume():
+    """The speaker's Volume, from the first sound card that has the control
+    VOLUME_CONTROL; None where none has, or where it cannot be read."""
+    listing = _quietly(["aplay", "-l"])
+    cards = [] if listing is None else [found.group(1)
+                                        for found in _CARD_LINE.finditer(listing.stdout)]
+    for card in dict.fromkeys(cards):  # in order, each once
+        done = _quietly(["amixer", "-c", card, "cget", f"name='{VOLUME_CONTROL}'"])
+        if done is None or done.returncode != 0:
+            continue
+        span, now = _VOLUME_RANGE.search(done.stdout), _VOLUME_NOW.search(done.stdout)
+        if span is None or now is None:
+            continue
+        decibels = _VOLUME_DB.search(done.stdout)
+        return Volume(card, int(now.group(1)), int(span.group(1)), int(span.group(2)),
+                      *((float(decibels.group(1)), float(decibels.group(2)))
+                        if decibels else ()))
+    return None
+
+
+def volume_wanted(value):
+    """A volume from a tool's input, a whole number, or None where none was
+    given. Its range is the control's, checked where it is set."""
+    if value is None:
+        return None
+    if (isinstance(value, bool) or not isinstance(value, (int, float))
+            or value != int(value)):
+        raise ValueError("'volume' must be a whole number")
+    return int(value)
+
+
+def set_volume(current: Volume, level: int) -> str:
+    """Set the speaker's volume and keep it for after a restart. Returns ''
+    or, where it could not be kept, a sentence that says so: it was set all
+    the same."""
+    done = _quietly(["amixer", "-c", current.card, "-q", "cset",
+                     f"name='{VOLUME_CONTROL}'", str(level)])
+    if done is None or done.returncode != 0:
+        raise RuntimeError(f"the volume could not be set: {_complaint(done)}")
+    # alsactl writes the state file of the system, which only root may.
+    kept = _quietly(["sudo", "-n", "alsactl", "store", current.card])
+    if kept is None or kept.returncode != 0:
+        return (" It could not be kept for after a restart of the Pi, where it will be "
+                f"what it was before: {_complaint(kept)}.")
+    return ""
 
 
 def text_wanted(value) -> str:
@@ -318,7 +420,9 @@ def speak(tool_input: dict) -> str:
 
 
 def _now_in_use() -> str:
-    return f"The voice in use is '{voice()}', at speed {speed():g} (1 is the usual speed)."
+    said = f"The voice in use is '{voice()}', at speed {speed():g} (1 is the usual speed)."
+    current = find_volume()
+    return said if current is None else f"{said} {current.words()}"
 
 
 def _voice_line(entry: dict) -> str:
@@ -328,7 +432,8 @@ def _voice_line(entry: dict) -> str:
 
 
 def voice_settings(tool_input: dict) -> str:
-    """The voice_settings tool: list the voices, or change voice and speed."""
+    """The voice_settings tool: list the voices, or change voice, speed and
+    the speaker's volume."""
     action = tool_input.get("action")
     if action == "list":
         voices = list_voices()
@@ -339,17 +444,30 @@ def voice_settings(tool_input: dict) -> str:
         raise ValueError("'action' must be 'list' or 'set'")
     voice_id = voice_wanted(tool_input.get("voice"))
     pace = speed_wanted(tool_input.get("speed"))
-    if voice_id is None and pace is None:
-        raise ValueError("give 'voice', 'speed' or both to set")
+    level = volume_wanted(tool_input.get("volume"))
+    if voice_id is None and pace is None and level is None:
+        raise ValueError("give 'voice', 'speed', 'volume' or more than one to set")
+    # Everything is checked before anything is changed.
+    current = None
+    if level is not None:
+        current = find_volume()
+        if current is None:
+            raise RuntimeError(NO_VOLUME)
+        if not current.lowest <= level <= current.highest:
+            raise ValueError(f"'volume' must be from {current.lowest} to {current.highest} "
+                             f"(the loudest); it is {current.level} now")
     if voice_id is not None:
         known = [entry["voice_id"].lower() for entry in list_voices()]
         if voice_id not in known:
             raise ValueError(f"there is no voice called '{voice_id}'. The voices are: "
                              f"{', '.join(known)}")
-    settings = saved_settings()
-    if voice_id is not None:
-        settings["voice"] = voice_id
-    if pace is not None:
-        settings["speed"] = pace
-    atomic_write_text(settings_file(), json.dumps(settings, indent=2) + "\n")
-    return f"Saved. {_now_in_use()} It holds from the next thing spoken, in every run."
+    unkept = "" if current is None else set_volume(current, level)
+    if voice_id is not None or pace is not None:
+        settings = saved_settings()
+        if voice_id is not None:
+            settings["voice"] = voice_id
+        if pace is not None:
+            settings["speed"] = pace
+        atomic_write_text(settings_file(), json.dumps(settings, indent=2) + "\n")
+    return (f"Saved. {_now_in_use()} It holds from the next thing spoken, in every "
+            f"run.{unkept}")

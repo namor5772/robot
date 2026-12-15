@@ -266,21 +266,30 @@ Notes       : The speakers are the first playback device aplay lists
 --------------------------------------------------------------------------------
 2.7  voice_settings
 --------------------------------------------------------------------------------
-Description : See or change the voice speak talks in, and its speed.
+Description : See or change the voice speak talks in, its speed, and how
+              loud the speaker is.
 Inputs      : action ("list" / "set", required)
               voice (string - for set: the voice to use from now on)
               speed (number - for set: 0.7 to 1.5; 1.0 is the usual speed)
-Returns     : list: the voice and speed in use, the names of all the voices
-              the service has, and the range of the speed.
-              set: "Saved." and the voice and speed now in use.
+              volume (integer - for set: the speaker's volume, in the range
+              its control has: 0 to 50 on the Pi, 1 dB a step)
+Returns     : list: the voice, speed and volume in use, the names of all the
+              voices the service has, and the range of the speed.
+              set: "Saved." and the voice, speed and volume now in use.
 Available   : Where aplay exists and XAI_API_KEY is set. Never on a PC.
 Parallel    : No
 Cost        : None (listing the voices is not billed by the character)
-Notes       : set needs a voice, a speed or both, and refuses a voice the
-              service does not list. What is set is written to
-              voice_settings.json in the data folder and holds from the next
-              thing spoken on, in this run and in every later one. To try a
-              voice once, speak takes voice for a single call.
+Notes       : set needs a voice, a speed, a volume or more, and refuses a
+              voice the service does not list. A voice and a speed are
+              written to voice_settings.json in the data folder and hold
+              from the next thing spoken on, in this run and in every later
+              one. To try a voice once, speak takes voice for a single call.
+              The volume is the control "Speaker Playback Volume" of the
+              first sound card that has it (the Pi's softvol): set with
+              amixer, at once, for everything the speaker plays, and kept
+              for after a restart with "sudo -n alsactl store". Where no card
+              has the control, a volume is refused and list does not name
+              one.
 
 
 ================================================================================

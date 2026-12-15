@@ -53,6 +53,23 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     through `manage_skills` with a script fed over stdin: that the robot
     can change its voice and speed, and to use `voice_settings` when asked.
     The rest of the skill is the owner's own text and was left as it was.
+  - The speaker's volume, since 2026-12-15, at the owner's request ("set
+    volume to 45", persistently, from the next spoken reply; how was left
+    to Claude): `volume` in `voice_settings`' `set`, a whole number, and
+    the volume in `list`'s first lines. It is NOT in `voice_settings.json`:
+    it is the Pi's own softvol control (`Speaker Playback Volume` on the
+    card MAX98357A, see "Sound"), so there is one level, which the owner's
+    `amixer` and the robot both change. `speaking.find_volume` asks `amixer
+    cget` on each card `aplay -l` lists, the first with the control wins
+    (no card is named in the code), and reads the level, the range and the
+    decibels from it; `set_volume` does `amixer cset`, then `sudo -n
+    alsactl store` so that it holds after a restart (the silence player's
+    unit puts it back at its start). The level holds from the next sound
+    on, since softvol reads it continuously; nothing has to be restarted.
+    Everything is checked before anything changes: a volume out of the
+    control's range, or not a whole number, is refused, and with it a
+    voice or a speed given in the same call. A store that fails is said in
+    the result; the volume was set all the same.
   - Listing is a second tool and not an action of `speak`, as the owner agreed to when it was put to
     them, so that `speak`'s description stays about speaking. It adds
     about 300 tokens to every request (an estimate).

@@ -28,6 +28,48 @@ card 2: B100 [Brio 100], device 0: USB Audio [USB Audio]
 """
 
 
+FIND_VOLUME = speaking.find_volume  # WithKey stands in for it
+
+TWO_CARDS = """**** List of PLAYBACK Hardware Devices ****
+card 0: Headphones [bcm2835 Headphones], device 0: bcm2835 Headphones [bcm2835 Headphones]
+card 1: MAX98357A [MAX98357A], device 0: bcm2835-i2s-HiFi HiFi-0 [bcm2835-i2s-HiFi HiFi-0]
+  Subdevices: 1/1
+"""
+
+
+def control(level, decibels=True):
+    """What `amixer cget` says of the softvol control (as on the Pi)."""
+    return ("numid=1,iface=MIXER,name='Speaker Playback Volume'\n"
+            "  ; type=INTEGER,access=rw---RW-,values=2,min=0,max=50,step=0\n"
+            f"  : values={level},{level}\n"
+            + ("  | dBscale-min=-50.00dB,step=1.00dB,mute=0\n" if decibels else ""))
+
+
+class FakeMixer:
+    """aplay -l, amixer and alsactl as the volume uses them: the card
+    MAX98357A has the control, any other has none."""
+
+    def __init__(self, level=45, listing=TWO_CARDS, kept=True, decibels=True):
+        self.level, self.listing, self.kept, self.decibels = level, listing, kept, decibels
+        self.commands = []
+
+    def __call__(self, command, **kwargs):
+        self.commands.append(command)
+        done = lambda code=0, out="", err="": subprocess.CompletedProcess(command, code, out, err)
+        if command[:2] == ["aplay", "-l"]:
+            return done(out=self.listing)
+        if command[0] == "amixer":
+            if command[2] != "MAX98357A":
+                return done(1, err="amixer: Cannot find the given element from control sysdefault:0")
+            if "cset" in command:
+                self.level = int(command[-1])
+                return done()
+            return done(out=control(self.level, self.decibels))
+        if command[:3] == ["sudo", "-n", "alsactl"]:
+            return done() if self.kept else done(1, err="sudo: a password is required")
+        raise AssertionError(f"not expected: {command}")
+
+
 SENTENCE = 'Say "hi" ' + chr(0x2014) + ' caf' + chr(0xe9) + '.'  # not plain ASCII
 
 
@@ -89,6 +131,11 @@ class WithKey(unittest.TestCase):
         home = mock.patch.object(speaking.Path, "home", return_value=self.home)
         home.start()
         self.addCleanup(home.stop)
+        # The Pi this may run on has a volume control: the tests say whether
+        # there is one, and by default there is none.
+        volume = mock.patch.object(speaking, "find_volume", return_value=None)
+        volume.start()
+        self.addCleanup(volume.stop)
 
 
 class TheText(unittest.TestCase):
@@ -436,6 +483,95 @@ class TheVoices(WithKey):
                 with self.assertRaises(ValueError):
                     self.settings(bad)
         self.assertFalse((self.data / "voice_settings.json").exists())
+
+
+class TheVolume(WithKey):
+    def setUp(self):
+        super().setUp()
+        speaking.find_volume.side_effect = FIND_VOLUME  # the real one, for these
+        self.mixer = FakeMixer()
+        run = mock.patch.object(speaking.subprocess, "run", side_effect=self.mixer)
+        run.start()
+        self.addCleanup(run.stop)
+
+    def settings(self, tool_input):
+        with mock.patch.object(speaking.urllib.request, "urlopen",
+                               side_effect=AssertionError("no list of voices")):
+            return speaking.voice_settings(tool_input)
+
+    def test_it_is_read_from_the_first_card_that_has_the_control(self):
+        self.assertEqual(speaking.find_volume(),
+                         speaking.Volume("MAX98357A", 45, 0, 50, -50.0, 1.0))
+        asked = [command for command in self.mixer.commands if command[0] == "amixer"]
+        self.assertEqual([command[2] for command in asked], ["Headphones", "MAX98357A"])
+        self.assertEqual(asked[-1][-1], "name='Speaker Playback Volume'")
+
+    def test_it_is_said_with_its_decibels_and_range(self):
+        self.assertEqual(speaking.find_volume().words(),
+                         "The volume is 45 (-5 dB); it goes from 0 to 50, the loudest, "
+                         "in steps of 1 dB.")
+        self.mixer.decibels = False
+        self.assertEqual(speaking.find_volume().words(),
+                         "The volume is 45; it goes from 0 to 50, the loudest.")
+
+    def test_there_is_none_without_the_control_or_without_the_programs(self):
+        self.mixer.listing = LISTING  # Headphones and B100: neither has it
+        self.assertIsNone(speaking.find_volume())
+        with mock.patch.object(speaking.subprocess, "run", side_effect=FileNotFoundError):
+            self.assertIsNone(speaking.find_volume())
+
+    def test_listing_tells_the_volume_too(self):
+        with mock.patch.object(speaking, "list_voices", return_value=[{"voice_id": "eve"}]):
+            said = speaking.voice_settings({"action": "list"})
+        self.assertTrue(said.startswith(
+            "The voice in use is 'eve', at speed 1 (1 is the usual speed). "
+            "The volume is 45 (-5 dB); it goes from 0 to 50, the loudest, in steps of 1 dB.\n"),
+            said)
+
+    def test_a_volume_is_set_kept_for_after_a_restart_and_said(self):
+        result = self.settings({"action": "set", "volume": 40})
+        self.assertEqual(self.mixer.level, 40)
+        commands = self.mixer.commands
+        cset = ["amixer", "-c", "MAX98357A", "-q", "cset", "name='Speaker Playback Volume'", "40"]
+        store = ["sudo", "-n", "alsactl", "store", "MAX98357A"]
+        self.assertEqual(commands.index(store), commands.index(cset) + 1)
+        self.assertIn("The volume is 40 (-10 dB)", result)
+        self.assertTrue(result.endswith("It holds from the next thing spoken, in every run."))
+        self.assertFalse((self.data / "voice_settings.json").exists())  # not the voice's file
+
+    def test_a_whole_number_as_json_may_send_it_is_taken(self):
+        self.settings({"action": "set", "volume": 30.0})
+        self.assertEqual(self.mixer.level, 30)
+
+    def test_it_is_said_when_it_could_not_be_kept(self):
+        self.mixer.kept = False
+        result = self.settings({"action": "set", "volume": 40})
+        self.assertEqual(self.mixer.level, 40)
+        self.assertIn("could not be kept for after a restart of the Pi", result)
+        self.assertIn("a password is required", result)
+
+    def test_out_of_its_range_or_not_a_whole_number_is_refused_and_nothing_changes(self):
+        for bad, message in ((51, "from 0 to 50 .*it is 45 now"), (-1, "from 0 to 50"),
+                             (45.5, "whole number"), ("45", "whole number"),
+                             (True, "whole number")):
+            with self.subTest(bad=bad):
+                with self.assertRaisesRegex(ValueError, message):
+                    self.settings({"action": "set", "volume": bad, "speed": 1.2})
+        self.assertEqual(self.mixer.level, 45)
+        self.assertFalse(any("cset" in command for command in self.mixer.commands))
+        self.assertFalse((self.data / "voice_settings.json").exists())
+
+    def test_without_a_control_it_says_so_and_saves_nothing(self):
+        self.mixer.listing = LISTING
+        with self.assertRaisesRegex(RuntimeError, "no volume that can be set"):
+            self.settings({"action": "set", "volume": 40, "speed": 1.2})
+        self.assertFalse((self.data / "voice_settings.json").exists())
+
+    def test_with_a_speed_both_are_set(self):
+        self.settings({"action": "set", "volume": 20, "speed": 1.2})
+        self.assertEqual(self.mixer.level, 20)
+        self.assertEqual(json.loads((self.data / "voice_settings.json").read_text()),
+                         {"speed": 1.2})
 
 
 class OneCallInAnotherVoice(Speaking):

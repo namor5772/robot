@@ -358,8 +358,10 @@ there.
     `/var/lib/alsa/asound.state` ("Permission denied"). Checked after
     both: the level set to 50 by hand, the service restarted, the level
     40 again.
-  - The `play-sound` skill still says there is no volume for the robot to
-    set, and the robot has no way to set it: left so.
+  - The robot sets it too since that evening, with `voice_settings`'
+    `volume` (see "Speaking"), at the owner's request. The `play-sound`
+    skill's point "There is no volume for you to set" became one that sends
+    the robot to that tool.
 - The `play-sound` skill (disabled that day) was changed by `manage_skills`
   in a script fed over stdin: `CARD=MAX98357A` in its command, one speaker
   on an amplifier in its text, the socket's level (`amixer`) replaced by

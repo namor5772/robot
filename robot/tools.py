@@ -468,15 +468,17 @@ ALL_TOOLS = [
         definition={
             "name": "voice_settings",
             "description": (
-                "See or change the voice the speak tool talks in, and how fast it "
-                "talks. 'list' gives the voice and speed in use and the names of "
-                "all the voices there are. 'set' saves a voice, a speed or both: "
-                "it holds from the next thing spoken on, in this run and in every "
-                "later one, until it is changed again. Use 'set' when the person "
-                "asks for another voice or for faster or slower speech; to try a "
-                "voice out once, pass 'voice' to speak instead. The voices have "
-                "names and nothing more is known of them: to let the person "
-                "choose, speak a sentence in each one they want to hear."
+                "See or change the voice the speak tool talks in, how fast it "
+                "talks, and how loud the speaker is. 'list' gives the voice, speed "
+                "and volume in use and the names of all the voices there are. 'set' "
+                "saves a voice, a speed, a volume or more than one: it holds from "
+                "the next thing spoken on, in this run and in every later one, "
+                "until it is changed again. Use 'set' when the person asks for "
+                "another voice, for faster or slower speech, or for the speaker to "
+                "be louder or quieter; to try a voice out once, pass 'voice' to "
+                "speak instead. The voices have names and nothing more is known of "
+                "them: to let the person choose, speak a sentence in each one they "
+                "want to hear."
             ),
             "input_schema": {
                 "type": "object",
@@ -495,6 +497,18 @@ ALL_TOOLS = [
                         "description": (
                             "For 'set': the speed to use from now on, from 0.7 "
                             "(slow) to 1.5 (fast); 1.0 is the usual speed."
+                        ),
+                    },
+                    "volume": {
+                        "type": "integer",
+                        "description": (
+                            "For 'set': the speaker's volume from now on, a whole "
+                            "number. It is the volume of everything the speaker "
+                            "plays, not only of speech. 'list' says what it is and "
+                            "its range; where it is in decibels, ten steps of 1 dB "
+                            "down sound about half as loud. For a change by some "
+                            "amount ('a bit quieter'), see the volume in use with "
+                            "'list' first."
                         ),
                     },
                 },
