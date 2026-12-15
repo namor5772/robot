@@ -16,6 +16,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `robot/handsfree.py`: `Segmenter` (cuts what was said out of the
   microphone's sound) and `Ear` (the thread that listens while the robot
   waits). See "Hands-free". Standard library only.
+- `robot/light.py`: the listening light, a GPIO pin set with the Pi's
+  `pinctrl` (see "Hands-free", "The listening light"). Only the ear
+  switches it. Standard library only.
 - `robot/memory.py`: what the robot remembers from one run to the next,
   and the call that does the remembering (see "Memory").
 - `robot/system_prompts.py`: the named system prompts an instruction can

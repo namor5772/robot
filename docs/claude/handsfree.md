@@ -449,14 +449,74 @@ runs".
 - `tests/test_handsfree.py`, `TheProgramSaysTheReplies` (13 tests), and
   two tests of the interface that now expect the reply to be said.
 
-## Planned: a light that shows when it listens
+## The listening light
 
-Asked for by the owner on 2026-12-04 and planned by a session that day,
-NOT built and nothing of it tried: no part is wired, no code was changed,
-and no setting of the Pi was changed (on the Pi things were only read,
-below). What is suggested here was suggested by a session and is not the
-owner's decision until the owner says so. The owner asked for the plan to
-be written down here.
+Asked for by the owner on 2026-12-04 and planned by a session that day.
+The code was written on 2026-12-15, when the owner said they would wire
+the LED next ("a green LED that will be on ONLY if the robot is listening.
+Make sure it does not go on too early (and miss my replies!)"). The points
+under "Built" are what was done and measured; the plan after them is kept
+as it was written on 2026-12-04, and where the two differ, "Built" holds.
+
+### Built
+
+- The code is the plan's: `robot/light.py` (new) runs `pinctrl set 24 op
+  dh` or `dl`; `ROBOT_LISTEN_LIGHT_PIN` names another GPIO number, or
+  `none`. Where there is no `pinctrl`, or no pin, nothing happens. A
+  failure is returned once and the light is then left alone for the rest
+  of the program; the ear puts it in its `note` ("the listening light
+  cannot be switched (...); listening goes on without it"), which the
+  chat and the interface show as a warning.
+- `robot/handsfree.py`: a state `opening` (the ear starts in it, and a
+  recorder started again goes back to it), and `Segmenter.ready` (the
+  floor is set). The ear is `listening` only once the segmenter is ready.
+  The light is on in `listening` and `hearing`, off in every other state
+  (`handsfree.LIT`), switched only when that changes.
+- Only an ear whose recorder has given sound touches the light: at the
+  first chunk it puts it out (`_lit` goes from None to False), so an ear
+  that never gets the microphone (another interface has it) never
+  touches it. `stop()` puts it out before the recorder is killed, and
+  under the light's lock nothing lights it once stopping has begun. The
+  thread's `finally` puts it out whatever ended it.
+- `robot/tui/app.py`: " Opening the microphone... " on the bottom line in
+  `opening`, the plan's suggested wording (the owner may change it). The
+  chat's `(listening: speak, or type)` line is as it was, as planned.
+- Not done, as the plan left them for later: `microphone_listen` does not
+  light it, and there is no flicker while `hearing`.
+- `pinctrl set` needs no root: the user is in `gpio`. Tried on the Pi
+  that evening with nothing wired: `op dl`, `op dh`, then `ip pd`, the
+  pin's state before (`24: ip pd | lo`), put back.
+- Tests: `tests/__init__.py` sets `ROBOT_LISTEN_LIGHT_PIN=none`.
+  `tests/test_light.py` (9) has the command, the pin from the environment,
+  nothing without `pinctrl`, a failure said once. `TheListeningLight` in
+  `tests/test_handsfree.py` (6) counts the chunks fed at each switch: out
+  at 0, on after chunk 11 (`LEAD_IN_CHUNKS + 1`), out when the utterance
+  is handed over and on again after the words, out at `stop()` and when a
+  recorder ends, on again 11 chunks into the new one, never touched by an
+  ear that cannot start, and a failing light still hears. 2,120 tests
+  pass on the desktop (168 skipped) and in a scratch copy on the Pi (11).
+- On the Pi in the scratch copy, the real ear and the real GPIO24 with
+  sound from a stand-in at real pace (a chunk a tenth of a second) and a
+  stand-in transcriber of 0.8 s, `pinctrl get 24` read every 20 ms: low
+  while `opening`, high from `listening` at 1.02 s and through `hearing`,
+  low while `working` (4.93 s), high again at 5.73 s, low after `stop()`.
+  A first run showed the pin low throughout: the script imported from
+  `tests`, whose `__init__` had set the pin to `none` after the script
+  had cleared it.
+- Then the real microphone (no run in progress at 21:40, three waits of
+  2.5 s, 4 s apart, a transcriber that sends nothing): the light came on
+  at 1.23, 1.16 and 1.24 s, at the very moment the state became
+  `listening`, and was low after each stop. (On 2026-12-07 the eleventh
+  chunk came at 1.33 s.) Nothing was said into it. The pin was left `ip
+  pd`, as found.
+- Wiring as in the plan below: pin 4 (5V), pin 18 (GPIO24), pin 20 (GND).
+  The amplifier is on pins 2, 6, 12, 35 and 40, and its driver holds
+  GPIO4 (pin 7), none of which the light uses.
+
+### The plan (2026-12-04)
+
+What is suggested here was suggested by a session and is not the owner's
+decision until the owner says so.
 
 - What the owner asked for. A spoken reply sometimes loses its first
   words, because the robot "does not start to listen straight away". An
@@ -713,7 +773,10 @@ be written down here.
   (suggested: beside the webcam); steady only, or the flicker as well
   (suggested: steady first); whether `microphone_listen` lights it too;
   the wording of the bottom line's new state.
-- When it is built: this section becomes what was done and measured, and
-  the light is named in `CLAUDE.md` ("Conventions", which says today
-  that the code knows two pieces of hardware, and "Layout") and in
-  `README.md`.
+- Built (the code, 2026-12-15): the light is named in `CLAUDE.md`
+  ("Conventions", "Running and testing", the standing rules),
+  `docs/claude/layout.md` and `README.md` ("Starting a chat",
+  "Hands-free", "Settings in the environment", "Files", "Setup on the
+  Pi"). Of the four points not decided: the bottom line's wording is the
+  suggested one, steady only, `microphone_listen` does not light it; the
+  place is the owner's as they wire it.

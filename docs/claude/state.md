@@ -606,4 +606,10 @@ Read from the Pi that morning, and from the code.
   scratch copy on the Pi (11 skipped); a paid chat on Haiku ($0.0023) set
   45, and the owner then had the robot set 40 and heard it. Asked for the
   speaking speed the same way, it already was (since 2026-11-24): nothing
-  changed.
+  changed; the voice too.
+- 2026-12-15, night: the listening light's code, at the owner's request,
+  before they wire the LED (see "Hands-free", "The listening light"):
+  `robot/light.py`, the ear's new state `opening`, the light on only in
+  `listening` and `hearing`. With the real microphone on the Pi it came on
+  1.16 to 1.24 s after a wait began, the moment the ear can hear. 2,120
+  tests pass on the desktop (168 skipped) and on the Pi (11 skipped).

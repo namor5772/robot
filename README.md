@@ -103,7 +103,9 @@ goodbye, and after "bye" or "shut down" it also switches the Pi off (see
 "Hands-free" further down). In the windowed
 interface the same thing is the Hands-free box in the bottom row (Alt+H),
 which can be ticked and cleared at any time; the bottom line shows
-"Listening", "Hearing you..." and "Working out what you said...". In a
+"Opening the microphone...", "Listening", "Hearing you..." and "Working out
+what you said...". A green light on the robot, where one is wired (see
+"Setup on the Pi"), is on exactly while it listens: speak once it is lit. In a
 conversation that starts hands-free the robot also answers out loud: the
 program says each reply through the speakers by itself. See "Hands-free"
 further down for how it works and what it costs.
@@ -1384,6 +1386,15 @@ speaking, so it does not hear itself.
   in a noisy one. In a noisy one you have to speak up.
 - A message can be a minute long at most. The first second after the robot
   starts listening is not heard: the microphone needs it to settle.
+- **The listening light.** A green LED on GPIO24 is on while the robot
+  really hears, and only then: not while the microphone settles (some 1.2
+  seconds after the wait begins), not while what you said is turned into
+  words, and not while it thinks, talks or uses a tool. Start speaking once
+  it is lit and nothing you say is lost. It is switched with the Pi's own
+  `pinctrl`; only the interface or chat that has the microphone switches
+  it, and STOP, Quit or a spoken goodbye put it out. Without an LED, or on
+  a PC, nothing changes. `ROBOT_LISTEN_LIGHT_PIN` names another GPIO, or
+  `none`.
 - "Bye", "stop", "quit", "exit" or "shut down" said alone ends a
   conversation, as when typed. When it was said, the robot first says goodbye out loud, in words it
   chooses itself: it is asked, with one more call to the model, to say that
@@ -1737,6 +1748,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_MIC_DEVICE`, `ROBOT_SPEAKER_DEVICE` | A sound device by its ALSA name, in place of the first one found. |
 | `ROBOT_SOCKET`, `ROBOT_SESSION` | Another tmux and session for `chat.sh` and `ui.sh`, so that a trial never joins a chat or interface in use. `ROBOT_TMUX_DETACHED=1` starts it without putting it on the screen. |
 | `ROBOT_CHILD_SOCKET` | The tmux a child run's window goes to, in place of the one the run is in. |
+| `ROBOT_LISTEN_LIGHT_PIN` | The GPIO number of the listening light, in place of 24; `none` for no light. |
 | `ROBOT_POWEROFF_COMMAND` | What is run in place of `sudo poweroff` after a spoken "bye" or "shut down": set it to something harmless to try that out without the Pi going off. |
 | `ROBOT_WATCH_SIZE` | The size of the watch's photo, as `1280x720`, in place of 640 x 360. In `.env`, which every look reads. A larger one helps the API's looks only: YOLOE scales every photo to 640 x 360. |
 | `ROBOT_WATCH_CHAT` | The instruction of the conversation the watch starts, in place of `JustChat`; set but empty, it starts none. In `.env`. |
@@ -1936,7 +1948,7 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
 - `robot/main.py`: the command line.
 - `robot/agent.py`: the run loop. `robot/api.py`: the model call and its retries.
 - `robot/console.py`: everything printed and typed, and Ctrl-C handling.
-- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API). `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
+- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/light.py`: the listening light. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API). `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
 - `robot/instructions.py`, `robot/skills.py`: the library and the skills.
 - `robot/memory.py`: what the robot remembers from one run to the next, the
   call that does the remembering, and the `python -m robot.memory` commands.
@@ -1961,6 +1973,7 @@ The robot as it stands:
 | Card | 32 GB SD card. |
 | Camera and microphone | A Logitech Brio 100 webcam on a USB port. |
 | Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered by the Pi: Vin to pin 2 (5V), GND to pin 6, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). SD and GAIN are not connected (SD wired to GPIO4 made speech crackle). `/boot/firmware/config.txt` has `dtoverlay=max98357a`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. Two capacitors (100 uF and 100 nF) across Vin and GND at the amplifier. |
+| Listening light | Being wired (December 2026): a green LED switched by an NPN transistor (BC547, BC337, 2N3904 or 2N2222). Pin 4 (5V) to a 150 Ohm resistor to the LED's long leg; the LED's short leg to the collector; pin 18 (GPIO24) to a 2.2 kOhm resistor to the base; the emitter to pin 20 (GND). |
 | Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi; one is attached. |
 | Network | Wi-Fi. The Pi is `robot.local`, and its address comes from the router. |
 

@@ -73,7 +73,8 @@ FLAGS = {"activity": True, "thinking": False, "tool_calls": False, "debug": Fals
          "save_thinking": False, "hands_free": False}
 
 # What the bottom line says while the robot waits and listens (robot.handsfree).
-EAR_NOTICES = {handsfree.LISTENING: " Listening: speak, or type your message ",
+EAR_NOTICES = {handsfree.OPENING: " Opening the microphone... ",
+               handsfree.LISTENING: " Listening: speak, or type your message ",
                handsfree.HEARING: " Hearing you... ",
                handsfree.WORKING: " Working out what you said... ",
                handsfree.REOPENING: " The microphone is not working: trying again... "}

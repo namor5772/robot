@@ -7,6 +7,12 @@ feeds it from `arecord` on a thread of its own, has each cut-out piece turned
 into text (see robot.hearing), and holds the words for whoever is waiting.
 Pieces in which the service finds no speech are dropped, so a noise is not a
 message and silence never is.
+
+The ear also switches the listening light (robot.light). It comes on only
+once the microphone has settled and the room's level is known, which is a
+good second after the wait begins: what is said before then is not heard,
+and the light must not invite it. It is off while what was said is turned
+into words, and whenever there is no recorder.
 """
 
 import array
@@ -16,7 +22,7 @@ import queue
 import subprocess
 import threading
 
-from robot import hearing
+from robot import hearing, light
 
 RATE = hearing.RATE
 CHUNK_BYTES = RATE * 2 // 10  # a tenth of a second of 16-bit sound
@@ -36,7 +42,9 @@ MIN_LOUD_CHUNKS = 3    # less than this in all was a click, not a word
 MIN_FLOOR = 40.0  # a room is never taken to be quieter than this
 
 LISTENING, HEARING, WORKING = "listening", "hearing", "working"
+OPENING = "opening"      # the microphone is open and settling: nothing is heard yet
 REOPENING = "reopening"  # waiting to start the recorder again
+LIT = (LISTENING, HEARING)  # the states in which the listening light is on
 
 # A recorder that ends by itself, or a microphone that cannot be opened when
 # listening begins, is tried again after REOPEN_AFTER seconds, up to
@@ -101,6 +109,12 @@ class Segmenter:
         self._loud = 0
         self._quiet_run = 0
         self.last_levels = []  # of the utterance returned last
+
+    @property
+    def ready(self) -> bool:
+        """The lead-in is over and the room's level is known: from now on
+        speech is heard."""
+        return self.floor is not None
 
     def _start_level(self):
         return max(self.floor * 2.5, self.floor + 300.0)
@@ -186,7 +200,11 @@ class Ear:
         self._lock = threading.Lock()  # the recorder is swapped while stop() may run
         self._thread = None
         self._stopping = threading.Event()
-        self.state = LISTENING
+        # The listening light: None until this ear's microphone has given sound
+        # (until then the light is not this ear's to touch), then whether it is on.
+        self._lit = None
+        self._light_lock = threading.Lock()  # stop() puts it out while the thread runs
+        self.state = OPENING
         self.problem = ""   # why listening ended, when it ended by itself
         self.trouble = ""   # the last thing that went wrong without ending it
         self.note = ""      # something that went wrong and was put right
@@ -227,8 +245,10 @@ class Ear:
             return None
 
     def stop(self) -> None:
-        """Close the microphone. What is being worked out is dropped."""
+        """Close the microphone. What is being worked out is dropped. The light
+        goes out first, while the microphone is still this ear's."""
         self._stopping.set()
+        self._light(False)
         with self._lock:
             process = self._process
         if process is not None:
@@ -242,7 +262,34 @@ class Ear:
             process = self._process
         _end(process)
 
+    def _set_state(self, state):
+        self.state = state
+        self._light(state in LIT)
+
+    def _light(self, on, first=False):
+        """Switch the listening light to `on`, when this ear has the microphone
+        (`first`: it has just been shown to have it, and the light is put out to
+        begin with, in case a program that died left it on). Never on once the
+        ear is being stopped. A light that cannot be switched is said once."""
+        with self._light_lock:
+            if self._lit is None and not first:
+                return
+            on = on and not self._stopping.is_set()
+            if on == self._lit:
+                return
+            self._lit = on
+            problem = light.switch(on)
+        if problem:
+            self.note = (f"the listening light cannot be switched ({problem}); "
+                         "listening goes on without it")
+
     def _listen(self):
+        try:
+            self._listen_until_stopped()
+        finally:
+            self._light(False)
+
+    def _listen_until_stopped(self):
         segmenter = Segmenter()
         process = self._process
         # Why there is no recorder, while one is being started again, and
@@ -273,11 +320,14 @@ class Ear:
                              else f"the microphone could not be opened at first ({why}) and "
                                   "was opened a moment later")
                 why, tries = "", 0
+            if self._lit is None:  # the first sound: the microphone is this ear's
+                self._light(False, first=True)
             sound = segmenter.feed(chunk)
             if sound is None:
-                self.state = HEARING if segmenter.hearing else LISTENING
+                self._set_state(HEARING if segmenter.hearing
+                                else LISTENING if segmenter.ready else OPENING)
                 continue
-            self.state = WORKING
+            self._set_state(WORKING)
             try:
                 text = self._transcribe(hearing.wav_file(sound))
             except RuntimeError as error:
@@ -289,7 +339,7 @@ class Ear:
                 self._heard.put(text)
             else:
                 segmenter.not_speech()
-            self.state = LISTENING
+            self._set_state(LISTENING)
 
     def _reopen(self, tries):
         """Start the recorder again, after a pause, and again while starting
@@ -300,7 +350,7 @@ class Ear:
         `_listen` comes back here with the count."""
         while tries < REOPEN_TRIES:
             tries += 1
-            self.state = REOPENING
+            self._set_state(REOPENING)
             if self._stopping.wait(REOPEN_AFTER):
                 return None, tries
             try:
@@ -312,7 +362,7 @@ class Ear:
                     _end(process)
                     return None, tries
                 self._process = process
-            self.state = LISTENING
+            self._set_state(OPENING)  # a new recorder settles again before it hears
             return process, tries
         return None, tries
 

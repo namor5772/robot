@@ -50,8 +50,8 @@ was tried and how, what failed and why, and the owner's decisions.
   to text.
 - `docs/claude/handsfree.md`: "Hands-free". The segmenter, the ear (and
   how it starts a recorder again), the spoken goodbye and the power-off,
-  the replies the program says. At its end, a planned change: a light
-  that shows when it listens (an LED on a GPIO pin, not built).
+  the replies the program says. At its end, the listening light (a green
+  LED on GPIO24, the code since 2026-12-15, the LED wired by the owner).
 - `docs/claude/memory.md`: "Memory". The files, waking and falling asleep,
   named memories, the Memories window, `manage_memories`, the one
   heading a diary entry has, and the two budgets of a memory's text.
@@ -277,6 +277,9 @@ show the user the output. The user does not want to be asked to test things.
   its power away and gives it back. So:
   - `tests/__init__.py` sets `ROBOT_POWEROFF_COMMAND=true` for every test:
     no test can switch off the machine it runs on. Leave that line alone.
+    Beside it, `ROBOT_LISTEN_LIGHT_PIN=none`: no test sets a GPIO pin. A
+    script that imports from `tests` gets that too, and must undo it after
+    the import to try the light.
   - A check on the Pi in which anything says "bye" or "shut down" to a
     hands-free run (the speakers included) exports
     `ROBOT_POWEROFF_COMMAND` with a harmless command BEFORE it starts the
@@ -460,7 +463,7 @@ topic's file.
 - A headless interface (`ui.sh --headless`) is an interface of its own
   every time (`h1`, `h2`, ...), never joins one that is running, and
   writes no state file.
-- `hearing.py`, `handsfree.py` and `speaking.py` use the standard library
+- `hearing.py`, `handsfree.py`, `light.py` and `speaking.py` use the standard library
   only. xAI's costs are stated in the tools' results and are not in the
   cost log, which is for Anthropic's calls.
 
@@ -488,12 +491,14 @@ which file formats match is in `docs/claude/origin.md`.
 - For any Anthropic API change, load the `claude-api` skill first; model IDs
   and request shapes change often. Test what the API accepts with a paid check
   on Haiku before relying on it.
-- The code knows two pieces of hardware beyond the Pi itself, and both
+- The code knows three pieces of hardware beyond the Pi itself, all
   only through the Pi's own programs: a microphone (`arecord`, in
-  `hearing.py`) and speakers (`aplay`, in `speaking.py`). Neither is named
-  in the code: each is the first device its program lists, unless the
-  `.env` names one (on the Pi, `ROBOT_SPEAKER_DEVICE=default` since
-  2026-12-15). No motors,
+  `hearing.py`), speakers (`aplay`, in `speaking.py`) and, since
+  2026-12-15, the listening light (`pinctrl` on GPIO24, in `light.py`,
+  switched by the hands-free ear alone; see "Hands-free"). Neither sound
+  device is named in the code: each is the first device its program
+  lists, unless the `.env` names one (on the Pi,
+  `ROBOT_SPEAKER_DEVICE=default` since 2026-12-15). No motors,
   sensors or camera are wired into the code. Ask before assuming any
   hardware that is not listed here.
 - Attached since 2026-11-20: a Logitech Brio 100 webcam on one of the Pi's

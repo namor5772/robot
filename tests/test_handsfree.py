@@ -391,6 +391,91 @@ class TheEar(unittest.TestCase):
         self.popen.assert_not_called()
 
 
+class TheListeningLight(unittest.TestCase):
+    """The light is on only while the ear really hears: never during the lead-in,
+    in which nothing said is heard, nor while the words are worked out."""
+
+    def setUp(self):
+        self.switched = []  # (on, how many chunks had been fed when it was switched)
+        self.fed = 0
+        self.answers = []   # what switch() says, in turn; "" once they run out
+        real_feed = Segmenter.feed
+
+        def feed(segmenter, piece):
+            self.fed += 1
+            return real_feed(segmenter, piece)
+
+        def switch(on):
+            self.switched.append((on, self.fed))
+            return self.answers.pop(0) if self.answers else ""
+
+        for patch in (mock.patch.object(Segmenter, "feed", feed),
+                      mock.patch.object(handsfree.light, "switch", side_effect=switch)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def ear(self, recorder, transcribe=lambda wav: ""):
+        return TheEar.ear(self, recorder, transcribe)
+
+    def lit(self):
+        return bool(self.switched) and self.switched[-1][0]
+
+    def test_it_comes_on_only_once_the_lead_in_is_over(self):
+        ear = self.ear(FakeRecorder(stream((5, ROOM))))
+        self.assertEqual(ear.state, handsfree.OPENING)
+        ear.start()
+        self.assertTrue(until(lambda: len(self.switched) == 2))
+        # Put out as the microphone first gives sound, lit after the chunk that
+        # sets the room's level: never while what is said would be lost.
+        self.assertEqual(self.switched, [(False, 0), (True, LEAD_IN_CHUNKS + 1)])
+        self.assertEqual(ear.state, handsfree.LISTENING)
+
+    def test_it_stays_on_while_hearing_and_is_out_while_the_words_are_worked_out(self):
+        during = []
+        ear = self.ear(FakeRecorder(SAID), lambda wav: during.append(self.lit()) or "Hello.")
+        ear.start()
+        self.assertTrue(until(lambda: ear.take() == "Hello."))
+        self.assertTrue(until(lambda: len(self.switched) == 4))
+        self.assertEqual(during, [False])
+        self.assertEqual(self.switched, [(False, 0), (True, LEAD_IN_CHUNKS + 1),
+                                         (False, len(SAID)), (True, len(SAID))])
+
+    def test_stopping_puts_it_out_and_it_stays_out(self):
+        ear = self.ear(FakeRecorder(stream((5, ROOM))))
+        ear.start()
+        self.assertTrue(until(self.lit))
+        ear.stop()
+        self.assertFalse(self.lit())
+        self.assertEqual(len(self.switched), 3)
+
+    def test_a_recorder_that_ends_puts_it_out_until_the_new_one_has_settled(self):
+        first = stream((5, ROOM))
+        ear = self.ear([FakeRecorder(first, then_end=True), FakeRecorder(stream((5, ROOM)))])
+        ear.start()
+        self.assertTrue(until(lambda: len(self.switched) == 4))
+        self.assertEqual(self.switched, [(False, 0), (True, LEAD_IN_CHUNKS + 1),
+                                         (False, len(first)),
+                                         (True, len(first) + LEAD_IN_CHUNKS + 1)])
+
+    def test_an_ear_that_never_has_the_microphone_never_touches_it(self):
+        # Another interface is listening: its light is not this ear's.
+        busy = [TheEar.busy(self) for _ in range(handsfree.REOPEN_TRIES + 1)]
+        ear = self.ear(busy)
+        ear.start()
+        self.assertTrue(until(lambda: ear.problem))
+        ear.stop()
+        self.assertEqual(self.switched, [])
+
+    def test_a_light_that_cannot_be_switched_is_said_and_listening_goes_on(self):
+        self.answers = ["pinctrl: permission denied"]
+        ear = self.ear(FakeRecorder(SAID), lambda wav: "Still heard.")
+        ear.start()
+        self.assertTrue(until(lambda: ear.take() == "Still heard."))
+        self.assertEqual(ear.note, "the listening light cannot be switched (pinctrl: "
+                                   "permission denied); listening goes on without it")
+        self.assertEqual(ear.problem, "")
+
+
 class FakeEar:
     """Stands in for the ear in the console's tests. `script` is shared by all
     the ears a test opens: each entry is what one ear will hear, or None."""
@@ -1040,6 +1125,8 @@ class InTheInterface(MainCase):
         self.run_with(
             "Talk", self.TALK, "alt+h", "f2", self.asked(),
             Until(lambda: self.app.ear, "the ear to be shown"),
+            now(handsfree.OPENING), Until(lambda: self.app.ear == handsfree.OPENING, "opening"),
+            self.shows("Opening the microphone..."),
             now(handsfree.HEARING), Until(lambda: self.app.ear == handsfree.HEARING, "hearing"),
             self.shows("Hearing you..."),
             now(handsfree.WORKING), Until(lambda: self.app.ear == handsfree.WORKING, "working"),
