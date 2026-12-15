@@ -218,8 +218,28 @@ there.
   48 kHz, 2 channels, S16_LE (`/proc/asound/card0/pcm0p/sub0/hw_params`):
   `plughw` turns the 24 kHz mono speech into that.
 - The card has ONE sub-device (`Subdevices: 0/1` while it played), where
-  the socket had eight: two plays at once no longer mix, the second is
-  refused while the first plays.
+  the socket had eight: two plays at once no longer mix. Tried at 11:20
+  with two silent files 0.5 s apart: the second `aplay` ended with code 1,
+  `audio open error: Device or resource busy`, and the first played on.
+- Heard, at the owner's request, at 11:19 (no run in progress, both
+  devices free, 6 s into the watch's twenty): a 6 s mono file of 880 and
+  1320 Hz beeps in slots of 0.5 s, four of the twelve slots silent, at a
+  quarter of full scale, played through `plughw:CARD=MAX98357A,DEV=0`
+  while `arecord` on `B100` listened. Each pitch was measured in the
+  middle 0.3 s of every slot against the room's own level at that pitch,
+  with the pattern's start found by the best fit (1.51 s into the
+  recording; the play was started at 1.5 s). Every beep stood 72 to 76 dB
+  above the room, every silent slot at most 19 dB, so all twelve slots
+  came out as sent. The script was fed over stdin and its two files in
+  `/tmp` removed; it is not in the repo.
+  - That is louder at the microphone than the stereo speakers were (52 to
+    63 dB on 2026-11-23, with another room noise), and the capture's
+    loudest sample was 89% of full scale for a signal at a quarter of it.
+    So the speaker at GAIN 9 dB is loud: if the owner finds it too loud,
+    GAIN to Vin gives 6 dB (see "There is no volume to set" above).
+  - During the 880 Hz beeps the 1320 Hz figure stood at 48 to 50 dB, some
+    27 dB under the beep itself. Not a harmonic of 880; probably
+    distortion near the microphone's limit. Not looked into further.
 - The `play-sound` skill (disabled that day) was changed by `manage_skills`
   in a script fed over stdin: `CARD=MAX98357A` in its command, one speaker
   on an amplifier in its text, the socket's level (`amixer`) replaced by
