@@ -70,6 +70,12 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     control's range, or not a whole number, is refused, and with it a
     voice or a speed given in the same call. A store that fails is said in
     the result; the volume was set all the same.
+    - Tried on the Pi in a scratch copy (2105 tests, then the real control
+      read, set to 45 and stored, 60 refused), and after the deploy in a
+      paid chat on Haiku with a data folder of its own ($0.0023): "Set the
+      volume to 45" gave `voice_settings` `set` with `volume` 45 and "The
+      volume is now set to 45." The level was 45 before and after; no
+      `voice_settings.json` was written.
   - Listing is a second tool and not an action of `speak`, as the owner agreed to when it was put to
     them, so that `speak`'s description stays about speaking. It adds
     about 300 tokens to every request (an estimate).
