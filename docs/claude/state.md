@@ -586,3 +586,24 @@ Read from the Pi that morning, and from the code.
   where six are offered, told to the owner, who had the two missing names
   (`manage_memories`, `manage_system_prompts`) added the same day ("do the
   small fix"); nothing else in the description changed.
+- 2026-12-15: the sound now comes from one speaker on an I2S amplifier
+  (MAX98357A) on the GPIO pins, wired by the owner that morning, in place
+  of the stereo speakers on the headphone socket (see "Sound", its section
+  "The amplifier on the GPIO pins and one speaker"). All of it is settings
+  of the Pi, made at the owner's request, none in the repo:
+  `config.txt` (`dtoverlay=max98357a`, the socket and HDMI sound off), SD
+  left unwired after SD on GPIO4 made speech crackle, `/etc/asound.conf`
+  (a `dmix` and a `softvol`), the service `robot-amp-silence`, which plays
+  silence all the time so that no sound starts with a click, and
+  `ROBOT_SPEAKER_DEVICE=default` in the Pi's `.env`. The `play-sound`
+  skill plays through `default` and says that sounds mix. After a restart
+  that afternoon the Pi was off the network for half an hour, turned away
+  by the router until the owner restarted it (see "Getting back on the
+  Wi-Fi"); the silence service was not the cause. In the evening
+  `voice_settings` got `volume`, at the owner's request (commit 5d2ab8a):
+  the robot sets the softvol level and stores it for after a restart (see
+  "Speaking"). 2,105 tests pass on the desktop (168 skipped) and in a
+  scratch copy on the Pi (11 skipped); a paid chat on Haiku ($0.0023) set
+  45, and the owner then had the robot set 40 and heard it. Asked for the
+  speaking speed the same way, it already was (since 2026-11-24): nothing
+  changed.

@@ -61,8 +61,9 @@ was tried and how, what failed and why, and the owner's decisions.
   xAI's text to speech.
 - `docs/claude/sound.md`: "Sound". Recording and playing files, the
   `record-sound` and `play-sound` skills, the speakers,
-  `scripts/pi_sound.py`, and a planned change of the speakers (an I2S
-  amplifier on the GPIO pins, not built).
+  `scripts/pi_sound.py`, and the I2S amplifier on the GPIO pins and its
+  one speaker (built 2026-12-15): its clicks and crackle, the silence
+  service, the volume.
 - `docs/claude/head.md`: "The head". A planned change, not built: the
   webcam on a pan-tilt kit, two servos and their driver board on I2C.
   At its end, a second planned change: a laser distance sensor on the
@@ -490,7 +491,9 @@ which file formats match is in `docs/claude/origin.md`.
 - The code knows two pieces of hardware beyond the Pi itself, and both
   only through the Pi's own programs: a microphone (`arecord`, in
   `hearing.py`) and speakers (`aplay`, in `speaking.py`). Neither is named
-  in the code: each is the first device its program lists. No motors,
+  in the code: each is the first device its program lists, unless the
+  `.env` names one (on the Pi, `ROBOT_SPEAKER_DEVICE=default` since
+  2026-12-15). No motors,
   sensors or camera are wired into the code. Ask before assuming any
   hardware that is not listed here.
 - Attached since 2026-11-20: a Logitech Brio 100 webcam on one of the Pi's
@@ -516,5 +519,7 @@ which file formats match is in `docs/claude/origin.md`.
   `robot-amp-silence` plays silence all the time, so that no sound starts
   with a click; sounds mix. A check plays through `default`:
   `plughw:CARD=MAX98357A` is always busy now. Its level is a software
-  volume, `amixer -c MAX98357A sget Speaker` (-5 dB, the owner's): a
-  setting of the Pi.
+  volume, `amixer -c MAX98357A sget Speaker`, which the robot sets with
+  `voice_settings` when the owner asks it to (see "Speaking"): a setting
+  of the Pi, which a session does not change unasked. A check that has to
+  change it puts back what was.

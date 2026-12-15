@@ -553,7 +553,7 @@ Two things are in neither place:
 - Every skill has a general setting (on, on demand or off) that all
   instructions share. An instruction's own skill modes take its place for
   that instruction's runs; an instruction with none uses the general ones.
-- All interfaces share the one microphone and the one pair of speakers, so
+- All interfaces share the one microphone and the one speaker, so
   only one of them should be listening hands-free.
 
 Compared with MyAgent: there each window is told apart by a number it is
@@ -1317,8 +1317,9 @@ this way is kept nowhere on the Pi. It needs `XAI_API_KEY=...` in
 `speak` is how the robot talks. It sends a text of up to 2,000 characters
 to xAI's text-to-speech service, saves what comes back as
 `speech_<date>_<time>.wav` in `robot-sound` in the Pi's home folder, and
-plays it through the speaker (the first sound output `aplay -l` lists:
-the amplifier since 2026-12-15); the tool returns when
+plays it through the speaker (the first sound output `aplay -l` lists,
+unless `ROBOT_SPEAKER_DEVICE` in the `.env` names one: on the Pi it is
+`default`, the shared device that also takes the volume); the tool returns when
 the file has been played to its end. Asked for the file alone (`play` false),
 it makes it and does not play it. The service costs $15 for
 a million characters, about a tenth of a cent for a sentence; like hearing,
@@ -1417,7 +1418,7 @@ speaking, so it does not hear itself.
   tries, some 15 seconds.
 - Every message is one transcription, about a hundredth of a cent, billed by
   xAI and not in the robot's cost log.
-- There is one microphone and one pair of speakers. Of two runs that both
+- There is one microphone and one speaker. Of two runs that both
   want to listen, the first has the microphone: the second tries for some
   15 seconds, then says that it cannot listen, and typing goes on working
   there. Keep to one hands-free
@@ -1959,7 +1960,7 @@ The robot as it stands:
 | System | 64-bit Raspberry Pi OS Lite (Trixie), Python 3.13, tmux 3.5. No desktop. |
 | Card | 32 GB SD card. |
 | Camera and microphone | A Logitech Brio 100 webcam on a USB port. |
-| Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered by the Pi: Vin to pin 2 (5V), GND to pin 6, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). `/boot/firmware/config.txt` has `dtoverlay=max98357a,no-sdmode`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. |
+| Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered by the Pi: Vin to pin 2 (5V), GND to pin 6, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). SD and GAIN are not connected (SD wired to GPIO4 made speech crackle). `/boot/firmware/config.txt` has `dtoverlay=max98357a`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. Two capacitors (100 uF and 100 nF) across Vin and GND at the amplifier. |
 | Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi; one is attached. |
 | Network | Wi-Fi. The Pi is `robot.local`, and its address comes from the router. |
 

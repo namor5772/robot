@@ -88,6 +88,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     recording is heard was tried by hand, on the desktop.
 - The Pi can make sound as well, since the evening of 2026-11-22: the owner
   plugged USB-powered stereo speakers into the 3 A+'s headphone socket.
+  (That socket and those speakers are history since 2026-12-15: the sound
+  now comes from one speaker on an I2S amplifier, see "The amplifier on the
+  GPIO pins and one speaker" below. This point and the next ones up to
+  that section are how it was before, kept for what was measured.)
   Their power comes from elsewhere, the Pi's one USB port having the
   webcam. On the Pi 4 (since 2026-12-07) the headphone socket is card 0
   under the same name, so the commands below hold as they are. Tried
@@ -184,11 +188,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     where the test tones stood at 52 to 63. The times at which a pitch
     should and should not sound tell more.
 
-## Planned: an amplifier on the GPIO pins and one speaker
+## The amplifier on the GPIO pins and one speaker
 
-Planned by the owner on 2026-12-04. What follows is from the parts'
-documentation and from reading the code, to be checked when the parts are
-there.
+Planned by the owner on 2026-12-04, built on 2026-12-15. The points dated
+2026-12-15 come first: what was done and measured that day. The plan after
+them, from the parts' documentation and from reading the code, is kept as
+it was written; where the two differ (SD, the volume, one sound at a
+time), the dated points hold.
 
 - 2026-12-15: the parts came (the speaker is an "S.U HIBOX3070-K, 4 Ohm
   3W"), and at the owner's request `/boot/firmware/config.txt` on the Pi
@@ -343,7 +349,9 @@ there.
   - Set to 40, -10 dB (`amixer -c MAX98357A cset name='Speaker Playback
     Volume' 40`, then `sudo alsactl --file /var/lib/alsa/asound.state
     store MAX98357A`). `amixer -c MAX98357A sget Speaker` reads it. The
-    same day the owner had it at 45 (-5 dB), set and stored the same way.
+    same day the owner had it at 45 (-5 dB), set and stored the same way,
+    and at 16:59 had the robot itself put it back to 40 (below), where it
+    stood that evening.
   - The silence player plays through `amp_vol` too, so the control exists
     from the start of the Pi; `softvol` makes it on first use, and only
     then can a saved level be put back. Two lines were added to its unit:
@@ -361,7 +369,10 @@ there.
   - The robot sets it too since that evening, with `voice_settings`'
     `volume` (see "Speaking"), at the owner's request. The `play-sound`
     skill's point "There is no volume for you to set" became one that sends
-    the robot to that tool.
+    the robot to that tool. At 16:59 the owner asked the robot, in a
+    `JustChat` conversation of the watch's, and it set and stored 40
+    (`/var/lib/alsa/asound.state` written then); the owner heard the
+    change ("volume changed when I asked").
 - The `play-sound` skill (disabled that day) was changed by `manage_skills`
   in a script fed over stdin: `CARD=MAX98357A` in its command, one speaker
   on an amplifier in its text, the socket's level (`amixer`) replaced by
@@ -447,6 +458,7 @@ there.
     probably less loud. How strong it is at the microphone is to be
     measured again as above (the pattern of beeps), and the notes on the
     speakers' strength and on the left and right channel will not hold.
-- When it is built: this section becomes what was done and measured, and
-  the speakers are named anew in `CLAUDE.md` ("Target device",
-  "Conventions"), `README.md`, "Speaking" and "Target device" in full.
+- Built: the speaker is named anew in `CLAUDE.md` ("Target device",
+  "Conventions"), `README.md` ("Hardware", "Sound", "Speaking"),
+  `TOOLS_REFERENCE.txt`, "Speaking" and "Target device" in full, all on
+  2026-12-15.

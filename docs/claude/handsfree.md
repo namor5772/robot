@@ -589,8 +589,10 @@ be written down here.
   - Why these: GPIO24 and the ground beside it are clear of the
     amplifier's pins (6, 12, 35 and 40, see "Sound") and of the head's
     (1, 3, 5 and 9, see "The head"), and GPIO24 has no second job that
-    anything here uses. The amplifier's plan has "pin 2 or 4" for its
-    5 V: the light takes pin 4, which leaves it pin 2. Pin 22 (GPIO25)
+    anything here uses. The amplifier's plan had "pin 2 or 4" for its
+    5 V: the light takes pin 4, and the amplifier was wired to pin 2
+    when it was built (2026-12-15). Its driver also holds pin 7 (GPIO4,
+    for SD), though nothing is wired there. Pin 22 (GPIO25)
     is on the other side of the same ground, for a second light.
   - The 5V lead goes to the LED's resistor and nowhere else. 5 V
     straight on a GPIO pin can destroy the pin or the Pi: the pins are

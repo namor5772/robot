@@ -277,10 +277,11 @@ adjustable module below apart, which the owner may have) and nothing
 tried. What is suggested here was suggested by a session and is not the
 owner's decision until the owner says so. The figures are typical ones from the parts' documentation,
 not measured on this Pi. Which supply the Pi runs from today is not
-written down anywhere in these notes. It goes together with the planned
-amplifier (see "Sound", its section "Planned").
+written down anywhere in these notes. It goes together with the
+amplifier, built on 2026-12-15 and fed from the Pi's own 5V pin 2 (see
+"Sound", its section "The amplifier on the GPIO pins and one speaker").
 
-- What there is to feed: the Pi, the webcam and the planned amplifier.
+- What there is to feed: the Pi, the webcam and the amplifier.
   About 5 W on average and peaks of about 12 W: the Pi up to about 1 A at
   5 V with all cores busy, the webcam 0.3 to 0.5 A, the amplifier 0.1 to
   0.2 A for loud speech and 0.7 to 0.8 A at the very worst.

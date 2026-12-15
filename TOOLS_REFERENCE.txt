@@ -256,7 +256,9 @@ Cost        : xAI's text to speech: 15 dollars for a million characters,
               about a cent and a half for a thousand. Stated in the result;
               not in the cost log.
 Notes       : The speakers are the first playback device aplay lists
-              (ROBOT_SPEAKER_DEVICE overrules it). The WAV files are kept in
+              (ROBOT_SPEAKER_DEVICE overrules it; on the Pi it names
+              "default", the shared device with the volume). The WAV files
+              are kept in
               ~/robot-sound. If the playing fails, the error says where the
               finished file is. The robot cannot hear itself, and it is told
               not to listen in the same turn as it speaks.

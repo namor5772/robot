@@ -76,6 +76,14 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
       volume to 45" gave `voice_settings` `set` with `volume` 45 and "The
       volume is now set to 45." The level was 45 before and after; no
       `voice_settings.json` was written.
+    - Then in use: at 16:59 the owner asked the robot in a conversation
+      of the watch's (`JustChat`, started at 16:57, after the deploy),
+      and it set and stored 40; the owner heard the change.
+  - The owner then asked for the speaking speed "the same way" (that
+    evening): it already was, since 2026-11-24, and nothing was changed.
+    `voice_settings.json` on the Pi held `sirius` at 0.9 (written at
+    15:58 that day), and the owner was told how to ask ("speak a bit
+    faster", "set your speed to 1.2").
   - Listing is a second tool and not an action of `speak`, as the owner agreed to when it was put to
     them, so that `speak`'s description stays about speaking. It adds
     about 300 tokens to every request (an estimate).
@@ -132,6 +140,6 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   anyone heard it. Listening and answering aloud in one run was not tried.
 - An interface that was open before the deploy keeps the old code: its
   runs get the tool once it has been quit and started again.
-- `tests/test_speaking.py` (59 tests, on every machine) gives it stand-ins
-  for the service and for `aplay`, among them a file with the header the
-  service really sends.
+- `tests/test_speaking.py` (69 tests since the volume, on every machine)
+  gives it stand-ins for the service, for `aplay` and for `amixer`, among
+  them a file with the header the service really sends.

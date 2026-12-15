@@ -10,7 +10,8 @@ knows a servo. What follows is from the parts' documentation as
 remembered and from what is known of the robot, to be checked when it is
 built. What is suggested here was suggested by a session and is not the
 owner's decision until the owner says so. It goes together with the
-planned amplifier (see "Sound", its section "Planned") and the planned
+amplifier, built since 2026-12-15 (see "Sound", its section "The
+amplifier on the GPIO pins and one speaker"), and the planned
 battery (see "Target device", its section "Planned: running from a
 battery").
 

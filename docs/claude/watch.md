@@ -454,7 +454,11 @@ ten seconds" says still holds, with these figures in place of its own:
   `docs/claude/handsfree.md`).
 - Not tried: two players at once on the speakers. The watch does not
   start its own while one runs; a `speak` of a run that begins in the
-  second or two the watch is talking has not been seen.
+  second or two the watch is talking has not been seen. Since 2026-12-15
+  two plays on the amplifier mix (ALSA's `dmix`, see "Sound"), so such a
+  `speak` would be heard over it rather than refused. The silence player
+  that runs all the time there is called `amp-silence`, not `aplay`, so
+  the watch does not take it for a sound in use.
 
 ## The conversation with whoever comes into view
 
