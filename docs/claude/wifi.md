@@ -135,8 +135,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   - `robot-wifi` tried every half minute, each try ending in a 60 s
     timeout, and joined at 15:39:44; a join by hand followed at 15:44:46.
     The address was the one from before. Why the access points refused the
-    Pi for half an hour is not known. A restart of the router was
-    suggested to the owner about then; whether it was done is not recorded.
+    Pi for half an hour is not known, but the router was: the owner
+    restarted it just before the join, and with that the refusals ended.
+    So when the Pi is turned away with status code 16 and its profile's
+    `pmf` is 0, restart the router first.
 - What it changed in 40 pings to the gateway, a quarter of a second apart:
   14 ms on average with it on, 9 ms with it off, none lost either way. So
   the short losses in the monitor's log were not shown to come from power
