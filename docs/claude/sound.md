@@ -270,11 +270,22 @@ there.
     click at the start or the end any more.
   - But speech crackled ALL the time, where before it had crackled a
     little just after the start. `get_throttled` was `0x0` and the kernel
-    had nothing to say. The likely cause, not yet measured: 3.3 V on SD
-    selects the left channel at full level, where the pull-up's level
-    selected (L+R)/2, so speech (mono, sent on both channels) reaches the
-    chip 6 dB louder than before, on a speaker that was already loud (see
-    the beep test above): clipping, or the supply dipping at the peaks.
+    had nothing to say. A first guess, that 3.3 V on SD (the left channel
+    alone) made speech 6 dB louder and so clipped, was wrong: the voice
+    sample played at 0, -6 and -12 dB (12:04 and 12:06) crackled at all
+    three levels.
+  - Found by taking things out one at a time, by ear. With the 100 uF
+    capacitor out (SD still on GPIO4): still crackling, so not the
+    capacitors. With both capacitors back in and the SD wire pulled
+    (14:00 or so): no crackle, and the click at the start back. So the
+    crackle comes with SD on the GPIO pin: the chip in its left-channel
+    mode, or the pin itself. Why was not found. A loop of the sample for
+    this was stopped before its first play: the watch had seen the owner
+    at the breadboard and started a conversation (13:59:43).
+  - Left that way: SD not wired, both capacitors in, no crackle, the
+    click at the start remaining. `config.txt` still has
+    `dtoverlay=max98357a` (the driver drives GPIO4, which now goes
+    nowhere); `config.txt.before-sdmode` is the file with `no-sdmode`.
 - The `play-sound` skill (disabled that day) was changed by `manage_skills`
   in a script fed over stdin: `CARD=MAX98357A` in its command, one speaker
   on an amplifier in its text, the socket's level (`amixer`) replaced by
