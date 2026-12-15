@@ -116,6 +116,27 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   hand, then the network joined afresh, and `iw dev wlan0 get power_save`
   said off. A card written from an image older than that day does not have
   the file.
+- 2026-12-15: after a restart (15:06, the Pi 4) the Pi stayed off the Wi-Fi
+  for half an hour. The robot spoke all the same (the watch's conversation,
+  with "Connection error" for every call). Read at the Pi's own console by
+  the owner, then over ssh once back:
+  - The network in everyday use was not in range. The Pi tried the
+    priority-0 network, whose access points (the router and an extender,
+    both under that network's name) turned it away at once:
+    `CTRL-EVENT-ASSOC-REJECT ... status_code=16`, 120 times that start.
+    `nmcli connection up` said "Secrets were required, but not provided",
+    which misleads, as in 2026-11 above. `nmcli device` showed `connecting
+    (configuring)`, then `disconnected`.
+  - Not the PMF of 2026-11-23: the profile had `pmf` 0. Set to 2 for a
+    try (same failure), then back to 0, as it is now.
+  - Not the amplifier's silence player (see "Sound"), started at that
+    boot: it ran the whole time (`ps` showed it up 41 minutes at 15:47),
+    and the join came with it running. `get_throttled` was `0x0`.
+  - `robot-wifi` tried every half minute, each try ending in a 60 s
+    timeout, and joined at 15:39:44; a join by hand followed at 15:44:46.
+    The address was the one from before. Why the access points refused the
+    Pi for half an hour is not known. A restart of the router was
+    suggested to the owner about then; whether it was done is not recorded.
 - What it changed in 40 pings to the gateway, a quarter of a second apart:
   14 ms on average with it on, 9 ms with it off, none lost either way. So
   the short losses in the monitor's log were not shown to come from power
