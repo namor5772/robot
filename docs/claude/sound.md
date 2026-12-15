@@ -240,6 +240,26 @@ there.
   - During the 880 Hz beeps the 1320 Hz figure stood at 48 to 50 dB, some
     27 dB under the beep itself. Not a harmonic of 880; probably
     distortion near the microphone's limit. Not looked into further.
+- The clicks. The owner hears a click at the start and at the end of every
+  sound, and at no other time: the clocks starting and stopping, with SD
+  not wired (`no-sdmode`), so the chip is never quiet. Measured at 11:30
+  by playing one second of pure silence while `arecord` listened, peaks
+  of the recording's first difference in 10 ms blocks: the end of the
+  play gave a sharp click of 52 times the room's highest peak, falling to
+  under 8 times within 30 ms; the start a smaller, broader rise to 12
+  times. The kernel module has the SD control (`sdmode`, `sdmode-delay`
+  among its strings), GPIO4 (pin 7) was a free input, and the capacitors
+  the owner had (100 uF NP, 100 nF ceramic) are for the supply, not for
+  this.
+  - That check collided with the owner. It started 6 s into the watch's
+    twenty with no run in progress, but the look before it had seen a
+    person and started a `JustChat` conversation, whose run appeared and
+    whose first sentence took the amplifier 0.3 s after the silence
+    ended: the check's second play was refused as busy, and its
+    recording held the microphone for the first seconds of that
+    conversation. With a person in view of the watch, a free moment does
+    not stay free: ask the owner to step out of view, or have the watch
+    paused, before a check that plays or records.
 - The `play-sound` skill (disabled that day) was changed by `manage_skills`
   in a script fed over stdin: `CARD=MAX98357A` in its command, one speaker
   on an amplifier in its text, the socket's level (`amixer`) replaced by
