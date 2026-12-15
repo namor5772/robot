@@ -332,6 +332,33 @@ there.
   - To undo: `sudo systemctl disable --now robot-amp-silence`, remove its
     unit, the link, `/etc/asound.conf` and the line in `.env`, and put the
     skill's command back to `plughw:CARD=MAX98357A,DEV=0`.
+- A volume, since 16:14 that day, at the owner's word ("make the speaker
+  quieter"): ALSA's `softvol` between the `plug` and the `dmix`, at 32 bits,
+  so nothing is lost by turning it down.
+  - `/etc/asound.conf` (the file before is `asound.conf.before-volume`):
+    `pcm.amp_vol`, a `softvol` on `amp_mix` with the control `Speaker
+    Playback Volume` on the card MAX98357A, -50 to 0 dB in 51 steps of 1
+    dB; `pcm.amp` became a `plug` on `amp_vol`. The file's comment says how
+    to read, set and keep the level.
+  - Set to 40, -10 dB (`amixer -c MAX98357A cset name='Speaker Playback
+    Volume' 40`, then `sudo alsactl --file /var/lib/alsa/asound.state
+    store MAX98357A`). `amixer -c MAX98357A sget Speaker` reads it.
+  - The silence player plays through `amp_vol` too, so the control exists
+    from the start of the Pi; `softvol` makes it on first use, and only
+    then can a saved level be put back. Two lines were added to its unit:
+    `ExecStartPre=` plays 10 ms of silence through `amp_vol`, and
+    `ExecStartPost=+` waits 2 s and runs `alsactl --no-init-fallback
+    --file /var/lib/alsa/asound.state restore MAX98357A`, as root (the `+`).
+  - Both were learnt the hard way. A control made by a program is LOCKED
+    to it while it runs (`access=rw--lRW-`, the `l`): with the silence
+    player making it, `amixer cset` said "Operation not permitted", root's
+    as well. Made by the short play instead, which ends at once, it is
+    `rw---RW-`. And `alsactl` run as the user could not lock
+    `/var/lib/alsa/asound.state` ("Permission denied"). Checked after
+    both: the level set to 50 by hand, the service restarted, the level
+    40 again.
+  - The `play-sound` skill still says there is no volume for the robot to
+    set, and the robot has no way to set it: left so.
 - The `play-sound` skill (disabled that day) was changed by `manage_skills`
   in a script fed over stdin: `CARD=MAX98357A` in its command, one speaker
   on an amplifier in its text, the socket's level (`amixer`) replaced by

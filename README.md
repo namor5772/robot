@@ -1293,7 +1293,9 @@ file, the sound was sent to it. Everything is played through ALSA's
 `default` device, a `dmix` set up in the Pi's `/etc/asound.conf`, into
 which the `robot-amp-silence` service plays silence all the time: the
 amplifier's clock never stops, so a sound starts without a click, and
-sounds played together mix (`docs/claude/sound.md`).
+sounds played together mix. Its volume is ALSA's `softvol` in the same
+file, the control `Speaker` (`amixer -c MAX98357A sget Speaker`), kept
+across restarts (`docs/claude/sound.md`).
 
 ### Hearing
 

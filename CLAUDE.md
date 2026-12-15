@@ -515,4 +515,6 @@ which file formats match is in `docs/claude/origin.md`.
   `default` (a `dmix`, the Pi's `/etc/asound.conf`), into which the service
   `robot-amp-silence` plays silence all the time, so that no sound starts
   with a click; sounds mix. A check plays through `default`:
-  `plughw:CARD=MAX98357A` is always busy now.
+  `plughw:CARD=MAX98357A` is always busy now. Its level is a software
+  volume, `amixer -c MAX98357A sget Speaker` (-10 dB, the owner's): a
+  setting of the Pi.
