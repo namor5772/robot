@@ -342,7 +342,8 @@ there.
     to read, set and keep the level.
   - Set to 40, -10 dB (`amixer -c MAX98357A cset name='Speaker Playback
     Volume' 40`, then `sudo alsactl --file /var/lib/alsa/asound.state
-    store MAX98357A`). `amixer -c MAX98357A sget Speaker` reads it.
+    store MAX98357A`). `amixer -c MAX98357A sget Speaker` reads it. The
+    same day the owner had it at 45 (-5 dB), set and stored the same way.
   - The silence player plays through `amp_vol` too, so the control exists
     from the start of the Pi; `softvol` makes it on first use, and only
     then can a saved level be put back. Two lines were added to its unit:
