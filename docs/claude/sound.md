@@ -286,6 +286,52 @@ there.
     click at the start remaining. `config.txt` still has
     `dtoverlay=max98357a` (the driver drives GPIO4, which now goes
     nowhere); `config.txt.before-sdmode` is the file with `no-sdmode`.
+    By ear later: with SD out, a sound starts with a click and a short
+    crackle, then plays clean; SD back on pin 7, crackle again.
+- The cure for the start, since 14:33 that day, at the owner's word: the
+  amplifier's clock never stops. A trial first (14:18, again at 14:25 for
+  the owner to hear, the camera covered), from a scratch ALSA device and
+  with no setting changed: silence played through `dmix` for 30 s and the
+  voice sample eight times over it. By ear every play started clean. Then
+  made permanent, all of it settings of the Pi, none in the repo:
+  - `/etc/asound.conf` (there was none): `pcm.amp_mix`, a `dmix` on
+    `hw:CARD=MAX98357A,DEV=0` at 48 kHz, 2 channels, S32_LE, period 1024,
+    buffer 4096 (85 ms), `ipc_key 98357`, `ipc_key_add_uid false`,
+    `ipc_perm 0660`, `ipc_gid audio`; `pcm.amp`, a `plug` on it; and
+    `pcm.!default`, an `asym` with `amp` for playback and `sysdefault` for
+    capture (capture as before: the first card has none).
+  - `/etc/systemd/system/robot-amp-silence.service`, enabled, `User=
+    grobliro`, `Restart=always`: `ExecStart=@/usr/local/bin/amp-silence
+    aplay -q -D amp_mix -t raw -f S32_LE -r 48000 -c 2 /dev/zero`.
+    `/usr/local/bin/amp-silence` is a link to `/usr/bin/aplay`, so that the
+    process is called `amp-silence`: the watch waits while a process
+    called `aplay` runs (`watch.sound_in_use`), and would otherwise wait for
+    ever. aplay refuses to run under another name ("command should be named
+    either arecord or aplay"); the `@` has systemd tell it its name is
+    `aplay` all the same.
+  - `ROBOT_SPEAKER_DEVICE=default` added to `~/robot/.env`: `speak` plays
+    through `default`, not through `plughw:CARD=MAX98357A,DEV=0`, which the
+    silence now holds. Every run reads `.env` at its start; one that was
+    running then keeps the old device (none was).
+  - The `play-sound` skill: `aplay -q -D default`, and its point on one
+    sound at a time became "Sounds mix".
+  - Checked after: the service active with no restarts, the card at
+    S32_LE 48 kHz, buffer 4096, `watch.sound_in_use()` empty,
+    `speaking.find_speakers()` `default`. The silence player took 31 ms of
+    processor a second (0.8% of the Pi's four cores), and 3.3 MB. The voice
+    sample (48 kHz) and a saved speech (24 kHz, 8.0 s) played through
+    `default` with code 0.
+  - What else changes: sounds mix again, as on the socket; every sound
+    reaches the speaker about 85 ms later (the buffer); 24 kHz speech is
+    turned into 48 kHz by ALSA's own converter (no `speexrate` on the Pi);
+    the amplifier is never idle, at about 2.4 mA at 5 V by its data sheet
+    (some 12 mW), and it had no way to sleep anyway with SD not wired.
+  - A check plays through `default`, never `plughw:CARD=MAX98357A`
+    ("Device or resource busy"), and `fuser /dev/snd/pcmC0D0p` always
+    names the silence player: it says nothing about whether a sound plays.
+  - To undo: `sudo systemctl disable --now robot-amp-silence`, remove its
+    unit, the link, `/etc/asound.conf` and the line in `.env`, and put the
+    skill's command back to `plughw:CARD=MAX98357A,DEV=0`.
 - The `play-sound` skill (disabled that day) was changed by `manage_skills`
   in a script fed over stdin: `CARD=MAX98357A` in its command, one speaker
   on an amplifier in its text, the socket's level (`amixer`) replaced by

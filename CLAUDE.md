@@ -511,6 +511,8 @@ which file formats match is in `docs/claude/origin.md`.
   (see "Sound"). From 2026-11-22 to then: USB-powered stereo speakers on
   the headphone socket. The robot plays files through the speaker with the
   shell tool, told how by its `play-sound` skill, and talks through it
-  with the `speak` tool (see "Speaking"). The amplifier plays ONE sound at
-  a time: a second `aplay` while one plays fails with "Device or resource
-  busy" (the socket mixed up to eight).
+  with the `speak` tool (see "Speaking"). All sound goes through ALSA's
+  `default` (a `dmix`, the Pi's `/etc/asound.conf`), into which the service
+  `robot-amp-silence` plays silence all the time, so that no sound starts
+  with a click; sounds mix. A check plays through `default`:
+  `plughw:CARD=MAX98357A` is always busy now.

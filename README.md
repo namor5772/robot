@@ -1289,7 +1289,11 @@ see "Hardware"; before that speakers on the headphone socket) and a skill
 that says how, the robot also plays sound with the shell tool: one of its
 recordings, or any other WAV file. It cannot hear what it plays, and it
 cannot tell whether the speaker is connected: when it says that it played a
-file, the sound was sent to it. The amplifier plays one sound at a time.
+file, the sound was sent to it. Everything is played through ALSA's
+`default` device, a `dmix` set up in the Pi's `/etc/asound.conf`, into
+which the `robot-amp-silence` service plays silence all the time: the
+amplifier's clock never stops, so a sound starts without a click, and
+sounds played together mix (`docs/claude/sound.md`).
 
 ### Hearing
 

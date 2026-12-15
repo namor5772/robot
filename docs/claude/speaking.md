@@ -72,7 +72,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   playback device `aplay -l` lists, named by its card
   (`speaking.find_speakers`; `ROBOT_SPEAKER_DEVICE` overrules it). The
   change of card needed no change of code: the first sentence after the
-  restart went to the amplifier by itself. With
+  restart went to the amplifier by itself. Since 14:33 that day it is
+  `aplay -q -D default`, named by `ROBOT_SPEAKER_DEVICE=default` in the
+  Pi's `.env`: ALSA's `dmix`, into which a service plays silence so that
+  speech starts without the amplifier's click (see "Sound"). With
   `play` false the file is made and not played. A failure to play still
   says where the file is.
 - One call takes 2,000 characters at most (`MAX_CHARS`), about two minutes
