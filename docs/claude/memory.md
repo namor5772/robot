@@ -380,6 +380,15 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     run shows one line per call: "Remembered, by ...", "Written whole, by
     ...", "Shortened, by ...". `try` prints the changes, the memory as it
     would be and the cost of each call.
+  - Tried on the Pi the same morning, after the deploy: all 2,151 tests
+    pass there (3 skipped, 69 s), and `try` on the chat of 2026-12-16
+    21:32 (13 calls, the one that had paid $0.53) against the JustChat
+    memory as condensed: 9 s from start to end, 422 tokens out, $0.041
+    (14,635 written to the cache), two `<add>` marks, a usable diary
+    entry, and nothing written. The memory already held that
+    conversation, and one of the two adds said so: a replay, not a fair
+    test of what it adds. No real conversation had been remembered the
+    new way yet.
 - `tests/test_memory.py` (126 tests since 2026-12-17, on every machine):
   the files and the two budgets, the noted runs, the block, a diary with
   second headings, the texts, the changes and how they are made, the
