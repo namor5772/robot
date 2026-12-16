@@ -650,5 +650,18 @@ Read from the Pi that morning, and from the code.
   5c5330c; all 2,151 tests pass on the 3 A+ (3 skipped, 116 s). The board has one USB port, and the keyboard was in
   it at first: no webcam, so no microphone, and the watch, which is on,
   could take no photo ("Cannot open device /dev/video0"). By 08:51 the
-  webcam was in the port instead and the watch saw a person. "Target
+  webcam was in the port instead and the watch saw a person. With the
+  watch on, hands-free then warned again and again that the microphone
+  had stopped, which the Pi 4 never did: on this board's `dwc_otg` a
+  photo taken while the webcam's microphone records can end the
+  recording (`usb_set_interface failed (-71)` in the kernel's log within
+  the seconds of a look, then a reset of the webcam), and after enough of
+  them the webcam leaves the bus ("USB disconnect", 09:29 and 10:31) and
+  is back only once it is plugged in again or the Pi restarted. Measured
+  from 10:26, a 10 s recording as the ear makes it with one MJPG photo 2 s
+  in, in the gaps between the looks: 640x360 at 30 frames a second (the
+  watch's own) broke 3 of 4 recordings, the same at 5 a second 1 of 4,
+  320x240 at 30 none of 3, 160x120 at 5 a second 2 of 3. So a lighter
+  photo does not cure it; a run of the watch's then began and ended the
+  check. Not built yet: the look and the ear taking turns. "Target
   device" still describes the Pi 4.
