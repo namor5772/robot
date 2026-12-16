@@ -623,4 +623,8 @@ Read from the Pi that morning, and from the code.
   feeding the Pi 4 from a bench supply into its 5V pins (both taken, by
   the amplifier and the light: a shared 5 V point feeds pins 2 and 4,
   ground to the free pins 14 and 30) and the breadboard's rails for it.
-  2,128 tests pass on the desktop (168 skipped).
+  2,128 tests pass on the desktop (168 skipped) and on the Pi (3
+  skipped). Deployed at about 12:09; the watch's next conversation
+  (`watch-121044`, the owner in it) wrote `heard` into its record as they
+  spoke (12:14:06, 12:16:01), and the looks saw them throughout (0.25 to
+  0.88), so no miss was there yet to show the new line or a kept photo.
