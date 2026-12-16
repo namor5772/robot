@@ -20,7 +20,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   `pinctrl` (see "Hands-free", "The listening light"). Only the ear
   switches it. Standard library only.
 - `robot/memory.py`: what the robot remembers from one run to the next,
-  and the call that does the remembering (see "Memory").
+  the call that does the remembering, which gives changes that are made
+  here, and the call that shortens a memory past its budget (see
+  "Memory").
 - `robot/system_prompts.py`: the named system prompts an instruction can
   ask for in place of the built-in one, and the tool that writes them (see
   "System prompts"). Standard library only.

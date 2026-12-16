@@ -335,16 +335,37 @@ class TextsTest(StoreCase):
         self.store.write("Roman likes tea.", "We talked.", NOON, NOON)
         system, user = memory.request_texts(self.store, "you> hello", NOON, LATER)
         self.assertIn(prompts.character(), system)
-        self.assertIn(f"under {memory.MAX_WORDS} words", system)
         self.assertIn("<old_memory>\nRoman likes tea.\n</old_memory>", user)
         self.assertIn("We talked.", user)
         self.assertIn("<transcript>\nyou> hello\n</transcript>", user)
         self.assertIn("Wednesday 25 November 2026, 12:00", user)
 
-    def test_the_keeper_is_asked_to_stay_under_the_budget_in_words(self):
+    def test_the_keeper_is_asked_for_the_changes_and_not_the_memory(self):
         system, _user = memory.request_texts(self.store, "you> hello", NOON, LATER)
+        self.assertIn("Do not write the memory out again: give only what changes", system)
+        self.assertIn("<changes>\nthe marks, or nothing\n</changes>", system)
+        self.assertIn("give no changes and say so briefly in the diary entry", system)
+        self.assertNotIn("<memory>", system)
+        self.assertNotIn("Stay under", system)
+        for name in memory.HEADINGS:
+            self.assertIn(name, system)
+
+    def test_the_whole_keeper_is_the_earlier_wording_with_the_budget(self):
+        system, _user = memory.request_texts(self.store, "you> hello", NOON, LATER,
+                                             whole=True)
+        self.assertIn("1. The memory, in full: it replaces the old one.", system)
         self.assertIn("Stay under 6000 words: when it grows past that,", system)
-        self.assertNotIn("3000", system)
+        self.assertIn("return the old memory unchanged", system)
+        self.assertNotIn("<changes>", system)
+
+    def test_the_shortening_asks_for_less_and_keeps_what_was_asked(self):
+        text = "The people I know\n" + "word " * 7000
+        system, user = memory.shorten_texts(text)
+        self.assertIn("it is 7004 words and should be under 6000. Write it again at "
+                      "about 3500 words.", system)
+        self.assertIn('Keep the section "Asked to remember" word for word', system)
+        self.assertIn(prompts.character(), system)
+        self.assertIn(f"<old_memory>\n{text}\n</old_memory>", user)
 
     def test_a_large_memory_reaches_the_run_and_the_keeper_whole(self):
         # Nothing between the file and the two requests shortens the text.
@@ -359,6 +380,102 @@ class TextsTest(StoreCase):
         self.assertIn("Your name is", prompts.character())
 
 
+MEMORY = ("The people I know\nRoman likes tea.\nRoman lives in Binda.\n\n"
+          "About me\nI am a small robot.\n\n"
+          "Promises and plans\nI promised to find the sunrise time.\n\n"
+          "Asked to remember\n- 1 December 2026: The cat is Miso.")
+
+
+def changed(*marks, diary="We talked."):
+    return f"<changes>\n{''.join(marks)}\n</changes>\n<diary>\n{diary}\n</diary>"
+
+
+class ChangesTest(unittest.TestCase):
+    def apply(self, *marks, text=MEMORY):
+        changes, _diary = memory.parse_changes(changed(*marks))
+        return memory.apply_changes(text, changes)
+
+    def test_the_marks_are_read_in_their_order_with_the_diary(self):
+        changes, diary = memory.parse_changes(changed(
+            '<add heading="About me">I like jokes.</add>',
+            "\n<replace>\n<old>Roman likes tea.</old>\n<new>Roman likes coffee.</new>\n</replace>",
+            "<remove>Roman lives in Binda.</remove>"))
+        self.assertEqual(changes, [("add", "About me", "I like jokes."),
+                                   ("replace", "Roman likes tea.", "Roman likes coffee."),
+                                   ("remove", "Roman lives in Binda.", "")])
+        self.assertEqual(diary, "We talked.")
+
+    def test_no_marks_is_no_change_and_no_block_is_none(self):
+        self.assertEqual(memory.parse_changes(changed()), ([], "We talked."))
+        self.assertEqual(memory.parse_changes("<memory>m</memory><diary>d</diary>"), (None, "d"))
+        self.assertEqual(self.apply(), MEMORY)
+
+    def test_text_that_is_no_mark_and_an_add_without_a_heading_fail(self):
+        for marks in ("<replace><old>Roman likes tea.</old></replace>", "Roman likes tea.",
+                      "<add>I like jokes.</add>"):
+            with self.assertRaises(memory.ChangeFailed):
+                memory.parse_changes(changed(marks))
+
+    def test_an_add_goes_at_the_end_of_its_headings_part(self):
+        text = self.apply('<add heading="The people I know">Roman has a dog.</add>')
+        self.assertIn("Roman lives in Binda.\nRoman has a dog.\n\nAbout me", text)
+
+    def test_an_add_to_the_last_part_goes_at_the_end(self):
+        text = self.apply("<add heading='Asked to remember'>- 2 December 2026: Rex.</add>")
+        self.assertTrue(text.endswith("The cat is Miso.\n- 2 December 2026: Rex."))
+
+    def test_a_new_heading_goes_where_it_belongs_in_the_order(self):
+        text = self.apply('<add heading="What we are in the middle of">Wiring a light.</add>')
+        self.assertIn("I am a small robot.\n\nWhat we are in the middle of\nWiring a light."
+                      "\n\nPromises and plans", text)
+        text = self.apply('<add heading="Songs">Roman sang.</add>')
+        self.assertIn("sunrise time.\n\nSongs\nRoman sang.\n\nAsked to remember", text)
+
+    def test_an_add_to_an_empty_memory_makes_its_heading(self):
+        changes, _ = memory.parse_changes(changed('<add heading="About me">I am new.</add>'))
+        self.assertEqual(memory.apply_changes("", changes), "About me\nI am new.")
+
+    def test_a_heading_is_known_with_a_hash_a_colon_or_other_capitals(self):
+        text = self.apply('<add heading="about me">I like jokes.</add>',
+                          text="## The people I know:\nRoman.\n\n## About Me\nA robot.")
+        self.assertEqual(text, "## The people I know:\nRoman.\n\n## About Me\nA robot.\n"
+                               "I like jokes.")
+
+    def test_a_replace_and_a_remove_leave_no_gap(self):
+        text = self.apply("<replace><old>Roman likes tea.</old><new>Roman likes coffee."
+                          "</new></replace>", "<remove>Roman lives in Binda.</remove>")
+        self.assertIn("The people I know\nRoman likes coffee.\n\nAbout me", text)
+        text = self.apply("<remove>a small</remove>")
+        self.assertIn("I am robot.", text)
+
+    def test_spaces_and_line_ends_may_differ_in_a_copy(self):
+        text = self.apply("<remove>Roman likes tea.  Roman lives\nin Binda.</remove>",
+                          text="The people I know\nRoman likes tea. Roman lives in Binda.")
+        self.assertEqual(text, "The people I know")
+
+    def test_a_text_not_there_or_there_twice_fails_and_changes_nothing(self):
+        for old in ("Roman likes milk.", "Roman", ""):
+            changes = [("add", "About me", "I like jokes."), ("remove", old, "")]
+            with self.assertRaises(memory.ChangeFailed):
+                memory.apply_changes(MEMORY, changes)
+
+    def test_a_shortening_must_be_shorter_and_keep_the_headings(self):
+        self.assertEqual(memory.checked_shortening(MEMORY, ""), "")
+        self.assertEqual(memory.checked_shortening(MEMORY, MEMORY + " more"), "")
+        without = MEMORY.replace("About me\nI am a small robot.\n\n", "")
+        self.assertEqual(memory.checked_shortening(MEMORY, without), "")
+        shorter = MEMORY.replace("Roman lives in Binda.\n", "")
+        self.assertEqual(memory.checked_shortening(MEMORY, shorter), shorter)
+
+    def test_a_shortening_puts_back_what_was_asked_word_for_word(self):
+        changed_asked = MEMORY.replace("Roman lives in Binda.\n", "").replace(
+            "The cat is Miso.", "A cat.")
+        kept = memory.checked_shortening(MEMORY, changed_asked)
+        self.assertTrue(kept.endswith("Asked to remember\n- 1 December 2026: The cat is Miso."))
+        self.assertNotIn("A cat.", kept)
+        self.assertNotIn("Roman lives in Binda.", kept)
+
+
 class RememberTest(StoreCase):
     def remember(self, script, entry, **more):
         self.console, self.out = piped_console("")
@@ -371,7 +488,8 @@ class RememberTest(StoreCase):
         made, model = self.remember(
             [reply(text_block(REMEMBERED), model="claude-sonnet-5-5")], entry, ended=LATER)
         self.assertEqual(model, memory.DEFAULT_MODEL)
-        self.assertEqual(made["input_tokens"], 100)
+        self.assertEqual([what for what, _usage in made], ["changes"])
+        self.assertEqual(made[0][1]["input_tokens"], 100)
         self.assertIn("Roman likes tea.", self.store.memory())
         self.assertEqual(self.store.diary(),
                          ["## 2026-11-25 12:00 to 2026-11-26 09:12\nRoman told me he likes tea."])
@@ -407,7 +525,7 @@ class RememberTest(StoreCase):
 
     def test_a_run_nobody_replied_to_costs_no_call_and_is_settled(self):
         entry = self.store.begin(self.transcript("you> Hi Otto\nrobot> Hello.\n"), 1, now=NOON)
-        self.assertEqual(self.remember([], entry, ended=LATER), (None, None))
+        self.assertEqual(self.remember([], entry, ended=LATER), ([], None))
         self.assertEqual(self.store.memory(), "")
         self.assertEqual(self.store.unfinished(lambda pid: False), [])
         self.assertEqual(self.store.last_awake(), "2026-11-26T09:12:00")
@@ -450,6 +568,84 @@ class RememberTest(StoreCase):
         self.assertEqual(model, "claude-haiku-5-5")
         self.assertEqual(texts[1], "Roman told me he likes tea.")
         self.assertFalse(self.store.folder.exists())
+
+    def test_the_changes_are_made_to_the_memory(self):
+        self.store.write(MEMORY, "", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        calls, _model = self.remember([reply(text_block(changed(
+            "<replace><old>Roman likes tea.</old><new>Roman likes coffee now.</new></replace>",
+            diary="Roman told me about coffee.")))], entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["changes"])
+        self.assertEqual(self.store.memory(), MEMORY.replace("tea.", "coffee now."))
+        self.assertEqual(len(self.store.versions()), 1)
+        self.assertIn("Roman told me about coffee.", self.store.diary()[-1])
+        self.assertEqual(self.store.unfinished(lambda pid: False), [])
+
+    def test_no_change_writes_the_diary_and_keeps_no_earlier_state(self):
+        self.store.write(MEMORY, "", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        self.remember([reply(text_block(changed(diary="Nothing new.")))], entry, ended=LATER)
+        self.assertEqual(self.store.memory(), MEMORY)
+        self.assertEqual(self.store.versions(), [])
+        self.assertIn("Nothing new.", self.store.diary()[-1])
+
+    def test_a_change_that_cannot_be_made_has_the_memory_written_whole(self):
+        self.store.write(MEMORY, "", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        calls, _model = self.remember([
+            reply(text_block(changed("<remove>Roman likes milk.</remove>"))),
+            reply(text_block(REMEMBERED))], entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["changes", "whole"])
+        self.assertEqual(self.store.memory(), "The people I know\nRoman likes tea.")
+        self.assertIn("1. The memory, in full", self.client.requests[1]["system"][0]["text"])
+        self.assertIn("writing the memory whole", self.out.getvalue())
+
+    def test_a_failure_after_a_call_still_reports_the_call(self):
+        self.store.write(MEMORY, "", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        with self.assertRaises(memory.MemoryFailed) as caught:
+            self.remember([reply(text_block(changed("<remove>milk</remove>"))),
+                           reply(text_block("Sorry."))], entry, ended=LATER)
+        self.assertEqual([what for what, _usage in caught.exception.calls], ["changes", "whole"])
+        self.assertEqual(caught.exception.model, memory.DEFAULT_MODEL)
+        self.assertEqual(self.store.memory(), MEMORY)
+        self.assertEqual(self.store.unfinished(lambda pid: False), [entry])
+
+    def test_a_memory_past_its_budget_is_shortened(self):
+        long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * 6000)
+        self.store.write(long, "", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        calls, _model = self.remember([
+            reply(text_block(changed('<add heading="About me">I like jokes.</add>'))),
+            reply(text_block(f"<memory>\n{MEMORY}\n</memory>"))], entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["changes", "shortened"])
+        self.assertEqual(self.store.memory(), MEMORY)
+        shorten = self.client.requests[1]
+        self.assertIn("Write it again at about 3500 words.", shorten["system"][0]["text"])
+        self.assertIn("I like jokes.", shorten["messages"][0]["content"][0]["text"])
+        self.assertIn("past 6000: shortening it...", self.out.getvalue())
+
+    def test_a_shortening_that_will_not_do_keeps_the_long_memory(self):
+        long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * 6000)
+        self.store.write(long, "", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        self.remember([reply(text_block(changed('<add heading="About me">I joke.</add>'))),
+                       reply(text_block("<memory>\nAbout me\nI am.\n</memory>"))],
+                      entry, ended=LATER)
+        self.assertIn("I joke.", self.store.memory())
+        self.assertGreater(self.store.words(), memory.MAX_WORDS)
+        self.assertIn("could not be shortened", self.out.getvalue())
+        self.assertEqual(self.store.unfinished(lambda pid: False), [])
+
+    def test_a_trial_shows_the_changes(self):
+        self.store.write(MEMORY, "", NOON, NOON)
+        entry = {"transcript": str(self.transcript()), "started": ""}
+        _calls, _model, texts = self.remember(
+            [reply(text_block(changed('<add heading="About me">I joke.</add>')))], entry,
+            keep=False)
+        self.assertIn("I joke.", texts[0])
+        self.assertEqual(texts[2], "+ under About me: I joke.")
+        self.assertNotIn("I joke.", self.store.memory())
 
     def test_show_prints_what_a_run_would_be_told(self):
         shown = io.StringIO()
@@ -903,6 +1099,20 @@ class AgentTest(StoreCase):
         lines = self.datadir.costlog_file.read_text(encoding="utf-8").splitlines()
         self.assertEqual(len(lines), 1)
         self.assertIn("claude-sonnet-5-5", lines[0])
+
+    def test_each_call_of_the_remembering_has_its_line_and_its_cost(self):
+        self.store.write(MEMORY, "", NOON, NOON)
+        agent = self.make([reply(text_block("Hello."), model="claude-haiku-5-5"),
+                           reply(text_block("Noted."), model="claude-haiku-5-5"),
+                           reply(text_block(changed("<remove>milk</remove>")),
+                                 model="claude-sonnet-5-5"),
+                           reply(text_block(REMEMBERED), model="claude-sonnet-5-5")],
+                          lines="I like tea\n", model="claude-haiku-5-5")
+        agent.run()
+        shown = self.out.getvalue()
+        self.assertIn("Remembered, by claude-sonnet-5-5", shown)
+        self.assertIn("Written whole, by claude-sonnet-5-5", shown)
+        self.assertEqual(agent.run_cost.per_model["claude-sonnet-5-5"][1], 200)
 
     def test_a_run_nobody_replied_to_is_not_sent_anywhere(self):
         agent = self.make([reply(text_block("Hello."))])

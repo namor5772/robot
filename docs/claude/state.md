@@ -632,5 +632,8 @@ Read from the Pi that morning, and from the code.
   past the keeper's 6,000, and its remembering took about two minutes
   and $0.26 a conversation. At the owner's word it was condensed once, to
   5,153 words, by two one-off calls ($0.33; see "Memory", "A memory past
-  its budget"). The keeper writing changes in place of the whole memory
-  was drafted for the owner, not built.
+  its budget"). Then, with the wording shown first and approved, the
+  keeper gives changes to the memory in place of writing it whole, the
+  earlier way is the fallback when a change cannot be made, and a memory
+  past 6,000 words is shortened by a call of its own (see "Memory", "The
+  keeper gives changes"). 2,151 tests pass on the desktop (168 skipped).

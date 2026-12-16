@@ -50,11 +50,14 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   the robot is told at every start anyway. The last two were added
   after the first real tries, which wrote both into the memory.
 - The two budgets of a memory's text, which the owner has doubled twice:
-  - `MAX_WORDS` is what the keeper is asked to stay under: "Stay under
+  - `MAX_WORDS` was what the keeper was asked to stay under: "Stay under
     6000 words: when it grows past that, let go of what matters least,
     the small talk and the passing detail first, and what the person
-    asked the robot to remember last of all." A request: nothing checks
-    it.
+    asked the robot to remember last of all." A request: nothing checked
+    it, and JustChat's memory grew to 10,000 words. Since 2026-12-17 the
+    keeper gives changes and is not asked; a memory past `MAX_WORDS` is
+    shortened by a call of its own (see "The keeper gives changes" below).
+    The sentence is still in `_KEEPER_WHOLE`, the fallback.
   - `MAX_MEMORY_CHARS` is where `Store.set_memory` cuts, without a
     message, whoever writes: the keeper, the tool's `remember`, the
     window's Edit and Roll back. It is set so that a memory at the word
@@ -345,8 +348,41 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     then 5,153 (56 s, 10,649 out, $0.14), 28,416 characters. Both earlier
     texts are among its earlier states. The model leaves well over what it
     is asked for when it shortens. The diary was not touched.
-- `tests/test_memory.py` (103 tests, on every machine): the files and
-  the two budgets, the noted runs, the block, a diary with second
-  headings, the texts, the call on the fake client and what it may
-  write, the named memories, the tool, and the agent from waking to
+- The keeper gives changes, not the memory (2026-12-17, at the owner's
+  word, the wording shown first and approved: "build it with that
+  wording"). `memory._KEEPER` asks for `<changes>` with three marks,
+  `<add heading="...">`, `<replace><old>...</old><new>...</new></replace>`
+  and `<remove>...</remove>`, and the diary entry as before; the last rule
+  is now "give no changes". `parse_changes` reads them in order (text that
+  is no mark, or an `<add>` without a heading, is `ChangeFailed`), and
+  `apply_changes` makes them: an add goes at the end of its heading's part
+  (a heading is known with or without `#`, a colon or capitals; a missing
+  one is made in the order of `HEADINGS`, an unknown one before "Asked to
+  remember"); an `<old>` or `<remove>` must be in the memory once, letter
+  for letter or with other spaces and line ends between its words.
+  - When a change cannot be made, none is, and a second call asks for the
+    memory whole with the earlier wording, kept word for word as
+    `_KEEPER_WHOLE` (with its "Stay under 6000 words"), so the
+    conversation is not lost. A reply that holds `<memory>` and no
+    `<changes>` is taken whole; one that holds neither is `MemoryFailed`.
+  - Past `MAX_WORDS` after that, one more call shortens the memory
+    (`_SHORTEN`, the wording of the one-off calls above, approved for this
+    the same day) to about `SHORTEN_TO` = 3,500 words. `checked_shortening`
+    refuses a reply that is not shorter or has lost a heading, and puts
+    "Asked to remember" back as it was when the model changed it. A
+    shortening that fails or will not do keeps the long memory, with a
+    warning; the conversation is remembered either way.
+  - A memory that did not change is not written again (`Store.write`), so
+    no earlier state is kept for nothing.
+  - `remember` returns `(calls, model)`, a list of `(what, usage)` with
+    what `changes`, `whole` or `shortened`; `MemoryFailed` carries the calls
+    made before it failed, and their cost goes on the run's line too. The
+    run shows one line per call: "Remembered, by ...", "Written whole, by
+    ...", "Shortened, by ...". `try` prints the changes, the memory as it
+    would be and the cost of each call.
+- `tests/test_memory.py` (126 tests since 2026-12-17, on every machine):
+  the files and the two budgets, the noted runs, the block, a diary with
+  second headings, the texts, the changes and how they are made, the
+  call on the fake client and what it may write, the fallback and the
+  shortening, the named memories, the tool, and the agent from waking to
   falling asleep.

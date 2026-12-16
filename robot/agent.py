@@ -1019,17 +1019,26 @@ class Agent:
             except (OSError, ValueError):
                 pass
         try:
-            usage, model = memory.remember(
+            calls, model = memory.remember(
                 self.memory, entry, self._client, console, console.interrupts,
                 ended=ended, learned=self.learned, character=character)
         except memory.MemoryFailed as error:
+            self._count_memory_calls(error.calls, error.model)
             console.warn(f"The conversation was not put into memory: {error}. "
                          "The next start tries again.")
             return False
-        if usage:
-            update, _ = self.run_cost.add_call(usage, model)
-            console.activity(f"Remembered, by {model}: {costs.cost_line(update).strip()}")
+        self._count_memory_calls(calls, model)
         return True
+
+    _MEMORY_CALLS = {"changes": "Remembered", "whole": "Written whole",
+                     "shortened": "Shortened"}
+
+    def _count_memory_calls(self, calls, model):
+        """The remembering's calls join this run's cost, one line each."""
+        for what, usage in calls:
+            update, _ = self.run_cost.add_call(usage, model)
+            self.console.activity(f"{self._MEMORY_CALLS.get(what, what)}, by {model}: "
+                                  f"{costs.cost_line(update).strip()}")
 
     def _remember_unfinished(self):
         """Waking up: conversations that ended without being remembered (the
