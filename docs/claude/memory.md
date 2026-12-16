@@ -83,8 +83,7 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     costs more the longer it is. A spoken "bye" (or "shut down", since
     2026-12-10) powers the Pi off only after that call, so the wait
     before the power goes grows as well.
-    Not measured: no memory has been rewritten at anything like 6,000
-    words.
+    Measured on 2026-12-16/17, see "A memory past its budget" below.
   - An interface that is open keeps the budgets it started with until
     it is started again (see "Starting by itself").
   - On the Pi the same evening: deployed, and the 103 tests of
@@ -323,6 +322,29 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   - No keeper call was made after the change, so what the new sentences
     do to a real reply is not known. The result does not depend on
     them: a heading that comes anyway is left out.
+- A memory past its budget (2026-12-16/17). The owner found that
+  JustChat's remembering could take over a minute. Its memory (named
+  `JustChat`, Haiku conversations) was 9,632 words on the evening of
+  2026-12-16, 55,073 characters: the keeper had not kept to "Stay under
+  6000 words", and the text had grown by 100 to 300 words with every
+  conversation (7,361 words at 07:10 that day). Each rewrite was about
+  21,000 output tokens from Sonnet 5.5 and about $0.26, against a cent or
+  two for the conversation itself on Haiku; the run of 21:32 paid $0.53,
+  two rewrites, as it first remembered the run before it, which had been
+  left for the next start. Sonnet wrote 170 to 190 tokens a second in the
+  two calls below, so such a rewrite took about two minutes. At that pace
+  the 80,000-character cut (which takes the end of the text, where "Asked
+  to remember" is) was about 30 conversations away.
+  - At the owner's word (2026-12-17, about 05:27, no run in progress), the
+    memory was condensed by two one-off calls from a script fed over
+    stdin, not by the program: Sonnet 5.5 was given the memory alone and
+    asked for about 4,000 words, then for about 3,500 from the result,
+    keeping "Asked to remember" word for word (the script checked that,
+    and that no heading was lost). 10,150 words (the conversation of
+    05:18 had added to it) became 6,483 (82 s, 13,752 tokens out, $0.19),
+    then 5,153 (56 s, 10,649 out, $0.14), 28,416 characters. Both earlier
+    texts are among its earlier states. The model leaves well over what it
+    is asked for when it shortens. The diary was not touched.
 - `tests/test_memory.py` (103 tests, on every machine): the files and
   the two budgets, the noted runs, the block, a diary with second
   headings, the texts, the call on the fake client and what it may

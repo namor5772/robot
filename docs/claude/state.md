@@ -628,3 +628,9 @@ Read from the Pi that morning, and from the code.
   (`watch-121044`, the owner in it) wrote `heard` into its record as they
   spoke (12:14:06, 12:16:01), and the looks saw them throughout (0.25 to
   0.88), so no miss was there yet to show the new line or a kept photo.
+- 2026-12-17, early: the JustChat memory had grown to over 10,000 words,
+  past the keeper's 6,000, and its remembering took about two minutes
+  and $0.26 a conversation. At the owner's word it was condensed once, to
+  5,153 words, by two one-off calls ($0.33; see "Memory", "A memory past
+  its budget"). The keeper writing changes in place of the whole memory
+  was drafted for the owner, not built.
