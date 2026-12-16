@@ -613,3 +613,14 @@ Read from the Pi that morning, and from the code.
   `listening` and `hearing`. With the real microphone on the Pi it came on
   1.16 to 1.24 s after a wait began, the moment the ear can hear. 2,120
   tests pass on the desktop (168 skipped) and on the Pi (11 skipped).
+- 2026-12-16: the watch had ended a conversation while the owner sat
+  talking to it, YOLOE scoring four photos in a row 0.00 to 0.01. At the
+  owner's word, a person the conversation has heard speak within the
+  minute is there whatever the camera saw, and the photos of the looks
+  that miss somebody while a conversation runs are kept in
+  `/tmp/robot-watch/missed/` (see "The watch", "Heard is there, and the
+  photos of the misses"). The same day, answers only, nothing built:
+  feeding the Pi 4 from a bench supply into its 5V pins (both taken, by
+  the amplifier and the light: a shared 5 V point feeds pins 2 and 4,
+  ground to the free pins 14 and 30) and the breadboard's rails for it.
+  2,128 tests pass on the desktop (168 skipped).

@@ -973,6 +973,13 @@ class ProgressRecordTests(TempDir):
         self.assertIsNone(self._write(RunCost(), ending="the person's word 'stop'"))
         self.assertEqual(self._record()["ending"], "the person's word 'stop'")
 
+    def test_the_record_says_when_the_person_was_last_heard(self):
+        # Read by the watch (watch.chat_heard); left out, nothing was heard.
+        self.assertIsNone(self._write(RunCost()))
+        self.assertEqual(self._record()["heard"], "")
+        self.assertIsNone(self._write(RunCost(), heard="2026-12-16 11:45:30"))
+        self.assertEqual(self._record()["heard"], "2026-12-16 11:45:30")
+
     def test_the_path_is_named_by_the_pid(self):
         self.assertEqual(progress_path(self.runs, 4242), self.runs / "agent_run_4242.json")
         self.assertEqual(progress_path(str(self.runs), 7), self.runs / "agent_run_7.json")

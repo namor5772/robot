@@ -779,6 +779,31 @@ class TheGoodbye(LoopCase):
                          [("", 1), ("the person's word 'stop'", 1),
                           ("the person's word 'stop'", 2)])
 
+    def test_a_heard_message_is_noted_in_the_record_at_once_and_a_typed_one_is_not(self):
+        # The watch reads it: somebody who is talking to the robot is there,
+        # whatever the camera saw (the owner's word, 2026-12-16).
+        writes = []
+        real = costs.progress_write
+
+        def write(runs_dir, pid, run, **values):
+            writes.append((values.get("heard", ""), len(self.client.requests)))
+            return real(runs_dir, pid, run, **values)
+
+        console = HeardConsole(["typed", "said aloud", "stop"])
+        console.spoken = ("said aloud",)
+        made = self.make([reply(text_block("Hi.")), reply(text_block("One.")),
+                          reply(text_block("Two."))], console=console, conversational=True)
+        with mock.patch.object(costs, "progress_write", write), \
+                mock.patch.object(speaking, "available", return_value=False):
+            self.assertEqual(made.run(), "completed")
+        heard = [stamp for stamp, _ in writes]
+        self.assertEqual(heard[:2], ["", ""])  # the first reply, then the typed message
+        # Written as it was heard, before the call that answers it.
+        self.assertEqual(writes[2][1], 2)
+        self.assertRegex(heard[2], r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$")
+        self.assertEqual(set(heard[2:]), {heard[2]})
+        self.assertEqual(made.heard_at, heard[2])
+
     def test_a_typed_end_word_and_the_empty_reply_say_so_too_but_nobody_answering_does_not(self):
         for replies, ending in ((["quit"], "the person's word 'quit'"),
                                 ([""], "the person's empty reply"),

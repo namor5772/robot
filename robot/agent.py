@@ -177,6 +177,10 @@ class Agent:
         # (an end word, or the empty reply): kept in its in-progress record,
         # where the watch reads it (watch.chat_ending).
         self.ending = ""
+        # When the person's last spoken message was heard: kept in the record
+        # too, where the watch takes it as a sign that they are still there
+        # (watch.chat_heard).
+        self.heard_at = ""
         self._transcript = None
         self._stop_run = False  # set when a reply to user_prompt ends the run
         # Set when the person ended the conversation by saying "bye" or "shut
@@ -645,6 +649,8 @@ class Agent:
                     self.power_off_word = word if self.power_off else ""
                     self._say_farewell(word)
                 break
+            if getattr(console, "last_reply_heard", False):
+                self._heard_now()
             self.messages.append({"role": "user", "content": reply})
             return True
         console.activity("Conversation ended.")
@@ -915,9 +921,18 @@ class Agent:
             self.datadir.runs_dir, os.getpid(), self.run_cost, model=self.model,
             params=self._params(), seconds=self._working_seconds(),
             instruction=self.settings.name, chat=self.chat_stem,
-            boot_id=costs.current_boot_id(), ending=self.ending)
+            boot_id=costs.current_boot_id(), ending=self.ending, heard=self.heard_at)
         if warning:
             self.console.warn(warning)
+
+    def _heard_now(self):
+        """The person has just been heard saying a message: say so in the
+        record at once. The watch ends its conversation when nobody has been
+        seen for a minute, and a person who is talking to the robot is there
+        even when the camera misses them."""
+        self.heard_at = time.strftime("%Y-%m-%d %H:%M:%S")
+        if not self.dry_run:
+            self._write_progress()
 
     def _ended_by_person(self, why):
         """The person has ended the conversation: say so in the record at once,

@@ -39,6 +39,7 @@ class WatchCase(unittest.TestCase):
         self.addCleanup(patch.stop)
         self.chat_is_running = False
         self.chat_is_ending = False  # the person has ended it: it only finishes
+        self.heard = None  # when the running chat last heard the person speak
         self.chats = []
 
         def start(name):
@@ -55,7 +56,9 @@ class WatchCase(unittest.TestCase):
         for name, stand_in in (("start_chat", start), ("end_chat", end),
                                ("chat_running", lambda: self.chat_is_running),
                                ("chat_ending",
-                                lambda: self.chat_is_running and self.chat_is_ending)):
+                                lambda: self.chat_is_running and self.chat_is_ending),
+                               ("chat_heard",
+                                lambda: self.heard if self.chat_is_running else None)):
             patch = mock.patch.object(watch, name, stand_in)
             patch.start()
             self.addCleanup(patch.stop)
@@ -514,6 +517,76 @@ class TheConversation(WatchCase):
         self.assertEqual(line, "person: the chat is still running")
         self.assertEqual(self.chats, [("start", "JustChat")])
 
+    def test_a_person_who_is_heard_talking_is_there_whatever_the_camera_saw(self):
+        # The owner's word, 2026-12-16: a conversation was ended while they
+        # sat talking to it, YOLOE scoring their photos 0.00 to 0.01.
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
+            self.look("PERSON (YOLOE 0.80)")
+            listening = lambda: "the microphone"
+            self.look("NOBODY (YOLOE 0.01)", in_use=listening, second=20)  # the count starts
+            self.heard = datetime(2026, 12, 8, 12, 0, 50)
+            for second in (40, 60, 80):
+                minute, second = divmod(second, 60)
+                worked, line = self.look("NOBODY (YOLOE 0.01)", in_use=listening,
+                                         minute=minute, second=second)
+            self.assertEqual((worked, line), (True, "nobody, but heard 30 s ago: the chat goes "
+                                                    "on (YOLOE 0.01)"))
+            self.assertEqual(self.chats, [("start", "JustChat")])  # 60 s unseen: goes on
+            self.assertEqual(self.said, [])
+            self.assertEqual(watch.read_state(self.datadir)["seen"], "person")
+            # Heard again: still going.
+            self.heard = datetime(2026, 12, 8, 12, 1, 25)
+            for minute, second in ((1, 40), (2, 0), (2, 20)):
+                self.look("NOBODY", in_use=listening, minute=minute, second=second)
+            self.assertEqual(self.chats, [("start", "JustChat")])
+            # A minute after they were last heard (57 s, with the slack), and
+            # still not seen: it ends, as ever.
+            worked, line = self.look("NOBODY", in_use=listening, minute=2, second=22)
+        self.assertEqual(line, "nobody, not said yet: the microphone in use; "
+                               "ended the chat: nobody for 2 min")
+        self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
+
+    def test_heard_once_long_ago_counts_for_nothing(self):
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
+            self.look("PERSON")
+            self.heard = datetime(2026, 12, 8, 11, 58, 0)
+            listening = lambda: "the microphone"
+            for minute, second in ((0, 20), (0, 40), (1, 0)):
+                worked, line = self.look("NOBODY", in_use=listening, minute=minute,
+                                         second=second)
+                self.assertEqual(line, "nobody, not said yet: the microphone in use")
+            worked, line = self.look("NOBODY", in_use=listening, minute=1, second=20)
+        self.assertTrue(line.endswith("ended the chat: nobody for 1 min"), line)
+
+    def test_a_conversation_the_person_ended_is_not_kept_going_by_what_they_said(self):
+        self.look("PERSON")
+        self.heard = datetime(2026, 12, 8, 12, 0, 15)
+        self.chat_is_ending = True
+        worked, line = self.look("NOBODY", second=20)
+        self.assertEqual(line, "nobody: nothing said, the conversation was ending")
+
+    def test_the_photo_of_each_look_that_misses_somebody_in_a_chat_is_kept(self):
+        kept = self.work / watch.KEPT_FOLDER
+        self.look("NOBODY (YOLOE 0.00)")  # no chat running: nothing kept
+        self.assertFalse(kept.exists())
+        self.look("PERSON (YOLOE 0.81)", minute=1)  # seen: nothing kept
+        self.assertFalse(kept.exists())
+        self.look("NOBODY (YOLOE 0.01)", minute=2, second=4, in_use=lambda: "the speakers")
+        self.heard = datetime(2026, 12, 8, 12, 2, 10)
+        self.look("NOBODY", minute=2, second=24)  # heard: kept all the same
+        self.assertEqual(sorted(path.name for path in kept.iterdir()),
+                         ["2026-12-08_120204_YOLOE-0.01.jpg", "2026-12-08_120224.jpg"])
+        self.assertEqual((kept / "2026-12-08_120224.jpg").read_bytes(), b"jpeg")
+
+    def test_only_the_newest_kept_photos_stay(self):
+        self.look("PERSON")
+        with mock.patch.object(watch, "KEEP_MISSES", 3):
+            for second in range(5):
+                self.look("NOBODY", minute=1, second=second, in_use=lambda: "the microphone")
+        self.assertEqual(sorted(path.name for path in (self.work / watch.KEPT_FOLDER).iterdir()),
+                         ["2026-12-08_120102.jpg", "2026-12-08_120103.jpg",
+                          "2026-12-08_120104.jpg"])
+
     def test_yoloes_score_comes_before_what_was_done_about_the_chat(self):
         self.look("PERSON (YOLOE 0.91)")
         listening = lambda: "the microphone"
@@ -658,6 +731,32 @@ class StartingAndEndingIt(unittest.TestCase):
         (runs / "agent_run_300.json").write_text("{half a rec", encoding="utf-8")
         self.assertFalse(watch.chat_ending(proc, runs))
         self.assertFalse(watch.chat_ending(self.proc(), runs))  # no conversation at all
+
+    def test_when_a_conversation_last_heard_the_person_is_read_from_its_runs_record(self):
+        python = ".venv/bin/python"
+        proc = self.proc(
+            p300=[python, "-m", "robot.tui", "--session", "watch-171745", "--headless"],
+            p301=[python, "-m", "robot.tui", "--session", "watch-171800", "--headless"],
+            p302=[python, "-m", "robot.tui", "--session", "h1", "--headless"])
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        runs = Path(folder.name)
+
+        def record(pid, heard):
+            (runs / f"agent_run_{pid}.json").write_text(
+                json.dumps({"version": 1, "pid": pid, "heard": heard}), encoding="utf-8")
+
+        self.assertIsNone(watch.chat_heard(proc, runs))  # no record yet
+        record(300, "")
+        self.assertIsNone(watch.chat_heard(proc, runs))  # nothing heard yet
+        record(300, "2026-12-16 11:45:30")
+        self.assertEqual(watch.chat_heard(proc, runs), datetime(2026, 12, 16, 11, 45, 30))
+        record(301, "2026-12-16 11:45:50")
+        record(302, "2026-12-16 11:46:00")  # not the watch's conversation
+        self.assertEqual(watch.chat_heard(proc, runs), datetime(2026, 12, 16, 11, 45, 50))
+        (runs / "agent_run_301.json").write_text("{half a rec", encoding="utf-8")
+        self.assertEqual(watch.chat_heard(proc, runs), datetime(2026, 12, 16, 11, 45, 30))
+        self.assertIsNone(watch.chat_heard(self.proc(), runs))  # no conversation at all
 
     def test_an_interface_opened_by_hand_under_that_name_is_no_conversation(self):
         python = ".venv/bin/python"
@@ -1099,7 +1198,7 @@ class TheTicks(WatchCase):
         told = watch.status(self.datadir, timer=self.timer)
         self.assertTrue(told[0].startswith("The watch is ON: a look through the camera every "
                                            "minute,"), told[0])
-        self.assertTrue(any(line.endswith("ends once nobody has been seen for 3 minutes.")
+        self.assertTrue(any(line.endswith("ends once nobody has been seen or heard for 3 minutes.")
                             for line in told), told)
         self.choose("yoloe")
         from robot import yoloe
@@ -1108,7 +1207,7 @@ class TheTicks(WatchCase):
             told = watch.status(self.datadir, timer=self.timer)
         self.assertTrue(told[0].startswith("The watch is ON: a look through the camera every "
                                            "twenty seconds,"), told[0])
-        self.assertTrue(any(line.endswith("ends once nobody has been seen for 1 minute.")
+        self.assertTrue(any(line.endswith("ends once nobody has been seen or heard for 1 minute.")
                             for line in told), told)
 
     def test_a_tick_that_is_no_look_leaves_no_line_and_no_last_look(self):

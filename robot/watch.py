@@ -25,8 +25,12 @@ When somebody has come into view the watch starts a conversation with them
 in place of its sentence (the conversation begins with a greeting of its
 own): a saved instruction, run in a headless interface that listens. It
 ends that conversation when nobody has been seen for a minute (three with
-the API's looks, END_CHAT_AFTER). A spoken "bye" or "shut down" in it powers
-the Pi off, as in any conversation.
+the API's looks, END_CHAT_AFTER), and nobody heard either: a person whom
+the conversation has heard speak within that time is there, whatever the
+camera saw. A spoken "bye" or "shut down" in it powers the Pi off, as in
+any conversation. The photos of the looks that missed somebody while a
+conversation ran are kept beside the photo (KEPT_FOLDER), so that a miss can
+be looked at afterwards.
 
 A look is made whatever else is running. Only the sentence waits: while the
 microphone or the speakers are in use it is held back, so that a robot that
@@ -119,6 +123,12 @@ TICK = 20
 # so one that falls just short of the mark still counts (END_SLACK).
 END_CHAT_AFTER = {API: 180, YOLOE: 60}
 END_SLACK = 3
+# The photos of the looks that saw nobody while a conversation of the
+# watch's was running, in a folder beside the photo (memory on the Pi: gone
+# when it is switched off), the newest KEEP_MISSES of them. The owner's word,
+# 2026-12-16, after a conversation was ended while they sat talking to it.
+KEPT_FOLDER = "missed"
+KEEP_MISSES = 30
 
 _CHAT_NAME = re.compile(
     r"^" + re.escape(INSTRUCTION) + r"_\d{4}-\d\d-\d\d_\d{6}(_\d+)?\.(json|txt)$")
@@ -535,6 +545,46 @@ def chat_ending(proc="/proc", runs_dir=None) -> bool:
     return True
 
 
+def chat_heard(proc="/proc", runs_dir=None):
+    """When the watch's running conversations last heard the person speak a
+    message, as their in-progress records say (agent.Agent.heard_at), or
+    None when none of them has heard anything yet. The latest of them, if
+    there is more than one."""
+    numbers = chat_programs(proc)
+    if not numbers:
+        return None
+    from robot import costs
+
+    folder = runs_dir or DataDir().runs_dir
+    latest = None
+    for number in numbers:
+        try:
+            record = json.loads(costs.progress_path(folder, number).read_text(encoding="utf-8"))
+            heard = datetime.strptime(str(record.get("heard") or ""), "%Y-%m-%d %H:%M:%S")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if latest is None or heard > latest:
+            latest = heard
+    return latest
+
+
+def keep_miss(work: Path, picture: Path, now: datetime, aside: str) -> None:
+    """Keep the photo of a look that saw nobody while a conversation ran, and
+    remove the oldest beyond KEEP_MISSES. Named by its time and the score
+    ('2026-12-16_114504_YOLOE-0.01.jpg'). Never stops a look."""
+    folder = work / KEPT_FOLDER
+    score = re.sub(r"[^A-Za-z0-9.]+", "-", aside).strip("-")
+    name = f"{now:%Y-%m-%d_%H%M%S}" + (f"_{score}" if score else "") + ".jpg"
+    try:
+        folder.mkdir(mode=0o700, exist_ok=True)
+        shutil.copyfile(picture, folder / name)
+        kept = sorted(path for path in folder.glob("*.jpg"))
+        for old in kept[:-KEEP_MISSES]:
+            old.unlink()
+    except OSError:
+        pass
+
+
 def end_chat() -> bool:
     """End the watch's conversation the way STOP and Quit would: the signal
     has the run wound down (its cost logged, its chat saved) and the
@@ -661,9 +711,21 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
     # A note that the watch itself has ended a conversation because nobody
     # was there, and so still owes its sentence. Beside the photo.
     ended_note = work / "chat_ended.txt"
+    moment = now or datetime.now()
+    # Seconds since the conversation heard the person speak, when that was
+    # within the time that ends it: they are talking to the robot, so they
+    # are there, whatever the camera saw (the owner's word, 2026-12-16).
+    heard_ago = None
     if chat:
-        gone_for = _nobody_for(work, seen, now or datetime.now())
-        if gone_for >= end_after() - END_SLACK and chat_running():
+        gone_for = _nobody_for(work, seen, moment)
+        if seen == NOBODY and chat_running():
+            keep_miss(work, picture, moment, more)
+            heard = None if chat_ending() else chat_heard()
+            if heard is not None:
+                ago = max(0.0, (moment - heard).total_seconds())
+                if ago < end_after() - END_SLACK:
+                    heard_ago = ago
+        if gone_for >= end_after() - END_SLACK and heard_ago is None and chat_running():
             # One the person had ended already is only finishing: ended, it
             # owes no "I'll stop listening".
             finishing = chat_ending()
@@ -672,6 +734,10 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
                 _mark(ended_note, not finishing)
         if seen == PERSON:
             _mark(ended_note, False)
+    if heard_ago is not None:
+        # Heard but not seen: nothing changes, nothing is said, and the state
+        # stays what it was. The count of looks without them goes on.
+        return True, f"{seen}, but heard {round(heard_ago)} s ago: the chat goes on{more}"
     before = read_state(datadir).get("seen")
     if seen == before:
         return True, f"{seen}, as before{more}"
@@ -766,7 +832,7 @@ def detector_lines() -> list:
     except LookFailed as error:
         return [f"note: {error}: every look fails until it is put right in ~/robot/.env."]
     minutes = end_after() // 60
-    ends = (f"A conversation it started ends once nobody has been seen for {minutes} "
+    ends = (f"A conversation it started ends once nobody has been seen or heard for {minutes} "
             f"minute{'s' if minutes != 1 else ''}.")
     if chosen == API:
         return [f"It looks with the instruction '{INSTRUCTION}' through Anthropic's API, a "

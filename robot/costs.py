@@ -347,7 +347,7 @@ def _write_json_atomic(path: Path, data: dict) -> None:
 
 def progress_write(runs_dir, pid: int, run: RunCost, *, model: str, params: str,
                    seconds: float, instruction: str = "", chat: str = "",
-                   boot_id: str = "", ending: str = "") -> str | None:
+                   boot_id: str = "", ending: str = "", heard: str = "") -> str | None:
     """Save what the run's cost-log line would say if the run ended now.
 
     Call it after each call's accounting. It must never interrupt a run, so
@@ -355,6 +355,9 @@ def progress_write(runs_dir, pid: int, run: RunCost, *, model: str, params: str,
     and everything else returns None. `ending` says why the run is ending,
     once the person has ended its conversation: it then only says goodbye
     and is remembered, and the watch reads that (see watch.chat_ending).
+    `heard` is when the conversation last heard the person speak a message
+    ("%Y-%m-%d %H:%M:%S", local time): to the watch, somebody who is heard
+    is there, whatever the camera sees (see watch.chat_heard).
     """
     path = None
     try:
@@ -376,6 +379,7 @@ def progress_write(runs_dir, pid: int, run: RunCost, *, model: str, params: str,
             "pid": int(pid),
             "boot_id": boot_id or "",
             "ending": ending or "",
+            "heard": heard or "",
         }
         path.parent.mkdir(parents=True, exist_ok=True)
         _write_json_atomic(path, record)

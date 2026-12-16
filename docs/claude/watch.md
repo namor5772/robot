@@ -421,6 +421,51 @@ ten seconds" says still holds, with these figures in place of its own:
   runs takes the new times from the reload (see the day's point in
   `docs/claude/state.md` for what was seen on the Pi).
 
+## Heard is there, and the photos of the misses
+
+Since 2026-12-16, at the owner's word ("do both, count speech as presence
+and keep the photos"), after they asked why a conversation had ended with
+"I see nobody so I'll stop listening" while they were looking at the
+camera.
+
+- What the journal showed of it (the conversation `JustChat_2026-12-16_114330`,
+  on Haiku): started at 11:43:24 (YOLOE 0.65), then person at 0.35, 0.87,
+  0.71 and 0.50, then four looks in a row at 0.00 to 0.01 from 11:45:04,
+  and the end at 11:46:06, "nobody for 1 min". Its transcript has the
+  owner talking all that time (the volume set to 40, 45 and 40, "count
+  again", "and again", "thank you"). So no score near the 0.20 at which a
+  person counts: YOLOE found nothing like a person in those four photos,
+  and the threshold would not have helped. Why was not found: the watch
+  kept only its newest photo. The guesses given to the owner: out of the
+  frame (leaning to the speaker while trying the volume, or so near that
+  only part of a face showed), or a dark, backlit or blurred photo. Every
+  look had its photo with no error.
+- Presence by ear: each spoken message a conversation hears (a reply that
+  `Console.last_reply_heard` marks, not one typed, and not an end word,
+  which ends it anyway) is written into its in-progress record at once,
+  `heard` ("%Y-%m-%d %H:%M:%S", local time; `Agent._heard_now`, beside
+  `ending`). `watch.chat_heard` reads the newest of the watch's running
+  conversations. A look that sees nobody, with a conversation running that
+  is not ending and has heard the person within `END_CHAT_AFTER` (less
+  `END_SLACK`), does nothing else: no end, no sentence, the state left as
+  it was, and the line `nobody, but heard 12 s ago: the chat goes on
+  (YOLOE 0.01)`. The count of looks without the person (`nobody_since.txt`)
+  goes on meanwhile, so the end comes at the first look that is a minute
+  past both the first miss and the last message heard.
+- The time is when the transcript came back, a few seconds after the
+  person stopped speaking, and only messages count: sound the segmenter
+  threw away as no speech does not. A television or radio that the ear
+  turns into words would keep a conversation going (hands-free hears
+  whoever speaks, as ever); seen or heard, a minute of neither ends it.
+- The photos: a look that sees nobody while a conversation of the
+  watch's runs copies its photo into `missed/` beside the photo
+  (`/tmp/robot-watch/missed/`, the folder mode 700), named by the time and
+  YOLOE's score (`2026-12-16_114504_YOLOE-0.01.jpg`), the newest 30 kept
+  (`KEEP_MISSES`, ten minutes of misses). Those heard as there are kept
+  too: they are the misses. Photos are personal (`CLAUDE.md`): they stay
+  on the Pi, in memory, gone at a restart. A session looks at one only
+  when the owner asks it to.
+
 ## What it waits for
 
 - It looks every minute (every twenty seconds with YOLOE since 2026-12-11)

@@ -376,8 +376,15 @@ The conversation it starts:
 - Saying nothing does not end it: it listens for as long as you are in
   view, with no time limit.
 - The watch ends it when its looks have seen nobody for a minute (three
-  minutes with the API's looks), and then says "I see nobody so I'll stop
-  listening". One look that sees you again starts the count anew.
+  minutes with the API's looks) AND the conversation has not heard you
+  speak for that long either, and then says "I see nobody so I'll stop
+  listening". One look that sees you again starts the count anew. While
+  you talk to it you are there, whatever the camera makes of you: the
+  look's line then says `nobody, but heard 12 s ago: the chat goes on`.
+- The photo of every look that missed you while a conversation ran is kept
+  in `/tmp/robot-watch/missed/` (the newest 30, named by the time and
+  YOLOE's score), so that a miss can be looked at afterwards. `/tmp` is
+  memory on the Pi: they are gone when it is switched off.
 - Saying "stop" ends it. No new one starts while you stay in view: leave
   until a look has missed you (twenty seconds or so with YOLOE, a minute or
   two with the API's looks) and come back, or give `watch.sh on` again,
@@ -434,7 +441,7 @@ ROBOT_WATCH_DETECTOR=api      # or no such line: the instruction Watch
 - Every look reads the line, so the next look goes by it, and
   `watch.sh status` says which one looks.
 - With YOLOE there is a look every twenty seconds, and a conversation the watch
-  started ends once nobody has been seen for a minute. The API's looks stay
+  started ends once nobody has been seen or heard for a minute. The API's looks stay
   at one a minute, each a paid call, and its conversations end after three.
 - Each look's line ends with YOLOE's best score for a person, from 0 to 1: `journalctl -u robot-watch` shows lines such as
   `person: started the chat 'JustChat' (YOLOE 0.87)`. From 0.20 it counts
@@ -1721,7 +1728,7 @@ Elsewhere on the Pi:
 | `~/robot-sound` | The sound it records, and every sentence it has spoken (`speech_<date>_<time>.wav`). |
 | `/var/log/robot-wifi.log` | What the `robot-wifi` service did, and when. |
 | `/var/log/robot-autostart.log` | What the start with the Pi did. |
-| `/tmp/robot-watch/` | The watch's newest photo, the line of its last look (`last.txt`), since when nobody has been seen (`nobody_since.txt`), whether the watch still owes its sentence for a conversation it ended (`chat_ended.txt`), and with the API's looks the run's extra text and result. In memory: gone when the Pi is switched off. |
+| `/tmp/robot-watch/` | The watch's newest photo, the line of its last look (`last.txt`), since when nobody has been seen (`nobody_since.txt`), whether the watch still owes its sentence for a conversation it ended (`chat_ended.txt`), the photos of the newest 30 looks that saw nobody while a conversation ran (`missed/`), and with the API's looks the run's extra text and result. In memory: gone when the Pi is switched off. |
 | `~/.bashrc` (its last line) | Puts `~/robot/scripts` on the search path (see "Setup on the Pi"). |
 
 The files in `~/robot-data` use MyAgent's formats, so instructions and
