@@ -348,6 +348,17 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     then 5,153 (56 s, 10,649 out, $0.14), 28,416 characters. Both earlier
     texts are among its earlier states. The model leaves well over what it
     is asked for when it shortens. The diary was not touched.
+  - That card was replaced the same morning by a backup of 2026-12-16,
+    about 17:08 (see "State"), whose memory was the long one: 9,250
+    words, 50,768 characters. At the owner's word (09:01, no run in
+    progress) it was condensed again, by a script fed over stdin that
+    used the program's own parts: `shorten_texts`, `ask_model`,
+    `checked_shortening` and `Store.set_memory`. One call of Sonnet 5.5,
+    58 s, 8,977 tokens out, $0.14: 4,140 words, 23,177 characters, every
+    heading there and "Asked to remember" as it was. Asked for about
+    3,500 with `_SHORTEN`, the model came much nearer to it than the
+    one-off calls had. The long text is among the earlier states
+    (`memory_20261217_090154.md`). The cost is not in the cost log.
 - The keeper gives changes, not the memory (2026-12-17, at the owner's
   word, the wording shown first and approved: "build it with that
   wording"). `memory._KEEPER` asks for `<changes>` with three marks,

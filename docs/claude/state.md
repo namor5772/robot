@@ -641,12 +641,13 @@ Read from the Pi that morning, and from the code.
   3 Model A+ ("trying" it again; 415 MB usable, 414 MB of swap), the card
   an image of the day before. The router gave that board another address.
   The card's checkout was at b93dfe0 and its data as of 2026-12-16 at
-  about 17:08: the JustChat memory is the long one again (9,250 words,
+  about 17:08: the JustChat memory was the long one again (9,250 words,
   50,787 characters), and the condensing of that morning and the
-  conversations after 17:08 are not on it. Nothing was condensed again:
-  the keeper's own shortening does that at the next remembering, its
-  first real use. Deployed to 5c5330c; all 2,151 tests pass on the 3 A+
-  (3 skipped, 116 s). The board has one USB port, and the keyboard was in
+  conversations after 17:08 are not on it. At the owner's word it was
+  condensed again at 09:01, no run in progress, this time by the
+  program's own shortening call from a script fed over stdin (see
+  "Memory", "A memory past its budget"): 4,140 words. Deployed to
+  5c5330c; all 2,151 tests pass on the 3 A+ (3 skipped, 116 s). The board has one USB port, and the keyboard was in
   it at first: no webcam, so no microphone, and the watch, which is on,
   could take no photo ("Cannot open device /dev/video0"). By 08:51 the
   webcam was in the port instead and the watch saw a person. "Target
