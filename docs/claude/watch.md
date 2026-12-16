@@ -465,6 +465,14 @@ camera.
   too: they are the misses. Photos are personal (`CLAUDE.md`): they stay
   on the Pi, in memory, gone at a restart. A session looks at one only
   when the owner asks it to.
+- What the first kept photos showed (the owner asked for them, the same
+  day): the camera tipped up at the ceiling, from 12:21:04 (YOLOE 0.04,
+  the look before at 0.65) until the owner put it right at about 12:31;
+  the next look, 12:31:44, saw them at 0.72 and started a conversation.
+  The same kind of drop, from 0.50 to 0.01 with the owner talking, had
+  ended the morning's conversation. A camera that tips, or is knocked, is
+  the first thing to look for when the scores fall from about 0.5 to
+  under 0.1 with somebody sitting still.
 
 ## What it waits for
 
