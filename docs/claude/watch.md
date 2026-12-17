@@ -474,6 +474,81 @@ camera.
   the first thing to look for when the scores fall from about 0.5 to
   under 0.1 with somebody sitting still.
 
+## The camera's turn
+
+Since 2026-12-17, at the owner's word ("ok do 1 now"), for the Pi 3 A+
+the owner was trying that day.
+
+- What it cures. The microphone is the webcam's own. On the 3 A+ (and the
+  Zero 2 W: the USB controller `dwc_otg`) a photo taken while the
+  microphone records can end the recording: `usb_set_interface failed
+  (-71)` in the kernel's log in the seconds of a look, then a reset of
+  the webcam, and the ear's warning "the microphone stopped ... and was
+  opened again". After enough of them the webcam left the bus ("USB
+  disconnect", twice that morning) until it was plugged in again or the
+  Pi restarted, and the ear gave up ("tried 5 times"). The Pi 4's
+  controller (`xhci_hcd`) does both at once and never showed it.
+- A lighter photo is no cure. Measured that morning, a 10 s recording as
+  the ear makes it with one MJPG photo 2 s in: 640x360 at 30 frames a
+  second broke 3 of 4 recordings, the same at 5 a second 1 of 4, 320x240
+  at 30 none of 3, 160x120 at 5 a second 2 of 3.
+- How the turns go. `robot/turns.py` (new, standard library only) is one
+  small file between the two programs, `robot-camera-wanted` in the temp
+  folder (`ROBOT_CAMERA_TURN_FILE` names another, or `none`).
+  - The look: `watch.camera_turn` writes the file (`turns.ask`), waits
+    `TURN_SETTLE` (0.3 s, for an ear that was just opening its
+    microphone), then waits up to `TURN_WAIT` (4 s) until no `arecord`
+    runs (`watch.recording`, from `/proc`). Then the photo, and
+    `turns.done` removes the file whatever came of it. A recorder that
+    went on means no photo: the look's line is "no look: the microphone
+    was in use and was not given up for the photo", it counts as a look
+    that worked, and the state and the count of looks without anybody
+    stay as they were.
+  - The ear (`handsfree.Ear`) looks for the file between two tenths of a
+    second. When it is there and nobody is speaking (`segmenter.hearing`
+    is false) it ends its recorder, is in the new state `camera` (the
+    light out; the bottom line says "A moment: the camera is taking a
+    photo..."), waits until the file is gone, and starts a recorder at
+    once, with no pause and no try counted. In the middle of what
+    somebody says it does not: the look then waits its 4 s and is
+    skipped, and a person who is heard is there anyway (see "Heard is
+    there"). An ear that starts while the file is there opens nothing
+    until it is gone, and `_reopen` waits the same way.
+    `hearing.record` (the `microphone_listen` tool) waits up to 10 s for
+    the file to go before it starts, but a recording of its that runs
+    is not ended: the look is skipped.
+  - A file left behind by a look that died stops counting after
+    `turns.STALE` (30 s), so nothing is deaf for long because of it.
+- Where. Only where it is needed: `watch.turns_needed` reads the driver
+  of the USB controller the camera is on from `/sys`
+  (`camera_controller`: `dwc_otg` on the 3 A+) and says yes for
+  `dwc_otg` and `dwc2`; `ROBOT_WATCH_TURNS=yes` or `no` in the `.env`
+  overrules it. The Pi 4 answers `xhci_hcd` by the code's reading of its
+  path, which has not been seen on a Pi 4 since: the board was not
+  there. With no webcam plugged in the answer is none, and no turns.
+  `watch.sh status` has a line for it where turns are taken.
+- What it costs: the robot hears nothing for about 2.8 s of every
+  twenty, the photo (1.4 s, with 0.3 s before it) and the second a
+  microphone takes to settle. The light is out for that time.
+- Tried on the 3 A+ in a scratch copy before the push, no run in
+  progress: a real ear on the real microphone for two minutes (its
+  transcriber a stand-in, nothing sent), twelve photos, six of the
+  deployed watch's (which did not ask yet: the trial wrote the file for
+  them, from half a second before each look until its photo was there,
+  2.4 s) and six the new way between them (`camera_turn` and
+  `take_photo`: the microphone closed 0.31 s after the wish, the photo
+  1.36 s, the ear listening again 1.15 s after it). No recorder ended by
+  itself, no note, no problem, and no `-71` in the kernel's log; its one
+  line was a reset as the ear first opened the microphone, before any
+  photo.
+- Tests: `tests/__init__.py` sets `ROBOT_CAMERA_TURN_FILE=none`, so that
+  an ear under test on the Pi does not close its stand-in microphone for
+  the real watch's photo, and a look under test waits for nobody's
+  recorder. `tests/test_turns.py` (29) has the file, the controller read
+  from stand-in paths, the look that asks, waits and is skipped, and the
+  ear that gives the microphone up, not in mid-speech, and opens it
+  again.
+
 ## What it waits for
 
 - It looks every minute (every twenty seconds with YOLOE since 2026-12-11)

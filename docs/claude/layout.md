@@ -19,6 +19,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `robot/light.py`: the listening light, a GPIO pin set with the Pi's
   `pinctrl` (see "Hands-free", "The listening light"). Only the ear
   switches it. Standard library only.
+- `robot/turns.py`: the file through which the watch asks for the
+  webcam's camera and the ear gives its microphone up for the photo (see
+  "The watch", "The camera's turn"). Standard library only.
 - `robot/memory.py`: what the robot remembers from one run to the next,
   the call that does the remembering, which gives changes that are made
   here, and the call that shortens a memory past its budget (see

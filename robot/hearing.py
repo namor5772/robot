@@ -23,6 +23,8 @@ import urllib.request
 import uuid
 import wave
 
+from robot import turns
+
 KEY_ENV = "XAI_API_KEY"
 DEVICE_ENV = "ROBOT_MIC_DEVICE"  # an ALSA device name, to overrule the one found
 
@@ -52,6 +54,7 @@ DEFAULT_SECONDS = 5
 MAX_SECONDS = 120  # 3.8 MB of sound; the whole of it is held in memory
 # A USB microphone that has been resting starts with a thump. The first second
 # of every recording is therefore made and thrown away.
+CAMERA_WAIT = 10  # seconds a recording waits for a photo of the webcam's to be done
 LEAD_IN_SECONDS = 1
 # Below this (of 32767) the microphone gave nothing at all: muted, or not
 # there. That is not sent anywhere. A quiet room is far above it, and what a
@@ -110,6 +113,9 @@ def record(seconds: int, device: str) -> bytes:
     """
     command = ["arecord", "-q", "-D", device, "-t", "raw", "-f", "S16_LE", "-c", "1",
                "-r", str(RATE), "-d", str(seconds + LEAD_IN_SECONDS)]
+    # Not into a photo of the webcam's, whose microphone this is (robot.turns):
+    # the photo is let finish first.
+    turns.wait_until_free(CAMERA_WAIT)
     process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE)
     try:

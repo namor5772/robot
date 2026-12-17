@@ -663,5 +663,11 @@ Read from the Pi that morning, and from the code.
   watch's own) broke 3 of 4 recordings, the same at 5 a second 1 of 4,
   320x240 at 30 none of 3, 160x120 at 5 a second 2 of 3. So a lighter
   photo does not cure it; a run of the watch's then began and ended the
-  check. Not built yet: the look and the ear taking turns. "Target
-  device" still describes the Pi 4.
+  check. At the owner's word the look and the ear then take turns
+  on such a board (`robot/turns.py`; see "The watch", "The camera's
+  turn"): the look asks for the camera, a listening ear closes the
+  microphone for the photo when nobody is speaking, and a look that is
+  not given it is skipped. Tried live in a scratch copy: twelve photos in
+  two minutes of listening, and no recorder ended. 2,180 tests pass on
+  the desktop (168 skipped) and in the scratch copy on the 3 A+ (11
+  skipped). "Target device" still describes the Pi 4.

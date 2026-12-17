@@ -47,11 +47,12 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 import wave
 from datetime import datetime
 from pathlib import Path
 
-from robot import instructions, system_prompts
+from robot import instructions, system_prompts, turns
 from robot.datastore import DataDir, atomic_write_text
 
 REPO = Path(__file__).resolve().parent.parent
@@ -379,15 +380,13 @@ def verdict(answer: str):
 SOUND_PROGRAMS = {"arecord": "the microphone", "aplay": "the speakers"}
 
 
-def sound_in_use(proc="/proc") -> str:
-    """What of the sound is in use right now: 'the microphone' while a
-    recorder runs (a robot that listens, or one that records), 'the speakers'
-    while a player does, '' when neither. Read from the list of processes;
-    where there is none to read (not Linux) the answer is ''."""
+def _programs(proc="/proc") -> set:
+    """The names of the programs that are running; empty where the list of
+    processes cannot be read (not Linux)."""
     try:
         numbers = [name for name in os.listdir(proc) if name.isdigit()]
     except OSError:
-        return ""
+        return set()
     found = set()
     for number in numbers:
         try:
@@ -396,10 +395,87 @@ def sound_in_use(proc="/proc") -> str:
                 found.add(source.read().strip())
         except OSError:
             continue  # the process ended meanwhile
+    return found
+
+
+def sound_in_use(proc="/proc") -> str:
+    """What of the sound is in use right now: 'the microphone' while a
+    recorder runs (a robot that listens, or one that records), 'the speakers'
+    while a player does, '' when neither. Read from the list of processes;
+    where there is none to read (not Linux) the answer is ''."""
+    found = _programs(proc)
     for program, what in SOUND_PROGRAMS.items():
         if program in found:
             return what
     return ""
+
+
+# ---- the camera's turn ----
+
+# On a USB controller of these kinds a photo taken while the webcam's own
+# microphone records can end the recording, and in the end takes the webcam
+# off the bus (measured on the Pi 3 A+, 2026-12-17; the Pi 4's controller,
+# xhci_hcd, does both at once). There the look asks for the camera first
+# (robot.turns) and the listening ear closes the microphone for the photo.
+TURNS_ENV = "ROBOT_WATCH_TURNS"  # yes or no; not set: by the camera's controller
+TURN_DRIVERS = ("dwc_otg", "dwc2")
+TURN_SETTLE = 0.3  # an ear that was just opening its microphone has it by then
+TURN_WAIT = 4.0    # how long the look waits for the microphone to be closed
+TURN_POLL = 0.1
+SKIPPED = "no look: the microphone was in use and was not given up for the photo"
+
+
+def camera_controller(device=DEVICE, sys_root="/sys", *, realpath=os.path.realpath,
+                      readlink=os.readlink) -> str:
+    """The driver of the USB controller the camera is on ('dwc_otg',
+    'xhci_hcd', ...), read from /sys; '' when it cannot be told."""
+    path = realpath(os.path.join(sys_root, "class", "video4linux",
+                                 os.path.basename(device), "device"))
+    while True:
+        parent = os.path.dirname(path)
+        if parent == path:
+            return ""
+        if re.fullmatch(r"usb\d+", os.path.basename(path)):  # the root hub
+            try:
+                return os.path.basename(readlink(os.path.join(parent, "driver")))
+            except OSError:
+                return ""
+        path = parent
+
+
+def turns_needed() -> bool:
+    """Whether the camera and the microphone must take turns here."""
+    given = os.environ.get(TURNS_ENV, "").strip().lower()
+    if given in ("yes", "on", "1", "true"):
+        return True
+    if given in ("no", "off", "0", "false"):
+        return False
+    try:
+        return camera_controller() in TURN_DRIVERS
+    except OSError:
+        return False
+
+
+def recording(proc="/proc") -> bool:
+    """Whether a recorder is running: the microphone is open."""
+    return "arecord" in _programs(proc)
+
+
+def camera_turn(*, needed=turns_needed, busy=recording, sleep=time.sleep,
+                clock=time.monotonic) -> bool:
+    """Get the camera for a photo. True when the photo may be taken; False
+    when a recorder went on running (somebody is speaking, or something
+    records that knows nothing of turns): no photo then, which would end that
+    recording. Whoever calls this calls turns.done() afterwards, either way."""
+    if turns.wanted_file() is None or not needed() or not turns.ask():
+        return True
+    sleep(TURN_SETTLE)
+    deadline = clock() + TURN_WAIT
+    while busy():
+        if clock() >= deadline:
+            return False
+        sleep(TURN_POLL)
+    return True
 
 
 def prune_chats(datadir, keep=KEEP_CHATS) -> int:
@@ -679,7 +755,7 @@ def _say(text: str) -> None:
 
 
 def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
-         now=None, tick=False) -> tuple:
+         now=None, tick=False, turn=camera_turn) -> tuple:
     """One look. Returns (worked, line): the line says what happened, and
     `worked` is False only when the look was tried and could not be finished.
     `ask` is the detector's function; by default the one ROBOT_WATCH_DETECTOR
@@ -695,7 +771,14 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
     try:
         ask = ask or asker()
         work.mkdir(parents=True, exist_ok=True)
-        photo(picture)
+        try:
+            if not turn():
+                # Nothing is known of this moment: the state and the count of
+                # looks without anybody stay as they were.
+                return True, SKIPPED
+            photo(picture)
+        finally:
+            turns.done()
         answer = ask(picture, work)
     except LookFailed as error:
         return False, str(error)
@@ -817,6 +900,10 @@ def status(datadir, *, timer=systemctl) -> list:
     except OSError:
         pass
     lines.append("A sentence waits while the microphone or the speakers are in use.")
+    if turns.wanted_file() is not None and turns_needed():
+        lines.append("The camera and the microphone take turns here (this board's USB cannot "
+                     "do both at once): a robot that listens hears nothing while a photo is "
+                     "taken, and there is no look while somebody is speaking.")
     chat = chat_instruction()
     if chat:
         lines.append(f"Somebody who comes into view has the chat '{chat}' "

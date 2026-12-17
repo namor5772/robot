@@ -72,8 +72,10 @@ was tried and how, what failed and why, and the owner's decisions.
   twenty seconds (YOLOE, on the Pi itself) or every minute (the API's
   instruction `Watch`), and the conversation it starts with whoever comes
   into view: `watch.sh`, its timer, "Looking with YOLOE", "Every ten
-  seconds", "Every twenty seconds", what a look costs. "What the first two days cost": the looks
-  and the conversations, part by part.
+  seconds", "Every twenty seconds", what a look costs. "The camera's turn": on a
+  Pi 3 a photo ends the microphone's recording, so the look and the ear
+  take turns. "What the first two days cost": the looks and the
+  conversations, part by part.
 - `docs/claude/interface.md`: "The windowed interface". "A run and the
   screen", "The screen and the keys", "The windows", "Starting by itself"
   (the autostart, and how to tell which code a running interface has),
@@ -279,7 +281,8 @@ show the user the output. The user does not want to be asked to test things.
     no test can switch off the machine it runs on. Leave that line alone.
     Beside it, `ROBOT_LISTEN_LIGHT_PIN=none`: no test sets a GPIO pin. A
     script that imports from `tests` gets that too, and must undo it after
-    the import to try the light.
+    the import to try the light. And `ROBOT_CAMERA_TURN_FILE=none`: no
+    ear under test closes its microphone for the real watch's photo.
   - A check on the Pi in which anything says "bye" or "shut down" to a
     hands-free run (the speakers included) exports
     `ROBOT_POWEROFF_COMMAND` with a harmless command BEFORE it starts the
@@ -463,8 +466,8 @@ topic's file.
 - A headless interface (`ui.sh --headless`) is an interface of its own
   every time (`h1`, `h2`, ...), never joins one that is running, and
   writes no state file.
-- `hearing.py`, `handsfree.py`, `light.py` and `speaking.py` use the standard library
-  only. xAI's costs are stated in the tools' results and are not in the
+- `hearing.py`, `handsfree.py`, `light.py`, `turns.py` and `speaking.py`
+  use the standard library only. xAI's costs are stated in the tools' results and are not in the
   cost log, which is for Anthropic's calls.
 
 ## Where it comes from

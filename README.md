@@ -409,6 +409,14 @@ What it costs and leaves behind:
   `~/robot/.env` makes it larger, which lets the API's looks see a person
   across a room better, at twice the cost. YOLOE gains nothing by it: it
   scales every photo down to 640 x 360 before it looks.
+- On a Raspberry Pi 3 or a Zero the webcam cannot take a photo while its
+  own microphone records: the recording ends, and in the end the webcam
+  drops off the USB. There the watch and a robot that listens take turns.
+  The robot stops listening for about three seconds of every twenty while
+  the photo is taken (the listening light is out for that time), and
+  while somebody is speaking no photo is taken at all. A Pi 4 does both
+  at once and takes no turns. `ROBOT_WATCH_TURNS=yes` or `no` in
+  `~/robot/.env` overrules what the watch finds out by itself.
 - A conversation costs what any run of its instruction costs: on the first
   two days, 7 to 25 cents each for `JustChat` on Sonnet, more the longer it
   went. Waiting in silence costs nothing.
@@ -1758,6 +1766,8 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_LISTEN_LIGHT_PIN` | The GPIO number of the listening light, in place of 24; `none` for no light. |
 | `ROBOT_POWEROFF_COMMAND` | What is run in place of `sudo poweroff` after a spoken "bye" or "shut down": set it to something harmless to try that out without the Pi going off. |
 | `ROBOT_WATCH_SIZE` | The size of the watch's photo, as `1280x720`, in place of 640 x 360. In `.env`, which every look reads. A larger one helps the API's looks only: YOLOE scales every photo to 640 x 360. |
+| `ROBOT_WATCH_TURNS` | `yes`: the watch asks a listening robot to close the microphone for each photo; `no`: it never does. Not set: it does on a board whose USB cannot do both at once (a Pi 3 or a Zero). In `.env`. |
+| `ROBOT_CAMERA_TURN_FILE` | The file through which the watch asks for the camera, in place of `robot-camera-wanted` in the temp folder; `none` for no turns. |
 | `ROBOT_WATCH_CHAT` | The instruction of the conversation the watch starts, in place of `JustChat`; set but empty, it starts none. In `.env`. |
 | `ROBOT_WATCH_DETECTOR` | What the watch's looks use: `yoloe`, YOLOE on the Pi itself, or `api`, the instruction `Watch` (the default). In `.env`. It also sets how often the watch looks (every twenty seconds with YOLOE, once a minute with the API) and how soon it ends a conversation nobody is left in (after a minute, or three). |
 | `ROBOT_WATCH_YOLOE_CONFIDENCE` | The score from which YOLOE's look counts a person, in place of 0.2. In `.env`. |

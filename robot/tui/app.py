@@ -77,7 +77,8 @@ EAR_NOTICES = {handsfree.OPENING: " Opening the microphone... ",
                handsfree.LISTENING: " Listening: speak, or type your message ",
                handsfree.HEARING: " Hearing you... ",
                handsfree.WORKING: " Working out what you said... ",
-               handsfree.REOPENING: " The microphone is not working: trying again... "}
+               handsfree.REOPENING: " The microphone is not working: trying again... ",
+               handsfree.CAMERA: " A moment: the camera is taking a photo... "}
 
 HELP_TEXT = """\
 GETTING AROUND

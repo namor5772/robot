@@ -22,7 +22,7 @@ import queue
 import subprocess
 import threading
 
-from robot import hearing, light
+from robot import hearing, light, turns
 
 RATE = hearing.RATE
 CHUNK_BYTES = RATE * 2 // 10  # a tenth of a second of 16-bit sound
@@ -44,6 +44,10 @@ MIN_FLOOR = 40.0  # a room is never taken to be quieter than this
 LISTENING, HEARING, WORKING = "listening", "hearing", "working"
 OPENING = "opening"      # the microphone is open and settling: nothing is heard yet
 REOPENING = "reopening"  # waiting to start the recorder again
+# The microphone is closed while the webcam, whose microphone it is, takes a
+# photo (robot.turns): nothing is heard, and the light is out.
+CAMERA = "camera"
+_NOT_AFTER_PHOTO = "it could not be opened again after the camera's photo"
 LIT = (LISTENING, HEARING)  # the states in which the listening light is on
 
 # A recorder that ends by itself, or a microphone that cannot be opened when
@@ -209,6 +213,7 @@ class Ear:
         self.trouble = ""   # the last thing that went wrong without ending it
         self.note = ""      # something that went wrong and was put right
         self._not_opened = ""  # why start() could not open the microphone
+        self._camera_first = False  # start() found the camera wanted, and opened nothing
 
     def start(self) -> bool:
         """Open the microphone. False, with `problem` set, only when hearing
@@ -220,10 +225,14 @@ class Ear:
             self.problem = (f"there is no microphone recorder here, or {hearing.KEY_ENV} "
                             "is not set")
             return False
-        try:
-            self._process = self._recorder()
-        except (OSError, RuntimeError) as error:
-            self._not_opened = " ".join(str(error).split())[:200] or "no reason given"
+        if turns.camera_wanted():
+            # A photo is being taken: the thread opens the microphone after it.
+            self._camera_first = True
+        else:
+            try:
+                self._process = self._recorder()
+            except (OSError, RuntimeError) as error:
+                self._not_opened = " ".join(str(error).split())[:200] or "no reason given"
         self._thread = threading.Thread(target=self._listen, name="ear", daemon=True)
         self._thread.start()
         return True
@@ -295,12 +304,30 @@ class Ear:
         # Why there is no recorder, while one is being started again, and
         # whether one had run (it stopped) or none could be opened yet.
         why, stopped, tries = self._not_opened, False, 0
+        if process is None and self._camera_first:
+            process = self._after_camera(None)
+            if process is None:
+                why = _NOT_AFTER_PHOTO
         if process is None:
             process, tries = self._reopen(tries)
             if process is None:
                 self._give_up(why, stopped)
                 return
         while not self._stopping.is_set():
+            # The camera is wanted: the microphone is given up for the photo,
+            # but not in the middle of what somebody is saying.
+            if turns.camera_wanted() and not segmenter.hearing:
+                process = self._after_camera(process)
+                segmenter = Segmenter()  # a new recorder starts with its thump again
+                if process is None:
+                    if self._stopping.is_set():
+                        return
+                    why, stopped = why or _NOT_AFTER_PHOTO, True
+                    process, tries = self._reopen(tries)
+                    if process is None:
+                        self._give_up(why, stopped)
+                        return
+                continue
             chunk = process.stdout.read(CHUNK_BYTES)
             if len(chunk) < CHUNK_BYTES:  # the recorder has ended
                 if self._stopping.is_set():
@@ -353,6 +380,9 @@ class Ear:
             self._set_state(REOPENING)
             if self._stopping.wait(REOPEN_AFTER):
                 return None, tries
+            while turns.camera_wanted():  # not into a photo: that is what ends recorders
+                if self._stopping.wait(turns.POLL):
+                    return None, tries
             try:
                 process = self._recorder()
             except (OSError, RuntimeError):
@@ -365,6 +395,32 @@ class Ear:
             self._set_state(OPENING)  # a new recorder settles again before it hears
             return process, tries
         return None, tries
+
+    def _after_camera(self, process):
+        """Close the microphone (`process`, or None when there is none yet)
+        for the camera's photo, wait until the camera is no longer wanted,
+        and open it again at once. Returns the new recorder, or None when the
+        ear was stopped meanwhile or the microphone could not be opened."""
+        with self._lock:
+            self._process = None
+        _end(process)
+        self._set_state(CAMERA)
+        while turns.camera_wanted():
+            if self._stopping.wait(turns.POLL):
+                return None
+        if self._stopping.is_set():
+            return None
+        try:
+            process = self._recorder()
+        except (OSError, RuntimeError):
+            return None
+        with self._lock:
+            if self._stopping.is_set():  # stop() has come and gone: not for anybody
+                _end(process)
+                return None
+            self._process = process
+        self._set_state(OPENING)
+        return process
 
     def _give_up(self, why, stopped):
         """Every try has failed: listening is at an end, and `problem` says
