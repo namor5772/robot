@@ -164,6 +164,7 @@ class TheWatchAsks(TurnCase):
     def test_a_recorder_that_goes_on_means_no_photo(self):
         self.assertFalse(self.turn(busy=lambda: True))
         self.assertGreater(len(self.naps), 2)
+        self.assertFalse(turns.camera_wanted())  # the wish is taken back at once
 
     def test_the_recorder_is_arecord(self):
         with tempfile.TemporaryDirectory() as proc:

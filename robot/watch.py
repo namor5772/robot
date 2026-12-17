@@ -473,6 +473,7 @@ def camera_turn(*, needed=turns_needed, busy=recording, sleep=time.sleep,
     deadline = clock() + TURN_WAIT
     while busy():
         if clock() >= deadline:
+            turns.done()
             return False
         sleep(TURN_POLL)
     return True

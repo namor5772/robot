@@ -541,6 +541,26 @@ the owner was trying that day.
   itself, no note, no problem, and no `-71` in the kernel's log; its one
   line was a reset as the ear first opened the microphone, before any
   photo.
+- After the deploy, beside the real watch (which now asked by itself),
+  the same ear: the turns were taken, but about one in five of the
+  microphone's openings after a photo was refused (`3:1:
+  usb_set_interface failed (-71)`, "Unable to install hw params"), and
+  the ear's own next try 3 s later worked, after a "reset high-speed USB
+  device". 4 of 12 turns, then 1 of 12; and with the wish kept for 0.5 s
+  or 1.0 s after the photo, tried from a script, 1 of 12 and 3 of 12: a
+  pause after the photo is no cure, and none is in the code. So the turns
+  take the breaks from most looks (3 of 4 recordings) to about one in
+  five, and none of them in mid-speech, but they do not end them.
+- NOT cured: the webcam leaves the bus on the 3 A+ with the watch alone.
+  At 11:50:06, two minutes after the last trial had ended and with no
+  recorder anywhere, the kernel logged "USB disconnect" and "attempt
+  power cycle" after two looks that had each begun with a reset of the
+  webcam, and it stayed away. `power/control` of the device is `auto`
+  with 2,000 ms: it is put to sleep between two looks and woken by a
+  reset at each. Not tried: `on` there (a setting of the Pi, the
+  owner's), a second try at once when an opening is refused, another
+  power supply or a powered hub. `vcgencmd get_throttled` was 0x0
+  throughout.
 - Tests: `tests/__init__.py` sets `ROBOT_CAMERA_TURN_FILE=none`, so that
   an ear under test on the Pi does not close its stand-in microphone for
   the real watch's photo, and a look under test waits for nobody's

@@ -668,6 +668,10 @@ Read from the Pi that morning, and from the code.
   turn"): the look asks for the camera, a listening ear closes the
   microphone for the photo when nobody is speaking, and a look that is
   not given it is skipped. Tried live in a scratch copy: twelve photos in
-  two minutes of listening, and no recorder ended. 2,180 tests pass on
-  the desktop (168 skipped) and in the scratch copy on the 3 A+ (11
-  skipped). "Target device" still describes the Pi 4.
+  two minutes of listening, and no recorder ended. Deployed, beside the
+  real watch, about one opening in five after a photo was still refused
+  (the ear's next try worked), and at 11:50 the webcam left the bus with
+  the watch alone and no recorder anywhere: the turns make it better and
+  do not cure this board. 2,180 tests pass on the desktop (168 skipped)
+  and in the scratch copy on the 3 A+ (11 skipped). "Target device"
+  still describes the Pi 4.
