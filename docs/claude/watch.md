@@ -551,10 +551,10 @@ the owner was trying that day.
   pause after the photo is no cure, and none is in the code. So the turns
   take the breaks from most looks (3 of 4 recordings) to about one in
   five, and none of them in mid-speech, but they do not end them.
-- NOT cured: the webcam leaves the bus on the 3 A+, six times that day
-  (09:29, 10:31, 11:50, 12:39, 13:03, 13:27), each time until the Pi was
-  restarted. A restart alone brings it back (`sudo systemctl reboot`,
-  three times by the session, autostart off, nothing running);
+- NOT cured: the webcam leaves the bus on the 3 A+, seven times that day
+  (09:29, 10:31, 11:50, 12:39, 13:03, 13:27, 13:39), each time until the
+  Pi was restarted. A restart alone brings it back (`sudo systemctl
+  reboot`, five times by the session, autostart off, nothing running);
   unbinding and binding the root hub (`usb1`) does not. `vcgencmd
   get_throttled` was 0x0 throughout. What the afternoon's trials showed
   of it (the owner: "try 1 to 3"), all with no run in progress:
@@ -596,12 +596,30 @@ the owner was trying that day.
   - Both conversations the watch started in those hours (13:14 and
     13:19, each under two minutes, the webcam kept awake) left the webcam
     refusing photos soon after they ended.
-  - 3, what is left, none of it tried: the other driver for the USB
-    controller (`dtoverlay=dwc2,dr_mode=host` in `config.txt`, a setting
-    of the Pi and the owner's to allow), a powered hub between the board
-    and the webcam, a microphone that is not the webcam's, no looks at
-    all while a conversation listens, the watch off on this board, or
-    the Pi 4, which never showed any of it.
+  - It needs no microphone at all. With the settings as they come
+    (`auto`), the watch alone and nothing else, the webcam was lost at
+    13:39, two minutes after a restart: four looks, each begun with the
+    reset that wakes it, and the fifth reset failed ("VIDIOC_REQBUFS
+    returned -1 (No such device)"). Kept awake from the start of the next
+    restart (`autosuspend_delay_ms` = -1 at 31 s), again the watch alone
+    for ten minutes: four looks worked, then 28 in a row failed
+    ("VIDIOC_STREAMON ... Input/output error", 56 lines with `-71`), the
+    webcam still on the bus. The delay put back to 2,000, the next look
+    began with a reset and worked. So about one photo in five leaves the
+    webcam not answering, whatever else goes on; the microphone's
+    refusals after a photo (8 to 20 in 100) are the same thing seen from
+    the other side. Asleep between looks, it is reset before each photo,
+    which hides this until one of those resets fails. The turns do not
+    touch it: they only keep a photo out of a recording that runs.
+  - 3, what is left, none of it tried: the options of the `dwc_otg`
+    driver that take the fast interrupt's part in high-speed streams
+    away (`dwc_otg.fiq_fsm_mask=0x3` in `cmdline.txt`; it is 15 now,
+    with `fiq_enable` and `fiq_fsm_enable` on, and none of the three can
+    be changed while the Pi runs), the other driver for the controller
+    (`dtoverlay=dwc2,dr_mode=host` in `config.txt`), both settings of the
+    Pi and the owner's to allow; a powered hub between the board and the
+    webcam; the watch off on this board; or the Pi 4, which never showed
+    any of it.
 - Tests: `tests/__init__.py` sets `ROBOT_CAMERA_TURN_FILE=none`, so that
   an ear under test on the Pi does not close its stand-in microphone for
   the real watch's photo, and a look under test waits for nobody's
