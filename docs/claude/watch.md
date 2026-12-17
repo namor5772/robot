@@ -551,16 +551,57 @@ the owner was trying that day.
   pause after the photo is no cure, and none is in the code. So the turns
   take the breaks from most looks (3 of 4 recordings) to about one in
   five, and none of them in mid-speech, but they do not end them.
-- NOT cured: the webcam leaves the bus on the 3 A+ with the watch alone.
-  At 11:50:06, two minutes after the last trial had ended and with no
-  recorder anywhere, the kernel logged "USB disconnect" and "attempt
-  power cycle" after two looks that had each begun with a reset of the
-  webcam, and it stayed away. `power/control` of the device is `auto`
-  with 2,000 ms: it is put to sleep between two looks and woken by a
-  reset at each. Not tried: `on` there (a setting of the Pi, the
-  owner's), a second try at once when an opening is refused, another
-  power supply or a powered hub. `vcgencmd get_throttled` was 0x0
-  throughout.
+- NOT cured: the webcam leaves the bus on the 3 A+, six times that day
+  (09:29, 10:31, 11:50, 12:39, 13:03, 13:27), each time until the Pi was
+  restarted. A restart alone brings it back (`sudo systemctl reboot`,
+  three times by the session, autostart off, nothing running);
+  unbinding and binding the root hub (`usb1`) does not. `vcgencmd
+  get_throttled` was 0x0 throughout. What the afternoon's trials showed
+  of it (the owner: "try 1 to 3"), all with no run in progress:
+  - What goes wrong first is that the webcam stops answering: `-71` at
+    the microphone's opening (`3:1: usb_set_interface failed`) or at the
+    camera's ("Failed to set UVC probe control : -71", the photo's
+    "VIDIOC_STREAMON returned -1 (Input/output error)"). It stays so
+    until the webcam is reset: six openings in a row were refused, and
+    every look for five minutes.
+  - `power/control` of the device is `auto` with 2,000 ms: it sleeps
+    after two idle seconds and is woken by a reset of its port ("reset
+    high-speed USB device", after "Indeed it is in host mode hprt0 =
+    00001101" and "00001501"). That reset is what heals a webcam that has
+    stopped answering, and why the ear's next try 3 s later works. It is
+    also what loses it: now and then the port stays in reset ("hprt0 =
+    00001501" over and over for four seconds), then "USB disconnect" and
+    "attempt power cycle".
+  - 1, keeping it awake (`echo on` into `power/control`, by hand): worse.
+    Nothing resets it then, so the first refusal stays: the ear gave up
+    after its five tries and every photo failed until the setting was put
+    back. A reset (`sudo usbreset 046d:094c`) puts `control` back to
+    `auto`, since uvcvideo allows the sleep again when it is bound;
+    `autosuspend_delay_ms` = -1 survives a reset and keeps it awake.
+  - A reset of a webcam that answers is safe: about 140 of them by
+    `usbreset`, a second apart, and it was never lost (0.9 s each; the
+    microphone opened from 0.0 to 0.12 s after one, a photo at once). A
+    reset of one that has stopped answering is not: by hand one healed it
+    (the next look worked), and one, run by an ear at its first refusal
+    after the webcam had refused photos for five minutes, lost it.
+  - 2, a second try at once: of no use without a reset in between (the
+    six refusals in a row), and with one it is the gamble above. An ear
+    and a watch that reset the webcam themselves when it refuses
+    (`ROBOT_WEBCAM_RESET_COMMAND`), with a udev rule from `deploy.sh`
+    that keeps USB devices on a `dwc_otg` controller awake, were written
+    and passed their tests (2,205 on the desktop and in a scratch copy on
+    the Pi), and were NOT committed: the first live trial was the reset
+    that lost the webcam, and left asleep the webcam gets the same reset
+    at its next use anyway.
+  - Both conversations the watch started in those hours (13:14 and
+    13:19, each under two minutes, the webcam kept awake) left the webcam
+    refusing photos soon after they ended.
+  - 3, what is left, none of it tried: the other driver for the USB
+    controller (`dtoverlay=dwc2,dr_mode=host` in `config.txt`, a setting
+    of the Pi and the owner's to allow), a powered hub between the board
+    and the webcam, a microphone that is not the webcam's, no looks at
+    all while a conversation listens, the watch off on this board, or
+    the Pi 4, which never showed any of it.
 - Tests: `tests/__init__.py` sets `ROBOT_CAMERA_TURN_FILE=none`, so that
   an ear under test on the Pi does not close its stand-in microphone for
   the real watch's photo, and a look under test waits for nobody's

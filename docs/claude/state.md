@@ -673,5 +673,12 @@ Read from the Pi that morning, and from the code.
   (the ear's next try worked), and at 11:50 the webcam left the bus with
   the watch alone and no recorder anywhere: the turns make it better and
   do not cure this board. 2,180 tests pass on the desktop (168 skipped)
-  and in the scratch copy on the 3 A+ (11 skipped). "Target device"
-  still describes the Pi 4.
+  and in the scratch copy on the 3 A+ (11 skipped). In the afternoon, at
+  the owner's word ("try 1 to 3"): the webcam stops answering now and
+  then, a reset heals it, and a reset of a webcam that has stopped
+  answering is also what loses it for good, six times that day. Keeping
+  it awake made it worse, a second try at once is of no use, and the
+  code that resets it on purpose was written, tried and not committed
+  (see "The watch", "The camera's turn"). The session restarted the Pi
+  three times to get the webcam back, and left no setting changed.
+  "Target device" still describes the Pi 4.

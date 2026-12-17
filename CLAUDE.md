@@ -74,7 +74,8 @@ was tried and how, what failed and why, and the owner's decisions.
   into view: `watch.sh`, its timer, "Looking with YOLOE", "Every ten
   seconds", "Every twenty seconds", what a look costs. "The camera's turn": on a
   Pi 3 a photo ends the microphone's recording, so the look and the ear
-  take turns. "What the first two days cost": the looks and the
+  take turns; and why that board still loses the webcam until it is
+  restarted. "What the first two days cost": the looks and the
   conversations, part by part.
 - `docs/claude/interface.md`: "The windowed interface". "A run and the
   screen", "The screen and the keys", "The windows", "Starting by itself"
