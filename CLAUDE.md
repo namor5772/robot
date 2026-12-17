@@ -111,6 +111,12 @@ The full section, with everything that was measured, is in
   then a Raspberry Pi Zero 2 W; the owner moved the SD card (32 GB) from
   board to board. What is dated before 2026-12-07 was measured on the 3 A+,
   and before 2026-11-22 on the Zero 2 W.
+- On 2026-12-17 the owner put a backup card into the 3 A+ again, to try
+  it: look which board answers (`cat /proc/device-tree/model`). That board
+  needs `dwc_otg.fiq_fsm_mask=0x3` on its boot line (`cmdline.txt`, there
+  since that day), or the webcam stops answering and leaves the USB within
+  minutes of the watch's photos; a webcam gone from `lsusb` there comes
+  back with a restart of the Pi (see "The watch", "The camera's turn").
 - The board has four USB ports: the webcam is in one and a keyboard in
   another. The webcam's microphone is the sound card NAMED `B100`. Since
   2026-12-15 the sound comes from one speaker on an I2S amplifier on the

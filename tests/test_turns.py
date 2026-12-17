@@ -119,7 +119,8 @@ class TheController(unittest.TestCase):
         self.assertEqual(self.controller("/sys/devices/platform/soc/x.usb/usb1/1-1", None), "")
 
     def test_the_setting_decides_before_the_board_does(self):
-        with mock.patch.object(watch, "camera_controller", return_value="dwc_otg") as asked:
+        with mock.patch.object(watch, "camera_controller", return_value="dwc_otg") as asked, \
+                mock.patch.object(watch, "fiq_streams", return_value=True):
             for given, needed in (("yes", True), ("no", False), ("", True), ("perhaps", True)):
                 with mock.patch.dict(os.environ, {watch.TURNS_ENV: given}):
                     self.assertEqual(watch.turns_needed(), needed, given)
@@ -130,6 +131,44 @@ class TheController(unittest.TestCase):
         with mock.patch.object(watch, "camera_controller", side_effect=OSError("no /sys")), \
                 mock.patch.dict(os.environ, {watch.TURNS_ENV: ""}):
             self.assertFalse(watch.turns_needed())
+
+    def mask(self, text):
+        """Whether the fast interrupt has the streams, with `text` as the
+        driver's fiq_fsm_mask (None: no such file)."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "fiq_fsm_mask"
+            if text is not None:
+                path.write_text(text, encoding="ascii")
+            return watch.fiq_streams(str(path))
+
+    def test_bit_2_of_the_mask_is_the_fast_interrupts_part_in_streams(self):
+        self.assertTrue(self.mask("15\n"))   # as the driver comes
+        self.assertTrue(self.mask("7\n"))
+        self.assertFalse(self.mask("3\n"))   # dwc_otg.fiq_fsm_mask=0x3 on the boot line
+        self.assertFalse(self.mask("0x3\n"))
+        self.assertFalse(self.mask("0\n"))
+
+    def test_a_mask_that_cannot_be_read_is_taken_as_the_drivers_own(self):
+        self.assertTrue(self.mask(None))
+        self.assertTrue(self.mask("\n"))
+        self.assertTrue(self.mask("Y\n"))
+
+    def test_with_that_part_off_dwc_otg_takes_no_turns(self):
+        with mock.patch.dict(os.environ, {watch.TURNS_ENV: ""}):
+            with mock.patch.object(watch, "camera_controller", return_value="dwc_otg"):
+                with mock.patch.object(watch, "fiq_streams", return_value=False):
+                    self.assertFalse(watch.turns_needed())
+                with mock.patch.object(watch, "fiq_streams", return_value=True):
+                    self.assertTrue(watch.turns_needed())
+            # The other driver for that controller has no such mask: untried, so turns.
+            with mock.patch.object(watch, "camera_controller", return_value="dwc2"), \
+                    mock.patch.object(watch, "fiq_streams", return_value=False):
+                self.assertTrue(watch.turns_needed())
+        # And the setting still overrules what the board says.
+        with mock.patch.dict(os.environ, {watch.TURNS_ENV: "yes"}), \
+                mock.patch.object(watch, "camera_controller", return_value="dwc_otg"), \
+                mock.patch.object(watch, "fiq_streams", return_value=False):
+            self.assertTrue(watch.turns_needed())
 
 
 class TheWatchAsks(TurnCase):

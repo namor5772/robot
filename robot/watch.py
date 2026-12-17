@@ -417,8 +417,16 @@ def sound_in_use(proc="/proc") -> str:
 # off the bus (measured on the Pi 3 A+, 2026-12-17; the Pi 4's controller,
 # xhci_hcd, does both at once). There the look asks for the camera first
 # (robot.turns) and the listening ear closes the microphone for the photo.
+#
+# The cause, on dwc_otg, is the part its fast interrupt takes in high-speed
+# streams, which a webcam's picture and sound are: bit 2 of the driver's
+# fiq_fsm_mask. With `dwc_otg.fiq_fsm_mask=0x3` on the Pi's boot line that
+# part is off, the webcam does both at once (measured the same day), and no
+# turns are taken.
 TURNS_ENV = "ROBOT_WATCH_TURNS"  # yes or no; not set: by the camera's controller
 TURN_DRIVERS = ("dwc_otg", "dwc2")
+FIQ_MASK = "/sys/module/dwc_otg/parameters/fiq_fsm_mask"
+FIQ_STREAMS = 4  # bit 2: high-speed streams go through the fast interrupt
 TURN_SETTLE = 0.3  # an ear that was just opening its microphone has it by then
 TURN_WAIT = 4.0    # how long the look waits for the microphone to be closed
 TURN_POLL = 0.1
@@ -443,6 +451,17 @@ def camera_controller(device=DEVICE, sys_root="/sys", *, realpath=os.path.realpa
         path = parent
 
 
+def fiq_streams(path=FIQ_MASK) -> bool:
+    """Whether dwc_otg's fast interrupt takes part in high-speed streams:
+    bit 2 of its fiq_fsm_mask, as the driver itself reports it. True when
+    that cannot be read: the driver's own choice has the bit set."""
+    try:
+        with open(path, encoding="ascii") as source:
+            return bool(int(source.read().strip(), 0) & FIQ_STREAMS)
+    except (OSError, ValueError):
+        return True
+
+
 def turns_needed() -> bool:
     """Whether the camera and the microphone must take turns here."""
     given = os.environ.get(TURNS_ENV, "").strip().lower()
@@ -451,9 +470,12 @@ def turns_needed() -> bool:
     if given in ("no", "off", "0", "false"):
         return False
     try:
-        return camera_controller() in TURN_DRIVERS
+        driver = camera_controller()
     except OSError:
         return False
+    if driver == "dwc_otg":
+        return fiq_streams()
+    return driver in TURN_DRIVERS
 
 
 def recording(proc="/proc") -> bool:

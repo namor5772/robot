@@ -409,14 +409,20 @@ What it costs and leaves behind:
   `~/robot/.env` makes it larger, which lets the API's looks see a person
   across a room better, at twice the cost. YOLOE gains nothing by it: it
   scales every photo down to 640 x 360 before it looks.
-- On a Raspberry Pi 3 or a Zero the webcam cannot take a photo while its
-  own microphone records: the recording ends, and in the end the webcam
-  drops off the USB. There the watch and a robot that listens take turns.
-  The robot stops listening for about three seconds of every twenty while
-  the photo is taken (the listening light is out for that time), and
-  while somebody is speaking no photo is taken at all. A Pi 4 does both
-  at once and takes no turns. `ROBOT_WATCH_TURNS=yes` or `no` in
-  `~/robot/.env` overrules what the watch finds out by itself.
+- A Raspberry Pi 3 or a Zero needs one setting for the watch, which a
+  Pi 4 does not: the words `dwc_otg.fiq_fsm_mask=0x3` at the end of the
+  one line of `/boot/firmware/cmdline.txt`, and a restart. Without them
+  the webcam there stops answering after about one photo in five, a photo
+  ends a recording of its own microphone that is running, and within
+  minutes the webcam drops off the USB until the Pi is restarted. With
+  them the camera and the microphone work at the same time, as on a Pi 4.
+- On such a board without that setting the watch and a robot that listens
+  take turns, which helps and does not cure it. The robot stops listening
+  for about three seconds of every twenty while the photo is taken (the
+  listening light is out for that time), and while somebody is speaking
+  no photo is taken at all. The watch finds out by itself whether turns
+  are needed; `ROBOT_WATCH_TURNS=yes` or `no` in `~/robot/.env` overrules
+  it.
 - A conversation costs what any run of its instruction costs: on the first
   two days, 7 to 25 cents each for `JustChat` on Sonnet, more the longer it
   went. Waiting in silence costs nothing.
@@ -1766,7 +1772,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_LISTEN_LIGHT_PIN` | The GPIO number of the listening light, in place of 24; `none` for no light. |
 | `ROBOT_POWEROFF_COMMAND` | What is run in place of `sudo poweroff` after a spoken "bye" or "shut down": set it to something harmless to try that out without the Pi going off. |
 | `ROBOT_WATCH_SIZE` | The size of the watch's photo, as `1280x720`, in place of 640 x 360. In `.env`, which every look reads. A larger one helps the API's looks only: YOLOE scales every photo to 640 x 360. |
-| `ROBOT_WATCH_TURNS` | `yes`: the watch asks a listening robot to close the microphone for each photo; `no`: it never does. Not set: it does on a board whose USB cannot do both at once (a Pi 3 or a Zero). In `.env`. |
+| `ROBOT_WATCH_TURNS` | `yes`: the watch asks a listening robot to close the microphone for each photo; `no`: it never does. Not set: it does on a board whose USB cannot do both at once (a Pi 3 or a Zero without `dwc_otg.fiq_fsm_mask=0x3` on its boot line). In `.env`. |
 | `ROBOT_CAMERA_TURN_FILE` | The file through which the watch asks for the camera, in place of `robot-camera-wanted` in the temp folder; `none` for no turns. |
 | `ROBOT_WATCH_CHAT` | The instruction of the conversation the watch starts, in place of `JustChat`; set but empty, it starts none. In `.env`. |
 | `ROBOT_WATCH_DETECTOR` | What the watch's looks use: `yoloe`, YOLOE on the Pi itself, or `api`, the instruction `Watch` (the default). In `.env`. It also sets how often the watch looks (every twenty seconds with YOLOE, once a minute with the API) and how soon it ends a conversation nobody is left in (after a minute, or three). |
@@ -2034,6 +2040,10 @@ it was, and started there as the same machine, on the Wi-Fi by itself. On
   "Working on it").
 - The Pi 3 A+ has one USB port. The webcam and the keyboard's receiver need
   a hub to be in at the same time. The Pi 4 has four.
+- A Pi 3 or a Zero needs `dwc_otg.fiq_fsm_mask=0x3` at the end of the one
+  line of `/boot/firmware/cmdline.txt` for the webcam to work with the
+  watch (see "Watching"). It is on the card since 2026-12-17, when the card
+  was in a Pi 3 A+ again, and does no harm in a Pi 4.
 - Two texts tell the robot about its board, and neither follows the card by
   itself. The first sentence of the system prompt names the Pi it runs on
   (`robot/prompts.py`: a change in the repo, then a deploy). And the

@@ -8,6 +8,10 @@ So where it matters the watch asks for the camera before a photo: it writes
 a small file, the listening ear sees it, closes the microphone when nobody
 is speaking, and opens it again once the file is gone.
 
+Where the driver's fast interrupt leaves high-speed streams alone (the Pi's
+boot line has dwc_otg.fiq_fsm_mask=0x3) the fault is gone, and the watch asks
+for nothing: see watch.turns_needed.
+
 The file is all there is between the two programs. One that was left behind
 (a look that died with its photo half taken) stops counting after STALE
 seconds, so that nothing is deaf for long because of it.

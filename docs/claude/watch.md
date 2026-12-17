@@ -479,6 +479,12 @@ camera.
 Since 2026-12-17, at the owner's word ("ok do 1 now"), for the Pi 3 A+
 the owner was trying that day.
 
+In short, as it stood that evening: the turns were built in the morning
+and made it better. The cure came in the afternoon and is a setting of the
+Pi, `dwc_otg.fiq_fsm_mask=0x3` on its boot line (the last point but one
+below). With it the webcam does both at once, and the watch takes no turns:
+the code for them stays, for a `dwc_otg` board without that setting.
+
 - What it cures. The microphone is the webcam's own. On the 3 A+ (and the
   Zero 2 W: the USB controller `dwc_otg`) a photo taken while the
   microphone records can end the recording: `usb_set_interface failed
@@ -551,7 +557,7 @@ the owner was trying that day.
   pause after the photo is no cure, and none is in the code. So the turns
   take the breaks from most looks (3 of 4 recordings) to about one in
   five, and none of them in mid-speech, but they do not end them.
-- NOT cured: the webcam leaves the bus on the 3 A+, seven times that day
+- NOT cured by the turns: the webcam left the bus on the 3 A+, seven times that day
   (09:29, 10:31, 11:50, 12:39, 13:03, 13:27, 13:39), each time until the
   Pi was restarted. A restart alone brings it back (`sudo systemctl
   reboot`, five times by the session, autostart off, nothing running);
@@ -611,22 +617,61 @@ the owner was trying that day.
     the other side. Asleep between looks, it is reset before each photo,
     which hides this until one of those resets fails. The turns do not
     touch it: they only keep a photo out of a recording that runs.
-  - 3, what is left, none of it tried: the options of the `dwc_otg`
-    driver that take the fast interrupt's part in high-speed streams
-    away (`dwc_otg.fiq_fsm_mask=0x3` in `cmdline.txt`; it is 15 now,
-    with `fiq_enable` and `fiq_fsm_enable` on, and none of the three can
-    be changed while the Pi runs), the other driver for the controller
-    (`dtoverlay=dwc2,dr_mode=host` in `config.txt`), both settings of the
-    Pi and the owner's to allow; a powered hub between the board and the
-    webcam; the watch off on this board; or the Pi 4, which never showed
-    any of it.
+  - 3, what was left then: the options of the `dwc_otg` driver that take
+    the fast interrupt's part in high-speed streams away
+    (`dwc_otg.fiq_fsm_mask=0x3` in `cmdline.txt`; it was 15, with
+    `fiq_enable` and `fiq_fsm_enable` on, and none of the three can be
+    changed while the Pi runs), tried next, below; and, not tried, the
+    other driver for the controller (`dtoverlay=dwc2,dr_mode=host` in
+    `config.txt`), a powered hub between the board and the webcam, the
+    watch off on this board, or the Pi 4, which never showed any of it.
+- THE CURE: `dwc_otg.fiq_fsm_mask=0x3` on the Pi's boot line, at the
+  owner's word ("yes try boot option", about 14:00). A setting of the Pi,
+  on the SD card: at the end of the one line of
+  `/boot/firmware/cmdline.txt`, the line as it was kept beside it as
+  `cmdline.txt.before-fiq`; in force from the restart at 14:06
+  (`/sys/module/dwc_otg/parameters/fiq_fsm_mask` reads 3). To undo: take
+  the words off the line and restart.
+  - What it is: bit 2 of that mask is the part the driver's fast
+    interrupt takes in high-speed streams, which a webcam's picture and
+    sound are (the kernel's code tests `fiq_fsm_mask & (1 << 2)` for it);
+    0x3 leaves it off and keeps bits 0 and 1, for slower devices behind a
+    hub. The card may go back into the Pi 4: its USB sockets are on
+    another controller, which the option does not touch.
+  - Measured after it, the webcam kept awake so that no reset on waking
+    could hide anything, clear of the watch's own photo, no run in
+    progress: 46 photos one after another, none failed (before: four,
+    then none worked); 10 recordings of 10 s with a photo 2 s in, all
+    whole (before: 3 of 4 ended); 20 openings of the microphone right
+    after a photo, all opened (before: 8 to 20 in 100 refused). No `-71`,
+    no reset and no disconnect in the kernel's log.
+  - Then, with the sleep setting as it comes, a real ear (its
+    transcriber a stand-in) for 200 s with 20 photos taken straight
+    through its listening, no camera asked for: none failed, its recorder
+    never ended, no note, no kernel line. And before those trials, by
+    chance, a conversation the watch had started with the owner at 14:09,
+    six minutes, twelve things heard, about fifteen turns for a photo: no
+    warning in the chat and no kernel line either.
+  - With it the Pi's log showed one "reset high-speed USB device" in the
+    first 25 minutes after the restart, where every look had begun with
+    one: the webcam still sleeps (its `runtime_suspended_time` grows) and
+    now wakes without a reset.
+  - So the watch takes no turns there any more: `watch.turns_needed` asks
+    `fiq_streams` on a `dwc_otg` controller, which reads that mask (a
+    mask that cannot be read counts as the driver's own, 15). `dwc2`
+    still means turns, untried as it is, and `ROBOT_WATCH_TURNS` still
+    overrules both. The ear's part is unchanged: it gives the microphone
+    up whenever a look asks, and no look asks.
+  - Not known: how it holds over days. A card made from an image older
+    than 2026-12-17 14:00 has no such line, and the watch takes turns
+    again there by itself, with what is above.
 - Tests: `tests/__init__.py` sets `ROBOT_CAMERA_TURN_FILE=none`, so that
   an ear under test on the Pi does not close its stand-in microphone for
   the real watch's photo, and a look under test waits for nobody's
-  recorder. `tests/test_turns.py` (29) has the file, the controller read
-  from stand-in paths, the look that asks, waits and is skipped, and the
-  ear that gives the microphone up, not in mid-speech, and opens it
-  again.
+  recorder. `tests/test_turns.py` (32) has the file, the controller and
+  the mask read from stand-in paths, the look that asks, waits and is
+  skipped, and the ear that gives the microphone up, not in mid-speech,
+  and opens it again.
 
 ## What it waits for
 

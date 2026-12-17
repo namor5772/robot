@@ -685,4 +685,13 @@ Read from the Pi that morning, and from the code.
   minutes after a restart. So on this board the watch itself is what
   loses the webcam, and with it the microphone. The session restarted
   the Pi five times to get the webcam back, and left no setting changed.
-  "Target device" still describes the Pi 4.
+  Then the cure, at the owner's word ("yes try boot option"):
+  `dwc_otg.fiq_fsm_mask=0x3` on the Pi's boot line, in force from the
+  restart at 14:06. After it 46 photos in a row, 10 recordings with a
+  photo in each and 20 openings of the microphone right after a photo
+  all went through, a real ear listened through 20 photos, and a
+  conversation of the owner's ran six minutes beside the watch with no
+  warning; the kernel logged no error. The watch reads the driver's mask
+  and takes no turns where that part is off (2,183 tests on the desktop,
+  168 skipped, and on the Pi, 3 skipped). "Target device" has a point
+  for the 3 A+ now.

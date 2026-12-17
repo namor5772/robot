@@ -2,6 +2,25 @@
 
 Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 
+- On 2026-12-17 the owner put a backup card (an image of the day before)
+  into the Raspberry Pi 3 Model A+ again, "trying" it (`Raspberry Pi 3
+  Model A Plus Rev 1.1`, 415 MB usable, 414 MB of swap, another address
+  from the router). What that board needs and the Pi 4 does not:
+  - `dwc_otg.fiq_fsm_mask=0x3` at the end of the one line of
+    `/boot/firmware/cmdline.txt`, there since that day at the owner's
+    word (the line before it is `cmdline.txt.before-fiq`). Without it the
+    webcam on that board's USB controller (`dwc_otg`) stops answering
+    after about one photo in five and in the end leaves the bus until the
+    Pi is restarted; the watch, with a photo every twenty seconds, lost
+    it within minutes, seven times that day. With it the camera and the
+    microphone work at the same time, as on the Pi 4. All of it, measured,
+    is in `docs/claude/watch.md`, "The camera's turn". The option is on
+    the card, so it goes with the card to another board, where it does no
+    harm; a card made from an older image does not have it.
+  - A webcam that is gone from `lsusb` there comes back with a restart
+    of the Pi (`sudo systemctl reboot`); it need not be plugged in again.
+  - One USB port: the webcam or a keyboard, not both without a hub.
+  - The unit tests take about 110 s there (2,183 on that day).
 - Raspberry Pi 4 Model B (`Raspberry Pi 4 Model B Rev 1.5`, the 4 GB one)
   since 2026-12-07. The owner moved the SD card from the 3 A+ and told a
   session of it the next morning ("I did change the Pi recently"), when
