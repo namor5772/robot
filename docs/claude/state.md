@@ -741,3 +741,12 @@ Read from the Pi that morning, and from the code.
   for the listening light said "Being wired" and now says that it was
   wired that day. 2,320 tests pass on the laptop (81 skipped). The Pi
   was still not to be reached: nothing was deployed.
+- 2026-12-22, on the laptop: the owner asked for the plan of the head to
+  be saved "for the next converation so that i can see itt". It had been
+  in `docs/claude/head.md` since the day before. Added for that, with no
+  code changed: the README's "Turning the head" has the servos' power and
+  the order of building in short and names that file; "The head" has a
+  list of what was asked of the owner and is not yet answered; and a
+  memory of Claude's says where the plan is and that a later conversation
+  is to show it, not just name it. 2,320 tests pass on the laptop (81
+  skipped). The Pi was still not to be reached.

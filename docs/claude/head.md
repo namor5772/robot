@@ -44,6 +44,36 @@ Nothing below was possible on 2026-12-21. In this order:
    "Tools" in `agent.md`), and a paid check on Haiku that the robot turns
    its head when asked.
 
+### Asked of the owner, not yet answered
+
+Gathered on 2026-12-22, when the owner asked for the plan to be saved "for
+the next converation so that i can see itt". Each was put to the owner in
+a reply of 2026-12-21. An answer goes to its own place in these notes and
+comes off this list.
+
+1. How the bench supply feeds the Pi: through the header's pins 2 and 4
+   with its ground on 14 and 30, or by the Pi's own power socket. The
+   picture's two dashed rings wait for it (see "Target device", "The
+   header's pins").
+2. What the bench supply can give at the most. About 4 A is the worst
+   case with the servos on it (see "The servos' power, from the bench
+   supply").
+3. The wording of the two tools' descriptions, shown to the owner for
+   approval (see "The code"). The defaults were listed with it: pan
+   positive to the robot's right and tilt positive up, 60 degrees a
+   second, 1,000 to 2,000 us for a servo that is not tuned.
+4. Whether a spoken "bye" should let the servos go before the Pi powers
+   off. Not built (see "What is not known until it is tried").
+5. Which saved instructions should block `move_head` and `head_position`
+   once a servo is tuned. The watch's `JustChat` and the autostart's run
+   would be offered them; `Zero state chat` and `Watch` block neither.
+6. I2C switched on on the Pi: by a session at the owner's word, or by the
+   owner (`sudo raspi-config nonint do_i2c 0`).
+
+Where the owner sees the plan: the README's "Turning the head" has it in
+short (the wiring, the servos' power, the order of building) and names
+this file for the whole of it; "The header's pins" there has the picture.
+
 ### The parts
 
 The owner has both. What is said of them here was read on 2026-12-21 from

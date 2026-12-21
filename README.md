@@ -1398,6 +1398,51 @@ Where the four pins are, and what the others hold, is drawn under "The
 header's pins" in "Setup on the Pi". Pin 1 sits right beside the two 5 V
 pins: count twice.
 
+**The servos' power.** They can run from the bench supply that feeds the
+Pi, at 5.1 V, with four things minded:
+
+- The driver board's screw terminal gets a pair of wires of its own from
+  the supply's terminals, 22 AWG or thicker and short. Not the Pi's 5V
+  pins, and not the wires that feed the Pi.
+- The supply's current limit has to cover everything at its worst at once,
+  about 4 A: the Pi 4 with the webcam 1.5 to 2 A, the amplifier up to
+  0.8 A, two servos held against their stops about 1.5 A. What is really
+  drawn is 1 to 1.5 A. A supply that reaches its limit lowers its voltage,
+  and the Pi then fails.
+- An electrolytic capacitor of 470 to 1,000 uF, for 10 V or more, in the
+  place the driver board has for one.
+- The first time the servos get power: the Pi on its own power adapter,
+  and the bench supply for the driver board alone, limited to about 1 A. A
+  mistake in the wiring then costs nothing. Never the adapter and the
+  bench supply on the Pi's 5 V together.
+
+**The order of building.** Nothing moves before step 5. The `head.sh`
+commands are in the table below.
+
+1. Solder the driver board's pins: the 6-pin header, the screw terminal,
+   one block of servo pins, the capacitor.
+2. With the Pi off, the four wires of the table above. No servo power and
+   no servo yet.
+3. Pi on, and I2C switched on (the command above). `head.sh check` then
+   says that the board answers and that "what was written came back".
+4. The servos' power, with no servo in yet: 5.1 V measured between the
+   board's V+ and GND rows.
+5. The pan servo in channel 0, the mount standing free with nothing on it.
+   `head.sh pulse 0 1500` (it jumps to about its middle, this once), then
+   small moves such as `head.sh by 0 10`, then `head.sh tune pan`.
+6. The tilt servo in channel 1, the same way: `head.sh tune tilt`.
+7. `head.sh sweep pan` and `head.sh sweep tilt`: the whole range, slowly.
+   Look, listen, and read the supply's display.
+8. From the first tuning that is saved, every run that starts is offered
+   the two tools (further down).
+9. The webcam on the mount. Then the limits once more (`tune`), because
+   its cable now pulls.
+10. One supply for everything.
+
+The whole plan, with its reasons, what the parts' data sheets say, what is
+still to be tried and what is still asked of you, is in
+[`docs/claude/head.md`](docs/claude/head.md).
+
 The servos are tried and tuned by hand with `head.sh` (by name at the Pi's
 prompt; in full, `bash ~/robot/scripts/head.sh`):
 
