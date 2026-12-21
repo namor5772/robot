@@ -695,3 +695,9 @@ Read from the Pi that morning, and from the code.
   and takes no turns where that part is off (2,183 tests on the desktop,
   168 skipped, and on the Pi, 3 skipped). "Target device" has a point
   for the 3 A+ now.
+- 2026-12-21: the owner wired the listening light and tried it (a green
+  LED of 2.06 V, 150 Ohm, 2.2 kOhm to the transistor's base; see
+  "Hands-free", "The listening light"). It blinked briefly after some
+  spoken replies: the ear lit it again between handing the words over
+  and being stopped. An ear that has handed words over now leaves it
+  out. 2,184 tests pass on the desktop (168 skipped).

@@ -432,13 +432,26 @@ class TheListeningLight(unittest.TestCase):
 
     def test_it_stays_on_while_hearing_and_is_out_while_the_words_are_worked_out(self):
         during = []
-        ear = self.ear(FakeRecorder(SAID), lambda wav: during.append(self.lit()) or "Hello.")
+        ear = self.ear(FakeRecorder(SAID), lambda wav: during.append(self.lit()) or "")
         ear.start()
-        self.assertTrue(until(lambda: ear.take() == "Hello."))
+        # No words in it: the listening goes on, and the light says so.
         self.assertTrue(until(lambda: len(self.switched) == 4))
         self.assertEqual(during, [False])
         self.assertEqual(self.switched, [(False, 0), (True, LEAD_IN_CHUNKS + 1),
                                          (False, len(SAID)), (True, len(SAID))])
+
+    def test_it_stays_out_once_words_have_been_handed_over(self):
+        # Whoever waits takes the words and stops the ear a moment later: lit
+        # in between, the light blinked after every spoken reply.
+        recorder = FakeRecorder(SAID)
+        ear = self.ear(recorder, lambda wav: "Hello.")
+        ear.start()
+        self.assertTrue(until(lambda: ear.take() == "Hello."))
+        recorder.give([chunk(ROOM)] * 3)  # the ear is still fed until it is stopped
+        self.assertTrue(until(lambda: self.fed == len(SAID) + 3))
+        ear.stop()
+        self.assertEqual(self.switched, [(False, 0), (True, LEAD_IN_CHUNKS + 1),
+                                         (False, len(SAID))])
 
     def test_stopping_puts_it_out_and_it_stays_out(self):
         ear = self.ear(FakeRecorder(stream((5, ROOM))))

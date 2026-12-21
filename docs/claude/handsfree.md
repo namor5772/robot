@@ -491,7 +491,8 @@ as it was written on 2026-12-04, and where the two differ, "Built" holds.
   nothing without `pinctrl`, a failure said once. `TheListeningLight` in
   `tests/test_handsfree.py` (6) counts the chunks fed at each switch: out
   at 0, on after chunk 11 (`LEAD_IN_CHUNKS + 1`), out when the utterance
-  is handed over and on again after the words, out at `stop()` and when a
+  is handed over and on again after the words (until 2026-12-21: below),
+  out at `stop()` and when a
   recorder ends, on again 11 chunks into the new one, never touched by an
   ear that cannot start, and a failing light still hears. 2,120 tests
   pass on the desktop (168 skipped) and in a scratch copy on the Pi (11).
@@ -512,6 +513,23 @@ as it was written on 2026-12-04, and where the two differ, "Built" holds.
 - Wiring as in the plan below: pin 4 (5V), pin 18 (GPIO24), pin 20 (GND).
   The amplifier is on pins 2, 6, 12, 35 and 40, and its driver holds
   GPIO4 (pin 7), none of which the light uses.
+- The LED was wired and tried by the owner on 2026-12-21, as planned: an
+  ordinary green one (2.06 V measured across it), 2.2 kOhm to the
+  transistor's base, and 220 Ohm for the LED at first (about 13 mA, "a
+  little dull"), then the plan's 150 Ohm (about 19 mA).
+- A blink after a spoken reply, seen by the owner that day ("the green
+  LED goes off (as it should) but then it sometimes briefly blinks"),
+  and put right. The ear went back to `listening` as soon as it had put
+  the words where `take()` finds them, and whoever waits looks there
+  every tenth of a second and then stops the ear: the light was on for
+  whatever was left of that tenth, so sometimes long enough to see. Since
+  then an ear that has handed words over does not light it again
+  (`Ear._handed`). What is said in that moment is dropped with the ear
+  anyway, so a light there invited speech nobody hears. A piece without
+  words still puts it back on. The ear's `state` is as it was
+  (`listening` after the words): only the light differs.
+  `TheListeningLight` has a test for it (7 now), and the one that had
+  the light "on again after the words" now gives no words.
 
 ### The plan (2026-12-04)
 

@@ -208,6 +208,10 @@ class Ear:
         # (until then the light is not this ear's to touch), then whether it is on.
         self._lit = None
         self._light_lock = threading.Lock()  # stop() puts it out while the thread runs
+        # Words have been handed over: whoever waits takes them and stops the
+        # ear a moment later, and what is said meanwhile is dropped. The light
+        # stays out from then on, or it blinks between the two.
+        self._handed = False
         self.state = OPENING
         self.problem = ""   # why listening ended, when it ended by itself
         self.trouble = ""   # the last thing that went wrong without ending it
@@ -279,11 +283,12 @@ class Ear:
         """Switch the listening light to `on`, when this ear has the microphone
         (`first`: it has just been shown to have it, and the light is put out to
         begin with, in case a program that died left it on). Never on once the
-        ear is being stopped. A light that cannot be switched is said once."""
+        ear is being stopped or has handed words over. A light that cannot be
+        switched is said once."""
         with self._light_lock:
             if self._lit is None and not first:
                 return
-            on = on and not self._stopping.is_set()
+            on = on and not self._stopping.is_set() and not self._handed
             if on == self._lit:
                 return
             self._lit = on
@@ -363,6 +368,7 @@ class Ear:
             if self._stopping.is_set():
                 return
             if text:
+                self._handed = True
                 self._heard.put(text)
             else:
                 segmenter.not_speech()
