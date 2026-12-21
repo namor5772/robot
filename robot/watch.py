@@ -870,6 +870,13 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
         # it, or starts the conversation. Another run has the one microphone.
         waits = "no chat yet" if silent else "not said yet"
         return True, f"{seen}, {waits}: {used} in use{more}"
+    if chat and seen == NOBODY and not ended_note.exists() and chat_running():
+        # The sound is free because the robot is busy with a reply, and the
+        # conversation goes on: it will listen again, so the sentence would
+        # not be true yet. Not written down: it is said by the look that ends
+        # the conversation, and never if they are back or end it themselves
+        # (the owner's word, 2026-12-21).
+        return True, f"{seen}, not said yet: the chat still runs{more}"
     if silent:
         write_state(datadir, seen, now)
         # One at a time: the name of a second one would be free, so the look

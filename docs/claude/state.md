@@ -702,4 +702,8 @@ Read from the Pi that morning, and from the code.
   and being stopped. An ear that has handed words over now leaves it
   out. 2,184 tests pass on the desktop (168 skipped) and on the 3 A+ (3
   skipped), where the pin, read while an ear handed words over, stayed
-  low until the stop.
+  low until the stop. Later that day, at the owner's word: the watch no
+  longer says "I see nobody so I'll stop listening" while its
+  conversation still runs (seen gone mid-reply, the sound free); the
+  look that ends the conversation says it (see "The watch"). 2,185
+  tests pass on the desktop (168 skipped).

@@ -502,19 +502,39 @@ class TheConversation(WatchCase):
         self.assertEqual(self.said, [])
         self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
 
-    def test_seen_gone_while_the_chat_still_runs_it_is_said_as_before(self):
+    def test_seen_gone_while_the_chat_still_runs_it_is_not_said_until_the_chat_is_ended(self):
+        # The sound is free because the robot is busy with a reply: it will
+        # listen again, so "I'll stop listening" is not true yet (the owner's
+        # word, 2026-12-21). The look that ends the conversation says it.
         self.look("PERSON")
-        worked, line = self.look("NOBODY", minute=1)  # the sound free: mid-reply
-        self.assertEqual(line, "nobody: said 'I see nobody so I'll stop listening'")
+        for minute in (1, 2, 3):
+            worked, line = self.look("NOBODY", minute=minute)
+            self.assertEqual(line, "nobody, not said yet: the chat still runs")
+        self.assertEqual(self.said, [])
+        self.assertEqual(watch.read_state(self.datadir)["seen"], "person")
+        worked, line = self.look("NOBODY", minute=4)
+        self.assertEqual(line, "nobody: said 'I see nobody so I'll stop listening'; "
+                               "ended the chat: nobody for 3 min")
+        self.assertEqual(self.said, ["I see nobody so I'll stop listening"])
+        self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
+
+    def test_gone_mid_reply_and_ending_it_themselves_nothing_is_said(self):
+        self.look("PERSON")
+        self.look("NOBODY", minute=1)  # mid-reply: held
+        self.chat_is_running = False   # they said stop from across the room
+        worked, line = self.look("NOBODY", minute=2)
+        self.assertEqual(line, "nobody: nothing said, no conversation was running")
+        self.assertEqual(self.said, [])
 
     def test_no_second_chat_while_the_first_is_running(self):
         # Gone and back within the three minutes, the sound free each time
-        # (the robot was working on a reply): greeted, but the chat that is
-        # still running is the one they have.
+        # (the robot was working on a reply): nothing was said of their
+        # going, and the chat that is still running is the one they have.
         self.look("PERSON")
         self.look("NOBODY", minute=1)
         worked, line = self.look("PERSON", minute=2)
-        self.assertEqual(line, "person: the chat is still running")
+        self.assertEqual(line, "person, as before")
+        self.assertEqual(self.said, [])
         self.assertEqual(self.chats, [("start", "JustChat")])
 
     def test_a_person_who_is_heard_talking_is_there_whatever_the_camera_saw(self):

@@ -39,7 +39,17 @@ is. The owner approved the plan below before it was built.
   conversation. Do that omission ONLY in that case!" The rule in
   `look`, for a change to nobody with a conversation configured:
   - a conversation of the watch's is running (seen gone while the robot
-    was busy with a reply, the sound free): said, as before;
+    was busy with a reply, the sound free): said, as before, until
+    2026-12-21. Since then it is NOT said there, at the owner's word
+    ("Do that fix"): the conversation goes on and listens again, with
+    the listening light on, for up to a minute after a sentence that
+    says it will stop. The line reads `nobody, not said yet: the chat
+    still runs`, and the state is not written, so the look that ends
+    the conversation says the sentence (the next point). Somebody who
+    is back before that, or ends the conversation themselves, hears
+    nothing of it. Found by reading: the owner had asked about a light
+    that stayed on after the sentence, which turned out not to have
+    happened ("I think i was mistaken"), and was told of this case;
   - the watch itself has ended one for nobody and not yet said so (the
     note `chat_ended.txt` beside the photo, written when `end_chat`
     worked, removed when the sentence is said or a person is seen
@@ -687,7 +697,9 @@ the code for them stays, for a `dwc_otg` board without that setting.
 - Beside a hands-free run that means: the watch is silent for as long as
   the robot waits for speech, which is most of the time. Its sentence
   comes at a look that falls while the robot is working on a reply, or
-  after the run has ended. The owner was told so.
+  after the run has ended. The owner was told so. (Since 2026-12-21 the
+  sentence for nobody is no longer said while the watch's own
+  conversation runs: see the rule in `look`, at the top.)
 - The first version (the same morning) did no look at all while any run
   was in progress, and `autostart.sh boot` started no interface while the
   watch was on. The owner asked whether that was needed, was given the
