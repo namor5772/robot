@@ -700,4 +700,6 @@ Read from the Pi that morning, and from the code.
   "Hands-free", "The listening light"). It blinked briefly after some
   spoken replies: the ear lit it again between handing the words over
   and being stopped. An ear that has handed words over now leaves it
-  out. 2,184 tests pass on the desktop (168 skipped).
+  out. 2,184 tests pass on the desktop (168 skipped) and on the 3 A+ (3
+  skipped), where the pin, read while an ear handed words over, stayed
+  low until the stop.

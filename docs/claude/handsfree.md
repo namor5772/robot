@@ -529,7 +529,14 @@ as it was written on 2026-12-04, and where the two differ, "Built" holds.
   words still puts it back on. The ear's `state` is as it was
   (`listening` after the words): only the light differs.
   `TheListeningLight` has a test for it (7 now), and the one that had
-  the light "on again after the words" now gives no words.
+  the light "on again after the words" now gives no words. On the Pi
+  (the 3 A+) after the deploy, no run in progress: all 2,184 tests pass
+  (3 skipped), and with the real GPIO24, sound from a stand-in at real
+  pace, a stand-in transcriber of 0.5 s and a waiter that takes the
+  words and stops the ear only half a second later, `pinctrl get 24`
+  read every 15 ms: high from 1.02 s (`listening`) through `hearing`,
+  low from 3.94 s (`working`), and low in all 32 readings between the
+  words (4.45 s, the state `listening` again) and the stop (4.95 s).
 
 ### The plan (2026-12-04)
 
