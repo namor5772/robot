@@ -62,7 +62,8 @@ What it can do, in short:
 - [Backing up the Pi](#backing-up-the-pi)
 - [Getting back on the Wi-Fi](#getting-back-on-the-wi-fi)
 - [Working on it](#working-on-it), [Files](#files) and
-  [Setup on the Pi](#setup-on-the-pi)
+  [Setup on the Pi](#setup-on-the-pi), with a
+  [picture of the header's pins](#the-headers-pins)
 
 Commands are shown in full, as `bash ~/robot/scripts/chat.sh`. At the Pi's
 own prompt the six scripts typed by hand can be started by name from any
@@ -1393,6 +1394,9 @@ over two wires (I2C).
 
 The pan servo goes in the board's channel 0 and the tilt servo in channel 1.
 I2C is switched on once on the Pi: `sudo raspi-config nonint do_i2c 0`.
+Where the four pins are, and what the others hold, is drawn under "The
+header's pins" in "Setup on the Pi". Pin 1 sits right beside the two 5 V
+pins: count twice.
 
 The servos are tried and tuned by hand with `head.sh` (by name at the Pi's
 prompt; in full, `bash ~/robot/scripts/head.sh`):
@@ -2050,6 +2054,7 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
 - `robot/tui/`: the windowed interface. `app.py`: the main window and how a run and the screen work side by side. `editor.py`, `skillsui.py`, `memoryui.py`, `promptsui.py`: the Instruction Editor, the Skills Manager, the Memories window and the System Prompts window. `widgets.py`, `dialogs.py`: buttons, lists, text boxes and small windows. `screen.py`: the screen and the keyboard (curses). `text.py`: wrapping and editing text.
 - `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`: the tmux launchers for the chat and the windowed interface. `scripts/child-window.sh`: what a child run's window runs (started by `run_instruction`, not by hand). `scripts/deploy.sh`: run on the Pi to update it. `scripts/wifi-reconnect.sh`: the `robot-wifi` service, which puts the Pi back on the Wi-Fi. `scripts/autostart.sh`: the switch for starting the interface and its run when the Pi starts, and what the `robot-autostart` service runs. `scripts/watch.sh`: the switch of the watch, and what its timer runs. `scripts/head.sh`: trying and tuning the head's servos by hand. `scripts/pi_photo.py`: run on a PC, fetches a photo from the Pi and opens it. `scripts/pi_sound.py`: the same for a sound recording, which it plays. `scripts/yoloe_export.py`: run on a PC with the yoloe project's Python, makes the model YOLOE's looks use and copies it to the Pi.
 - `TOOLS_REFERENCE.txt`: every tool the robot can be offered, described in full.
+- `docs/header-pins.svg`: the picture of the Pi's header and what is on each pin (see "The header's pins").
 - `tests/`: the test suite. `CLAUDE.md`: the rules and the layout for Claude Code sessions; `docs/claude/`: their detailed notes, one file per topic.
 - `requirements.txt`: the two packages the program needs beyond Python itself, `anthropic` and `python-dotenv`, each pinned to one version. `requirements-yoloe.txt`: numpy, Pillow and onnxruntime, for the watch's YOLOE alone. `.gitattributes`: Unix line endings for the scripts.
 
@@ -2064,7 +2069,7 @@ The robot as it stands:
 | Card | 32 GB SD card. |
 | Camera and microphone | A Logitech Brio 100 webcam on a USB port. |
 | Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered by the Pi: Vin to pin 2 (5V), GND to pin 6, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). SD and GAIN are not connected (SD wired to GPIO4 made speech crackle). `/boot/firmware/config.txt` has `dtoverlay=max98357a`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. Two capacitors (100 uF and 100 nF) across Vin and GND at the amplifier. |
-| Listening light | Being wired (December 2026): a green LED switched by an NPN transistor (BC547, BC337, 2N3904 or 2N2222). Pin 4 (5V) to a 150 Ohm resistor to the LED's long leg; the LED's short leg to the collector; pin 18 (GPIO24) to a 2.2 kOhm resistor to the base; the emitter to pin 20 (GND). |
+| Listening light | Wired on 2026-12-21: a green LED switched by an NPN transistor (BC547, BC337, 2N3904 or 2N2222). Pin 4 (5V) to a 150 Ohm resistor to the LED's long leg; the LED's short leg to the collector; pin 18 (GPIO24) to a 2.2 kOhm resistor to the base; the emitter to pin 20 (GND). |
 | Head | Not built yet (December 2026): the webcam on a pan-tilt mount with two servos, on a PCA9685 driver board on I2C (pins 1, 3, 5 and 9). See "Turning the head". |
 | Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi; one is attached. |
 | Network | Wi-Fi. The Pi is `robot.local`, and its address comes from the router. |
@@ -2095,6 +2100,32 @@ board.
   `export PATH="$HOME/robot/scripts:$PATH"`. It holds at the Pi's prompt
   (the screen or `ssh pi`), not for a command given to ssh: there the full
   form stays, `ssh -t pi "bash ~/robot/scripts/chat.sh"`.
+
+### The header's pins
+
+![The Pi's 40-pin header seen from above, the SD card's end up, with what is on each pin](docs/header-pins.svg)
+
+The picture shows the Pi's 40-pin header from above, turned so that the SD
+card's end is up. Pin 1 is then at the top left: the odd pins are the row
+away from the board's edge, the even pins the row at the edge, and pins 1
+and 2 are the pair nearest the SD card.
+
+- A full disc is a pin with a wire on it: the amplifier's five and the
+  listening light's three.
+- A ring is a pin that is planned and not wired yet: the four of the head's
+  servo board (see "Turning the head").
+- A dashed ring is not confirmed: the bench supply's ground on pins 14 and
+  30, and its 5 V into pins 2 and 4, hold only if the Pi is fed through the
+  header and not by its USB-C socket.
+- A grey pin has no wire and is not free all the same. Pins 7 and 38 are
+  held by the sound drivers, and pins 27 and 28 are kept by the Pi for
+  add-on boards.
+
+Pin numbers are not GPIO numbers. `pinctrl` and the program count by GPIO,
+so the listening light, on pin 18, is GPIO24. The picture was drawn on
+2026-12-21 from this project's notes, with the pins' names from Raspberry
+Pi's documentation; the Pi itself could not be asked that day. It is a text
+file (SVG): a pin that is taken or freed is a changed word or two in it.
 
 ### Another board
 

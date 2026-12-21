@@ -26,8 +26,10 @@ was tried and how, what failed and why, and the owner's decisions.
 - `docs/claude/hardware.md`: "Target device" in full. The move from the Pi
   Zero 2 W to the 3 A+ and on to the Pi 4, temperature and throttling, the
   swap, the SD card,
-  its backup image and how a card is copied and enlarged. At its end, a
-  planned change: running from a battery (not built).
+  its backup image and how a card is copied and enlarged. "The header's
+  pins": which pin of the 40-pin header has what, and the picture of it
+  (`docs/header-pins.svg`, in the README). At its end, a planned change:
+  running from a battery (not built).
 - `docs/claude/testing.md`: the rest of "Running and testing". The three
   kinds of test of the windowed interface and how to drive it by hand in a
   tmux of the check's own, PowerShell on the desktop, detached jobs on the
@@ -536,6 +538,12 @@ which file formats match is in `docs/claude/origin.md`.
   of the Pi's (`head.py`; see "The head" for what is wired). No other
   motor, no sensor and no camera is wired into the code. Ask before
   assuming any hardware that is not listed here.
+- Which pin of the Pi's header has what is in "Target device" ("The
+  header's pins") and drawn in `docs/header-pins.svg`, which the README
+  shows and the owner wires from. A pin that is taken, freed, or wired at
+  last changes the picture, that table and the README in the same commit.
+  The picture is seen from above with the SD card's end up, pin 1 at the
+  top left: never mirror or turn it.
 - Attached since 2026-11-20: a Logitech Brio 100 webcam on one of the Pi's
   USB ports, `/dev/video0`; its microphone is a USB sound card. Its
   driver, its formats and the command that takes a photo are in

@@ -31,7 +31,9 @@ Nothing below was possible on 2026-12-21. In this order:
 2. The deploy, and the unit tests there. Three tests of `tests/test_head.py`
    run on the Pi alone (the bus's file, its lock): they have never run.
 3. Read, changing nothing: is there a `/dev/i2c-1`, is the user in the
-   group `i2c` (`id`), is `i2c-tools` there (`which i2cdetect`).
+   group `i2c` (`id`), is `i2c-tools` there (`which i2cdetect`). And
+   `pinctrl get 2,3,4,18,19,20,21,24`, for the picture of the header (see
+   "Target device", "The header's pins": pin 38, GPIO20, was never read).
 4. I2C switched on: a setting of the Pi, the owner's to ask for (see "The
    order of building", step 3).
 5. With the board wired: `bash ~/robot/scripts/head.sh check`. Its line
@@ -102,12 +104,11 @@ All of it with the Pi off and the bench supply off.
 | V+ (the pin beside VCC) | not connected | The servos' power comes in at the screw terminal |
 | The screw terminal, + and - | The bench supply's own two terminals, by a pair of wires of its own | The servos' power (next section) |
 
-- Pins 1, 3, 5 and 9 are free. Taken on the header by these notes: 2 and 4
-  (5 V: the amplifier and the listening light, or the feed from the bench
-  supply), 6, 12, 35 and 40 (the amplifier), 7 (held by the amplifier's
-  driver, nothing wired), 18 and 20 (the light), and 14 and 30 if the Pi
-  is fed through the header as was talked through on 2026-12-16 (see
-  "State on 2026-11-28"). Which feed is built a session has not seen.
+- Pins 1, 3, 5 and 9 are free. What every other pin has is in "Target
+  device", "The header's pins", and drawn in `docs/header-pins.svg` (in
+  the README), which the owner asked for the same day: the four of this
+  table are its rings. Once they are wired they become full discs there
+  (class `head plan` to `head`), in the commit that says so here.
 - Where they are: the header's odd pins are the row away from the board's
   edge. Counted from the SD card's end, pin 1 is the first of that row, 3
   the second, 5 the third and 9 the fifth; the fourth, pin 7, stays empty.

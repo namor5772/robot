@@ -729,4 +729,15 @@ Read from the Pi that morning, and from the code.
   limits and not the steps on the way, which begin where the chip or the
   position file says the servo stands: put right before the push (a move
   now begins at the limit), with three tests that fail without it. 2,310
-  tests pass on the laptop (81 skipped). Nothing was deployed.
+  tests pass on the laptop (81 skipped). Nothing was deployed. Then, at
+  the owner's word ("make the picture of the header with the taken
+  pins"): `docs/header-pins.svg`, the 40-pin header from above with what
+  is on each pin, in the README under "The header's pins" (see "Target
+  device", "The header's pins", which has the same by pin in words). Its
+  names were held against Raspberry Pi's documentation, read that day.
+  Two things in it no session has seen: whether the bench supply feeds
+  the Pi through pins 2 and 4 with its ground on 14 and 30, and pin 38,
+  which the sound driver holds by the kernel's source. The README's row
+  for the listening light said "Being wired" and now says that it was
+  wired that day. 2,320 tests pass on the laptop (81 skipped). The Pi
+  was still not to be reached: nothing was deployed.

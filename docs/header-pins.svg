@@ -1,0 +1,392 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The Pi's 40-pin header and what is on each pin: the picture in README.md
+  ("The header's pins"). It is kept by hand. Every pin is one <g class="pin ...">:
+
+    who has it   amp, light, head, feed, held (no wire, but not free), free
+    how sure     no word: wired (a full disc)
+                 plan: planned, not wired yet (a ring)
+                 unsure: not confirmed (a dashed ring)
+    its texts    the number, the name, and what is on it
+
+  When a pin is taken or freed: change its classes and its last <text>, give
+  it a <rect class="band"> as its neighbours have (or take that out), and
+  change the legend if a new owner came. Then look at the picture in a browser.
+  The pins' names are Raspberry Pi's own ("40-pin GPIO header" in its
+  documentation). data-pin and data-name repeat them for
+  tests/test_header_picture.py, which holds every pin to its name, its row
+  and its column, and the pins the code uses to their owners.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1128" viewBox="0 0 1000 1128"
+     role="img" aria-labelledby="title desc">
+<title id="title">The robot's Raspberry Pi: its 40-pin header and what is on each pin</title>
+<desc id="desc">Two columns of twenty pins, seen from above with the SD card's end up: odd
+pins on the left, even pins on the right, pin 1 at the top left. Wired: the amplifier on
+pins 2, 6, 12, 35 and 40, and the listening light on pins 4, 18 and 20. Planned and not
+wired yet: the head's servo board on pins 1 (3.3 V), 3 (SDA), 5 (SCL) and 9 (ground). Not
+confirmed: the bench supply's 5 V into pins 2 and 4 and its ground on pins 14 and 30. No
+wire, but not free: pins 7 and 38, which the sound drivers hold, and pins 27 and 28, which
+the Pi keeps for add-on boards.</desc>
+<style>
+  text { font-family: Arial, Helvetica, "Liberation Sans", sans-serif; fill: #191919; }
+  .paper { fill: #ffffff; }
+  .frame { fill: none; stroke: #191919; stroke-opacity: .14; }
+  .title { font-size: 27px; font-weight: bold; }
+  .sub { font-size: 13.5px; fill: #666666; }
+  .say { font-size: 13.5px; }
+  .small { font-size: 12.5px; }
+  .tiny { font-size: 11.5px; fill: #666666; }
+  .cap { font-size: 11px; font-weight: bold; fill: #666666; letter-spacing: .6px; }
+  .foot { font-size: 12.5px; fill: #666666; }
+  .b { font-weight: bold; }
+  .mid { text-anchor: middle; }
+  .end { text-anchor: end; }
+  .part { fill: #9c9c9c; }
+  .board { fill: #efefef; stroke: #9c9c9c; }
+  .housing { fill: #f3f3f3; stroke: #c2c2c2; }
+  .care { fill: #ffffff; stroke: #dc3c3d; stroke-width: 1.5; }
+  .chip { fill: #dc3c3d; }
+
+  /* A pin: its pad, its number, its name, what is on it. */
+  .pad { stroke-width: 0; }
+  .num { font-size: 12.5px; font-weight: bold; text-anchor: middle; }
+  .name, .use { font-size: 14px; }
+  .odd .name, .odd .use { text-anchor: end; }
+  .pw { font-weight: bold; }
+  .pin .v5 { font-size: 13px; font-weight: bold; text-anchor: middle; fill: #ffffff; }
+  .band { fill-opacity: .16; }
+
+  /* Who has it: the colour. */
+  .amp .pad, .amp .band { fill: #ee7fac; stroke: #ee7fac; }
+  .light .pad, .light .band { fill: #008a17; stroke: #008a17; }
+  .head .pad, .head .band { fill: #6a4ce2; stroke: #6a4ce2; }
+  .feed .pad, .feed .band { fill: #f2a600; stroke: #f2a600; }
+  .held .band { fill: #9c9c9c; }
+  .held .pad { fill: #dcdcdc; stroke: #9c9c9c; stroke-width: 1.5; }
+  .band { stroke-width: 0; }
+  .light .num { fill: #ffffff; }
+  .held .use { fill: #666666; }
+
+  /* How sure: wired is a full disc, planned a ring, not confirmed a dashed ring. */
+  .plan .pad, .unsure .pad { fill: #ffffff; stroke-width: 3; }
+  .unsure .pad { stroke-dasharray: 5 3.2; }
+  .plan .num, .unsure .num { fill: #191919; }
+
+  /* Nothing on it. */
+  .free .pad { fill: #ffffff; stroke: #c2c2c2; stroke-width: 1.5; }
+  .free .num, .free .name, .free .use { fill: #666666; }
+  .free .pw { fill: #191919; }
+  .free .use { font-size: 12.5px; font-style: italic; }
+</style>
+
+<rect class="paper" width="1000" height="1128"/>
+<rect class="frame" x="0.5" y="0.5" width="999" height="1127"/>
+
+<text class="title" x="28" y="46">The Pi's 40-pin header: what is on each pin</text>
+<text class="sub" x="28" y="70">From the project's notes of 21 December 2026 (the Pi could not be reached to check). The Pi 4 and the 3 A+ have the same header.</text>
+
+<!-- Which way up: the board from above, the SD card's end up. -->
+<text class="tiny mid" x="78" y="104">SD card</text>
+<rect class="part" x="64" y="110" width="28" height="13" rx="1.5"/>
+<rect class="board" x="36" y="117" width="84" height="127" rx="6"/>
+<rect class="part" x="44" y="232" width="30" height="19" rx="1.5"/>
+<rect class="part" x="82" y="232" width="30" height="19" rx="1.5"/>
+<text class="tiny mid" x="78" y="266">USB ports</text>
+<rect x="106.5" y="126" width="9.5" height="76" rx="2" fill="#191919"/>
+<circle cx="109.2" cy="129.2" r="2.1" fill="#ffffff"/>
+<line x1="104.5" y1="129.2" x2="90" y2="129.2" stroke="#191919"/>
+<text class="tiny b end" x="87.5" y="133.2" style="fill:#191919">pin 1</text>
+
+<text class="say" x="146" y="124.0">Seen from above, turned so that the SD card's</text>
+<text class="say" x="146" y="142.5">end is up and the USB ports are down. The header</text>
+<text class="say" x="146" y="161.0">then runs down the board's right-hand edge, and</text>
+<text class="say" x="146" y="179.5">pin 1 is at its top left.</text>
+<text class="say" x="146" y="207.0"><tspan class="b">Left column</tspan>: odd pins, the row away from the edge.</text>
+<text class="say" x="146" y="225.5"><tspan class="b">Right column</tspan>: even pins, the row at the edge.</text>
+<text class="say" x="146" y="244.0">Pins 1 and 2 are the pair nearest the SD card.</text>
+
+<!-- What the colours and the pads' styles mean. -->
+<circle cx="540" cy="112.0" r="8" fill="#ee7fac"/>
+<text class="say" x="560" y="116.7">Amplifier (MAX98357A): wired</text>
+<circle cx="540" cy="133.5" r="8" fill="#008a17"/>
+<text class="say" x="560" y="138.2">Listening light: wired</text>
+<circle cx="540" cy="155.0" r="7" fill="#ffffff" stroke="#6a4ce2" stroke-width="2.6"/>
+<text class="say" x="560" y="159.7">The head's servo board (PCA9685): planned, not wired yet</text>
+<circle cx="540" cy="176.5" r="7" fill="#ffffff" stroke="#f2a600" stroke-width="2.6" stroke-dasharray="4 2.6"/>
+<text class="say" x="560" y="181.2">Bench supply: only if it feeds the Pi through the header *</text>
+<circle cx="540" cy="198.0" r="7.25" fill="#dcdcdc" stroke="#9c9c9c" stroke-width="1.5"/>
+<text class="say" x="560" y="202.7">No wire, but not free: held by a driver, or reserved</text>
+<circle cx="540" cy="219.5" r="7.25" fill="#ffffff" stroke="#c2c2c2" stroke-width="1.5"/>
+<text class="say" x="560" y="224.2">Nothing on it, by the notes</text>
+<rect class="chip" x="528" y="232.5" width="24" height="17" rx="3.5"/><text x="540" y="245.0" class="mid b" style="font-size:11px;fill:#ffffff">5V</text>
+<text class="say" x="560" y="245.7">5 V: never onto a GPIO pin or the servo board's VCC</text>
+
+<!-- The header: the SD card's end is up. -->
+<text class="cap mid" x="500" y="283">SD CARD'S END</text>
+<text class="cap end" x="440" y="283">ODD PINS: THE ROW AWAY FROM THE EDGE</text>
+<text class="cap" x="560" y="283">EVEN PINS: THE ROW AT THE BOARD'S EDGE</text>
+<rect class="housing" x="456" y="290" width="88" height="690" rx="10"/>
+<text class="cap mid" x="500" y="998">USB PORTS' END</text>
+
+<g class="pin odd head plan" transform="translate(0,312)" data-pin="1" data-name="3V3">
+  <rect class="band" x="24" y="-14" width="468" height="28" rx="14"/>
+  <rect class="pad" x="465.5" y="-12.5" width="25" height="25" rx="4"/>
+  <text class="num" x="478" y="4.5">1</text>
+  <text class="name pw" x="450" y="5">3V3</text>
+  <text class="use" x="376" y="5">Servo board: VCC (3.3 V, never 5 V)</text>
+</g>
+<g class="pin even amp" transform="translate(0,312)" data-pin="2" data-name="5V">
+  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">2</text>
+  <rect class="chip" x="549" y="-10.5" width="30" height="21" rx="4"/>
+  <text class="name v5" x="564" y="4.8">5V</text>
+  <text class="use" x="624" y="5">Amplifier: Vin. Also the bench supply's 5 V in *</text>
+</g>
+<g class="pin odd head plan" transform="translate(0,346)" data-pin="3" data-name="GPIO2">
+  <rect class="band" x="24" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">3</text>
+  <text class="name" x="450" y="5">GPIO2</text>
+  <text class="use" x="376" y="5">Servo board: SDA (I2C data)</text>
+</g>
+<g class="pin even light" transform="translate(0,346)" data-pin="4" data-name="5V">
+  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">4</text>
+  <rect class="chip" x="549" y="-10.5" width="30" height="21" rx="4"/>
+  <text class="name v5" x="564" y="4.8">5V</text>
+  <text class="use" x="624" y="5">Light: 150 Ohm, then the LED. Also 5 V in *</text>
+</g>
+<g class="pin odd head plan" transform="translate(0,380)" data-pin="5" data-name="GPIO3">
+  <rect class="band" x="24" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">5</text>
+  <text class="name" x="450" y="5">GPIO3</text>
+  <text class="use" x="376" y="5">Servo board: SCL (I2C clock)</text>
+</g>
+<g class="pin even amp" transform="translate(0,380)" data-pin="6" data-name="GND">
+  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">6</text>
+  <text class="name pw" x="550" y="5">GND</text>
+  <text class="use" x="624" y="5">Amplifier: GND</text>
+</g>
+<g class="pin odd held" transform="translate(0,414)" data-pin="7" data-name="GPIO4">
+  <rect class="band" x="24" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">7</text>
+  <text class="name" x="450" y="5">GPIO4</text>
+  <text class="use" x="376" y="5">No wire. The amplifier's driver holds it (SD).</text>
+</g>
+<g class="pin even free" transform="translate(0,414)" data-pin="8" data-name="GPIO14">
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">8</text>
+  <text class="name" x="550" y="5">GPIO14</text>
+  <text class="use" x="624" y="5">serial TXD</text>
+</g>
+<g class="pin odd head plan" transform="translate(0,448)" data-pin="9" data-name="GND">
+  <rect class="band" x="24" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">9</text>
+  <text class="name pw" x="450" y="5">GND</text>
+  <text class="use" x="376" y="5">Servo board: GND</text>
+</g>
+<g class="pin even free" transform="translate(0,448)" data-pin="10" data-name="GPIO15">
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">10</text>
+  <text class="name" x="550" y="5">GPIO15</text>
+  <text class="use" x="624" y="5">serial RXD</text>
+</g>
+<g class="pin odd free" transform="translate(0,482)" data-pin="11" data-name="GPIO17">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">11</text>
+  <text class="name" x="450" y="5">GPIO17</text>
+</g>
+<g class="pin even amp" transform="translate(0,482)" data-pin="12" data-name="GPIO18">
+  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">12</text>
+  <text class="name" x="550" y="5">GPIO18</text>
+  <text class="use" x="624" y="5">Amplifier: BCLK (bit clock)</text>
+</g>
+<g class="pin odd free" transform="translate(0,516)" data-pin="13" data-name="GPIO27">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">13</text>
+  <text class="name" x="450" y="5">GPIO27</text>
+</g>
+<g class="pin even feed unsure" transform="translate(0,516)" data-pin="14" data-name="GND">
+  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">14</text>
+  <text class="name pw" x="550" y="5">GND</text>
+  <text class="use" x="624" y="5">Bench supply: ground *</text>
+</g>
+<g class="pin odd free" transform="translate(0,550)" data-pin="15" data-name="GPIO22">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">15</text>
+  <text class="name" x="450" y="5">GPIO22</text>
+</g>
+<g class="pin even free" transform="translate(0,550)" data-pin="16" data-name="GPIO23">
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">16</text>
+  <text class="name" x="550" y="5">GPIO23</text>
+</g>
+<g class="pin odd free" transform="translate(0,584)" data-pin="17" data-name="3V3">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">17</text>
+  <text class="name pw" x="450" y="5">3V3</text>
+</g>
+<g class="pin even light" transform="translate(0,584)" data-pin="18" data-name="GPIO24">
+  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">18</text>
+  <text class="name" x="550" y="5">GPIO24</text>
+  <text class="use" x="624" y="5">Light: 2.2 kOhm, then the transistor's base</text>
+</g>
+<g class="pin odd free" transform="translate(0,618)" data-pin="19" data-name="GPIO10">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">19</text>
+  <text class="name" x="450" y="5">GPIO10</text>
+  <text class="use" x="376" y="5">SPI MOSI</text>
+</g>
+<g class="pin even light" transform="translate(0,618)" data-pin="20" data-name="GND">
+  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">20</text>
+  <text class="name pw" x="550" y="5">GND</text>
+  <text class="use" x="624" y="5">Light: the transistor's emitter</text>
+</g>
+<g class="pin odd free" transform="translate(0,652)" data-pin="21" data-name="GPIO9">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">21</text>
+  <text class="name" x="450" y="5">GPIO9</text>
+  <text class="use" x="376" y="5">SPI MISO</text>
+</g>
+<g class="pin even free" transform="translate(0,652)" data-pin="22" data-name="GPIO25">
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">22</text>
+  <text class="name" x="550" y="5">GPIO25</text>
+</g>
+<g class="pin odd free" transform="translate(0,686)" data-pin="23" data-name="GPIO11">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">23</text>
+  <text class="name" x="450" y="5">GPIO11</text>
+  <text class="use" x="376" y="5">SPI SCLK</text>
+</g>
+<g class="pin even free" transform="translate(0,686)" data-pin="24" data-name="GPIO8">
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">24</text>
+  <text class="name" x="550" y="5">GPIO8</text>
+  <text class="use" x="624" y="5">SPI CE0</text>
+</g>
+<g class="pin odd free" transform="translate(0,720)" data-pin="25" data-name="GND">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">25</text>
+  <text class="name pw" x="450" y="5">GND</text>
+</g>
+<g class="pin even free" transform="translate(0,720)" data-pin="26" data-name="GPIO7">
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">26</text>
+  <text class="name" x="550" y="5">GPIO7</text>
+  <text class="use" x="624" y="5">SPI CE1</text>
+</g>
+<g class="pin odd held" transform="translate(0,754)" data-pin="27" data-name="GPIO0">
+  <rect class="band" x="24" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">27</text>
+  <text class="name" x="450" y="5">GPIO0</text>
+  <text class="use" x="376" y="5">Reserved by the Pi for add-on boards (ID)</text>
+</g>
+<g class="pin even held" transform="translate(0,754)" data-pin="28" data-name="GPIO1">
+  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">28</text>
+  <text class="name" x="550" y="5">GPIO1</text>
+  <text class="use" x="624" y="5">Reserved by the Pi for add-on boards (ID)</text>
+</g>
+<g class="pin odd free" transform="translate(0,788)" data-pin="29" data-name="GPIO5">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">29</text>
+  <text class="name" x="450" y="5">GPIO5</text>
+</g>
+<g class="pin even feed unsure" transform="translate(0,788)" data-pin="30" data-name="GND">
+  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">30</text>
+  <text class="name pw" x="550" y="5">GND</text>
+  <text class="use" x="624" y="5">Bench supply: ground *</text>
+</g>
+<g class="pin odd free" transform="translate(0,822)" data-pin="31" data-name="GPIO6">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">31</text>
+  <text class="name" x="450" y="5">GPIO6</text>
+</g>
+<g class="pin even free" transform="translate(0,822)" data-pin="32" data-name="GPIO12">
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">32</text>
+  <text class="name" x="550" y="5">GPIO12</text>
+</g>
+<g class="pin odd free" transform="translate(0,856)" data-pin="33" data-name="GPIO13">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">33</text>
+  <text class="name" x="450" y="5">GPIO13</text>
+</g>
+<g class="pin even free" transform="translate(0,856)" data-pin="34" data-name="GND">
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">34</text>
+  <text class="name pw" x="550" y="5">GND</text>
+</g>
+<g class="pin odd amp" transform="translate(0,890)" data-pin="35" data-name="GPIO19">
+  <rect class="band" x="24" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">35</text>
+  <text class="name" x="450" y="5">GPIO19</text>
+  <text class="use" x="376" y="5">Amplifier: LRC (left/right clock)</text>
+</g>
+<g class="pin even free" transform="translate(0,890)" data-pin="36" data-name="GPIO16">
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">36</text>
+  <text class="name" x="550" y="5">GPIO16</text>
+</g>
+<g class="pin odd free" transform="translate(0,924)" data-pin="37" data-name="GPIO26">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">37</text>
+  <text class="name" x="450" y="5">GPIO26</text>
+</g>
+<g class="pin even held" transform="translate(0,924)" data-pin="38" data-name="GPIO20">
+  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">38</text>
+  <text class="name" x="550" y="5">GPIO20</text>
+  <text class="use" x="624" y="5">No wire. Held by the sound driver (I2S data in).</text>
+</g>
+<g class="pin odd free" transform="translate(0,958)" data-pin="39" data-name="GND">
+  <circle class="pad" cx="478" cy="0" r="13.5"/>
+  <text class="num" x="478" y="4.5">39</text>
+  <text class="name pw" x="450" y="5">GND</text>
+</g>
+<g class="pin even amp" transform="translate(0,958)" data-pin="40" data-name="GPIO21">
+  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+  <circle class="pad" cx="522" cy="0" r="13.5"/>
+  <text class="num" x="522" y="4.5">40</text>
+  <text class="name" x="550" y="5">GPIO21</text>
+  <text class="use" x="624" y="5">Amplifier: DIN (the data)</text>
+</g>
+
+<!-- The care the head's four wires want. -->
+<rect class="care" x="36" y="470" width="350" height="92" rx="8"/>
+<path d="M57 483 l9 16 h-18 z" fill="#dc3c3d"/>
+<text x="57" y="496.5" class="mid b" style="font-size:11px;fill:#ffffff">!</text>
+<text class="say" x="74" y="496"><tspan class="b">Wiring the servo board</tspan></text>
+<text class="say small" x="50" y="516">Four wires: pins 1, 3, 5 and 9. Pin 7 stays empty.</text>
+<text class="say small" x="50" y="533">VCC goes on pin 1 (3.3 V). Pins 2 and 4, beside</text>
+<text class="say small" x="50" y="550">it, are 5 V: on VCC that can damage the Pi.</text>
+
+<!-- The notes. -->
+<text class="foot" x="28" y="1028">*  Not confirmed. Talked through on 16 December: if the bench supply feeds the Pi through the header, one 5 V point feeds pins 2 and 4</text>
+<text class="foot" x="41" y="1046">(with the amplifier and the light), and the ground returns by pins 14 and 30. If the Pi is fed by its USB-C socket, 14 and 30 have nothing on them.</text>
+<text class="foot" x="28" y="1064">Pin 38 is the sound driver's by the kernel's source and has not been read on the Pi (pinctrl get 20). Pin 7: the wire it had (SD) was taken off again.</text>
+<text class="foot" x="28" y="1082">The servos' power is not on the header: the servo board's screw terminal gets a pair of wires of its own from the supply.</text>
+<text class="foot" x="28" y="1100">Pin numbers are not GPIO numbers. pinctrl and the code count by GPIO: the listening light is GPIO24, which is pin 18.</text>
+</svg>

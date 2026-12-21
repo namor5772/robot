@@ -289,6 +289,100 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   robot running, and 182 MB with the owner's interface up and one run
   going.
 
+## The header's pins
+
+Which pin of the 40-pin header has what, gathered on 2026-12-21 from the
+single topics' notes, when the owner asked for "the picture of the header
+with the taken pins". The picture is `docs/header-pins.svg`, shown in
+`README.md` ("The header's pins"). The Pi could not be reached that day:
+nothing in this section was read on it.
+
+| Pin | Is | Has | How sure |
+|---|---|---|---|
+| 1 | 3.3 V | The head's servo board, VCC | Planned on 2026-12-21, not wired |
+| 2 | 5 V | The amplifier, Vin | Wired 2026-12-15 |
+| 3 | GPIO2 | The servo board, SDA | Planned, not wired |
+| 4 | 5 V | The listening light: 150 Ohm, then the LED | Wired 2026-12-21 |
+| 5 | GPIO3 | The servo board, SCL | Planned, not wired |
+| 6 | GND | The amplifier, GND | Wired |
+| 7 | GPIO4 | No wire. The amplifier's driver drives it (SD) | Since 2026-12-15 |
+| 9 | GND | The servo board, GND | Planned, not wired |
+| 12 | GPIO18 | The amplifier, BCLK | Wired |
+| 14, 30 | GND | The bench supply's ground | NOT confirmed |
+| 18 | GPIO24 | The listening light: 2.2 kOhm, then the transistor's base | Wired |
+| 20 | GND | The listening light: the transistor's emitter | Wired |
+| 27, 28 | GPIO0, GPIO1 | No wire. The Pi keeps them for add-on boards (their ID chip) | Always |
+| 35 | GPIO19 | The amplifier, LRC | Wired |
+| 38 | GPIO20 | No wire. The sound driver's (I2S data in) | By the kernel's source, not read |
+| 40 | GPIO21 | The amplifier, DIN | Wired |
+
+- The other 22 have nothing on them by the notes: 8, 10, 11, 13, 15, 16,
+  17, 19, 21 to 26, 29, 31 to 34, 36, 37 and 39. Of those, 17 is 3.3 V and
+  25, 34 and 39 are grounds.
+- The bench supply. On 2026-12-16 a session told the owner how a bench
+  supply would feed the Pi 4 through the header (see "State on
+  2026-11-28"): one 5 V point for pins 2 and 4, which the amplifier and
+  the light already have, and the ground to the free pins 14 and 30.
+  Nothing was built that day. On 2026-12-21 the owner wrote of "My
+  Benchtop Power supply at 5.1V as is used to power the Pi and the
+  amplifier": so it feeds the Pi, and by which way (those pins, or the
+  USB-C socket) no session has seen or been told. The picture draws 14 and
+  30 with a dashed ring and says "not confirmed"; pins 2 and 4 keep their
+  first owner's colour and name the supply in their words. The owner's
+  word settles it: asked in the reply that day.
+- Pin 38. The amplifier has no wire on it, and the notes of 2026-12-15
+  read GPIO18, 19 and 21 alone (see "Sound"). The kernel gives the I2S
+  driver all four: in Raspberry Pi's kernel source (branch `rpi-6.12.y`,
+  read on 2026-12-21) the group `i2s_pins` is `brcm,pins = <18 19 20 21>`
+  at ALT0 and is what `&i2s` takes, for the Pi 4 (`bcm2711-rpi-ds.dtsi`)
+  and in the 3 B+'s file alike. The Pi's own kernel is a later one, and
+  the pin was not read: `pinctrl get 20` on the Pi settles it. Until then
+  the picture counts it as held.
+- The pins' names are Raspberry Pi's: its documentation's table ("40-pin
+  GPIO header", "Pin functions") was read on 2026-12-21, and all forty
+  agree with what these notes say of twenty of them. From the same page:
+  GPIO0 and GPIO1 are "reserved for use with Hardware Attached on Top
+  (HAT) boards"; GPIO2 and GPIO3 have "fixed 1.8 kOhm" pull-ups to 3.3 V,
+  so I2C needs none added (the servo board brings 10 kOhm of its own); a
+  pin gives up to 16 mA; and pin 1 is "in the lower-left corner of the
+  header" in the page's own figure, which has the header along the top.
+- How the picture is drawn. From above, the SD card's end up: pin 1 at
+  the top left, odd pins left (the row away from the edge), even pins
+  right (the row at the edge). It is the usual pinout's view, and the way
+  "Hands-free" counts ("the 9th and 10th of the row at the board's edge,
+  counted from the SD card's end"). A mirrored picture would put the
+  servo board's VCC on 5 V: the small board at its top left, the two
+  captions (the SD card's end, the USB ports' end) and the square pad of
+  pin 1 are there against that.
+  - The colour says who has a pin; the pad's style says how sure: a full
+    disc is wired, a ring planned, a dashed ring not confirmed. Grey is no
+    wire and not free. The two 5 V pins wear a red "5V", and red is used
+    for nothing else.
+  - The four colours are from the palette of the session's charting
+    skill, chosen by its checker and not by eye: of the 70 ways to take
+    four of its eight, 11 keep every pair apart for colour-blind readers,
+    and the one taken (magenta, green, violet, yellow) does so by the
+    widest margin and has no red. Every taken pin also says in words
+    whose it is, so a print in grey reads the same.
+  - It is a text file, kept by hand since it was made: one `<g class="pin
+    ...">` a pin, and its head comment says what to change. The script
+    that first drew it worked out the places, checked that every text
+    fits with a tenth to spare, and was not kept. It was looked at as a
+    browser draws it (headless Edge), in colour, in grey and at the
+    README's width.
+  - `tests/test_header_picture.py` (10 tests, on every machine) holds it
+    to all forty pins under Raspberry Pi's names, each in its row and
+    column, pin 1 at the top left, one owner a pin, and the pins the code
+    itself uses drawn as theirs: `light.PIN`, and GPIO2 and 3 for the
+    head's bus. Fifteen slips made on purpose in copies (a pin gone, two
+    numbers swapped, a pin in the wrong column, the light's pin drawn
+    free) were each noticed. What is wired where it cannot test.
+- A pin that is taken, freed, or wired at last: the picture, the table
+  above and the README's words change in the same commit (the rule is in
+  `CLAUDE.md`, "Conventions").
+- Owed on the Pi: `pinctrl get 2,3,4,18,19,20,21,24`, which says what the
+  kernel has made of the pins named here.
+
 ## Planned: running from a battery
 
 Thought about by the owner on 2026-12-04, NOT built, nothing bought (the

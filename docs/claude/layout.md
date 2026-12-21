@@ -86,6 +86,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   project's Python, makes YOLOE's model and copies it to the Pi.
 - `TOOLS_REFERENCE.txt`: every tool a run can be offered, described in
   full, for the owner (see "Tools" in `agent.md`).
+- `docs/header-pins.svg`: the picture of the Pi's 40-pin header and what
+  is on each pin, shown in the README (see "Target device", "The header's
+  pins"). A text file kept by hand, one `<g class="pin ...">` a pin;
+  `tests/test_header_picture.py` holds it to the pins' names and places.
 - `docs/claude/`: the detailed notes for sessions, one file per topic (see
   "Where the rest is").
 - `requirements.txt`: `anthropic==2.8.0`, `python-dotenv==1.2.4`. Pinned on
