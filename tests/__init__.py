@@ -10,6 +10,11 @@ os.environ["ROBOT_POWEROFF_COMMAND"] = "true"
 # Nor may a test switch the Pi's listening light (robot.light): no pin.
 os.environ["ROBOT_LISTEN_LIGHT_PIN"] = "none"
 
+# Nor may a test move the head (robot.head): no bus. The tests of the head put
+# a stand-in where the bus is; nothing ever opens the Pi's real /dev/i2c-1, and
+# no run under test is offered the head's tools because a real head is there.
+os.environ["ROBOT_HEAD_BUS"] = "none"
+
 # Nor does a test take part in the turns of the webcam's camera and microphone
 # (robot.turns): on the Pi a real watch asks for the camera several times a
 # minute, and an ear under test must not close its stand-in microphone for it.

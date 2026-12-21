@@ -29,7 +29,8 @@ META_TOOL_NAMES = ("manage_instructions", "manage_skills", "manage_memories",
 TOOL_NAMES = (
     "run_shell_command", "get_current_datetime", "view_image", "edit_image",
     "microphone_listen", "speak",
-    "voice_settings", "user_prompt", "conversation_cost", "get_skill", "web_search",
+    "voice_settings", "move_head", "head_position",
+    "user_prompt", "conversation_cost", "get_skill", "web_search",
     "web_fetch",
 ) + META_TOOL_NAMES
 

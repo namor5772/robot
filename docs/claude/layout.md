@@ -22,6 +22,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `robot/turns.py`: the file through which the watch asks for the
   webcam's camera and the ear gives its microphone up for the photo (see
   "The watch", "The camera's turn"). Standard library only.
+- `robot/head.py`: the head (see "The head"): the PCA9685 servo board on
+  the kernel's `/dev/i2c-1`, a servo's figures and the file that keeps
+  them, a move, the command line that tries and tunes the servos
+  (`scripts/head.sh` calls it), and the tools `move_head` and
+  `head_position`. Standard library only; `fcntl` is imported where the
+  bus is opened, nowhere else. Written on 2026-12-21, not yet run on the
+  Pi.
 - `robot/memory.py`: what the robot remembers from one run to the next,
   the call that does the remembering, which gives changes that are made
   here, and the call that shortens a memory past its budget (see
@@ -68,7 +75,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`,
   `scripts/child-window.sh` (the window of a child run, see "Meta tools and
   child runs"), `scripts/autostart.sh` (the interface and its run when the Pi starts, see
-  "Starting by itself").
+  "Starting by itself"), `scripts/head.sh` (trying and tuning the head's
+  servos, see "The head"; 755 in git, to be typed by name at the Pi's
+  prompt).
 - `scripts/pi_photo.py` runs on a PC, not on the Pi: it fetches a photo from
   the Pi and opens it in the PC's viewer (see "Pictures").
   `scripts/pi_sound.py` does the same for a sound recording and plays it

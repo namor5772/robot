@@ -53,7 +53,8 @@ What it can do, in short:
   what it is for, everything a run's first request holds, how it grows, a
   system prompt of an instruction's own
 - [Models and thinking levels](#models-and-thinking-levels)
-- [Tools](#tools): how a tool works, seeing, sound, hearing, speaking, hands-free, child runs
+- [Tools](#tools): how a tool works, seeing, sound, hearing, speaking,
+  turning the head, hands-free, child runs
 - [Memory](#memory)
 - [What you see](#what-you-see) and [What it costs](#what-it-costs)
 - [Where things are kept](#where-things-are-kept)
@@ -64,9 +65,9 @@ What it can do, in short:
   [Setup on the Pi](#setup-on-the-pi)
 
 Commands are shown in full, as `bash ~/robot/scripts/chat.sh`. At the Pi's
-own prompt the five scripts typed by hand can be started by name from any
-folder (`chat.sh`, `ui.sh`, `autostart.sh`, `watch.sh`, `deploy.sh`; see "Setup on the
-Pi").
+own prompt the six scripts typed by hand can be started by name from any
+folder (`chat.sh`, `ui.sh`, `autostart.sh`, `watch.sh`, `head.sh`,
+`deploy.sh`; see "Setup on the Pi").
 
 ## Starting a chat
 
@@ -1188,6 +1189,8 @@ the cost log.
 | `microphone_listen` | if the Pi has a microphone's recorder and an xAI key | Listens through the Pi's microphone for some seconds and gives the model what was said, as text. |
 | `speak` | if the Pi has a sound player and an xAI key | Says a text out loud through the Pi's speakers, and keeps the speech as a WAV file. |
 | `voice_settings` | with `speak` | Lists the voices there are, and saves the voice and the speed that `speak` uses, and the speaker's volume. |
+| `move_head` | if the Pi has a head whose servos have been tuned (see "Turning the head") | Turns the head the camera sits on, left and right and up and down, to an angle or by one. |
+| `head_position` | with `move_head` | Says where the head points and how far it can turn each way. |
 | `user_prompt` | always | Asks you a question and waits for the answer. |
 | `conversation_cost` | always | Says what this conversation has cost so far: the model's calls, and an estimate for hearing and speaking. |
 | `get_skill` | if a skill is on demand | Fetches an on-demand skill's text. |
@@ -1204,10 +1207,10 @@ Meta is the only group of tools. It is one switch on an instruction, and it
 turns the last six on together: the tools with which the robot works on its
 own setup. Their descriptions added about 3,500 tokens to every request when
 they were five. The
-first twelve are not grouped: each is offered on its own, whenever it can work.
+first fourteen are not grouped: each is offered on its own, whenever it can work.
 The start banner of every run lists the tools that run has.
 
-`TOOLS_REFERENCE.txt`, beside this file, describes each of the eighteen in
+`TOOLS_REFERENCE.txt`, beside this file, describes each of the twenty in
 full: every input, what comes back, when the tool is offered, what it costs
 and its limits.
 
@@ -1368,6 +1371,68 @@ Nothing describes how a voice sounds, so ask to hear a sentence in the ones
 you are curious about: `speak` takes a voice and a speed for one call, which
 changes nothing that is saved. With nothing saved the voice is `eve` at
 speed 1.
+
+### Turning the head
+
+Not built yet (December 2026). The parts are there, the plan and the
+program's side of it are written, and none of it has run on the Pi.
+
+The webcam is to sit on a small pan-tilt mount with two servos: one turns it
+left and right (pan), the other tilts it up and down (tilt). The servos plug
+into a driver board (Adafruit's 16-channel PCA9685 board), which makes their
+pulses itself. The Pi only tells the board where each servo should stand,
+over two wires (I2C).
+
+| Board | Goes to |
+|---|---|
+| VCC | The Pi's pin 1 (3.3 V, not 5 V) |
+| GND | Pin 9 |
+| SDA | Pin 3 (GPIO2) |
+| SCL | Pin 5 (GPIO3) |
+| The screw terminal, + and - | 5 V for the servos, by a pair of wires of its own from the power supply. Never from the Pi's 5V pins: a servo that starts would pull the Pi's voltage down. |
+
+The pan servo goes in the board's channel 0 and the tilt servo in channel 1.
+I2C is switched on once on the Pi: `sudo raspi-config nonint do_i2c 0`.
+
+The servos are tried and tuned by hand with `head.sh` (by name at the Pi's
+prompt; in full, `bash ~/robot/scripts/head.sh`):
+
+| Command | What it does |
+|---|---|
+| `head.sh check` | Says whether the board answers and where each servo stands. It moves nothing. |
+| `head.sh pulse 0 1500` | Sends channel 0 a pulse of 1,500 microseconds: about the middle of a servo. |
+| `head.sh by 1 20` | Turns the servo in channel 1 by 20 degrees from where it stands (`-20` for the other way). |
+| `head.sh to pan 30` | Turns pan to 30 degrees. |
+| `head.sh centre` | Every servo to 0 degrees. |
+| `head.sh sweep pan` | Slowly to one limit, to the other, and back to the centre. |
+| `head.sh release` | Stops holding the servos: they go limp. |
+| `head.sh tune pan` | Finds a servo's centre, its two limits and its scale with you, and saves them. |
+| `head.sh off` | Every output off. |
+
+A servo is named (`pan`, `tilt`) or given as the number of its channel on
+the board, 0 to 15. Moves are slow and even, 60 degrees a second unless
+`--speed` says otherwise. The very first move after the board gets power is
+the exception: where the servo stands is not known then, and it goes to its
+place at full speed.
+
+Until a servo has been tuned it is only sent pulses of 1,000 to 2,000
+microseconds, which every such servo takes, and ten microseconds are taken
+for a degree. `head.sh tune pan` then asks for lines. `+20` and `-20` nudge
+the servo, `centre` marks straight ahead, `limit` marks how far it may go on
+that side (stop a little before it strains), `angle 90` says that it now
+stands 90 degrees from the centre (to the robot's right for pan, up for
+tilt), and `save` writes it all to `head_calibration.json` in the data
+folder. From then on no command and no tool sends that servo past its
+limits. A servo driven against its stop is held there: it gets hot and takes
+all the current it can.
+
+Once pan or tilt has been tuned, every run that starts is offered two tools.
+With `move_head` the robot turns its head, to an angle or by one; with
+`head_position` it says where the head points. Angles are in degrees from
+straight ahead: to the robot's own right and upwards are positive. Ask it to
+look left, to look up a little, or to look around the room and say what it
+sees. An instruction that should leave the head alone blocks the two (see
+"Switching tools off for one instruction").
 
 ### Hands-free
 
@@ -1725,6 +1790,7 @@ On the Pi, outside this repository, in `~/robot-data`:
 | `memory/` | What the robot remembers from one run to the next: `memory.md`, `diary.md`, earlier versions, and a folder per named memory (see "Memory"). `memory/settings.json`, if there, names the model that does the remembering. |
 | `agent_prompts/` | The named system prompts, one `<Name>.md` each, and in `versions/` the texts they had before (see "A system prompt of its own"). There once the first prompt is written. |
 | `voice_settings.json` | The voice and the speed `speak` uses, once one has been chosen. |
+| `head_calibration.json`, `head_position.json` | What `head.sh tune` found for each servo of the head (its centre, its limits, its scale), and the pulse each servo was last sent. There once a servo has been tuned or moved (see "Turning the head"). |
 | `autostart_on` | An empty file: the switch of `autostart.sh`. There while the Pi is to start the interface by itself. |
 | `watch_on`, `watch_state.json` | The switch of `watch.sh`, there while the watch is on, and what the watch saw last. What it saw before the Pi was last started does not count. |
 | `watch_speech/` | The watch's sentences as sound files, one per sentence it has said in the voice and speed in use. |
@@ -1770,6 +1836,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_SOCKET`, `ROBOT_SESSION` | Another tmux and session for `chat.sh` and `ui.sh`, so that a trial never joins a chat or interface in use. `ROBOT_TMUX_DETACHED=1` starts it without putting it on the screen. |
 | `ROBOT_CHILD_SOCKET` | The tmux a child run's window goes to, in place of the one the run is in. |
 | `ROBOT_LISTEN_LIGHT_PIN` | The GPIO number of the listening light, in place of 24; `none` for no light. |
+| `ROBOT_HEAD_BUS`, `ROBOT_HEAD_ADDRESS` | The I2C bus the head's servo board is on, in place of 1 (`none` for no head), and the board's address, in place of 0x40. In `.env`. |
 | `ROBOT_POWEROFF_COMMAND` | What is run in place of `sudo poweroff` after a spoken "bye" or "shut down": set it to something harmless to try that out without the Pi going off. |
 | `ROBOT_WATCH_SIZE` | The size of the watch's photo, as `1280x720`, in place of 640 x 360. In `.env`, which every look reads. A larger one helps the API's looks only: YOLOE scales every photo to 640 x 360. |
 | `ROBOT_WATCH_TURNS` | `yes`: the watch asks a listening robot to close the microphone for each photo; `no`: it never does. Not set: it does on a board whose USB cannot do both at once (a Pi 3 or a Zero without `dwc_otg.fiq_fsm_mask=0x3` on its boot line). In `.env`. |
@@ -1971,7 +2038,7 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
 - `robot/main.py`: the command line.
 - `robot/agent.py`: the run loop. `robot/api.py`: the model call and its retries.
 - `robot/console.py`: everything printed and typed, and Ctrl-C handling.
-- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/light.py`: the listening light. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API). `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
+- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/light.py`: the listening light. `robot/head.py`: the head's two servos on their driver board, the `head.sh` commands, and the tools that turn it. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API). `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
 - `robot/instructions.py`, `robot/skills.py`: the library and the skills.
 - `robot/memory.py`: what the robot remembers from one run to the next, the
   call that does the remembering, and the `python -m robot.memory` commands.
@@ -1980,7 +2047,7 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
   `python -m robot.system_prompts` commands.
 - `robot/models.py`: model and price tables. `robot/costs.py`, `robot/chats.py`, `robot/history.py`, `robot/datastore.py`, `robot/relay.py`: supporting parts.
 - `robot/tui/`: the windowed interface. `app.py`: the main window and how a run and the screen work side by side. `editor.py`, `skillsui.py`, `memoryui.py`, `promptsui.py`: the Instruction Editor, the Skills Manager, the Memories window and the System Prompts window. `widgets.py`, `dialogs.py`: buttons, lists, text boxes and small windows. `screen.py`: the screen and the keyboard (curses). `text.py`: wrapping and editing text.
-- `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`: the tmux launchers for the chat and the windowed interface. `scripts/child-window.sh`: what a child run's window runs (started by `run_instruction`, not by hand). `scripts/deploy.sh`: run on the Pi to update it. `scripts/wifi-reconnect.sh`: the `robot-wifi` service, which puts the Pi back on the Wi-Fi. `scripts/autostart.sh`: the switch for starting the interface and its run when the Pi starts, and what the `robot-autostart` service runs. `scripts/watch.sh`: the switch of the watch, and what its timer runs. `scripts/pi_photo.py`: run on a PC, fetches a photo from the Pi and opens it. `scripts/pi_sound.py`: the same for a sound recording, which it plays. `scripts/yoloe_export.py`: run on a PC with the yoloe project's Python, makes the model YOLOE's looks use and copies it to the Pi.
+- `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`: the tmux launchers for the chat and the windowed interface. `scripts/child-window.sh`: what a child run's window runs (started by `run_instruction`, not by hand). `scripts/deploy.sh`: run on the Pi to update it. `scripts/wifi-reconnect.sh`: the `robot-wifi` service, which puts the Pi back on the Wi-Fi. `scripts/autostart.sh`: the switch for starting the interface and its run when the Pi starts, and what the `robot-autostart` service runs. `scripts/watch.sh`: the switch of the watch, and what its timer runs. `scripts/head.sh`: trying and tuning the head's servos by hand. `scripts/pi_photo.py`: run on a PC, fetches a photo from the Pi and opens it. `scripts/pi_sound.py`: the same for a sound recording, which it plays. `scripts/yoloe_export.py`: run on a PC with the yoloe project's Python, makes the model YOLOE's looks use and copies it to the Pi.
 - `TOOLS_REFERENCE.txt`: every tool the robot can be offered, described in full.
 - `tests/`: the test suite. `CLAUDE.md`: the rules and the layout for Claude Code sessions; `docs/claude/`: their detailed notes, one file per topic.
 - `requirements.txt`: the two packages the program needs beyond Python itself, `anthropic` and `python-dotenv`, each pinned to one version. `requirements-yoloe.txt`: numpy, Pillow and onnxruntime, for the watch's YOLOE alone. `.gitattributes`: Unix line endings for the scripts.
@@ -1997,6 +2064,7 @@ The robot as it stands:
 | Camera and microphone | A Logitech Brio 100 webcam on a USB port. |
 | Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered by the Pi: Vin to pin 2 (5V), GND to pin 6, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). SD and GAIN are not connected (SD wired to GPIO4 made speech crackle). `/boot/firmware/config.txt` has `dtoverlay=max98357a`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. Two capacitors (100 uF and 100 nF) across Vin and GND at the amplifier. |
 | Listening light | Being wired (December 2026): a green LED switched by an NPN transistor (BC547, BC337, 2N3904 or 2N2222). Pin 4 (5V) to a 150 Ohm resistor to the LED's long leg; the LED's short leg to the collector; pin 18 (GPIO24) to a 2.2 kOhm resistor to the base; the emitter to pin 20 (GND). |
+| Head | Not built yet (December 2026): the webcam on a pan-tilt mount with two servos, on a PCA9685 driver board on I2C (pins 1, 3, 5 and 9). See "Turning the head". |
 | Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi; one is attached. |
 | Network | Wi-Fi. The Pi is `robot.local`, and its address comes from the router. |
 
@@ -2018,7 +2086,7 @@ board.
   installed for photos or sound: `v4l2-ctl`, `arecord` and `aplay` come with
   the system.
 - The scripts typed by hand (`chat.sh`, `ui.sh`, `autostart.sh`, `watch.sh`,
-  `deploy.sh`)
+  `head.sh`, `deploy.sh`)
   can be started by name from any folder, as in `chat.sh -l "Name"`, since
   2026-11-28: the last line of `~/.bashrc` on the Pi puts `~/robot/scripts`
   on the shell's search path. That line was added by hand, not by

@@ -199,13 +199,22 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   "Hearing"), and `speak` with `voice_settings` where `aplay` exists and
   the key is set (see "Speaking"). On a PC none of the three is ever
   offered.
+- `move_head` and `head_position` (since 2026-12-21, see "The head")
+  where there is a head: a POSIX system with `/dev/i2c-1`, `pan` or `tilt`
+  tuned and saved in `head_calibration.json`, and the servo board
+  answering (`head.available`, asked once as a run starts, without
+  waiting for the bus). On a PC, and on a Pi whose servos have not been
+  tuned, neither is ever offered. Not parallel-safe. Written and not yet
+  run on the Pi; their weight in a request was not measured (about 400
+  tokens, an estimate).
 - `get_skill` when a skill is on demand. Its result adds the skill's folder
   path when the skill has bundled files, so they can be run with the shell.
 - With Meta on: `manage_instructions`, `manage_skills`, `manage_memories`
   (see "Memory"), `manage_system_prompts` (since 2026-11-30, see "System
   prompts"), `run_instruction`, `upgrade_model` (about 3,500 more tokens
-  when they were five). Eighteen tools in all since `web_fetch`, in the
-  order of `editor.TOOL_NAMES`.
+  when they were five). Twenty tools in all since the head's two
+  (eighteen from `web_fetch` until then), in the order of
+  `editor.TOOL_NAMES`.
 - `conversation_cost` (always offered, since 2026-11-29, at the owner's
   request: "so that the AI (Otto) could tell me the current total costs of
   a conversation ... not just the speech costs"). It is in `agent.py`
@@ -239,8 +248,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   for the costs).
 - `TOOLS_REFERENCE.txt` in the repo's root (2026-12-13, at the owner's
   request: "describes every tool available to the robot (analagous to that
-  for MyAgent)") describes all eighteen for the owner: inputs, results,
-  when offered, cost, limits. It follows the layout of MyAgent's file of
+  for MyAgent)") describes all of them for the owner (eighteen then,
+  twenty since the head's two): inputs, results, when offered, cost,
+  limits. It follows the layout of MyAgent's file of
   that name and takes no facts from it (MyAgent's is a snapshot of an
   early version). A tool that is added or changed is changed there in the
   same commit. It was checked with a script that took `editor.TOOL_NAMES`

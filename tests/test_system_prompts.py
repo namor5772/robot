@@ -769,7 +769,8 @@ class TheEditor(WindowCase):
         self.assertEqual(self.saved("Second")["system_prompt"], "Pirate")
 
     def test_the_tools_list_has_the_new_tool(self):
-        self.editor("alt+l", self.shows("manage_system_prompts"))
+        # Below the fold of this window since the head's two tools: after End.
+        self.editor("alt+l", "end", self.shows("manage_system_prompts"))
 
 
 if __name__ == "__main__":

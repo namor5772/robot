@@ -82,7 +82,7 @@ NOTES = ("Run once a minute by the watch (watch.sh on / off / status). It looks 
          "speaking.")
 # Everything a run could be offered except view_image.
 BLOCKED_TOOLS = ["conversation_cost", "edit_image", "get_current_datetime", "get_skill",
-                 "microphone_listen",
+                 "head_position", "microphone_listen", "move_head",
                  "run_shell_command", "speak", "user_prompt", "voice_settings", "web_fetch",
                  "web_search"]
 

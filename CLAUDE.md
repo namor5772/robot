@@ -9,7 +9,9 @@ robot.tui`, see "The windowed interface"). It sees (a webcam and `view_image`),
 hears speech and talks (`microphone_listen` and `speak`, through xAI's speech
 services), can listen hands-free and start with the Pi, remembers from one run
 to the next (see "Memory"), and can run an instruction in an interface nobody
-watches (`ui.sh --headless`).
+watches (`ui.sh --headless`). Code for a head that turns the webcam
+(`head.py`, `move_head`) is written and has not run on the Pi (see "The
+head").
 
 ## Where the rest is
 
@@ -64,10 +66,14 @@ was tried and how, what failed and why, and the owner's decisions.
   `scripts/pi_sound.py`, and the I2S amplifier on the GPIO pins and its
   one speaker (built 2026-12-15): its clicks and crackle, the silence
   service, the volume.
-- `docs/claude/head.md`: "The head". A planned change, not built: the
-  webcam on a pan-tilt kit, two servos and their driver board on I2C.
-  At its end, a second planned change: a laser distance sensor on the
-  head, aimed by centring the object in the picture (not built).
+- `docs/claude/head.md`: "The head". The webcam on a pan-tilt kit, two
+  servos and their driver board on I2C. The plan of 2026-12-21 (the
+  wiring, the servos' power from the bench supply, the order of building)
+  and the code written for it that day (`robot/head.py`,
+  `scripts/head.sh`, the tools `move_head` and `head_position`), which
+  has NOT run on the Pi: "Owed on the Pi" there comes first. At its end,
+  a planned change: a laser distance sensor on the head, aimed by
+  centring the object in the picture (not built).
 - `docs/claude/watch.md`: "The watch". A look through the camera every
   twenty seconds (YOLOE, on the Pi itself) or every minute (the API's
   instruction `Watch`), and the conversation it starts with whoever comes
@@ -271,10 +277,14 @@ show the user the output. The user does not want to be asked to test things.
   tokens written to the cache with Meta on, measured on 2026-11-28;
   `web_fetch` added about 500 on 2026-12-12).
 - The instruction of a paid check blocks the tools it has no use for
-  (`blocked_tools`: `speak`, `microphone_listen`, `voice_settings`, and
-  the shell where it is not needed), and its text says "use no tools"
-  where none is meant. On 2026-11-28 a check's child, told to "count
-  aloud", spoke through the speakers unplanned.
+  (`blocked_tools`: `speak`, `microphone_listen`, `voice_settings`,
+  `move_head`, and the shell where it is not needed), and its text says
+  "use no tools" where none is meant. On 2026-11-28 a check's child, told
+  to "count aloud", spoke through the speakers unplanned.
+- A check moves no servo unasked. `head.sh check` and `head_position`
+  move nothing; every other command of `head.sh`, and `move_head`, turns
+  a head the owner may have their hands on, with a cable that can catch,
+  and turns the camera the watch looks through (see "The head").
 - What Windows cannot run (bash, tmux, curses, `/proc`) has its tests
   skipped there, so green tests on a PC say nothing about it. Try such
   code on the Pi in a scratch copy BEFORE pushing it (see "Running and
@@ -289,7 +299,8 @@ show the user the output. The user does not want to be asked to test things.
     Beside it, `ROBOT_LISTEN_LIGHT_PIN=none`: no test sets a GPIO pin. A
     script that imports from `tests` gets that too, and must undo it after
     the import to try the light. And `ROBOT_CAMERA_TURN_FILE=none`: no
-    ear under test closes its microphone for the real watch's photo.
+    ear under test closes its microphone for the real watch's photo. And
+    `ROBOT_HEAD_BUS=none`: no test opens the I2C bus or moves a servo.
   - A check on the Pi in which anything says "bye" or "shut down" to a
     hands-free run (the speakers included) exports
     `ROBOT_POWEROFF_COMMAND` with a harmless command BEFORE it starts the
@@ -473,9 +484,16 @@ topic's file.
 - A headless interface (`ui.sh --headless`) is an interface of its own
   every time (`h1`, `h2`, ...), never joins one that is running, and
   writes no state file.
-- `hearing.py`, `handsfree.py`, `light.py`, `turns.py` and `speaking.py`
-  use the standard library only. xAI's costs are stated in the tools' results and are not in the
+- `hearing.py`, `handsfree.py`, `light.py`, `turns.py`, `head.py` and
+  `speaking.py` use the standard library only, and `head.py` imports
+  `fcntl` only where it opens the bus (as `curses`, above). xAI's costs are stated in the tools' results and are not in the
   cost log, which is for Anthropic's calls.
+- Every pulse `head.py` writes to a servo is held inside that servo's
+  tuned limits and inside 500 to 2,500 microseconds: in `move()` and in
+  `Board.set_pulse`, before anything is written. What is read from the
+  chip never decides that. A change writes to the chip through those two
+  only. `move_head` and `head_position` are offered only where the board
+  answers and `pan` or `tilt` has been tuned and saved (see "The head").
 
 ## Where it comes from
 
@@ -508,9 +526,13 @@ which file formats match is in `docs/claude/origin.md`.
   switched by the hands-free ear alone; see "Hands-free"). Neither sound
   device is named in the code: each is the first device its program
   lists, unless the `.env` names one (on the Pi,
-  `ROBOT_SPEAKER_DEVICE=default` since 2026-12-15). No motors,
-  sensors or camera are wired into the code. Ask before assuming any
-  hardware that is not listed here.
+  `ROBOT_SPEAKER_DEVICE=default` since 2026-12-15). A fourth is in the
+  code since 2026-12-21 and has not met it yet: the head's two servos on
+  a PCA9685 board (I2C, address 0x40), the one piece the code reaches
+  itself, through the kernel's `/dev/i2c-1`, and not through a program
+  of the Pi's (`head.py`; see "The head" for what is wired). No other
+  motor, no sensor and no camera is wired into the code. Ask before
+  assuming any hardware that is not listed here.
 - Attached since 2026-11-20: a Logitech Brio 100 webcam on one of the Pi's
   USB ports, `/dev/video0`; its microphone is a USB sound card. Its
   driver, its formats and the command that takes a photo are in

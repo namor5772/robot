@@ -709,3 +709,20 @@ Read from the Pi that morning, and from the code.
   tests pass on the desktop (168 skipped) and on the 3 A+ (3 skipped).
   Not seen live yet: it takes a look that misses the person while the
   robot is busy with a reply.
+- 2026-12-21, later, on the laptop: the head. The owner asked for the
+  servo driver and the pan-tilt kit to be built in ("a plan for this
+  design and the appropriate python code"): scripts that try the servos,
+  "ultimately" tools with which the AI moves them, and the servos fed
+  from the bench supply at 5.1 V that feeds the Pi and the amplifier "if
+  that is feasible". Written that day and NOT run on the Pi, which could
+  not be reached (see "The head", "Owed on the Pi"): `robot/head.py` (the
+  PCA9685 on `/dev/i2c-1` with the standard library alone, a servo's
+  figures in `head_calibration.json`, moves in small steps),
+  `scripts/head.sh`, the tools `move_head` and `head_position` (offered
+  only where the board answers and a servo of the head has been tuned, so
+  no run changes until then), `ROBOT_HEAD_BUS=none` for the tests, and
+  the plan: the wiring (pins 1, 3, 5 and 9), the power (the same supply,
+  by a pair of wires of the servo board's own), the order of building.
+  The chip's registers were read from NXP's data sheet and the board's
+  and the servos' figures from Adafruit's pages that day. 2,307 tests
+  pass on the laptop (81 skipped). Nothing was deployed.

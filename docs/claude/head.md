@@ -2,120 +2,435 @@
 
 Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 
-## Planned: a head that turns and nods
+## A head that turns and nods
 
-Planned by the owner on 2026-12-04, NOT built and nothing of it tried: no
-part is wired, no setting of the Pi was changed, and nothing in the code
-knows a servo. What follows is from the parts' documentation as
-remembered and from what is known of the robot, to be checked when it is
-built. What is suggested here was suggested by a session and is not the
-owner's decision until the owner says so. It goes together with the
-amplifier, built since 2026-12-15 (see "Sound", its section "The
-amplifier on the GPIO pins and one speaker"), and the planned
-battery (see "Target device", its section "Planned: running from a
-battery").
+Planned by the owner on 2026-12-04. On 2026-12-21 the owner asked for it
+to be built: the driver board controlled from the Pi and the two servos on
+it, "powering them from the same source ie. My Benchtop Power supply at
+5.1V as is used to power the Pi and the amplifier, if that is feasible",
+"some Python scripts to test that the servos move correctly. eg. move servo
+1 by x degrees", and "ultimately ... enable the AI to control the servos
+through a new set of tools (part of the robot program)", with "a plan for
+this design and the appropriate python code".
 
-- The parts, which the owner has: a "Mini Pan-Tilt Kit - Assembled with
-  Micro Servos" (two small servos, one turning and one nodding), and
-  Adafruit's "16-Channel 12-bit PWM/Servo Driver - I2C interface -
-  PCA9685". The webcam is to sit on the kit, as the robot's head. The
-  owner thought of the planned small speaker there as well.
+What was done that day is the plan below and the code: `robot/head.py`,
+`scripts/head.sh`, the tools `move_head` and `head_position`, and 122
+tests. NOTHING of it has met the hardware, and not one line of it has run
+on the Pi. The Pi could not be reached from the laptop that day (`ssh pi`
+was refused at the address the laptop has for it, so something else has
+that address now, and `pi-local` did not resolve at three tries). As far
+as these notes know no part is wired and I2C is not switched on. What a
+session suggests here is not the owner's decision until the owner says so.
+
+### Owed on the Pi
+
+Nothing below was possible on 2026-12-21. In this order:
+
+1. Which board answers (`cat /proc/device-tree/model`: the card was last
+   seen in the 3 A+), and `git -C ~/robot status` before the deploy.
+2. The deploy, and the unit tests there. Three tests of `tests/test_head.py`
+   run on the Pi alone (the bus's file, its lock): they have never run.
+3. Read, changing nothing: is there a `/dev/i2c-1`, is the user in the
+   group `i2c` (`id`), is `i2c-tools` there (`which i2cdetect`).
+4. I2C switched on: a setting of the Pi, the owner's to ask for (see "The
+   order of building", step 3).
+5. With the board wired: `bash ~/robot/scripts/head.sh check`. Its line
+   about the read-back test is the one to look at first (see "The code").
+6. A check moves no servo unasked (see `CLAUDE.md`, "Running and
+   testing"): the owner is at the bench with their hands near it.
+7. What the two tools weigh in a request, measured as `web_fetch` was (see
+   "Tools" in `agent.md`), and a paid check on Haiku that the robot turns
+   its head when asked.
+
+### The parts
+
+The owner has both. What is said of them here was read on 2026-12-21 from
+Adafruit's pages and from NXP's data sheet of the chip (rev. 4, 16 April
+2015), unless it says "as remembered".
+
+- "Mini Pan-Tilt Kit - Assembled with Micro Servos" (Adafruit 1967): two
+  micro servos "SG-90 or SG-92 type", one turning the whole (pan), one
+  nodding the platform (tilt). It pans "roughly 180" degrees and tilts
+  "around 150". 37 g; the platform on top is 38 by 36 mm; it stands 67 mm
+  high; its base is 37 by 33 mm with holes 30 by 26 mm apart. No load is
+  stated for it.
+- The servo, by the page the kit's page points to (Adafruit 169, TowerPro
+  SG92R): 4.8 V nominal, 3 to 6 V; 2.5 kg cm (at which voltage is not
+  said); 0.1 s for 60 degrees at 4.8 V; 9 g. Its pulse: "1.5ms pulse is
+  middle", about 2 ms all the way to the right and about 1 ms all the way
+  to the left, with the warning that 1 to 2 ms "may not give you a full
+  180 degrees": 0.75 to 2.25 ms may, and "if you go too far you could
+  break your servo". Neither page states a current. As remembered for
+  servos of this kind: about 10 mA at rest, 0.1 to 0.25 A moving, up to
+  about 0.7 A held against a load or a stop.
+- "16-Channel 12-bit PWM/Servo Driver - I2C interface - PCA9685" (Adafruit
+  815):
+  - It comes with its pins loose: four pieces of 3x4 header for the servo
+    plugs, the 2-pin screw terminal, and a 6-pin header for the control
+    pins. They are soldered on first.
+  - VCC is the chip's own power and sets the voltage of its signals: "3 -
+    5V max". V+ is the servos' power, "5-6VDC", and "is not used at all by
+    the chip". The page warns that VCC joined to V+ can damage the board.
+  - The screw terminal has "reverse polarity protection". Of the V+ pin
+    in the control header the pages do not say so.
+  - 220 Ohm in series with every output; 10 kOhm pull-ups on SDA and SCL
+    to VCC; OE pulled low on the board, so the outputs are on when it is
+    left alone.
+  - A place for an electrolytic capacitor on V+: "n * 100uF where n is the
+    number of servos" as a start. None comes with the board.
+  - Its address is 0x40 as it comes; six solder jumpers change it.
 - Why a driver board: a servo wants a pulse of an exact length 50 times a
   second, and Linux is bad at such timing. The PCA9685 makes the pulses
   itself and goes on making them after one command, so the Pi times
   nothing. I2C is a bus of two wires on which the Pi sends short commands
-  to a chip by its address: this one answers at 0x40.
-- The wiring. The board has two power inputs, one for its chip and one
-  for the servos.
+  to a chip by its address.
+- Still to get, if not in the drawer: an electrolytic capacitor of 470 to
+  1,000 uF for 10 V or more, four jumper leads with female ends, and wire
+  of 22 AWG or thicker for the servos' power.
 
-  | Driver | Goes to | What it is |
-  |---|---|---|
-  | VCC | Pi's pin 1 (3.3 V) | Power for the chip alone. 3.3 V, NOT 5 V: it sets the voltage of the two signal lines, and the Pi's pins are 3.3 V. |
-  | GND | Pi's pin 9 (GND) | Ground |
-  | SDA | Pi's pin 3 (GPIO2) | I2C data |
-  | SCL | Pi's pin 5 (GPIO3) | I2C clock |
-  | OE | not connected | The outputs are on when it is left alone |
-  | V+ (the pin) | not connected | The servos' power comes in at the screw terminal |
+### The wiring
 
-  - The servos' power: the board's screw terminal, + and -, from a
-    step-down module (below).
-  - The servos: in channels 0 and 1. Brown or black to the GND row, red to
-    V+, orange or yellow to the PWM row.
-  - No clash with the amplifier: that has GPIO18, 19 and 21, this GPIO2
-    and 3.
-- The servos' power, from the owner's adjustable module (the XL4015 one,
-  see the battery section): it suits. Servos of this kind take 4.8 to 6 V
-  and up to about 0.7 A each when held, so 1.5 A at the worst for two.
-  NEVER from the Pi's own 5 V: their peaks would bring the Pi down.
-  - The module's input from the battery (or the bench supply), its output
-    to the board's screw terminal.
-  - Set up: with nothing on its output, the voltage to 5.0 V with a
-    multimeter, and not above 6 V, the servos' limit; the current's screw
-    to its highest; both then fixed with a drop of glue.
-  - An electrolytic capacitor of 470 to 1,000 uF (10 V or more) in the
-    place the board has for one: it takes up the servos' peaks.
-  - On the bench supply, the first power-up with its limit at about
-    0.5 A.
-  - The same module can feed the amplifier too (about 2.3 A at the very
-    worst). The risk: the servos' peaks as clicks or a buzz in the
-    speaker. Begin with both on it and listen; if it is heard, the
-    amplifier gets a module of its own.
-- The head itself:
-  - The kit is made for very light cameras. The webcam is about 100 g
-    with its clip (as remembered, not weighed). The owner will take the
-    clip off, sawing it off if need be, and weigh the webcam then.
-  - What loads a servo is weight times the distance from its axis. Such
-    servos manage about 1.6 to 1.8 kg cm at 5 V (a typical figure, not
-    from the kit's sheet); for holding steadily with no hum, a third of
-    that or less, about 0.5 kg cm. 80 g at 3 cm from the nodding servo's
-    shaft are 0.24 kg cm, and 100 g at 4 cm are 0.4. So the servo's
-    strength is probably not the limit: the thin plastic bracket and the
-    balance are.
-  - To measure: the webcam's weight without its cable on the scale, and
-    the distance from the nodding servo's shaft to the middle of the
-    webcam as mounted.
-  - Taking the clip off: first see whether it comes off at its hinge (how
-    it is fixed is not known here). Sawing: the clip's arm and not the
-    housing, the cable's strain relief left whole, the lens covered. It
-    cannot be undone: hold the webcam on the bracket with tape first, to
-    see that it fits.
-  - Mounting: the webcam over the nodding axis, as low and close as it
-    goes (strong double-sided foam tape and a cable tie should do at this
-    weight), the USB cable in a loose loop and fixed to the bracket near
-    the webcam: it is stiff for what these servos can push.
-  - The speaker: suggested for the robot's BODY, not the head. On the
-    head it loads the nodding servo and sits a couple of centimetres from
-    the webcam's microphone, which is what the robot hears through (see
-    "Hearing").
-  - The microphone will hear the servos. Hands-free listens to the room
-    (see "Hands-free"), and a servo's whine right beside the microphone
-    may be taken for something said. How the segmenter takes it was not
-    looked into: to be tried once the head moves.
-  - Each servo's safe range is found slowly. One driven against its stop
-    is held: it gets hot and takes its highest current.
-- Software, when it comes to it. No code was changed for this plan.
-  - I2C is switched on in the Pi's settings (`dtparam=i2c_arm=on` in
-    `config.txt`, or `raspi-config`): a setting of the Pi, the owner's.
-    `i2cdetect -y 1` should then show `40`.
-  - How the robot would move its head: the way that fits what there is
-    is a skill that uses the shell tool, as `take-photo` does for the
-    camera, with `i2cset` sending the few bytes. The other way is a tool
-    in the code that uses the standard library only. Adafruit's Python
-    library works and brings many packages with it, which this project
-    avoids (see "Conventions").
-- The order suggested:
-  1. The driver wired to the Pi with no power for the servos, I2C on,
-     and it answers at `40`.
-  2. The module set up on the bench supply and connected to the screw
-     terminal.
-  3. One servo moved with nothing on it, and its safe range found.
-  4. The webcam alone on the head: does the nodding servo hold it with
-     no hum and no drift?
-  5. Where the speaker goes, decided after hearing how loud the servos
-     are at the microphone.
+All of it with the Pi off and the bench supply off.
+
+| Driver | Goes to | What it is |
+|---|---|---|
+| VCC | Pi's pin 1 (3.3 V) | Power for the chip alone. 3.3 V, NOT 5 V: it sets the voltage of the two signal lines, and the Pi's pins are 3.3 V. |
+| GND | Pi's pin 9 (GND) | Ground for the signals |
+| SDA | Pi's pin 3 (GPIO2) | I2C data |
+| SCL | Pi's pin 5 (GPIO3) | I2C clock |
+| OE | not connected | The outputs are on when it is left alone |
+| V+ (the pin beside VCC) | not connected | The servos' power comes in at the screw terminal |
+| The screw terminal, + and - | The bench supply's own two terminals, by a pair of wires of its own | The servos' power (next section) |
+
+- Pins 1, 3, 5 and 9 are free. Taken on the header by these notes: 2 and 4
+  (5 V: the amplifier and the listening light, or the feed from the bench
+  supply), 6, 12, 35 and 40 (the amplifier), 7 (held by the amplifier's
+  driver, nothing wired), 18 and 20 (the light), and 14 and 30 if the Pi
+  is fed through the header as was talked through on 2026-12-16 (see
+  "State on 2026-11-28"). Which feed is built a session has not seen.
+- Where they are: the header's odd pins are the row away from the board's
+  edge. Counted from the SD card's end, pin 1 is the first of that row, 3
+  the second, 5 the third and 9 the fifth; the fourth, pin 7, stays empty.
+  Pin 1 is right beside the two 5V pins (2 and 4, in the other row). VCC
+  on one of those by mistake pulls the two signal lines above what the
+  Pi's pins take: count twice.
+- The servos: pan (the lower one, which turns everything) in channel 0,
+  tilt in channel 1. Each channel is three pins, named on the board: PWM,
+  V+ and GND. Brown or black to GND, red to V+, orange or yellow to PWM.
+  GND is the row at the board's edge, as remembered: go by the print.
+- The capacitor in its place on the board, its minus (the stripe on the
+  can) where the board marks it. The wrong way round it fails, and can
+  burst.
+- No clash with what is there: the amplifier has GPIO18, 19 and 21 (and
+  its driver GPIO4), the light GPIO24, this GPIO2 and 3.
+
+### The servos' power, from the bench supply
+
+The owner's question, answered: yes, from the same supply at 5.1 V. Not
+by the same wires.
+
+- 5.1 V suits the servos (3 to 6 V) and the board (5 to 6 V on V+).
+- NOT from the Pi's 5V pins, and not from the breadboard rail or the leads
+  that feed the Pi. Those pins are a tap on the wire from the supply (see
+  "Target device"): a servo's current would then run through the thin
+  leads and the contacts the Pi is fed by, and every start of a servo
+  would pull the Pi's voltage down. The Pi fed through its header has none
+  of its input protection, and it warns of under-voltage at about 4.63 V,
+  less than half a volt under the supply. Adafruit's guide says the same
+  of any Pi: an outside supply for the servos, "to avoid problems caused
+  by voltage drops on the Pi's 5V line".
+- So the servo board gets a pair of wires of its OWN, from the supply's
+  two terminals (or from the very point where its leads end) to the screw
+  terminal: 22 AWG or thicker, and short. What a servo draws then loses
+  voltage along its own pair only, and the supply holds its terminals at
+  5.1 V for everything else.
+- One ground. The supply's minus is it; the screw terminal's minus carries
+  the servos' current back there. The GND wire from the board to pin 9
+  stays in as well: without it the two signal lines have nothing to be
+  measured against.
+- The supply's current limit. A bench supply that reaches its limit lowers
+  its voltage, and the Pi then fails as if its software were at fault (see
+  "Target device"). The limit must cover everything at its worst at once:
+  a Pi 4 with the webcam 1.5 to 2 A (the 3 A+ about half), the amplifier
+  up to 0.8 A, two servos against their stops about 1.5 A. About 4 A. What
+  is really drawn is far less, 1 to 1.5 A.
+  - A supply that gives 5 A: its limit at 4 A or more.
+  - One that gives 3 A does for everyday use and is at its edge at the
+    worst. Watch whether its limit light comes on as a servo starts.
+  - What the owner's supply gives is not in these notes.
+- The first time the servos get power. The plan of 2026-12-04 had the
+  supply's limit at 0.5 A for that. On a supply that feeds the Pi as well
+  that cannot be done: the limit that protects new wiring starves the Pi.
+  Two ways:
+  - Suggested: for the first tries the Pi on its own USB-C adapter, and
+    the bench supply for the servo board ALONE, 5.1 V, limited to about
+    1 A. A mistake in the wiring then costs nothing, and the supply's
+    display shows what the servos alone take, at rest, moving and held:
+    the first measurements for these notes. The two grounds meet through
+    the wire to pin 9. NEVER the adapter and the bench supply on the Pi's
+    5 V together: only one of them feeds the Pi.
+  - Or the one supply for everything from the start, with a fuse of 2 A
+    in the servo board's plus wire.
+- Before a servo is plugged in: 5.1 V measured between the V+ row and the
+  GND row, the right way round.
+- The capacitor takes up the servos' peaks.
+- The amplifier shares the supply. Listen for a buzz or clicks in the
+  speaker while a servo moves. If it is heard: a larger capacitor at the
+  amplifier first, a supply of the servos' own second.
+- After every first try, `vcgencmd get_throttled`: bits 0 and 16 are
+  under-voltage, now and since the start.
+- When the Pi goes off (a spoken "bye"), its 3.3 V goes and the chip with
+  it: no pulses, and the servos go limp though their 5.1 V stays. When the
+  Pi comes up the chip is asleep with every output off, until the first
+  command.
+- With the battery, later: the servos on a 5 V module of the second kind
+  (see "Target device", "What goes where"). The owner's XL4015 module is
+  of no use between a 5.1 V supply and the servos: it needs some volts
+  more at its input than it gives.
+
+### The order of building
+
+Each step has a sign that it worked. Nothing moves before step 5.
+
+1. Solder: the 6-pin header, the screw terminal, one 3x4 header (channels
+   0 to 3) at least, the capacitor.
+2. Pi off. The four wires of the table: VCC, GND, SDA, SCL. No servo
+   power, no servo.
+3. Pi on (with autostart on, that starts the owner's run: see "Starting by
+   itself"). I2C switched on, once for each SD card: `sudo raspi-config
+   nonint do_i2c 0`. It writes `dtparam=i2c_arm=on` into `config.txt` and,
+   as remembered, loads the driver at once, with no restart. A setting of
+   the Pi: a session does it when the owner says so.
+   - `i2cdetect -y 1` (if `i2c-tools` is there) then shows `40`, and `70`
+     as well. The `70` is the same chip: a second address every PCA9685
+     answers until it is told not to (its data sheet: "LED All Call",
+     E0h, "enabled" at power-up). It is not a second device.
+   - `bash ~/robot/scripts/head.sh check` says that the board answers and
+     that "what was written came back".
+4. The servos' power as in the section above, no servo in yet: 5.1 V
+   between the rows. `head.sh check` again, and `get_throttled`.
+5. Pan in channel 0, the kit standing free with nothing on it. `head.sh
+   pulse 0 1500`: it jumps to about its middle, at full speed, this once.
+   Then `head.sh by 0 10`, `by 0 -20`: small moves, slowly. Then `head.sh
+   tune pan` (see "Tuning a servo").
+6. Tilt in channel 1: the same, `head.sh tune tilt`.
+7. `head.sh sweep pan`, `head.sh sweep tilt`: the whole range, slowly.
+   Look, listen, and read the supply's display.
+8. From the first `save` of pan or tilt on, every run that STARTS is
+   offered `move_head` and `head_position` (a run that is open keeps the
+   list it has). That includes the autostart's run and the watch's
+   conversations: an instruction that should not have them blocks them.
+9. The webcam on the platform, the supply's limit raised. Then the limits
+   again (`tune`), because the cable now pulls; and whether tilt holds it.
+10. One supply for all, as the owner asked.
+
+### The code
+
+Written on 2026-12-21, not run on a Pi. The owner chose tools in the
+program over the plan's first suggestion, a skill with `i2cset`.
+
+- `robot/head.py`, standard library only. One file, three users: the
+  command line, the two tools, the tests.
+- The bus: the kernel's `/dev/i2c-1`, opened as a file. `fcntl.ioctl(fd,
+  0x0703, 0x40)` says which chip the file talks to; a write is the
+  register's number and then the bytes; a read is the register's number in
+  one message and the bytes in the next. `fcntl` is imported where the bus
+  is opened and nowhere else, so the file imports on Windows (the
+  treatment `curses` gets).
+  - Why not `i2cset`, as the light uses `pinctrl`: a smooth move is a new
+    position with every pulse, 50 a second, and a program started for each
+    is neither fast nor even. Whether `i2c-tools` is on the Pi is not
+    known either; this way needs nothing installed.
+  - Why not Adafruit's library: it brings Blinka and a dozen packages (see
+    "Conventions").
+  - The file is locked (`flock`) for as long as it is open, and a caller
+    waits up to 30 s for it. So two runs cannot move the head against each
+    other, and nothing of theirs comes between naming a register and
+    reading it. `tune` opens the bus for each step, never across a prompt.
+  - The data sheet's own read uses a repeated start between the two
+    messages. This code ends the first message and starts another, as
+    Adafruit's Arduino library did for years (as remembered). `head.sh
+    check` proves it on the real chip: see the read-back test below.
+  - `ROBOT_HEAD_BUS` names another bus, or `none` for no head;
+    `ROBOT_HEAD_ADDRESS` another address.
+- The chip, from the data sheet:
+  - Registers: MODE1 00h, MODE2 01h, four for each channel from 06h (ON
+    low, ON high, OFF low, OFF high), the same four for all channels at
+    FAh, the prescaler at FEh.
+  - After power-up it sleeps (MODE1 11h), every output off (bit 4 of OFF
+    high, "full OFF"), the prescaler 30: 200 pulses a second.
+  - The prescaler is `round(25 MHz / (4096 * rate)) - 1`: 121 for 50 a
+    second. It "can only be set when the SLEEP bit ... is set". After
+    waking, the clock needs up to 500 microseconds.
+  - A period has 4,096 steps, so a pulse is set in steps of 4.88 us: about
+    half a degree for these servos. Nothing finer can be asked.
+  - A change is taken "at the end of the LOW cycle": a new pulse never
+    cuts the one being sent, so a servo does not twitch at a step.
+  - The clock is "25 MHz typical", and as remembered it can be some
+    percent off. A pulse is then that much longer or shorter than the
+    figure written. Tuning by hand takes that in: the figures it saves are
+    those this chip was given.
+- `Board.wake()` does nothing to a chip that is awake at 50 a second with
+  auto-increment on, so a servo that is held goes on being held from one
+  command to the next. Any other chip is set up: asleep, every output off
+  and every count 0, the prescaler, awake, 5 ms. One that was awake at
+  another setting has its outputs stopped first, while still awake.
+- A pulse: ON at 0, OFF at the count. `Board.set_pulse` refuses anything
+  outside 500 to 2,500 us whatever a file says. `Board.release` sets "full
+  OFF" and keeps the count: the servo is let go, and the chip still knows
+  where it was sent.
+- Where a servo stands is read from the chip. A count of 0, or one that is
+  no servo's pulse, is "not known". Then the last pulse sent, which
+  `move()` writes to `head_position.json` in the data folder, is what is
+  gone by: after the Pi was off the servo is probably still there.
+- SAFETY IS IN WHAT IS WRITTEN, never in what is read. `move()` refuses a
+  target outside the servo's own limits before it writes anything, and
+  `set_pulse` the hard range. The reading only decides whether a move can
+  start gently and what is reported. Should the chip read wrongly, moves
+  jump; they do not leave their limits.
+- The read-back test in `head.sh check` (`Board.read_back`): a count
+  written to a channel that no servo of the file uses, its output off
+  throughout, read again, and what was there put back. "What was written
+  came back", or "READ-BACK FAILED" with both sets of bytes. It is the
+  first thing to look at on the real chip, and the piece most likely to be
+  wrong written blind.
+- A move (`move()`): every servo of it arrives together; from a known
+  place in steps of one pulse (a fiftieth of a second), slowly at both
+  ends, 60 degrees a second on average unless `--speed` says otherwise;
+  then 0.3 s for the servo to arrive. A servo whose place is not known
+  cannot be stepped: it is sent its target at once and goes as fast as it
+  can. That is the very first move, and one after the position file was
+  lost.
+  - Ctrl-C and STOP end a move where it is: the chip holds the last step,
+    and that is what is remembered.
+- A servo's figures (`Servo`): its channel, the pulse at 0 degrees, the
+  microseconds that make a degree (negative where a longer pulse turns it
+  the other way), the shortest and the longest pulse it may be sent, and
+  whether it is held after a move or let go. `head_calibration.json` in
+  the data folder holds them by name, written by `tune`. An entry that
+  makes no sense is left out; a file that cannot be read is not written
+  over.
+  - A servo that is not tuned is assumed: 1,500 us is 0 degrees, 10 us a
+    degree, and only 1,000 to 2,000 us, the range every hobby servo takes.
+    `pan` is then channel 0 and `tilt` channel 1.
+- The command line, `scripts/head.sh` (755 in git) or `python -m
+  robot.head`: `check`, `pulse SERVO US [--wide]`, `to SERVO DEGREES`, `by
+  SERVO DEGREES`, `centre [SERVO ...]`, `sweep SERVO [--times N]`,
+  `release [SERVO ...]`, `tune SERVO [--channel N]`, `off`. A servo is a
+  name or the number of its channel, 0 to 15: the owner's "move servo 1 by
+  x degrees" is `head.sh by 1 20`. `--wide` lets `pulse` go from 500 to
+  2,500 us, past a servo's limits: for finding them.
+- The tools, in `robot/tools.py`, neither of them parallel-safe:
+  - `move_head`: `pan`, `tilt` (degrees, one or both) and `relative`. Pan
+    is positive to the robot's own right, which is the right-hand side of
+    its photos; tilt positive is up. Past a limit it goes as far as it can
+    and says so. The result: "The head has moved. The head points: pan 30
+    (30 degrees right), tilt -10 (10 degrees down). Limits: pan -85 to 80,
+    tilt -40 to 60."
+  - `head_position`: the same sentence without a move.
+  - Offered (`head.available`) only where all of this holds: a POSIX
+    system, `/dev/i2c-1` there, `pan` or `tilt` tuned and saved, and the
+    board answering. The last is asked without waiting for the bus: where
+    another program has it, the board is there. So a card moved to a board
+    without the head offers no head, and nothing changes for any run
+    until the owner has tuned a servo.
+  - The wording of the two descriptions was written with the feature and
+    shown to the owner afterwards, as `conversation_cost`'s was. Nothing
+    was added to the system prompt.
+  - Their weight in a request was not measured: about 400 tokens, an
+    estimate.
+  - `editor.TOOL_NAMES` and `watch.BLOCKED_TOOLS` have both. The saved
+    instructions `Zero state chat` and `Watch` on the Pi do not block
+    them: as with `web_fetch`, that is for the owner to ask for.
+- Tests: `tests/test_head.py`, 122, with a stand-in chip that behaves as
+  the data sheet says (the prescaler refused while awake, auto-increment,
+  the registers for all channels). `tests/__init__.py` sets
+  `ROBOT_HEAD_BUS=none`: no test opens the real bus, and no run under test
+  is offered the two tools on a Pi that has a head. 2,307 tests pass on
+  the laptop (81 skipped). Four tests of the Instruction Editor's tools
+  window look at its last rows after End or a letter now: the list is two
+  rows longer and they were below the fold.
+- Not built: a speed for `move_head`; nodding and shaking the head as one
+  call; turning by a place in a photo (below).
+
+### Tuning a servo
+
+`head.sh tune pan` asks for lines and moves the servo as they are typed.
+It has the whole range any servo is sent, 500 to 2,500 us: the limits are
+what it is there to find.
+
+| Typed | What it does |
+|---|---|
+| `+N`, `-N` | A longer or a shorter pulse by N microseconds, at most 200; `+` or `-` alone is 10 |
+| `N` | To the pulse N, slowly |
+| `centre` | It now looks straight ahead: 0 degrees |
+| `limit` | It must go no further this way |
+| `angle D` | It now stands D degrees from the centre |
+| `hold on`, `hold off` | After a move it is held, or let go |
+| `release` | Let it go now |
+| `show`, `save`, `quit` | What is marked; write it; leave |
+
+- The order: nudge to straight ahead, `centre`. Nudge one way until just
+  before it strains or the cable pulls, a step or two back, `limit`. The
+  other way, `limit`. Then to a place whose angle can be judged, and
+  `angle`: for pan, square to the right is `angle 90`; for tilt, the
+  platform level and facing up is `angle 90`. `save`.
+- `angle` gives the sign as well as the scale: pan is positive to the
+  robot's own right, tilt positive up, whichever way the servo is mounted.
+  A judged angle is enough: the robot corrects by looking.
+- `save` wants all four: the centre, both limits, an angle.
+- A servo against its stop hums and takes its highest current. Back off at
+  once; the limit goes a little before that.
+
+### What is not known until it is tried
+
+- Whether the read works as written (the read-back test), and whether the
+  lock on `/dev/i2c-1` behaves as on an ordinary file.
+- The servos at the microphone. A held servo under load hums. Hands-free
+  has the microphone open only while the robot waits, so a move is not
+  heard; a hum while it waits may be taken for something said. `hold off`
+  for that servo is the first thing to try.
+- Whether tilt, let go, holds the webcam or sinks.
+- The watch looks where the head points. A head turned away from the
+  person shows the watch nobody, and after a minute it ends the
+  conversation; somebody heard within the minute still counts as there
+  (see "The watch"). A photo taken while the head moves is blurred.
+- A buzz in the speaker from the shared supply.
+- What the servos draw: read from the supply's display at step 5.
+- The camera's angle of view, for turning by a place in a photo: the Brio
+  100 sees about 50 degrees across, as remembered. A photo of something of
+  known width at a known distance gives it.
+
+### The head itself
+
+From the plan of 2026-12-04, as it was, with the parts' figures put right.
+
+- The kit is made for very light cameras. The webcam is about 100 g with
+  its clip (as remembered, not weighed). The owner will take the clip off,
+  sawing it off if need be, and weigh the webcam then.
+- What loads a servo is weight times the distance from its axis. The
+  SG92R is given as 2.5 kg cm; for holding steadily with no hum, a third
+  of that or less. 80 g at 3 cm from the nodding servo's shaft are
+  0.24 kg cm, and 100 g at 4 cm are 0.4. So the servo's strength is
+  probably not the limit: the thin plastic bracket and the balance are.
+- To measure: the webcam's weight without its cable on the scale, and the
+  distance from the nodding servo's shaft to the middle of the webcam as
+  mounted.
+- Taking the clip off: first see whether it comes off at its hinge (how it
+  is fixed is not known here). Sawing: the clip's arm and not the housing,
+  the cable's strain relief left whole, the lens covered. It cannot be
+  undone: hold the webcam on the bracket with tape first, to see that it
+  fits.
+- Mounting: the webcam over the nodding axis, as low and close as it goes
+  (strong double-sided foam tape and a cable tie should do at this
+  weight), the USB cable in a loose loop and fixed to the bracket near the
+  webcam: it is stiff for what these servos can push.
+- The speaker: suggested for the robot's BODY, not the head. On the head
+  it loads the nodding servo and sits a couple of centimetres from the
+  webcam's microphone, which is what the robot hears through (see
+  "Hearing").
 - When it is built: this section becomes what was done and measured, and
-  the head is named in `CLAUDE.md` ("Conventions", which says today that
-  no motor is wired into the code) and `README.md`.
+  `README.md`'s table of the robot as it stands gets the head.
 
 ## Planned: a laser on the head that measures distance
 
@@ -232,7 +547,11 @@ anything is bought.
 - Software, when it comes to it: as for the servos, a skill that uses
   the shell tool and sends the few bytes over I2C fits what there is;
   the other way is a tool in the code with the standard library only.
-  No code was changed for this plan.
+  No code was changed for this plan. (Since 2026-12-21 the servos have
+  code of their own, `robot/head.py`, which opens the bus itself: a
+  sensor on the same two wires could go the same way, at its own
+  address. And a place in a photo could then become an angle in
+  `move_head`, once the camera's angle of view has been measured.)
 - The order suggested: the head built and holding the webcam first
   (above); then the sensor wired and read by hand with nothing moving;
   then where its beam falls in the picture; then the centring.

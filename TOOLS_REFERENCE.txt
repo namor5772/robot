@@ -2,7 +2,8 @@
 Robot - Complete Tool Reference
 ================================================================================
 
-Written on 2026-12-13 from the code as it was that day.
+Written on 2026-12-13 from the code as it was that day. The head's two tools
+(2.8 and 2.9) were added on 2026-12-21.
 
 This document describes every tool the robot's agent can be offered: what it
 does, what it takes, what comes back, when it is offered, and what it costs.
@@ -12,7 +13,8 @@ The robot has one provider (Anthropic) and one target machine (a Raspberry
 Pi), so there are no provider or operating-system columns here. What decides
 whether a run is offered a tool is:
 
-  * what is on the machine (bash, arecord, aplay, Pillow, the xAI key)
+  * what is on the machine (bash, arecord, aplay, Pillow, the xAI key, a
+    head that has been tuned)
   * the instruction's Meta switch
   * whether any skill is "on demand" for the run
   * the instruction's list of blocked tools (blocked_tools)
@@ -23,17 +25,18 @@ Where the tools are defined (the code is the authority, not this file):
   robot/agent.py ........ user_prompt, conversation_cost, get_skill
   robot/meta.py ......... the six Meta tools
   robot/models.py ....... the two tools Anthropic's servers run
-  robot/tui/editor.py ... TOOL_NAMES: all eighteen, in the order used here
+  robot/tui/editor.py ... TOOL_NAMES: all twenty, in the order used here
 
 Tool counts at a glance:
 
-  The Pi's own tools .......... 7   (shell, clock, pictures, hearing, speech)
+  The Pi's own tools .......... 9   (shell, clock, pictures, hearing, speech,
+                                     the head)
   Tools of the run ............ 2   (user_prompt, conversation_cost)
   Dynamic tools ............... 1   (get_skill - when a skill is on demand)
   Server-side tools ........... 2   (web_search, web_fetch)
   Meta tools .................. 6   (gated by the Meta switch)
                                ----
-  Total possible .............. 18
+  Total possible .............. 20
 
 A tool changes: this file changes with it, in the same commit.
 
@@ -60,6 +63,8 @@ Windows PC for development (unit tests, --dry-run).
     microphone_listen      | Cond      | No      | arecord and XAI_API_KEY
     speak                  | Cond      | No      | aplay and XAI_API_KEY
     voice_settings         | Cond      | No      | aplay and XAI_API_KEY
+    move_head              | Cond      | No      | a head, tuned and answering
+    head_position          | Cond      | No      | a head, tuned and answering
                            |           |         |
   TOOLS OF THE RUN         |           |         |
     user_prompt            | Yes       | Yes     | none
@@ -92,7 +97,7 @@ Nothing that happens during the run adds or removes a tool: a skill set to
 SECTION 2 - THE PI'S OWN TOOLS
 ================================================================================
 
-Seven tools in robot/tools.py. Each runs on the Pi, in the robot's own
+Nine tools in robot/tools.py. Each runs on the Pi, in the robot's own
 program. Each has a check that is made once at the start of a run; a tool
 whose check fails is not offered.
 
@@ -292,6 +297,64 @@ Notes       : set needs a voice, a speed, a volume or more, and refuses a
               for after a restart with "sudo -n alsactl store". Where no card
               has the control, a volume is refused and list does not name
               one.
+
+--------------------------------------------------------------------------------
+2.8  move_head
+--------------------------------------------------------------------------------
+Description : Turn the robot's head, on which its camera sits: left and
+              right (pan), up and down (tilt). This is how the robot chooses
+              what its camera sees.
+Inputs      : pan (number, optional - degrees to the right of straight
+                   ahead; negative is to the left)
+              tilt (number, optional - degrees above level; negative is
+                    downwards)
+              relative (boolean, optional, default false - true adds the
+                        angles to where the head points now)
+Returns     : "The head has moved. The head points: pan 30 (30 degrees
+              right), tilt -10 (10 degrees down). Limits: pan -85 to 80,
+              tilt -40 to 60." An angle past a limit is no error: the head
+              goes as far as it can, and a sentence says so.
+Available   : Where there is a head: a POSIX system with /dev/i2c-1, the
+              servo board (a PCA9685) answering on it, and pan or tilt tuned
+              and saved with "head.sh tune". Never on a PC, and not on a Pi
+              whose servos have not been tuned.
+Parallel    : No (on the main thread, so Ctrl-C and STOP stop the head where
+              it has got to; one head serves one call)
+Cost        : None
+Limits      : pan, tilt or both must be given, each a number from -360 to
+              360. Every pulse sent is held inside the limits found for that
+              servo when it was tuned, and inside 500 to 2,500 microseconds
+              whatever a file says.
+Notes       : The head moves smoothly, about 60 degrees a second, and the
+              call returns when it has arrived. Pan is positive to the
+              robot's own right, which is the right-hand side of its photos.
+              With relative true and a place that is not known yet (nothing
+              sent since the servo board was switched on, and nothing
+              remembered from before), the call is refused: angles without
+              relative come first. A photo taken before the move shows the
+              old view.
+              The servos are tried and tuned by hand with scripts/head.sh;
+              what was found is in head_calibration.json in the data folder.
+              Written on 2026-12-21 and not yet run on the Pi.
+
+--------------------------------------------------------------------------------
+2.9  head_position
+--------------------------------------------------------------------------------
+Description : Say where the head points, without moving it, and how far it
+              can turn each way.
+Inputs      : none
+Returns     : "The head points: pan -20 (20 degrees left), tilt 15 (15
+              degrees up). Limits: pan -85 to 80, tilt -40 to 60. Positive
+              pan is to the robot's own right, positive tilt is up."
+Available   : As move_head.
+Parallel    : No
+Cost        : None
+Notes       : The angles are read from the servo board, which keeps what it
+              was last told for as long as the Pi is on. After the Pi was
+              off the board knows nothing: the tool then gives where each
+              servo was last sent, from head_position.json in the data
+              folder, and says that it may have been moved since. A servo
+              that was never sent anywhere is "not known".
 
 
 ================================================================================
@@ -639,9 +702,10 @@ manage_instructions (where an update replaces the whole list).
 
 What a request weighed, measured on the Pi on 2026-11-28: 13,756 tokens with
 Meta on, 9,803 with Meta off, 6,815 with Meta off and five tools blocked.
-Four tools have come since and are not in those figures: conversation_cost,
-manage_system_prompts, edit_image and web_fetch (about 500 tokens, measured
-on 2026-12-12).
+Six tools have come since and are not in those figures: conversation_cost,
+manage_system_prompts, edit_image, web_fetch (about 500 tokens, measured on
+2026-12-12), and move_head and head_position (about 400 tokens together, an
+estimate; offered only where there is a head).
 
 
 ================================================================================
@@ -663,8 +727,10 @@ Parallel-safe:
 
 Everything else is sequential on purpose. The shell changes the machine.
 speak and microphone_listen share one set of speakers and one microphone, and
-on the main thread Ctrl-C and STOP end them at once. user_prompt needs the
-person. The other Meta tools write files that the next call may read.
+on the main thread Ctrl-C and STOP end them at once. move_head and
+head_position share one head, and a move is stopped the same way.
+user_prompt needs the person. The other Meta tools write files that the next
+call may read.
 
 The two server-side tools are not part of this: Anthropic runs them while the
 model is still replying.

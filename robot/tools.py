@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from robot import hearing, image_edit, speaking
+from robot import head, hearing, image_edit, speaking
 
 @dataclass
 class Tool:
@@ -518,6 +518,74 @@ ALL_TOOLS = [
         },
         run=speaking.voice_settings,
         is_available=speaking.available,
+    ),
+    Tool(
+        definition={
+            "name": "move_head",
+            "description": (
+                "Turn the robot's head, on which its camera sits. Two small motors "
+                "move it: one turns it left and right (pan), the other tilts it up "
+                "and down (tilt), so this is how you choose what the camera sees. "
+                "Angles are in degrees from straight ahead and level. Pan is "
+                "positive to the robot's own right, which is the right-hand side of "
+                "its photos, and negative to its left; tilt is positive upwards and "
+                "negative downwards. Give pan, tilt or both. With 'relative' true "
+                "the angles are added to where the head points now, which is how to "
+                "bring something that is off-centre in a photo towards the middle. "
+                "The head moves smoothly, and the call returns when it has arrived, "
+                "with where it now points and how far it can go each way. An angle "
+                "past a limit is not an error: the head goes as far as it can and "
+                "the result says so. A photo taken before the move shows the old "
+                "view: take a new one afterwards."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "pan": {
+                        "type": "number",
+                        "description": (
+                            "Degrees to the right of straight ahead; negative is "
+                            "to the left."
+                        ),
+                    },
+                    "tilt": {
+                        "type": "number",
+                        "description": "Degrees above level; negative is downwards.",
+                    },
+                    "relative": {
+                        "type": "boolean",
+                        "description": (
+                            "True to turn by these angles from where the head "
+                            "points now. Defaults to false: the angles are where "
+                            "it should point."
+                        ),
+                    },
+                },
+                "additionalProperties": False,
+            },
+        },
+        run=head.move_head,
+        # Not parallel_safe: on the main thread Ctrl-C and STOP stop the head
+        # where it has got to, and one head serves one call.
+        is_available=head.available,
+    ),
+    Tool(
+        definition={
+            "name": "head_position",
+            "description": (
+                "Find out where the robot's head points, without moving it: its pan "
+                "and tilt in degrees, as move_head counts them, and how far it can "
+                "turn each way. Use it before you say which way the camera is "
+                "looking, and to note a position you want to come back to."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": False,
+            },
+        },
+        run=head.head_position,
+        is_available=head.available,
     ),
 ]
 

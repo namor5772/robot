@@ -257,27 +257,28 @@ class SmallWindows(EditorCase):
 
     def test_without_meta_its_four_tools_are_shown_switched_off(self):
         # Report has Meta off. A tick would promise a tool that no run of it gets.
-        # upgrade_model, the last row, is below the fold of this window since
-        # web_fetch made the list one row longer: it is looked at after End.
+        # The last rows, run_instruction and upgrade_model among them, are below
+        # the fold of this window since web_fetch and then the head's two tools
+        # made the list longer: they are looked at after End.
         self.editor("down", "alt+l", self.shows(
             "[-] manage_instructions  (needs Meta)", "[-] manage_skills  (needs Meta)",
-            "[-] run_instruction  (needs Meta)",
-            "[x] run_shell_command", "[x] microphone_listen", "[x] get_skill",
+            "[x] run_shell_command", "[x] microphone_listen", "[x] move_head",
+            "[x] head_position", "[x] get_skill",
             "[x] web_search", "[x] web_fetch", "[-] needs the Meta box ticked."),
             self.lacks("[x] manage_skills", "A cleared tool is blocked."),
-            "end", self.shows("[-] upgrade_model  (needs Meta)"),
+            "end", self.shows("[-] upgrade_model  (needs Meta)",
+                              "[-] run_instruction  (needs Meta)"),
             " ", "up", " ",                     # Space does nothing on those rows
             self.shows("[-] upgrade_model", "[-] run_instruction"),
             "alt+o", self.shows("Tools: all allowed."), self.lacks("(changed)"))
 
     def test_with_meta_its_four_tools_can_be_ticked_and_cleared(self):
-        # Zebra has Meta on. upgrade_model is the last row, below the fold
-        # until End.
+        # Zebra has Meta on. run_instruction and upgrade_model, the last rows,
+        # are below the fold until End.
         self.editor("down", "down", "alt+l", self.shows(
-            "[x] manage_instructions", "[x] manage_skills", "[x] run_instruction",
-            "A cleared tool is blocked."),
+            "[x] manage_instructions", "[x] manage_skills", "A cleared tool is blocked."),
             self.lacks("(needs Meta)", "[-]"),
-            "end", self.shows("[x] upgrade_model"),
+            "end", self.shows("[x] upgrade_model", "[x] run_instruction"),
             " ", self.shows("[ ] upgrade_model"), "alt+o", "alt+s")
         self.assertEqual(self.saved("Zebra")["blocked_tools"], ["upgrade_model"])
 
@@ -289,12 +290,14 @@ class SmallWindows(EditorCase):
 
     def test_a_block_on_a_meta_tool_is_kept_while_meta_is_off(self):
         self.library(Report=dict(REPORT, blocked_tools=["run_instruction"]))
-        self.editor("down", "alt+l", self.shows("[-] run_instruction  (needs Meta)"),
-                    "r", " ",                   # on run_instruction: nothing happens
+        # run_instruction is below the fold when the window opens: the letter
+        # that goes to it brings it into view, and so does End.
+        self.editor("down", "alt+l", "r", self.shows("[-] run_instruction  (needs Meta)"),
+                    " ",                        # on run_instruction: nothing happens
                     "w", " ", "alt+o", self.shows("Tools: 2 blocked."), "alt+s",
                     # With Meta ticked the block is there to see, and to lift.
-                    "alt+e", "alt+l", self.shows("[ ] run_instruction", "[x] manage_skills"),
-                    "esc")
+                    "alt+e", "alt+l", self.shows("[x] manage_skills"),
+                    "end", self.shows("[ ] run_instruction"), "esc")
         self.assertEqual(self.saved("Report")["blocked_tools"],
                          ["run_instruction", "web_search"])
 
