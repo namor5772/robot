@@ -326,8 +326,9 @@ nothing in this section was read on it.
   Nothing was built that day. On 2026-12-21 the owner wrote of "My
   Benchtop Power supply at 5.1V as is used to power the Pi and the
   amplifier": so it feeds the Pi, and by which way (those pins, or the
-  USB-C socket) no session has seen or been told. The picture draws 14 and
-  30 with a dashed ring and says "not confirmed"; pins 2 and 4 keep their
+  Pi's own power socket) no session has seen or been told. The picture
+  draws 14 and 30 with a dashed ring and says "not confirmed"; pins 2 and
+  4 keep their
   first owner's colour and name the supply in their words. The owner's
   word settles it: asked in the reply that day.
 - Pin 38. The amplifier has no wire on it, and the notes of 2026-12-15
@@ -345,7 +346,11 @@ nothing in this section was read on it.
   (HAT) boards"; GPIO2 and GPIO3 have "fixed 1.8 kOhm" pull-ups to 3.3 V,
   so I2C needs none added (the servo board brings 10 kOhm of its own); a
   pin gives up to 16 mA; and pin 1 is "in the lower-left corner of the
-  header" in the page's own figure, which has the header along the top.
+  header", which fits a figure with the header along the board's top
+  edge (as remembered: the figure itself was not looked at). The page
+  names neither the SD card nor the USB ports there: that pins 1 and 2
+  are at the SD card's end is from "Hands-free", where the owner's light
+  was wired by it and works.
 - How the picture is drawn. From above, the SD card's end up: pin 1 at
   the top left, odd pins left (the row away from the edge), even pins
   right (the row at the edge). It is the usual pinout's view, and the way

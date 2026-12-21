@@ -163,7 +163,8 @@ by the same wires.
   supply's limit at 0.5 A for that. On a supply that feeds the Pi as well
   that cannot be done: the limit that protects new wiring starves the Pi.
   Two ways:
-  - Suggested: for the first tries the Pi on its own USB-C adapter, and
+  - Suggested: for the first tries the Pi on its own power adapter (the
+    Pi 4's is USB-C, the 3 A+'s micro-USB), and
     the bench supply for the servo board ALONE, 5.1 V, limited to about
     1 A. A mistake in the wiring then costs nothing, and the supply's
     display shows what the servos alone take, at rest, moving and held:

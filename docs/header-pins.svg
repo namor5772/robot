@@ -385,7 +385,7 @@ the Pi keeps for add-on boards.</desc>
 
 <!-- The notes. -->
 <text class="foot" x="28" y="1028">*  Not confirmed. Talked through on 16 December: if the bench supply feeds the Pi through the header, one 5 V point feeds pins 2 and 4</text>
-<text class="foot" x="41" y="1046">(with the amplifier and the light), and the ground returns by pins 14 and 30. If the Pi is fed by its USB-C socket, 14 and 30 have nothing on them.</text>
+<text class="foot" x="41" y="1046">(with the amplifier and the light), and the ground returns by pins 14 and 30. If the Pi is fed by its power socket, 14 and 30 have nothing on them.</text>
 <text class="foot" x="28" y="1064">Pin 38 is the sound driver's by the kernel's source and has not been read on the Pi (pinctrl get 20). Pin 7: the wire it had (SD) was taken off again.</text>
 <text class="foot" x="28" y="1082">The servos' power is not on the header: the servo board's screw terminal gets a pair of wires of its own from the supply.</text>
 <text class="foot" x="28" y="1100">Pin numbers are not GPIO numbers. pinctrl and the code count by GPIO: the listening light is GPIO24, which is pin 18.</text>

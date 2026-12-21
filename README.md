@@ -2116,9 +2116,10 @@ and 2 are the pair nearest the SD card.
   servo board (see "Turning the head").
 - A dashed ring is not confirmed: the bench supply's ground on pins 14 and
   30, and its 5 V into pins 2 and 4, hold only if the Pi is fed through the
-  header and not by its USB-C socket.
-- A grey pin has no wire and is not free all the same. Pins 7 and 38 are
-  held by the sound drivers, and pins 27 and 28 are kept by the Pi for
+  header and not by its power socket.
+- A grey pin has no wire and is not free all the same. Pin 7 is held by
+  the amplifier's driver, and so is pin 38 by the kernel's source (it has
+  not been read on the Pi yet); pins 27 and 28 are kept by the Pi for
   add-on boards.
 
 Pin numbers are not GPIO numbers. `pinctrl` and the program count by GPIO,
