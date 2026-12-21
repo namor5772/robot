@@ -706,4 +706,6 @@ Read from the Pi that morning, and from the code.
   longer says "I see nobody so I'll stop listening" while its
   conversation still runs (seen gone mid-reply, the sound free); the
   look that ends the conversation says it (see "The watch"). 2,185
-  tests pass on the desktop (168 skipped).
+  tests pass on the desktop (168 skipped) and on the 3 A+ (3 skipped).
+  Not seen live yet: it takes a look that misses the person while the
+  robot is busy with a reply.
