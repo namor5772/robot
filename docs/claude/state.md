@@ -724,5 +724,9 @@ Read from the Pi that morning, and from the code.
   the plan: the wiring (pins 1, 3, 5 and 9), the power (the same supply,
   by a pair of wires of the servo board's own), the order of building.
   The chip's registers were read from NXP's data sheet and the board's
-  and the servos' figures from Adafruit's pages that day. 2,307 tests
-  pass on the laptop (81 skipped). Nothing was deployed.
+  and the servos' figures from Adafruit's pages that day. A review the
+  same day found that a move checked its target against the servo's
+  limits and not the steps on the way, which begin where the chip or the
+  position file says the servo stands: put right before the push (a move
+  now begins at the limit), with three tests that fail without it. 2,310
+  tests pass on the laptop (81 skipped). Nothing was deployed.

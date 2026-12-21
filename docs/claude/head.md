@@ -14,7 +14,7 @@ through a new set of tools (part of the robot program)", with "a plan for
 this design and the appropriate python code".
 
 What was done that day is the plan below and the code: `robot/head.py`,
-`scripts/head.sh`, the tools `move_head` and `head_position`, and 122
+`scripts/head.sh`, the tools `move_head` and `head_position`, and 125
 tests. NOTHING of it has met the hardware, and not one line of it has run
 on the Pi. The Pi could not be reached from the laptop that day (`ssh pi`
 was refused at the address the laptop has for it, so something else has
@@ -179,10 +179,10 @@ by the same wires.
   amplifier first, a supply of the servos' own second.
 - After every first try, `vcgencmd get_throttled`: bits 0 and 16 are
   under-voltage, now and since the start.
-- When the Pi goes off (a spoken "bye"), its 3.3 V goes and the chip with
-  it: no pulses, and the servos go limp though their 5.1 V stays. When the
-  Pi comes up the chip is asleep with every output off, until the first
-  command.
+- When the board first gets power the chip is asleep with every output
+  off: nothing moves until the first command. What a spoken "bye" does to
+  a head that is being held is NOT known: see "What is not known until it
+  is tried".
 - With the battery, later: the servos on a 5 V module of the second kind
   (see "Target device", "What goes where"). The owner's XL4015 module is
   of no use between a 5.1 V supply and the servos: it needs some volts
@@ -284,10 +284,21 @@ program over the plan's first suggestion, a skill with `i2cset`.
   `move()` writes to `head_position.json` in the data folder, is what is
   gone by: after the Pi was off the servo is probably still there.
 - SAFETY IS IN WHAT IS WRITTEN, never in what is read. `move()` refuses a
-  target outside the servo's own limits before it writes anything, and
-  `set_pulse` the hard range. The reading only decides whether a move can
+  target outside the servo's own limits before it writes anything, holds
+  every step on the way inside them, and `set_pulse` holds everything
+  inside the hard range. The reading only decides whether a move can
   start gently and what is reported. Should the chip read wrongly, moves
   jump; they do not leave their limits.
+  - A servo can stand outside its limits: `tune` and `pulse --wide` have
+    the whole hard range on purpose, for finding the limits, and leave it
+    where they stopped. The chip, or the position file after the power
+    was off, then says so truthfully. A move begins at the limit and
+    never sends the servo back out to where it was said to be. The first
+    version of `move()` checked the target only and stepped from that
+    place: found by a review the same day, before anything was pushed,
+    and put right with three tests.
+  - Those two commands are the only ways past a servo's limits, and no
+    tool has either.
 - The read-back test in `head.sh check` (`Board.read_back`): a count
   written to a channel that no servo of the file uses, its output off
   throughout, read again, and what was there put back. "What was written
@@ -342,11 +353,11 @@ program over the plan's first suggestion, a skill with `i2cset`.
   - `editor.TOOL_NAMES` and `watch.BLOCKED_TOOLS` have both. The saved
     instructions `Zero state chat` and `Watch` on the Pi do not block
     them: as with `web_fetch`, that is for the owner to ask for.
-- Tests: `tests/test_head.py`, 122, with a stand-in chip that behaves as
+- Tests: `tests/test_head.py`, 125, with a stand-in chip that behaves as
   the data sheet says (the prescaler refused while awake, auto-increment,
   the registers for all channels). `tests/__init__.py` sets
   `ROBOT_HEAD_BUS=none`: no test opens the real bus, and no run under test
-  is offered the two tools on a Pi that has a head. 2,307 tests pass on
+  is offered the two tools on a Pi that has a head. 2,310 tests pass on
   the laptop (81 skipped). Four tests of the Instruction Editor's tools
   window look at its last rows after End or a letter now: the list is two
   rows longer and they were below the fold.
@@ -391,6 +402,28 @@ what it is there to find.
   heard; a hum while it waits may be taken for something said. `hold off`
   for that servo is the first thing to try.
 - Whether tilt, let go, holds the webcam or sinks.
+- The head after a spoken "bye". The chip lives on the Pi's 3.3 V pin and
+  goes on sending its pulses for as long as it has power. Raspberry Pi's
+  documentation (read on 2026-12-21) does not say whether that pin stays
+  up once the Pi has powered itself off. What it does say: a Pi 4 as it
+  comes has `WAKE_ON_GPIO=1` and `POWER_OFF_ON_HALT=0` in its bootloader's
+  settings, and only with the second at 1 and the first at 0 does a halt
+  "switch off all PMIC outputs". So on a Pi 4 the pin very probably stays
+  up; a Pi 3 has no such switch at all (as remembered).
+  - If it stays up: after "bye" the servos stay HELD, humming and drawing
+    their current, until the bench supply is switched off. And after a
+    restart of the Pi with its power left on, the chip still has
+    everything: `wake()` leaves it alone and the head's place is known.
+  - If it goes: the servos go limp, and the chip starts afresh.
+  - Which it is shows the first time: `head.sh check` after a restart
+    says "It was asleep", or does not.
+  - Whether the power-off should let the servos go first is the owner's
+    to decide. Not built: `power.py` knows nothing of the head.
+- A halted Pi 4 wakes when GPIO3 is pulled low (the documentation's
+  "wake-up if GPIO3 is pulled low"), and GPIO3 is SCL, pin 5. The servo
+  board only listens on that wire, so it should never do that. A wire of
+  the bus touched to ground while the Pi is halted with its power on
+  would: wire with the supply off.
 - The watch looks where the head points. A head turned away from the
   person shows the watch nobody, and after a minute it ends the
   conversation; somebody heard within the minute still counts as there

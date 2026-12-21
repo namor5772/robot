@@ -600,6 +600,31 @@ class Moving(HeadCase):
                 head.move(board, {self.servo: us})
         self.assertEqual(self.chip.writes, [])
 
+    def test_a_servo_standing_outside_its_limits_is_never_sent_back_out_there(self):
+        # Tuning and `pulse --wide` leave a servo where its limits do not
+        # reach. The chip says so truthfully; the move begins at the limit.
+        narrow = head.Servo("pan", 0, 1500, 10.0, 1000, 2000, True, True)
+        board = self.at(2425, narrow)
+        head.move(board, {narrow: 1500})
+        sent = self.chip.sent(0)
+        self.assertEqual(max(sent), counts(2000))
+        self.assertEqual(sent[-1], counts(1500))
+        self.assertEqual(sent, sorted(sent, reverse=True))  # inwards all the way
+        board = self.at(600, narrow)
+        head.move(board, {narrow: 1500})
+        self.assertEqual(min(self.chip.sent(0)), counts(1000))
+
+    def test_a_place_remembered_outside_the_limits_is_not_gone_back_to(self):
+        # After the power was off the servo may be anywhere. What the file
+        # remembers must not take it past a limit at full speed.
+        narrow = head.Servo("pan", 0, 1500, 10.0, 1000, 2000, True, True)
+        head.remember({0: 2425.0})
+        head.move(self.board(), {narrow: 1500})
+        sent = self.chip.sent(0)
+        self.assertLessEqual(max(sent), counts(2000))
+        self.assertEqual(sent[0], counts(2000))
+        self.assertEqual(sent[-1], counts(1500))
+
     def test_a_servo_that_is_not_to_be_held_is_let_go_once_it_has_arrived(self):
         loose = head.Servo("tilt", 1, 1500, 10.0, 1000, 2000, False, True)
         board = self.at(1500, loose)
@@ -1029,6 +1054,20 @@ class TheTools(HeadCase):
     def test_the_limits_it_states_can_be_asked_for(self):
         said = head.move_head({"pan": -85, "tilt": 60})
         self.assertNotIn("past its limit", said)
+
+    def test_no_pulse_of_the_tool_is_outside_the_limits_wherever_the_servo_was_left(self):
+        # Left past its limit by hand, with the command line's --wide, and
+        # then the chip loses its power: the file remembers the place.
+        self.assertEqual(self.run_main("pulse", "pan", "2450", "--wide")[0], 0)
+        for chip in (self.chip, Chip()):
+            self.bus.chip = self.chip = chip
+            chip.writes.clear()
+            head.move_head({"pan": 0})
+            sent = chip.sent(0)
+            self.assertLessEqual(max(sent), counts(2330), "past the longer limit")
+            self.assertGreaterEqual(min(sent), counts(680))
+            self.assertEqual(sent[-1], counts(1480))
+            self.run_main("pulse", "pan", "2450", "--wide")
 
     def test_a_limit_a_hair_short_of_a_whole_degree_is_stated_as_that_degree(self):
         # As a tuning really saved it: the limit marked at "70 degrees" is

@@ -350,9 +350,9 @@ Available   : As move_head.
 Parallel    : No
 Cost        : None
 Notes       : The angles are read from the servo board, which keeps what it
-              was last told for as long as the Pi is on. After the Pi was
-              off the board knows nothing: the tool then gives where each
-              servo was last sent, from head_position.json in the data
+              was last told for as long as it has power. A board that has
+              been without power knows nothing: the tool then gives where
+              each servo was last sent, from head_position.json in the data
               folder, and says that it may have been moved since. A servo
               that was never sent anywhere is "not known".
 

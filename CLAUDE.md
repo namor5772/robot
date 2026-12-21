@@ -488,12 +488,15 @@ topic's file.
   `speaking.py` use the standard library only, and `head.py` imports
   `fcntl` only where it opens the bus (as `curses`, above). xAI's costs are stated in the tools' results and are not in the
   cost log, which is for Anthropic's calls.
-- Every pulse `head.py` writes to a servo is held inside that servo's
-  tuned limits and inside 500 to 2,500 microseconds: in `move()` and in
-  `Board.set_pulse`, before anything is written. What is read from the
-  chip never decides that. A change writes to the chip through those two
-  only. `move_head` and `head_position` are offered only where the board
-  answers and `pan` or `tilt` has been tuned and saved (see "The head").
+- Every pulse of a move in `head.py` is held inside that servo's tuned
+  limits, the target and each step on the way (`move()`), and everything
+  written inside 500 to 2,500 microseconds (`Board.set_pulse`). What is
+  read from the chip or a file never decides that. The two ways past a
+  servo's own limits are `head.sh tune` and `head.sh pulse --wide`, on
+  purpose, for finding them: no tool has either. A change writes to the
+  chip through `move()` and `set_pulse` only. `move_head` and
+  `head_position` are offered only where the board answers and `pan` or
+  `tilt` has been tuned and saved (see "The head").
 
 ## Where it comes from
 

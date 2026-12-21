@@ -530,6 +530,12 @@ def move(board: Board, targets: dict, speed: float = DEFAULT_SPEED) -> dict:
     it is sent its target at once and goes there as fast as it can. What was
     sent last is remembered whatever ends the move, Ctrl-C included, and the
     head then stays where it has got to.
+
+    No pulse of a move is outside the servo's limits: not the target, and
+    not a step on the way. A servo can stand outside them (tuning and
+    `pulse --wide` leave it there, and the chip or the position file then
+    say so): its move begins at the limit, and never sends it back out to
+    where it was said to be.
     """
     speed = min(max(speed, MIN_SPEED), MAX_SPEED)
     board.wake()
@@ -538,8 +544,9 @@ def move(board: Board, targets: dict, speed: float = DEFAULT_SPEED) -> dict:
         if not servo.min_us <= target <= servo.max_us:
             raise HeadError(f"{target:.0f} us is outside the {servo.min_us:.0f} to "
                             f"{servo.max_us:.0f} us that {servo.name} may be sent")
-        starts[servo] = where(board, servo)[0]
-        if starts[servo] is not None:
+        start = where(board, servo)[0]
+        starts[servo] = None if start is None else servo.held_in(start)
+        if start is not None:
             furthest = max(furthest, abs(target - starts[servo]) / abs(servo.us_per_degree))
     # Rounded first: half a second of steps must not come out as 25.000000000000004.
     steps = math.ceil(round(furthest / (speed * STEP_SECONDS), 6))
@@ -552,7 +559,7 @@ def move(board: Board, targets: dict, speed: float = DEFAULT_SPEED) -> dict:
                 if start is None and servo.channel in sent:
                     continue  # it was sent straight to its target in the first step
                 us = target if start is None else start + (target - start) * part
-                sent[servo.channel] = board.set_pulse(servo.channel, us)
+                sent[servo.channel] = board.set_pulse(servo.channel, servo.held_in(us))
             time.sleep(STEP_SECONDS)
         for servo, target in targets.items():
             sent[servo.channel] = board.set_pulse(servo.channel, target)

@@ -1422,9 +1422,10 @@ the servo, `centre` marks straight ahead, `limit` marks how far it may go on
 that side (stop a little before it strains), `angle 90` says that it now
 stands 90 degrees from the centre (to the robot's right for pan, up for
 tilt), and `save` writes it all to `head_calibration.json` in the data
-folder. From then on no command and no tool sends that servo past its
-limits. A servo driven against its stop is held there: it gets hot and takes
-all the current it can.
+folder. From then on no tool sends that servo past its limits, and no
+command but the two that are there to find them: `tune` itself, and `pulse`
+with `--wide` (500 to 2,500 microseconds). A servo driven against its stop
+is held there: it gets hot and takes all the current it can.
 
 Once pan or tilt has been tuned, every run that starts is offered two tools.
 With `move_head` the robot turns its head, to an angle or by one; with
