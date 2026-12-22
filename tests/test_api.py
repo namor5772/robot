@@ -111,6 +111,32 @@ class RequestShape(unittest.TestCase):
         self.assertNotIn("thinking-binding-controls-2026-08-01", betas)
         self.assertEqual(kwargs["fallbacks"], "default")
 
+    def test_sonnet_from_5_6_has_no_spelling_of_off_at_all(self):
+        # It takes neither "disabled" nor 5.5's "between_tools", so a stored
+        # "off" goes out as plain adaptive: the binding beside it, no effort.
+        for model in ("claude-sonnet-5-6", "claude-sonnet-5-6-20261221", "claude-sonnet-6"):
+            with self.subTest(model=model):
+                kwargs, betas, info = build(model=model, thinking_mode="off")
+                self.assertEqual(kwargs["thinking"], {
+                    "type": "adaptive", "display": "summarized",
+                    "block_binding": {"prefix_mismatch_behavior": "drop_block"}})
+                self.assertNotIn("output_config", kwargs)
+                self.assertEqual(kwargs["fallbacks"], "default")
+                self.assertEqual(kwargs["max_tokens"], 128000)
+                self.assertEqual(sorted(betas), ["server-side-fallback-2026-07-01",
+                                                 "thinking-binding-controls-2026-08-01"])
+                self.assertEqual(info, {"fast": False, "fallbacks": True, "block_binding": True})
+        kwargs, _, _ = build(model="claude-sonnet-5-6", thinking_mode="low")
+        self.assertEqual(kwargs["output_config"], {"effort": "low"})
+
+    def test_opus_5_6_is_built_as_opus_5_5_is(self):
+        for mode in ("off", "adaptive", "max"):
+            with self.subTest(mode=mode):
+                new, new_betas, new_info = build(model="claude-opus-5-6", thinking_mode=mode)
+                old, old_betas, old_info = build(model="claude-opus-5-5", thinking_mode=mode)
+                self.assertEqual({**new, "model": None}, {**old, "model": None})
+                self.assertEqual((new_betas, new_info), (old_betas, old_info))
+
     def test_a_manual_budget_model(self):
         kwargs, betas, _ = build(model="claude-haiku-4-5-20251001", thinking_mode="high",
                                  thinking_budget=4096)
@@ -128,6 +154,23 @@ class RequestShape(unittest.TestCase):
         kwargs, betas, info = build(model="claude-sonnet-5-5", fast_mode=True)
         self.assertNotIn("speed", kwargs)
         self.assertFalse(info["fast"])
+
+    def test_fast_mode_is_asked_of_opus_5_and_5_5_and_of_no_other_opus(self):
+        # The API refuses speed on a model without fast mode, and what is
+        # learned from that refusal switches it off for every later call.
+        for model in ("claude-opus-5", "claude-opus-5-5", "claude-fable-5-2"):
+            with self.subTest(model=model):
+                kwargs, betas, info = build(model=model, fast_mode=True)
+                self.assertEqual(kwargs["speed"], "fast")
+                self.assertIn("fast-mode-2026-02-01", betas)
+                self.assertTrue(info["fast"])
+        for model in ("claude-opus-5-6", "claude-opus-5-6-20261221", "claude-opus-6",
+                      "claude-opus-4-8", "claude-sonnet-5-6"):
+            with self.subTest(model=model):
+                kwargs, betas, info = build(model=model, fast_mode=True)
+                self.assertNotIn("speed", kwargs)
+                self.assertNotIn("fast-mode-2026-02-01", betas)
+                self.assertFalse(info["fast"])
 
     def test_learned_off_features_are_not_sent(self):
         learned = Learned(unsupported={"speed", "fallbacks", "block_binding",

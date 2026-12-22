@@ -1153,9 +1153,15 @@ Anthropic's models only.
 | Model | Id | Price per million tokens: input / output |
 |---|---|---|
 | Opus 5.5 (the default) | `claude-opus-5-5` | $4 / $20 |
+| Opus 5.6 | `claude-opus-5-6` | $4 / $20 |
 | Fable 5.2 | `claude-fable-5-2` | $8 / $40 |
+| Sonnet 5.6 | `claude-sonnet-5-6` | $2 / $10 |
 | Sonnet 5.5 | `claude-sonnet-5-5` | $2 / $10 |
 | Haiku 5.5 | `claude-haiku-5-5` | $0.10 / $0.50 |
+
+Opus 5.6 and Sonnet 5.6 came out on 2026-12-21 and are in the program since
+the day after. Neither has run from it yet: the Pi could not be reached that
+day.
 
 The Instruction Editor's model list also offers the earlier ones the program
 knows (Opus 5 and 4.8, Fable 5.1 and 5, Sonnet 5 and 4.6, Haiku 4.5), and any
@@ -1165,9 +1171,12 @@ the cost log.
 
 - **Thinking level**: `off`, `adaptive`, `low`, `medium`, `high`, `xhigh` or
   `max`. Not every model has every level, and one it lacks is replaced by
-  the nearest it has. Opus 5.5 and Fable always think: they have no `off`.
+  the nearest it has. Opus from 5.5, Sonnet from 5.6 and Fable always think:
+  they have no `off`, and an instruction saved with `off` runs them at
+  `adaptive` and says so when it starts.
 - **Fast mode** (`fast_mode`, the Fast box) asks for faster output where the
-  model offers it (Opus from 4.8, Fable from 5.2), at twice the price.
+  model offers it (Opus 5 and 5.5, Fable from 5.2), at twice the price. Opus
+  5.6 does not offer it here, and Opus 4.8 no longer does.
 - **Upgrade model.** With Meta on, a run can move itself to a stronger model
   once, with its `upgrade_model` tool, when you ask for it ("use the stronger
   model for this"). Where it goes is the instruction's upgrade model

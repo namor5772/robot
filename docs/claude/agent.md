@@ -371,6 +371,94 @@ server browser").
   binding, the newer search tool, a too-high output cap) is recorded in
   `Learned` and no longer sent; a context overflow trims the oldest rounds in
   place and retries. The rungs match on the API's error wording.
+- How a stored `off` is said, model by model (`models.thinking_on_by_default`,
+  `is_sonnet_55`, `is_always_on_thinking`). The 4.x models are sent nothing,
+  which is off there. Opus 5, Sonnet 5 and Haiku 5.5 think when nothing is
+  said, so they are sent `{"type": "disabled"}`. Sonnet 5.5 refuses that and
+  is sent `{"type": "between_tools"}`. Fable, Opus from 5.5 and, since
+  2026-12-22, Sonnet from 5.6 have no off at all: the request leaves thinking
+  adaptive with no effort (the model's own default, which is medium on Opus
+  5.5, Opus 5.6 and Sonnet 5.6), the cost log says `mode=Adaptive`, and
+  loading the instruction warns ("claude-sonnet-5-6 has no thinking level
+  'off'; using 'adaptive'.").
+- Fast mode is asked of Opus 5 and 5.5 and of Fable and Mythos from 5.2
+  (`models.supports_fast_mode`), and since 2026-12-22 of no other Opus. The
+  rule had been "Opus from 4.8". Opus 4.8 lost its fast mode on 2026-11-30,
+  and Opus 5.6 came without one on Anthropic's own API (it has one on Google
+  Cloud). The Opus half is now a window (`_FAST_OPUS_VERSIONS`, 5.0 up to but
+  not 5.6) and a later Opus is outside it until Anthropic's fast-mode page
+  lists it for the Claude API. A floor would guess, and a wrong guess is not
+  harmless here: the ladder records the refusal in `Learned`, the windowed
+  interface keeps `Learned` from one run to the next, and so one refused
+  call switches fast mode off for every later run in that interface,
+  whatever its model, until the interface is started again. `Learned` itself
+  was not changed. An instruction saved with fast mode on a model outside
+  the rule warns as it loads ("... has no fast mode; this run is at standard
+  speed.").
+- Claude Opus 5.6 and Claude Sonnet 5.6 (released 2026-12-21; in the tables
+  since 2026-12-22, at the owner's word, after the same was done in MyAgent
+  that day).
+  - What was read that day: Anthropic's pricing page, its page of retired
+    models (nothing was retired with these two), the "What's new" page and
+    the migration guide of each, the fast-mode page, and both entries of the
+    Models API. Opus 5.6's entry is Opus 5.5's. Sonnet 5.6's differs from
+    Sonnet 5.5's in one field: `between_tools` is not supported, and
+    `disabled` was not before.
+  - What was sent, and by which program. The requests went from MyAgent,
+    whose request has the same thinking, binding and fallback parts as this
+    one. MyAgent is on another major of Anthropic's SDK (0.84.0, against
+    the 2.8.0 pinned here), so what follows is evidence of the models'
+    rules and not of what this program puts on the wire. Both ids answered
+    HTTP 400 to `disabled`, to `between_tools`
+    ("\"thinking.type.between_tools\" is not supported for this model. Use
+    \"thinking.type.adaptive\" and to minimize thinking, set
+    \"output_config.effort\" to \"low\".") and to a thinking budget; took
+    every effort from low to max; took the binding and the fallbacks with
+    their beta headers and refused both without; refused a temperature of
+    0.5 (1, the default, is accepted, and this program sends none); and
+    refused `speed: "fast"` ("... does not support the `speed` parameter"),
+    with the fast-mode beta header and without. A reply's replayed thinking
+    survived a tool round trip there, and an edit of the history before it
+    came back 200 with the block dropped, which is what `drop_block` is for:
+    these two models refuse an edited history by default.
+  - What this program did before the change, read off `build_request` (no
+    call, no cost): Sonnet 5.6 with a stored `off` was built Sonnet 5.5's
+    `between_tools`, and was offered `off`; Opus 5.6 with fast mode was
+    built `speed: "fast"`; and Opus 4.8 with fast mode likewise. Each of
+    those is a request the API refuses. The first has no rung in the ladder,
+    so it would have ended the run; the other two are caught by the rung
+    that switches fast mode off, with the cost described above.
+  - NOT run from this program: no call has gone to either model from here.
+    A PC makes no paid call, and the Pi could not be reached on 2026-12-22
+    (`ssh pi` timed out and `pi-local` did not resolve, twice). Owed on the
+    Pi, in one sitting: a look, reading only and by names and counts, at the
+    saved instructions and the cost log (does any entry name either new id,
+    and does any ask Opus 4.8 for fast mode, which now warns and runs at
+    standard speed); the deploy, which is also what first puts the two ids
+    into the Instruction Editor's list there; the unit tests; and one paid
+    call to each id, Sonnet 5.6 from an instruction saved with `off`. That
+    call also answers something no reading can: Anthropic requires 30-day
+    data retention for Opus 5.6 and refuses with a 400 where an
+    organisation does not meet it, and what holds for the Pi's key is only
+    known once the key has been used.
+  - The summary of a model's thinking no longer streams on these two: with
+    `display summarized` it arrives when that block's reasoning has ended,
+    and the stream carries empty `thinking_delta` events meanwhile. Nothing
+    was changed for it, and by the code nothing had to be:
+    `Console.thinking_delta` draws nothing for an empty piece, so with
+    Thinking shown the screen has `[thinking] ` and then waits for the
+    summary, which comes at once; with it not shown, nothing differs. Read
+    from the code, not seen on the Pi.
+  - Not moved, none having been asked for: `DEFAULT_MODEL` (Opus 5.5), the
+    upgrade's default (Fable 5.2 at Max) and the memory keeper's model
+    (Sonnet 5.5). A run upgraded from Opus 5.6 or Sonnet 5.6 to Fable 5.2
+    goes on without its earlier reasoning (Anthropic's table of which model
+    reads which; the API drops the blocks, unbilled, and says so), and one
+    moved from Sonnet 5.6 to Opus 5.6 keeps it.
+  - Found and left: Opus 4.5 is still in the price table and is not among
+    the hidden ids, though Anthropic deprecated it on 2026-11-23 and retires
+    it on 2027-01-22. MyAgent took it out on 2026-12-04. It is a retirement,
+    not part of this change.
 
 ## Cost, chats, records
 
@@ -383,6 +471,24 @@ server browser").
   chat), 2 (calls), then input, output, cache-write and cache-read
   tokens, a field for notes (`upgraded-from=...`, `unfinished@call<N>`)
   and the saved chat's name.
+- A price row is found by the longest prefix an id starts with
+  (`models._price_row`), so a row also prices every later id that begins
+  with it. The warning at a run's start is for a model with NO row: a model
+  priced by another model's row gets none. Opus 5.6 and Sonnet 5.6 bill what
+  their 5.5 siblings do (Anthropic's pricing page, read 2026-12-22: $4 / $20
+  and $2 / $10 a million tokens, cache writes $5.00 and $2.50, cache reads
+  $0.20 and $0.10; no second card by prompt length), and each has a row of
+  its own since that day. Neither id begins with its sibling's, so until
+  then `claude-opus-5` priced the one (a quarter too high on every token,
+  two and a half times on cache reads) and `claude-sonnet-5` the other
+  (twice on cache reads). The Instruction Editor's list is this module's
+  and did not hold either id until then, so a run could have been on one
+  only by an id typed by hand; the Pi's cost log could not be looked at that
+  day. When a model is released, check that
+  `models._price_row` returns the model's own id, in `FAST_PRICING` as well:
+  Opus 5.6 has a row there for that reason ($8 / $40, the published rate)
+  although no request asks it for fast mode, and Opus 4.8's row went with
+  its fast mode.
 - `~/robot-data/runs/agent_run_<pid>.json` is rewritten after every call and
   removed at the end. A leftover from a killed run is logged at the next start
   with `unfinished@call<N>`. Since 2026-12-10 it also says whether the person

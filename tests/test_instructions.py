@@ -121,6 +121,17 @@ class Settings(unittest.TestCase):
         self.assertNotEqual(settings.thinking_mode, "off")
         self.assertEqual(len(warnings), 1)
 
+    def test_off_on_sonnet_5_6_becomes_adaptive_and_says_so(self):
+        # Sonnet 5.6 has no off switch; Sonnet 5.5 still has one.
+        settings, warnings = settings_from_entry(
+            "Quiet", {"text": "x", "model": "claude-sonnet-5-6", "thinking_mode": "off"})
+        self.assertEqual(settings.thinking_mode, "adaptive")
+        self.assertEqual(warnings, ["claude-sonnet-5-6 has no thinking level 'off'; "
+                                    "using 'adaptive'."])
+        settings, warnings = settings_from_entry(
+            "Quiet", {"text": "x", "model": "claude-sonnet-5-5", "thinking_mode": "off"})
+        self.assertEqual((settings.thinking_mode, warnings), ("off", []))
+
     def test_an_old_entry_without_a_mode_uses_its_enabled_and_effort_fields(self):
         settings, _ = settings_from_entry(
             "Old", {"text": "x", "model": "claude-opus-5", "thinking_enabled": True,
@@ -141,6 +152,20 @@ class Settings(unittest.TestCase):
         settings, warnings = settings_from_entry(
             "Quick", {"text": "x", "model": "claude-sonnet-5-5", "fast_mode": True})
         self.assertTrue(any("no fast mode" in warning for warning in warnings))
+
+    def test_fast_mode_on_an_opus_without_it_warns_too(self):
+        # Opus 5.6 came without fast mode and Opus 4.8 lost it.
+        for model in ("claude-opus-5-6", "claude-opus-4-8"):
+            with self.subTest(model=model):
+                _settings, warnings = settings_from_entry(
+                    "Quick", {"text": "x", "model": model, "thinking_mode": "high",
+                              "fast_mode": True})
+                self.assertEqual(warnings,
+                                 [f"{model} has no fast mode; this run is at standard speed."])
+        _settings, warnings = settings_from_entry(
+            "Quick", {"text": "x", "model": "claude-opus-5-5", "thinking_mode": "high",
+                      "fast_mode": True})
+        self.assertEqual(warnings, [])
 
     def test_bad_values_fall_back_quietly(self):
         settings, _ = settings_from_entry(

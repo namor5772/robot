@@ -750,3 +750,26 @@ Read from the Pi that morning, and from the code.
   memory of Claude's says where the plan is and that a later conversation
   is to show it, not just name it. 2,320 tests pass on the laptop (81
   skipped). The Pi was still not to be reached.
+- 2026-12-22, later, on the laptop: Claude Opus 5.6 and Claude Sonnet 5.6,
+  both released the day before. The owner had them put into MyAgent that
+  day and then asked for the same here ("roll out the above fixes to the
+  robot repo"). Four things in `robot/models.py`, with their tests: a price
+  row for each (each bills what its 5.5 sibling does, and each had been
+  priced by its family's older and dearer row, with no warning, because its
+  id does not begin with the sibling's); Sonnet from 5.6 among the models
+  whose thinking cannot be switched off (a stored `off` had been built as
+  Sonnet 5.5's `between_tools`, which 5.6 refuses); fast mode asked of Opus
+  5 and 5.5 alone among the Opus models (it had been "Opus from 4.8": 4.8
+  lost its fast mode and 5.6 came without one); and both ids in the list
+  the Instruction Editor offers. Two sentences the model is told changed
+  with them, in `manage_instructions`' description of `thinking_mode` and
+  of `fast_mode` (which models have no `off`, which have fast mode). What
+  was read, what was sent and by which program, and what is owed: "The
+  request" in `docs/claude/agent.md`. 2,329 tests pass on the laptop (81
+  skipped). UNTRIED ON THE PI, which could not be reached: owed there, in
+  one sitting, are a read-only look at the saved instructions and the cost
+  log (does any entry name either model, or ask Opus 4.8 for fast mode),
+  the deploy (which is what first puts the two ids into the Instruction
+  Editor's list there), the unit tests, and one paid call to each of the
+  two models. Found and left: Opus 4.5, deprecated on 2026-11-23, is still
+  priced and offered.

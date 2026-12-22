@@ -104,7 +104,7 @@ MANAGE_INSTRUCTIONS_TOOL = {
                     "Thinking level (optional; create uses this run's level when it is "
                     "left out). Not every model has every level: one it lacks is replaced "
                     "by the nearest it has when a run starts. Models whose thinking is "
-                    "always on (Opus 5.5, Fable) have no 'off'."
+                    "always on (Opus from 5.5, Sonnet from 5.6, Fable) have no 'off'."
                 ),
             },
             "thinking_budget": {
@@ -118,7 +118,7 @@ MANAGE_INSTRUCTIONS_TOOL = {
                 "type": "boolean",
                 "description": (
                     "Anthropic fast mode: faster output at a higher per-token price, on "
-                    "the models that have it (Fable 5.2, Opus 5.5, Opus 5, Opus 4.8). "
+                    "the models that have it (Fable 5.2, Opus 5.5, Opus 5). "
                     "Ignored on other models."
                 ),
             },

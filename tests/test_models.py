@@ -33,11 +33,19 @@ CAPABILITIES = {
     "claude-opus-5-5-20260921": (True, "adaptive", ALWAYS_ON),
     "claude-opus-5-20260724": (False, "adaptive", FULL),
     "claude-opus-6": (True, "adaptive", ALWAYS_ON),
+    "claude-opus-5-6": (True, "adaptive", ALWAYS_ON),
     "claude-opus-4-8": (False, "adaptive", FULL),
     "claude-opus-4-7": (False, "adaptive", FULL),
     "claude-opus-4-6": (False, "adaptive", NO_XHIGH),
     "claude-opus-4-5": (False, "manual", PLAIN),
+    # Sonnet joins the always-on models at 5.6, which has no off switch of
+    # any kind. A dated 5.6 snapshot and a later Sonnet ride along; 5.5
+    # keeps its "off".
+    "claude-sonnet-5-6": (True, "adaptive", ALWAYS_ON),
+    "claude-sonnet-5-6-20261221": (True, "adaptive", ALWAYS_ON),
+    "claude-sonnet-6": (True, "adaptive", ALWAYS_ON),
     "claude-sonnet-5-5": (False, "adaptive", FULL),
+    "claude-sonnet-5-5-20260928": (False, "adaptive", FULL),
     "claude-sonnet-5": (False, "adaptive", FULL),
     "claude-sonnet-5-20260601": (False, "adaptive", FULL),
     "claude-sonnet-4-6": (False, "adaptive", NO_XHIGH),
@@ -64,6 +72,8 @@ THINKS_BY_DEFAULT = {
     "claude-mythos-5": True,
     "claude-opus-5": True,
     "claude-opus-5-5": True,
+    "claude-opus-5-6": True,
+    "claude-sonnet-5-6": True,
     "claude-sonnet-5-5": True,
     "claude-sonnet-5": True,
     "claude-sonnet-5-20260601": True,
@@ -77,9 +87,16 @@ THINKS_BY_DEFAULT = {
 
 FAST_CAPABLE = {
     "claude-opus-5-5": True,
+    "claude-opus-5-5-20260921": True,
     "claude-opus-5": True,
-    "claude-opus-4-8": True,
     "claude-opus-5-20260724": True,   # a dated Opus 5: the date is not a minor
+    # Opus stops at 5.5. Opus 5.6 came without fast mode on this API, and a
+    # later Opus is not assumed to have it.
+    "claude-opus-5-6": False,
+    "claude-opus-5-6-20261221": False,
+    "claude-opus-5-7": False,
+    "claude-opus-6": False,
+    "claude-opus-4-8": False,         # it had fast mode once, and lost it
     "claude-fable-5-2": True,
     "claude-mythos-5-2": True,
     "claude-fable-5-3": True,
@@ -90,6 +107,7 @@ FAST_CAPABLE = {
     "claude-opus-4-20250514": False,  # the dated 4.0 id, not a "4.<date>"
     "claude-sonnet-5": False,
     "claude-sonnet-5-5": False,
+    "claude-sonnet-5-6": False,
     "claude-fable-5-1": False,
     "claude-fable-5": False,
     "claude-mythos-5-1": False,
@@ -196,6 +214,23 @@ class ThinkingRulesTests(unittest.TestCase):
         self.assertEqual(models.mode_values("claude-sonnet-5-5"), FULL)
         self.assertTrue(models.thinking_on_by_default("claude-sonnet-5-5"))
         self.assertFalse(models.is_always_on_thinking("claude-sonnet-5-5"))
+
+    def test_sonnet_from_5_6_always_thinks(self):
+        # 5.6 takes neither "disabled" nor 5.5's "between_tools", so a stored
+        # "off" has nowhere to go but "adaptive".
+        for model in ("claude-sonnet-5-6", "claude-sonnet-5-6-20261221", "claude-sonnet-5-7",
+                      "claude-sonnet-6", "claude-sonnet-6-0"):
+            with self.subTest(model=model):
+                self.assertIs(models.is_always_on_thinking(model), True)
+                self.assertEqual(models.mode_values(model), ALWAYS_ON)
+                self.assertEqual(models.coerce_mode(model, "off"), "adaptive")
+                self.assertEqual(models.mode_label(model, "off"), "Adaptive")
+        for model in ("claude-sonnet-5-5", "claude-sonnet-5-5-20260928", "claude-sonnet-5",
+                      "claude-sonnet-5-20260629",   # a date, not a minor
+                      "claude-sonnet-4-6", "claude-haiku-5-5"):
+            with self.subTest(model=model):
+                self.assertIs(models.is_always_on_thinking(model), False)
+                self.assertIn("off", models.mode_values(model))
 
     def test_a_missing_model_has_no_capabilities(self):
         for model in ("", None):
@@ -314,7 +349,8 @@ class OutputCapTests(unittest.TestCase):
     def test_current_models_take_128k_and_the_4_5_generation_64k(self):
         for model in ("claude-fable-5-2", "claude-mythos-5-2", "claude-fable-5-1",
                       "claude-mythos-5-1", "claude-fable-5", "claude-mythos-5",
-                      "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5",
+                      "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5",
+                      "claude-sonnet-5-6", "claude-sonnet-5-5",
                       "claude-sonnet-5", "claude-haiku-5-5", "claude-opus-4-8",
                       "claude-opus-4-7", "claude-opus-4-6", "claude-sonnet-4-6"):
             self.assertEqual(models.output_cap_for(model), 128000, model)
@@ -387,6 +423,7 @@ class ListingTests(unittest.TestCase):
 class WebSearchToolTests(unittest.TestCase):
     def test_current_models_get_the_current_tool_without_betas(self):
         for model in ("claude-sonnet-5", "claude-opus-5-5", "claude-opus-5",
+                      "claude-opus-5-6", "claude-sonnet-5-6",
                       "claude-fable-5-1", "claude-fable-5-2", "claude-opus-4-5",
                       "claude-haiku-5-5", "claude-haiku-5-5-20261007"):
             with self.subTest(model=model):
@@ -484,9 +521,12 @@ class FableFeaturesTests(unittest.TestCase):
     def test_the_whole_always_on_class(self):
         for model in ("claude-fable-5", "claude-mythos-5", "claude-mythos-5-1",
                       "claude-fable-5-2", "claude-mythos-5-2", "claude-opus-5-5",
-                      "claude-opus-5-5-20260921", "claude-opus-6"):
+                      "claude-opus-5-5-20260921", "claude-opus-6", "claude-opus-5-6",
+                      "claude-sonnet-5-6", "claude-sonnet-5-6-20261221", "claude-sonnet-6"):
             with self.subTest(model=model):
                 features = models.fable_features(model)
+                self.assertEqual(features["betas"], [models.THINKING_BINDING_BETA,
+                                                     models.SERVER_FALLBACK_BETA])
                 self.assertEqual(features["block_binding"], BINDING)
                 self.assertEqual(features["fallbacks"], "default")
 
@@ -574,6 +614,11 @@ class PricingTests(unittest.TestCase):
         # Cheaper than Opus 5: it must not be priced by the "claude-opus-5" row.
         "claude-opus-5-5": rates(4.00, 20.00, 5.00, 0.20),
         "claude-opus-5-5-20260921": rates(4.00, 20.00, 5.00, 0.20),
+        # 5.6 bills what 5.5 does, each from a row of its own.
+        "claude-opus-5-6": rates(4.00, 20.00, 5.00, 0.20),
+        "claude-opus-5-6-20261221": rates(4.00, 20.00, 5.00, 0.20),
+        "claude-sonnet-5-6": rates(2.00, 10.00, 2.50, 0.10),
+        "claude-sonnet-5-6-20261221": rates(2.00, 10.00, 2.50, 0.10),
         "claude-haiku-5-5": rates(0.10, 0.50, 0.125, 0.01),
         # A later Haiku 5 has no row: unpriced, not priced by a family prefix.
         "claude-haiku-5-6": None,
@@ -611,6 +656,24 @@ class PricingTests(unittest.TestCase):
         self.assertEqual(models.get_pricing("claude-fable-5-3"),
                          models.get_pricing("claude-fable-5"))
 
+    def test_the_5_6_ids_are_priced_by_rows_of_their_own(self):
+        # Neither id starts with its 5.5 sibling's. Without a row of its own
+        # each is priced by the family's older row, which is dearer, and no
+        # warning says so, because a row did match.
+        for model, sibling, family in (
+                ("claude-opus-5-6", "claude-opus-5-5", "claude-opus-5"),
+                ("claude-sonnet-5-6", "claude-sonnet-5-5", "claude-sonnet-5")):
+            with self.subTest(model=model):
+                self.assertEqual(models._price_row(model, models.PRICING)[0], model)
+                self.assertEqual(models.PRICING[model], models.PRICING[sibling])
+                self.assertIsNone(models.unpriced_model_warning(model))
+                without = {k: v for k, v in models.PRICING.items() if k != model}
+                with mock.patch.object(models, "PRICING", without):
+                    self.assertEqual(models._price_row(model, models.PRICING)[0], family)
+                    self.assertGreater(models.get_pricing(model)["cache_read"],
+                                       models.get_pricing(sibling)["cache_read"])
+                    self.assertIsNone(models.unpriced_model_warning(model))
+
     def test_every_listed_model_is_priced(self):
         for model in models.FALLBACK_MODELS + [models.DEFAULT_MODEL,
                                                models.UPGRADE_DEFAULT_TARGET["model"]]:
@@ -646,8 +709,17 @@ class FastPricingTests(unittest.TestCase):
                          rates(10.00, 50.00, 12.50, 1.00))
         self.assertEqual(models.get_pricing("claude-opus-5-20260724", speed="fast"),
                          rates(10.00, 50.00, 12.50, 1.00))
-        self.assertEqual(models.get_pricing("claude-opus-4-8", speed="fast"),
-                         rates(10.00, 50.00, 12.50, 1.00))
+
+    def test_opus_5_6_has_its_fast_rate_though_no_request_asks_for_it(self):
+        # Without the row the Opus 5 row would price a call that came back
+        # served fast, a quarter too high.
+        self.assertFalse(models.supports_fast_mode("claude-opus-5-6"))
+        self.assertEqual(models.get_pricing("claude-opus-5-6", speed="fast"),
+                         rates(8.00, 40.00, 10.00, 0.40))
+        self.assertEqual(models._price_row("claude-opus-5-6", models.FAST_PRICING)[0],
+                         "claude-opus-5-6")
+        without = {k: v for k, v in models.FAST_PRICING.items() if k != "claude-opus-5-6"}
+        self.assertEqual(models._price_row("claude-opus-5-6", without)[0], "claude-opus-5")
 
     def test_standard_speed_and_none_use_the_standard_table(self):
         standard = models.get_pricing("claude-opus-5-5")
@@ -657,7 +729,8 @@ class FastPricingTests(unittest.TestCase):
 
     def test_a_fast_miss_is_unpriced_never_the_standard_row(self):
         # Pricing a fast call from the standard table would halve its cost.
-        for model in ("claude-sonnet-5", "claude-opus-6", "claude-opus-4-7", "claude-haiku-5-5"):
+        for model in ("claude-sonnet-5", "claude-opus-6", "claude-opus-4-7", "claude-haiku-5-5",
+                      "claude-opus-4-8", "claude-sonnet-5-6", "claude-sonnet-5-5"):
             with self.subTest(model=model):
                 self.assertIsNone(models.get_pricing(model, speed="fast"))
 
@@ -813,6 +886,9 @@ class ParamSummaryTests(unittest.TestCase):
 
     def test_a_stale_off_on_an_always_on_model_is_adaptive(self):
         self.assertEqual(models.param_summary("claude-fable-5-1", "off"), ["mode=Adaptive"])
+        self.assertEqual(models.param_summary("claude-sonnet-5-6", "off"), ["mode=Adaptive"])
+        self.assertEqual(models.param_summary("claude-opus-5-6", "off"), ["mode=Adaptive"])
+        self.assertEqual(models.param_summary("claude-sonnet-5-5", "off"), ["mode=Off"])
 
     def test_speed_fast_is_reported(self):
         self.assertEqual(models.param_summary("claude-opus-5-5", "adaptive", fast_active=True),
@@ -824,7 +900,8 @@ class ParamSummaryTests(unittest.TestCase):
         self.assertEqual(models.param_summary("claude-opus-5-5", "adaptive"), ["mode=Adaptive"])
         self.assertEqual(models.param_summary("claude-opus-5-5", "adaptive", fast_active=False),
                          ["mode=Adaptive"])
-        for model in ("claude-sonnet-5", "claude-fable-5-1", "claude-haiku-5-5"):
+        for model in ("claude-sonnet-5", "claude-fable-5-1", "claude-haiku-5-5",
+                      "claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-4-8"):
             with self.subTest(model=model):
                 self.assertEqual(models.param_summary(model, "adaptive", fast_active=True),
                                  ["mode=Adaptive"])
@@ -1027,11 +1104,13 @@ class TableTests(unittest.TestCase):
     def test_the_fallback_list_in_order(self):
         self.assertEqual(models.FALLBACK_MODELS, [
             "claude-opus-5",
+            "claude-opus-5-6",
             "claude-opus-5-5",
             "claude-opus-4-8",
             "claude-fable-5-2",
             "claude-fable-5-1",
             "claude-fable-5",
+            "claude-sonnet-5-6",
             "claude-sonnet-5-5",
             "claude-sonnet-5",
             "claude-sonnet-4-6",
@@ -1088,12 +1167,15 @@ class TableTests(unittest.TestCase):
         self.assertEqual(set(models.PRICING), {
             "claude-fable-5-2", "claude-mythos-5-2", "claude-fable-5-1", "claude-mythos-5-1",
             "claude-fable-5", "claude-mythos-5", "claude-opus-5", "claude-opus-5-5",
+            "claude-opus-5-6",
             "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6", "claude-opus-4-5",
-            "claude-sonnet-5", "claude-sonnet-5-5", "claude-sonnet-4-6", "claude-haiku-5-5",
-            "claude-haiku-4"})
+            "claude-sonnet-5", "claude-sonnet-5-5", "claude-sonnet-5-6", "claude-sonnet-4-6",
+            "claude-haiku-5-5", "claude-haiku-4"})
+        # Opus 4.8 is not here: it lost its fast mode. Opus 5.6 is, for its
+        # published rate, though supports_fast_mode() leaves it out.
         self.assertEqual(set(models.FAST_PRICING), {
-            "claude-fable-5-2", "claude-mythos-5-2", "claude-opus-5-5", "claude-opus-5",
-            "claude-opus-4-8"})
+            "claude-fable-5-2", "claude-mythos-5-2", "claude-opus-5-6", "claude-opus-5-5",
+            "claude-opus-5"})
 
     def test_every_price_row_has_four_sane_rates(self):
         cards = (list(models.PRICING.items()) + list(models.FAST_PRICING.items())
@@ -1112,6 +1194,13 @@ class TableTests(unittest.TestCase):
     def test_fable_5_2_comes_before_5_1_in_the_fallback_list(self):
         listed = models.FALLBACK_MODELS
         self.assertLess(listed.index("claude-fable-5-2"), listed.index("claude-fable-5-1"))
+
+    def test_each_5_6_id_is_listed_once_ahead_of_its_5_5_sibling(self):
+        listed = models.FALLBACK_MODELS
+        self.assertEqual(len(listed), len(set(listed)))
+        self.assertLess(listed.index("claude-opus-5-6"), listed.index("claude-opus-5-5"))
+        self.assertLess(listed.index("claude-sonnet-5-6"), listed.index("claude-sonnet-5-5"))
+        self.assertEqual(listed[0], "claude-opus-5")    # the first entry did not move
 
 
 class ModuleTests(unittest.TestCase):

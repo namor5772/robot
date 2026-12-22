@@ -16,11 +16,13 @@ DEFAULT_MODEL = "claude-opus-5-5"
 # Offered when the live model listing cannot be fetched.
 FALLBACK_MODELS: list[str] = [
     "claude-opus-5",
+    "claude-opus-5-6",
     "claude-opus-5-5",
     "claude-opus-4-8",
     "claude-fable-5-2",
     "claude-fable-5-1",
     "claude-fable-5",
+    "claude-sonnet-5-6",
     "claude-sonnet-5-5",
     "claude-sonnet-5",
     "claude-sonnet-4-6",
@@ -78,6 +80,12 @@ SERVER_FALLBACKS = "default"
 # the rest accept it, so one request shape serves them all.
 FAST_MODE_BETA = "fast-mode-2026-02-01"
 
+# The Opus versions that can be asked for speed="fast": from the first up to,
+# but not including, the second. Fast mode has come and gone release by
+# release (4.8 lost it, 5.6 arrived without it on this API), so the rule names
+# the versions that have it and assumes nothing about a later one.
+_FAST_OPUS_VERSIONS = ((5, 0), (5, 6))
+
 THINKING_MODES: tuple[str, ...] = (
     "off", "adaptive", "low", "medium", "high", "xhigh", "max",
 )
@@ -85,9 +93,13 @@ THINKING_MODES: tuple[str, ...] = (
 # Thinking budget for the older models that take a token budget, not an effort.
 DEFAULT_THINKING_BUDGET = 8192
 
-# Thinking cannot be switched off on these families, nor on Opus from 5.5.
+# Thinking cannot be switched off on these families, nor on Opus from 5.5,
+# nor on Sonnet from 5.6. Sonnet 5.5 could still stop thinking, with a request
+# shape of its own (see is_sonnet_55); 5.6 takes neither that shape nor the
+# plain "disabled".
 _ALWAYS_ON_PREFIXES = ("claude-fable-", "claude-mythos-")
 _ALWAYS_ON_OPUS_MIN = (5, 5)
+_ALWAYS_ON_SONNET_MIN = (5, 6)
 
 # The generation that thinks against a token budget.
 _MANUAL_THINKING_PREFIXES = ("claude-sonnet-4-5", "claude-haiku-4-5", "claude-opus-4-5")
@@ -118,6 +130,9 @@ PRICING: dict[str, tuple] = {
     "claude-opus-5": (5.00, 25.00, 6.25, 0.50),
     # Cheaper than Opus 5, so it must not fall through to the row above.
     "claude-opus-5-5": (4.00, 20.00, 5.00, 0.20),
+    # Opus 5.5's rates. It needs the row all the same: its id does not start
+    # with "claude-opus-5-5", so without one the Opus 5 row would price it.
+    "claude-opus-5-6": (4.00, 20.00, 5.00, 0.20),
     "claude-opus-4-8": (5.00, 25.00, 6.25, 0.50),
     "claude-opus-4-7": (5.00, 25.00, 6.25, 0.50),
     "claude-opus-4-6": (5.00, 25.00, 6.25, 0.50),
@@ -125,6 +140,9 @@ PRICING: dict[str, tuple] = {
     "claude-sonnet-5": (2.00, 10.00, 2.50, 0.20),
     # Sonnet 5's rates, but cache reads cost half as much.
     "claude-sonnet-5-5": (2.00, 10.00, 2.50, 0.10),
+    # Sonnet 5.5's rates, and a row of its own for the same reason as Opus
+    # 5.6: the Sonnet 5 row would price it, at twice the cache-read rate.
+    "claude-sonnet-5-6": (2.00, 10.00, 2.50, 0.10),
     "claude-sonnet-4-6": (3.00, 15.00, 3.75, 0.30),
     # For a prompt of up to 100,000 tokens; see LONG_CONTEXT_PRICING.
     "claude-haiku-5-5": (0.10, 0.50, 0.125, 0.01),
@@ -135,12 +153,16 @@ PRICING: dict[str, tuple] = {
 # Rates for a call the API says it served at speed "fast": twice the standard
 # row in every column. A model missing here is unpriced when served fast; it
 # is never priced from the standard table at half the real rate.
+# Opus 5.6 has a row although supports_fast_mode() leaves it out: its fast
+# rate is published, and without the row the Opus 5 row would price a call
+# that did come back served fast. Opus 4.8 has none: it no longer has a fast
+# mode at all.
 FAST_PRICING: dict[str, tuple] = {
     "claude-fable-5-2": (16.00, 80.00, 20.00, 0.40),
     "claude-mythos-5-2": (16.00, 80.00, 20.00, 0.40),
+    "claude-opus-5-6": (8.00, 40.00, 10.00, 0.40),
     "claude-opus-5-5": (8.00, 40.00, 10.00, 0.40),
     "claude-opus-5": (10.00, 50.00, 12.50, 1.00),
-    "claude-opus-4-8": (10.00, 50.00, 12.50, 1.00),
 }
 
 # A second rate card for long prompts: model -> (threshold in prompt tokens,
@@ -241,14 +263,21 @@ def thinking_support(model: str) -> str | None:
 def is_always_on_thinking(model: str) -> bool:
     """True when the API refuses to switch the model's thinking off.
 
-    These models have no "off" mode. A request must leave thinking adaptive,
-    so a stored "off" is sent as "adaptive".
+    Fable and Mythos, Opus from 5.5 and Sonnet from 5.6. These models have no
+    "off" mode. A request must leave thinking adaptive, so a stored "off" is
+    sent as "adaptive".
     """
     model = _model_id(model)
     if model.startswith(_ALWAYS_ON_PREFIXES):
         return True
-    version = _family_version(model, ("claude-opus-",))
-    return version is not None and version >= _ALWAYS_ON_OPUS_MIN
+    for prefixes, floor in (
+        (("claude-opus-",), _ALWAYS_ON_OPUS_MIN),
+        (("claude-sonnet-",), _ALWAYS_ON_SONNET_MIN),
+    ):
+        version = _family_version(model, prefixes)
+        if version is not None:
+            return version >= floor
+    return False
 
 
 def thinking_on_by_default(model: str) -> bool:
@@ -262,10 +291,11 @@ def thinking_on_by_default(model: str) -> bool:
 
 
 def is_sonnet_55(model: str) -> bool:
-    """True for Sonnet 5.5 and later, which turn thinking off differently.
+    """True for Sonnet 5.5 and later, which reject {"type": "disabled"}.
 
-    They reject {"type": "disabled"}; their off switch is
-    {"type": "between_tools"}.
+    Sonnet 5.5's off switch is {"type": "between_tools"}. That shape is its
+    alone: from 5.6 Sonnet's thinking is always on (see
+    is_always_on_thinking), so no request is built with an off switch for one.
     """
     version = _family_version(_model_id(model), ("claude-sonnet-",))
     return version is not None and version >= (5, 5)
@@ -280,17 +310,21 @@ def is_haiku_5(model: str) -> bool:
 def supports_fast_mode(model: str) -> bool:
     """True when the model can be asked for speed="fast".
 
-    Opus from 4.8, Fable and Mythos from 5.2. The API has the last word: a
-    request it refuses is dealt with where the request is sent.
+    Opus 5 and 5.5 (_FAST_OPUS_VERSIONS), Fable and Mythos from 5.2. A later
+    Opus is not assumed to have it. The API has the last word: a request it
+    refuses is dealt with where the request is sent, and fast mode then stays
+    off for every later call that shares what was learned there, whatever its
+    model. That is why this rule does not guess.
     """
     model = _model_id(model)
-    for prefixes, floor in (
-        (("claude-opus-",), (4, 8)),
-        (("claude-fable-", "claude-mythos-"), (5, 2)),
+    opus_floor, opus_ceiling = _FAST_OPUS_VERSIONS
+    for prefixes, floor, ceiling in (
+        (("claude-opus-",), opus_floor, opus_ceiling),
+        (("claude-fable-", "claude-mythos-"), (5, 2), None),
     ):
         version = _family_version(model, prefixes)
         if version is not None:
-            return version >= floor
+            return version >= floor and (ceiling is None or version < ceiling)
     return False
 
 
