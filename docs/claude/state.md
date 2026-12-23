@@ -798,3 +798,17 @@ Read from the Pi that morning, and from the code.
     log names either, and each answered one paid call from this program,
     Sonnet 5.6 from an instruction saved with `off` ($0.0053 and $0.0027).
     The Pi's key is accepted for Opus 5.6.
+- 2026-12-24, early, on the desktop: the owner asked for I2C to be
+  switched on ("switch i2c on on the pi"), which the head's plan had left
+  to the owner's word. Done at 06:32 with the Pi's own `raspi-config`, on
+  the 3 A+, with no run in progress and no restart: `/dev/i2c-1` is
+  there, and pins 3 and 5 read `SDA1` and `SCL1`. `head.sh check`, which
+  moves nothing, then found a bus and no servo board answering on it, and
+  the lock on the real bus's file holds between two programs. No code
+  changed, no servo is tuned, and no run is offered the head's tools.
+  What was read before and after, and what is owed now (the board wired,
+  then `head.sh check` again): "The head", "I2C switched on, 2026-12-24".
+  Seconds after those checks had ended the watch saw somebody (06:34:27)
+  and started its conversation, which it ended five minutes later with
+  nobody in view. Nothing of this sitting used the camera, the microphone
+  or the speaker.

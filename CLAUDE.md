@@ -11,7 +11,8 @@ services), can listen hands-free and start with the Pi, remembers from one run
 to the next (see "Memory"), and can run an instruction in an interface nobody
 watches (`ui.sh --headless`). Code for a head that turns the webcam
 (`head.py`, `move_head`) is written and on the Pi since 2026-12-23; it has
-not met the servo board yet (I2C is off there; see "The head").
+not met the servo board yet (I2C is on there since 2026-12-24, and no
+board answered that day; see "The head").
 
 ## Where the rest is
 

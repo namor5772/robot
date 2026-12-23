@@ -1385,8 +1385,9 @@ speed 1.
 
 Not built yet (December 2026). The parts are there, and the plan and the
 program's side of it are written. The program's side is on the Pi since
-2026-12-23, where its tests pass. It has not met the servo board yet: I2C
-is still switched off on the Pi (step 3 below).
+2026-12-23, where its tests pass, and I2C is switched on there since
+2026-12-24 (step 3 below). It has not met the servo board yet: asked that
+day, `head.sh check` found no board answering.
 
 The webcam is to sit on a small pan-tilt mount with two servos: one turns it
 left and right (pan), the other tilts it up and down (tilt). The servos plug
@@ -1403,10 +1404,11 @@ over two wires (I2C).
 | The screw terminal, + and - | 5 V for the servos, by a pair of wires of its own from the power supply. Never from the Pi's 5V pins: a servo that starts would pull the Pi's voltage down. |
 
 The pan servo goes in the board's channel 0 and the tilt servo in channel 1.
-I2C is switched on once on the Pi: `sudo raspi-config nonint do_i2c 0`.
-Where the four pins are, and what the others hold, is drawn under "The
-header's pins" in "Setup on the Pi". Pin 1 sits right beside the two 5 V
-pins: count twice.
+I2C is switched on once for each SD card, with `sudo raspi-config nonint
+do_i2c 0`. That was done on 2026-12-24 for the card in the Pi 3 A+, and it
+needed no restart. Where the four pins are, and what the others hold, is
+drawn under "The header's pins" in "Setup on the Pi". Pin 1 sits right
+beside the two 5 V pins: count twice.
 
 **The servos' power.** They can run from the bench supply that feeds the
 Pi, at 5.1 V, with four things minded:
@@ -1433,8 +1435,10 @@ commands are in the table below.
    one block of servo pins, the capacitor.
 2. With the Pi off, the four wires of the table above. No servo power and
    no servo yet.
-3. Pi on, and I2C switched on (the command above). `head.sh check` then
-   says that the board answers and that "what was written came back".
+3. Pi on, and I2C switched on (the command above; done on 2026-12-24).
+   `head.sh check` then says that the board answers and that "what was
+   written came back". Until the four wires are in, it says that the board
+   does not answer.
 4. The servos' power, with no servo in yet: 5.1 V measured between the
    board's V+ and GND rows.
 5. The pan servo in channel 0, the mount standing free with nothing on it.

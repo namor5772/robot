@@ -404,6 +404,13 @@ were (the point "Read on the Pi" below).
     had to change but what they say of pin 38. What no command can ask is
     as before: the pins with a wire and no GPIO (5 V, 3.3 V, the grounds),
     and so how the bench supply feeds the Pi.
+- Read again on 2026-12-24, after I2C was switched on at the owner's word
+  (see "The head", "I2C switched on, 2026-12-24"): `pinctrl get 2,3` says
+  `a0` for both, `SDA1` and `SCL1`, both high. For the kernel pins 3 and
+  5 are the bus's two wires from that day. No servo board answered on
+  them, so the table keeps its "planned, not wired" for the board's four
+  pins and the picture its four rings: a pin changes there when it is
+  wired, not when the kernel is told what it is for.
 
 ## Planned: running from a battery
 

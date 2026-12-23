@@ -20,8 +20,9 @@ from the laptop that day (`ssh pi` was refused at the address the laptop
 has for it, so something else has that address now, and `pi-local` did
 not resolve at three tries). The code is on the Pi since 2026-12-23,
 deployed from the desktop, and its tests pass there (next section). I2C
-was not switched on then, so no servo board can have answered, wired or
-not; whether a part is wired no session has seen. What a session suggests
+is on since 2026-12-24, switched on at the owner's word (the section
+after that): the bus opens, and no servo board answered on it that day.
+Whether a part is wired no session has seen. What a session suggests
 here is not the owner's decision until the owner says so.
 
 ### On the Pi on 2026-12-23
@@ -62,17 +63,76 @@ answered at once. The first three points of what was owed, in their order:
   `head_position.json`: no servo is tuned, so no run is offered the two
   tools, and the deploy changed no run of the owner's.
 
+### I2C switched on, 2026-12-24
+
+At the owner's word ("switch i2c on on the pi"), from the desktop, at
+06:32. It is the answer to the last of what was asked of the owner on
+2026-12-21: who switches it on.
+
+- Before, read: the 3 A+ still, up for nine hours, its checkout clean and
+  level with GitHub, no run in progress, autostart off, the watch on.
+  `sudo raspi-config nonint get_i2c` said 1, which is off.
+- What `sudo raspi-config nonint do_i2c 0` does was read first, in the
+  Pi's own `/usr/bin/raspi-config` (the function `do_i2c`, package
+  version 20261026+2). Five things, each seen afterwards:
+  - `/boot/firmware/config.txt`, line 6: `#dtparam=i2c_arm=on` lost its
+    `#`. That keeps I2C on after a restart.
+  - `/etc/modules` got the line `i2c-dev`: the module that makes the
+    bus's device files is loaded at every start. The file is read still:
+    `/etc/modules-load.d/modules.conf` is a link to it.
+  - `/etc/modprobe.d/raspi-blacklist.conf` was made, empty. The tool
+    makes sure of the file so as to take an old entry out of it, and
+    there was none.
+  - `dtparam i2c_arm=on`: the bus switched on in the running kernel. No
+    restart, as step 3 of the order of building had it from memory. The
+    kernel's log has one line for it, its warning that memory is lost
+    should the overlay be taken away again, which nothing does.
+  - `modprobe i2c-dev`: the device files, at once.
+- After, read: `get_i2c` says 0. `/dev/i2c-1` is there (`root`, group
+  `i2c`, `crw-rw----`; the user is in that group). So is `/dev/i2c-2`,
+  which is not on the header: the kernel's other adapter
+  (`i2c@7e805000`; as remembered, the HDMI socket's own), listed now
+  because the module lists every adapter. `pinctrl get 2,3`: both `a0`,
+  `SDA1` and `SCL1`, both high. The sound card, the silence service and
+  the webcam were as before, the watch went on looking, 41.9 degrees,
+  `get_throttled` `0x0`.
+- NOT tried: a restart. That I2C comes up by itself at the next start
+  rests on the two lines written to `config.txt` and `/etc/modules`,
+  which is the tool's own way.
+- `bash ~/robot/scripts/head.sh check`, which moves nothing, two minutes
+  later: "Not done: the servo board does not answer at 0x40 on I2C bus 1
+  (Input/output error). Check its four wires (VCC to 3.3 V, GND, SDA,
+  SCL); 'i2cdetect -y 1' should show 40.", exit code 1. So the bus opens
+  and no chip is heard on it: the board has no wires yet, or no power, or
+  a wire is wrong. Which of them no session can see. The hint at its end
+  names a program that is not on the Pi (`i2c-tools`): `head.sh check`
+  is the test.
+- The lock on the real `/dev/i2c-1` holds between two programs, as on an
+  ordinary file, which was one of the points of "What is not known until
+  it is tried". One program opened the bus and kept it for 4 s. A
+  second, asked not to wait, was refused at once ("another program has
+  the head and is still using it"); asked to wait, it had the bus as
+  soon as the first let it go, 4.0 s on. No byte went onto the wires for
+  this: opening the file, locking it and naming the address send nothing.
+- For the owner's runs nothing changes: no servo is tuned, so
+  `head.available()` is false and no run is offered the two tools.
+- It is a setting of the SD card that was in the 3 A+ that morning.
+  Another card, or one made from an image older than that, has I2C off,
+  and `head.sh check` says so there.
+- Off again, should the owner ask for it: `sudo raspi-config nonint
+  do_i2c 1`. As read in the same function and not tried: it writes
+  `dtparam=i2c_arm=off` and leaves `i2c-dev` in `/etc/modules`.
+
 ### Owed on the Pi
 
 What is left of the list of 2026-12-21, in this order:
 
-1. I2C switched on: a setting of the Pi, the owner's to ask for (see "The
-   order of building", step 3).
-2. With the board wired: `bash ~/robot/scripts/head.sh check`. Its line
-   about the read-back test is the one to look at first (see "The code").
-3. A check moves no servo unasked (see `CLAUDE.md`, "Running and
+1. With the board wired: `bash ~/robot/scripts/head.sh check`. On
+   2026-12-24, with I2C on, no board answered it. Its line about the
+   read-back test is the one to look at first (see "The code").
+2. A check moves no servo unasked (see `CLAUDE.md`, "Running and
    testing"): the owner is at the bench with their hands near it.
-4. What the two tools weigh in a request, measured as `web_fetch` was (see
+3. What the two tools weigh in a request, measured as `web_fetch` was (see
    "Tools" in `agent.md`), and a paid check on Haiku that the robot turns
    its head when asked.
 
@@ -81,7 +141,8 @@ What is left of the list of 2026-12-21, in this order:
 Gathered on 2026-12-22, when the owner asked for the plan to be saved "for
 the next converation so that i can see itt". Each was put to the owner in
 a reply of 2026-12-21. An answer goes to its own place in these notes and
-comes off this list.
+comes off this list. There were six: who switches I2C on was answered on
+2026-12-24 (see "I2C switched on, 2026-12-24").
 
 1. How the bench supply feeds the Pi: through the header's pins 2 and 4
    with its ground on 14 and 30, or by the Pi's own power socket. The
@@ -99,8 +160,6 @@ comes off this list.
 5. Which saved instructions should block `move_head` and `head_position`
    once a servo is tuned. The watch's `JustChat` and the autostart's run
    would be offered them; `Zero state chat` and `Watch` block neither.
-6. I2C switched on on the Pi: by a session at the owner's word, or by the
-   owner (`sudo raspi-config nonint do_i2c 0`).
 
 Where the owner sees the plan: the README's "Turning the head" has it in
 short (the wiring, the servos' power, the order of building) and names
@@ -262,9 +321,11 @@ Each step has a sign that it worked. Nothing moves before step 5.
    power, no servo.
 3. Pi on (with autostart on, that starts the owner's run: see "Starting by
    itself"). I2C switched on, once for each SD card: `sudo raspi-config
-   nonint do_i2c 0`. It writes `dtparam=i2c_arm=on` into `config.txt` and,
-   as remembered, loads the driver at once, with no restart. A setting of
-   the Pi: a session does it when the owner says so.
+   nonint do_i2c 0`. It writes `dtparam=i2c_arm=on` into `config.txt` and
+   loads the driver at once, with no restart. A setting of the Pi: a
+   session does it when the owner says so. DONE on 2026-12-24 for the
+   card in the 3 A+ (see "I2C switched on, 2026-12-24"). The two signs
+   that follow are still to come:
    - `i2cdetect -y 1` (if `i2c-tools` is there: on 2026-12-23 it was not,
      and nothing here needs it) then shows `40`, and `70`
      as well. The `70` is the same chip: a second address every PCA9685
@@ -291,10 +352,11 @@ Each step has a sign that it worked. Nothing moves before step 5.
 
 ### The code
 
-Written on 2026-12-21. On the Pi since 2026-12-23, where its tests pass
-and `check` found no bus to open (see "On the Pi on 2026-12-23"): no chip
-has answered it yet. The owner chose tools in the program over the plan's
-first suggestion, a skill with `i2cset`.
+Written on 2026-12-21. On the Pi since 2026-12-23, where its tests pass.
+`check` found no bus to open that day and, with I2C on, a bus and no
+board on 2026-12-24 (see "On the Pi on 2026-12-23" and "I2C switched on,
+2026-12-24"): no chip has answered it yet. The owner chose tools in the
+program over the plan's first suggestion, a skill with `i2cset`.
 
 - `robot/head.py`, standard library only. One file, three users: the
   command line, the two tools, the tests.
@@ -314,6 +376,8 @@ first suggestion, a skill with `i2cset`.
     waits up to 30 s for it. So two runs cannot move the head against each
     other, and nothing of theirs comes between naming a register and
     reading it. `tune` opens the bus for each step, never across a prompt.
+    Tried on the real `/dev/i2c-1` on 2026-12-24: the lock holds between
+    two programs.
   - The data sheet's own read uses a repeated start between the two
     messages. This code ends the first message and starts another, as
     Adafruit's Arduino library did for years (as remembered). `head.sh
@@ -462,8 +526,9 @@ what it is there to find.
 
 ### What is not known until it is tried
 
-- Whether the read works as written (the read-back test), and whether the
-  lock on `/dev/i2c-1` behaves as on an ordinary file.
+- Whether the read works as written (the read-back test). The other half
+  of this point is known since 2026-12-24: the lock on `/dev/i2c-1`
+  behaves as on an ordinary file (see "I2C switched on, 2026-12-24").
 - The servos at the microphone. A held servo under load hums. Hands-free
   has the microphone open only while the robot waits, so a move is not
   heard; a hum while it waits may be taken for something said. `hold off`
