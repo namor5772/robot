@@ -10,8 +10,8 @@ hears speech and talks (`microphone_listen` and `speak`, through xAI's speech
 services), can listen hands-free and start with the Pi, remembers from one run
 to the next (see "Memory"), and can run an instruction in an interface nobody
 watches (`ui.sh --headless`). Code for a head that turns the webcam
-(`head.py`, `move_head`) is written and has not run on the Pi (see "The
-head").
+(`head.py`, `move_head`) is written and on the Pi since 2026-12-23; it has
+not met the servo board yet (I2C is off there; see "The head").
 
 ## Where the rest is
 
@@ -73,7 +73,8 @@ was tried and how, what failed and why, and the owner's decisions.
   wiring, the servos' power from the bench supply, the order of building)
   and the code written for it that day (`robot/head.py`,
   `scripts/head.sh`, the tools `move_head` and `head_position`), which
-  has NOT run on the Pi: "Owed on the Pi" there comes first. At its end,
+  is on the Pi since 2026-12-23 and has NOT met the hardware: "Owed on the
+  Pi" there comes first. At its end,
   a planned change: a laser distance sensor on the head, aimed by
   centring the object in the picture (not built).
 - `docs/claude/watch.md`: "The watch". A look through the camera every
@@ -120,7 +121,9 @@ The full section, with everything that was measured, is in
   board to board. What is dated before 2026-12-07 was measured on the 3 A+,
   and before 2026-11-22 on the Zero 2 W.
 - On 2026-12-17 the owner put a backup card into the 3 A+ again, to try
-  it: look which board answers (`cat /proc/device-tree/model`). That board
+  it: look which board answers (`cat /proc/device-tree/model`). On
+  2026-12-23 it was still the 3 A+ (415 MB usable: memory is to be minded
+  there, in every check that starts a program). That board
   needs `dwc_otg.fiq_fsm_mask=0x3` on its boot line (`cmdline.txt`, there
   since that day), or the webcam stops answering and leaves the USB within
   minutes of the watch's photos; a webcam gone from `lsusb` there comes

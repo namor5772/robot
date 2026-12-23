@@ -773,3 +773,28 @@ Read from the Pi that morning, and from the code.
   Editor's list there), the unit tests, and one paid call to each of the
   two models. Found and left: Opus 4.5, deprecated on 2026-11-23, is still
   priced and offered.
+- 2026-12-23, on the desktop: the owner had the laptop's six commits
+  pulled there and then asked for the deploy ("deploy to the pi"). From
+  the desktop `ssh pi` answered at once. It was the 3 A+ (`Raspberry Pi 3
+  Model A Plus Rev 1.1`): its checkout clean and six commits behind, no
+  run in progress, autostart off, the watch on. With no code changed,
+  what the head and the two new models owed on the Pi was done in that
+  sitting, as far as it needs neither the owner nor the hardware:
+  - 2,329 tests pass on the desktop (171 skipped) and, after the deploy,
+    on the 3 A+ (4 skipped, 120 s). The three tests of the head's bus
+    that need a posix machine ran for the first time.
+  - The head (see "The head", "On the Pi on 2026-12-23"): I2C is off on
+    the Pi, `i2c-tools` is not installed and is not needed, the user is
+    in the group `i2c`, and `head.sh check` says how I2C is switched on.
+    No servo is tuned, so no run is offered `move_head`. Still owed: I2C
+    switched on, which is the owner's to ask for, and all that follows.
+  - The header's pins (see "Target device", "The header's pins"): eight
+    were read with `pinctrl get` and agree with the picture. Pin 38 is
+    the sound driver's on the Pi itself (`PCM_DIN`), which until then was
+    known from the kernel's source alone; the picture, the README and the
+    table say so now.
+  - Opus 5.6 and Sonnet 5.6 (see "The request" in
+    `docs/claude/agent.md`): no saved instruction and no line of the cost
+    log names either, and each answered one paid call from this program,
+    Sonnet 5.6 from an instruction saved with `off` ($0.0053 and $0.0027).
+    The Pi's key is accepted for Opus 5.6.

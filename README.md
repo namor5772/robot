@@ -1160,8 +1160,7 @@ Anthropic's models only.
 | Haiku 5.5 | `claude-haiku-5-5` | $0.10 / $0.50 |
 
 Opus 5.6 and Sonnet 5.6 came out on 2026-12-21 and are in the program since
-the day after. Neither has run from it yet: the Pi could not be reached that
-day.
+the day after. Each has answered from it on the Pi, on 2026-12-23.
 
 The Instruction Editor's model list also offers the earlier ones the program
 knows (Opus 5 and 4.8, Fable 5.1 and 5, Sonnet 5 and 4.6, Haiku 4.5), and any
@@ -1384,8 +1383,10 @@ speed 1.
 
 ### Turning the head
 
-Not built yet (December 2026). The parts are there, the plan and the
-program's side of it are written, and none of it has run on the Pi.
+Not built yet (December 2026). The parts are there, and the plan and the
+program's side of it are written. The program's side is on the Pi since
+2026-12-23, where its tests pass. It has not met the servo board yet: I2C
+is still switched off on the Pi (step 3 below).
 
 The webcam is to sit on a small pan-tilt mount with two servos: one turns it
 left and right (pan), the other tilts it up and down (tilt). The servos plug
@@ -2171,16 +2172,17 @@ and 2 are the pair nearest the SD card.
 - A dashed ring is not confirmed: the bench supply's ground on pins 14 and
   30, and its 5 V into pins 2 and 4, hold only if the Pi is fed through the
   header and not by its power socket.
-- A grey pin has no wire and is not free all the same. Pin 7 is held by
-  the amplifier's driver, and so is pin 38 by the kernel's source (it has
-  not been read on the Pi yet); pins 27 and 28 are kept by the Pi for
-  add-on boards.
+- A grey pin has no wire and is not free all the same. Pins 7 and 38 are
+  held by the amplifier's sound drivers (both read on the Pi on
+  2026-12-23); pins 27 and 28 are kept by the Pi for add-on boards.
 
 Pin numbers are not GPIO numbers. `pinctrl` and the program count by GPIO,
 so the listening light, on pin 18, is GPIO24. The picture was drawn on
 2026-12-21 from this project's notes, with the pins' names from Raspberry
-Pi's documentation; the Pi itself could not be asked that day. It is a text
-file (SVG): a pin that is taken or freed is a changed word or two in it.
+Pi's documentation; the Pi itself could not be asked that day. Asked on
+2026-12-23 about eight of the pins (`pinctrl get`), it said what the
+picture shows. It is a text file (SVG): a pin that is taken or freed is a
+changed word or two in it.
 
 ### Another board
 

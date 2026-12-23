@@ -335,7 +335,8 @@ Notes       : The head moves smoothly, about 60 degrees a second, and the
               old view.
               The servos are tried and tuned by hand with scripts/head.sh;
               what was found is in head_calibration.json in the data folder.
-              Written on 2026-12-21 and not yet run on the Pi.
+              Written on 2026-12-21; on the Pi since 2026-12-23, and not yet
+              tried with a servo board.
 
 --------------------------------------------------------------------------------
 2.9  head_position

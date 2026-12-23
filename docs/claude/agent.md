@@ -428,19 +428,35 @@ server browser").
     those is a request the API refuses. The first has no rung in the ladder,
     so it would have ended the run; the other two are caught by the rung
     that switches fast mode off, with the cost described above.
-  - NOT run from this program: no call has gone to either model from here.
-    A PC makes no paid call, and the Pi could not be reached on 2026-12-22
-    (`ssh pi` timed out and `pi-local` did not resolve, twice). Owed on the
-    Pi, in one sitting: a look, reading only and by names and counts, at the
-    saved instructions and the cost log (does any entry name either new id,
-    and does any ask Opus 4.8 for fast mode, which now warns and runs at
-    standard speed); the deploy, which is also what first puts the two ids
-    into the Instruction Editor's list there; the unit tests; and one paid
-    call to each id, Sonnet 5.6 from an instruction saved with `off`. That
-    call also answers something no reading can: Anthropic requires 30-day
-    data retention for Opus 5.6 and refuses with a 400 where an
-    organisation does not meet it, and what holds for the Pi's key is only
-    known once the key has been used.
+  - Not run from this program until 2026-12-23. A PC makes no paid call,
+    and the Pi could not be reached from the laptop on 2026-12-22 (`ssh pi`
+    timed out and `pi-local` did not resolve, twice). What was owed on the
+    Pi was done on 2026-12-23 from the desktop, in one sitting, when the
+    owner asked for the deploy:
+    - A look before the deploy, reading only and by names and counts. None
+      of the 11 saved instructions names either new id, and none asks for
+      fast mode on any model (five are on Haiku 5.5, six on Sonnet 5.5).
+      None of the cost log's 3,255 lines does either: it names Haiku 5.5,
+      Sonnet 5.5, Opus 5.5 and Fable 5.2 and no other model. So the change
+      altered no run the owner has saved.
+    - The deploy, and the unit tests: 2,329 pass on the 3 A+ (4 skipped).
+      Both ids are in the list the Instruction Editor offers there
+      (`models.FALLBACK_MODELS`) and both are priced.
+    - One paid call to each id, from two instructions made for it and
+      removed after it: `ZZ Opus 5.6 check` at Low and `ZZ Sonnet 5.6 off
+      check` saved with `off`, each a single task ("Reply with the one
+      word ready. Use no tools."), every tool blocked but the clock, no
+      memory. Both answered "ready" at the first call. Opus 5.6: $0.0053
+      (4 tokens in, 4 out, 1,044 written to the cache), `mode=Low` in the
+      cost log. Sonnet 5.6: "warning: claude-sonnet-5-6 has no thinking
+      level 'off'; using 'adaptive'." as it loaded, $0.0027 (4 in, 4 out,
+      1,049 written), `mode=Adaptive`.
+    - So the API takes what this program sends for both ids with the SDK
+      pinned here, and the Pi's key is not refused for Opus 5.6. Anthropic
+      requires 30-day data retention for that model and answers 400 where
+      an organisation does not meet it, which no reading could have told.
+    - Not looked at in those two calls: a round trip through a tool, and
+      the thinking's summary on the screen (next point).
   - The summary of a model's thinking no longer streams on these two: with
     `display summarized` it arrives when that block's reasoning has ended,
     and the stream carries empty `thinking_delta` events meanwhile. Nothing

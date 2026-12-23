@@ -27,8 +27,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   them, a move, the command line that tries and tunes the servos
   (`scripts/head.sh` calls it), and the tools `move_head` and
   `head_position`. Standard library only; `fcntl` is imported where the
-  bus is opened, nowhere else. Written on 2026-12-21, not yet run on the
-  Pi.
+  bus is opened, nowhere else. Written on 2026-12-21; on the Pi since
+  2026-12-23, where no servo board has answered it yet.
 - `robot/memory.py`: what the robot remembers from one run to the next,
   the call that does the remembering, which gives changes that are made
   here, and the call that shortens a memory past its budget (see

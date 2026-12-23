@@ -295,7 +295,8 @@ Which pin of the 40-pin header has what, gathered on 2026-12-21 from the
 single topics' notes, when the owner asked for "the picture of the header
 with the taken pins". The picture is `docs/header-pins.svg`, shown in
 `README.md` ("The header's pins"). The Pi could not be reached that day:
-nothing in this section was read on it.
+nothing in this section was read on it until 2026-12-23, when eight pins
+were (the point "Read on the Pi" below).
 
 | Pin | Is | Has | How sure |
 |---|---|---|---|
@@ -313,7 +314,7 @@ nothing in this section was read on it.
 | 20 | GND | The listening light: the transistor's emitter | Wired |
 | 27, 28 | GPIO0, GPIO1 | No wire. The Pi keeps them for add-on boards (their ID chip) | Always |
 | 35 | GPIO19 | The amplifier, LRC | Wired |
-| 38 | GPIO20 | No wire. The sound driver's (I2S data in) | By the kernel's source, not read |
+| 38 | GPIO20 | No wire. The sound driver's (I2S data in) | Read on 2026-12-23: `PCM_DIN` |
 | 40 | GPIO21 | The amplifier, DIN | Wired |
 
 - The other 22 have nothing on them by the notes: 8, 10, 11, 13, 15, 16,
@@ -337,8 +338,9 @@ nothing in this section was read on it.
   read on 2026-12-21) the group `i2s_pins` is `brcm,pins = <18 19 20 21>`
   at ALT0 and is what `&i2s` takes, for the Pi 4 (`bcm2711-rpi-ds.dtsi`)
   and in the 3 B+'s file alike. The Pi's own kernel is a later one, and
-  the pin was not read: `pinctrl get 20` on the Pi settles it. Until then
-  the picture counts it as held.
+  the pin was not read until 2026-12-23: `pinctrl get 20` on the Pi (the
+  3 A+) says `a0`, `PCM_DIN`. The driver holds it, as the picture had
+  counted it from the start.
 - The pins' names are Raspberry Pi's: its documentation's table ("40-pin
   GPIO header", "Pin functions") was read on 2026-12-21, and all forty
   agree with what these notes say of twenty of them. From the same page:
@@ -385,8 +387,23 @@ nothing in this section was read on it.
 - A pin that is taken, freed, or wired at last: the picture, the table
   above and the README's words change in the same commit (the rule is in
   `CLAUDE.md`, "Conventions").
-- Owed on the Pi: `pinctrl get 2,3,4,18,19,20,21,24`, which says what the
-  kernel has made of the pins named here.
+- Read on the Pi on 2026-12-23, the 3 A+, with I2C off and the watch on:
+  `pinctrl get 2,3,4,18,19,20,21,24`, which says what the kernel has made
+  of the pins named here and changes nothing.
+  - GPIO2 and GPIO3 (pins 3 and 5): `ip`, plain inputs, both high by the
+    board's own pull-ups. They become the bus's two wires when I2C is
+    switched on (see "The head").
+  - GPIO4 (pin 7): `op`, an output, high. The amplifier's driver has it,
+    wire or no wire.
+  - GPIO18, 19, 20 and 21 (pins 12, 35, 38 and 40): all four `a0`, as
+    `PCM_CLK`, `PCM_FS`, `PCM_DIN` and `PCM_DOUT`. So pin 38 is the sound
+    driver's on the Pi's own kernel too.
+  - GPIO24 (pin 18): `op`, an output, low: the listening light, off, with
+    no ear listening.
+  - All eight agree with the table and the picture, and nothing in either
+    had to change but what they say of pin 38. What no command can ask is
+    as before: the pins with a wire and no GPIO (5 V, 3.3 V, the grounds),
+    and so how the bench supply feeds the Pi.
 
 ## Planned: running from a battery
 

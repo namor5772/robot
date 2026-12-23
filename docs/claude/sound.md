@@ -217,9 +217,10 @@ time), the dated points hold.
   MAX98357A [MAX98357A], device 0: bcm2835-i2s-HiFi HiFi-0`, the webcam's
   microphone is card 1 (`B100`), and `pinctrl get 18,19,21` shows the three
   pins as `PCM_CLK`, `PCM_FS` and `PCM_DOUT`. `vcgencmd get_throttled`
-  said `0x0`. (GPIO20, pin 38, was not read. By the kernel's source the
-  driver takes it too, as its data in, though the amplifier has no wire
-  there: see "Target device", "The header's pins", 2026-12-21.)
+  said `0x0`. (GPIO20, pin 38, was not read. The driver takes it too, as
+  its data in, though the amplifier has no wire there: by the kernel's
+  source, and by `pinctrl get 20` on 2026-12-23, which says `PCM_DIN`. See
+  "Target device", "The header's pins".)
 - Within two minutes the watch had seen the owner and its conversation
   spoke: `aplay -q -D plughw:CARD=MAX98357A,DEV=0 .../say_938.wav`, chosen
   by `speaking.find_speakers` with no change of code. The card ran at

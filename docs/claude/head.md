@@ -15,32 +15,64 @@ this design and the appropriate python code".
 
 What was done that day is the plan below and the code: `robot/head.py`,
 `scripts/head.sh`, the tools `move_head` and `head_position`, and 125
-tests. NOTHING of it has met the hardware, and not one line of it has run
-on the Pi. The Pi could not be reached from the laptop that day (`ssh pi`
-was refused at the address the laptop has for it, so something else has
-that address now, and `pi-local` did not resolve at three tries). As far
-as these notes know no part is wired and I2C is not switched on. What a
-session suggests here is not the owner's decision until the owner says so.
+tests. NOTHING of it has met the hardware. The Pi could not be reached
+from the laptop that day (`ssh pi` was refused at the address the laptop
+has for it, so something else has that address now, and `pi-local` did
+not resolve at three tries). The code is on the Pi since 2026-12-23,
+deployed from the desktop, and its tests pass there (next section). I2C
+was not switched on then, so no servo board can have answered, wired or
+not; whether a part is wired no session has seen. What a session suggests
+here is not the owner's decision until the owner says so.
+
+### On the Pi on 2026-12-23
+
+At the owner's word ("deploy to the pi"), from the desktop, where `ssh pi`
+answered at once. The first three points of what was owed, in their order:
+
+- Before the deploy. The board that answered was the 3 A+ (`Raspberry Pi
+  3 Model A Plus Rev 1.1`, up for 36 minutes), its checkout clean and at
+  the commit before the head's, no run in progress, autostart off, the
+  watch on.
+- The deploy, 20 s. It was started in the gap between two of the watch's
+  looks, which begin at seconds 0, 20 and 40 and take about 8 s on that
+  board, so that no look started while git was replacing the files.
+- The unit tests: all 2,329 pass on the 3 A+ (4 skipped, 120 s; 43.5
+  degrees before and 49.4 after, `get_throttled` `0x0`), as on the desktop
+  (171 skipped). The three tests of the bus that need a posix machine
+  (its file, its lock) ran for the first time and pass. The fourth skip
+  is new and meant: `test_a_pc_has_no_bus` is for Windows alone.
+- Read, with nothing changed:
+  - No `/dev/i2c-*`. `/boot/firmware/config.txt` has `#dtparam=i2c_arm=on`
+    on its line 6, commented out as it comes: I2C is off. `lsmod` lists
+    `i2c_bcm2835` and no `i2c_dev`.
+  - The user is in the group `i2c` already (`id`), so nothing is to be
+    done for that.
+  - `i2c-tools` is not installed (`which i2cdetect` finds nothing). The
+    code needs none of it.
+  - `pinctrl get 2,3,4,18,19,20,21,24`: all eight are as the picture of
+    the header has them, pin 38 among them (see "Target device", "The
+    header's pins", which has the reading).
+- `bash ~/robot/scripts/head.sh check`, which moves nothing, as the first
+  run of the command line on the Pi: "Not done: there is no /dev/i2c-1:
+  I2C is not switched on on this Pi ('sudo raspi-config nonint do_i2c 0'
+  switches it on).", exit code 1. That is the sentence
+  `test_a_pi_with_i2c_off_is_told_how_to_switch_it_on` holds it to, now
+  seen from the real board.
+- The data folder has neither `head_calibration.json` nor
+  `head_position.json`: no servo is tuned, so no run is offered the two
+  tools, and the deploy changed no run of the owner's.
 
 ### Owed on the Pi
 
-Nothing below was possible on 2026-12-21. In this order:
+What is left of the list of 2026-12-21, in this order:
 
-1. Which board answers (`cat /proc/device-tree/model`: the card was last
-   seen in the 3 A+), and `git -C ~/robot status` before the deploy.
-2. The deploy, and the unit tests there. Three tests of `tests/test_head.py`
-   run on the Pi alone (the bus's file, its lock): they have never run.
-3. Read, changing nothing: is there a `/dev/i2c-1`, is the user in the
-   group `i2c` (`id`), is `i2c-tools` there (`which i2cdetect`). And
-   `pinctrl get 2,3,4,18,19,20,21,24`, for the picture of the header (see
-   "Target device", "The header's pins": pin 38, GPIO20, was never read).
-4. I2C switched on: a setting of the Pi, the owner's to ask for (see "The
+1. I2C switched on: a setting of the Pi, the owner's to ask for (see "The
    order of building", step 3).
-5. With the board wired: `bash ~/robot/scripts/head.sh check`. Its line
+2. With the board wired: `bash ~/robot/scripts/head.sh check`. Its line
    about the read-back test is the one to look at first (see "The code").
-6. A check moves no servo unasked (see `CLAUDE.md`, "Running and
+3. A check moves no servo unasked (see `CLAUDE.md`, "Running and
    testing"): the owner is at the bench with their hands near it.
-7. What the two tools weigh in a request, measured as `web_fetch` was (see
+4. What the two tools weigh in a request, measured as `web_fetch` was (see
    "Tools" in `agent.md`), and a paid check on Haiku that the robot turns
    its head when asked.
 
@@ -233,7 +265,8 @@ Each step has a sign that it worked. Nothing moves before step 5.
    nonint do_i2c 0`. It writes `dtparam=i2c_arm=on` into `config.txt` and,
    as remembered, loads the driver at once, with no restart. A setting of
    the Pi: a session does it when the owner says so.
-   - `i2cdetect -y 1` (if `i2c-tools` is there) then shows `40`, and `70`
+   - `i2cdetect -y 1` (if `i2c-tools` is there: on 2026-12-23 it was not,
+     and nothing here needs it) then shows `40`, and `70`
      as well. The `70` is the same chip: a second address every PCA9685
      answers until it is told not to (its data sheet: "LED All Call",
      E0h, "enabled" at power-up). It is not a second device.
@@ -258,8 +291,10 @@ Each step has a sign that it worked. Nothing moves before step 5.
 
 ### The code
 
-Written on 2026-12-21, not run on a Pi. The owner chose tools in the
-program over the plan's first suggestion, a skill with `i2cset`.
+Written on 2026-12-21. On the Pi since 2026-12-23, where its tests pass
+and `check` found no bus to open (see "On the Pi on 2026-12-23"): no chip
+has answered it yet. The owner chose tools in the program over the plan's
+first suggestion, a skill with `i2cset`.
 
 - `robot/head.py`, standard library only. One file, three users: the
   command line, the two tools, the tests.
@@ -271,8 +306,8 @@ program over the plan's first suggestion, a skill with `i2cset`.
   treatment `curses` gets).
   - Why not `i2cset`, as the light uses `pinctrl`: a smooth move is a new
     position with every pulse, 50 a second, and a program started for each
-    is neither fast nor even. Whether `i2c-tools` is on the Pi is not
-    known either; this way needs nothing installed.
+    is neither fast nor even. `i2c-tools` is not on the Pi either (looked
+    for on 2026-12-23); this way needs nothing installed.
   - Why not Adafruit's library: it brings Blinka and a dozen packages (see
     "Conventions").
   - The file is locked (`flock`) for as long as it is open, and a caller
