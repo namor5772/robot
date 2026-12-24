@@ -10,9 +10,9 @@ hears speech and talks (`microphone_listen` and `speak`, through xAI's speech
 services), can listen hands-free and start with the Pi, remembers from one run
 to the next (see "Memory"), and can run an instruction in an interface nobody
 watches (`ui.sh --headless`). Code for a head that turns the webcam
-(`head.py`, `move_head`) is written and on the Pi since 2026-12-23; it has
-not met the servo board yet (I2C is on there since 2026-12-24, and no
-board answered that day; see "The head").
+(`head.py`, `move_head`) is on the Pi since 2026-12-23. Its servo board is
+wired and answers since the evening of 2026-12-24; no servo had moved by
+then (see "The head").
 
 ## Where the rest is
 
@@ -74,8 +74,8 @@ was tried and how, what failed and why, and the owner's decisions.
   wiring, the servos' power from the bench supply, the order of building)
   and the code written for it that day (`robot/head.py`,
   `scripts/head.sh`, the tools `move_head` and `head_position`), which
-  is on the Pi since 2026-12-23 and has NOT met the hardware: "Owed on the
-  Pi" there comes first. At its end,
+  is on the Pi since 2026-12-23 and has met the servo board (2026-12-24)
+  and NO servo yet: "Owed on the Pi" there comes first. At its end,
   a planned change: a laser distance sensor on the head, aimed by
   centring the object in the picture (not built).
 - `docs/claude/watch.md`: "The watch". A look through the camera every
@@ -546,10 +546,11 @@ which file formats match is in `docs/claude/origin.md`.
   device is named in the code: each is the first device its program
   lists, unless the `.env` names one (on the Pi,
   `ROBOT_SPEAKER_DEVICE=default` since 2026-12-15). A fourth is in the
-  code since 2026-12-21 and has not met it yet: the head's two servos on
+  code since 2026-12-21: the head's two servos on
   a PCA9685 board (I2C, address 0x40), the one piece the code reaches
   itself, through the kernel's `/dev/i2c-1`, and not through a program
-  of the Pi's (`head.py`; see "The head" for what is wired). No other
+  of the Pi's (`head.py`). The board is wired and answers since
+  2026-12-24; whether a servo has moved since is in "The head". No other
   motor, no sensor and no camera is wired into the code. Ask before
   assuming any hardware that is not listed here.
 - Which pin of the Pi's header has what is in "Target device" ("The

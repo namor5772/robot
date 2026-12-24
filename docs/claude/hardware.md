@@ -361,20 +361,22 @@ with the taken pins". The picture is `docs/header-pins.svg`, shown in
 nothing in this section was read on it until 2026-12-23, when eight pins
 were (the point "Read on the Pi" below), and no wire was seen until the
 owner's photo of 2026-12-24 (the point "Seen in the owner's photo"),
-from which the table is as it stands.
+from which the table is as it stands. The servo board's four pins are
+from that evening, when the owner wired it and it answered (the last
+point of this section).
 
 | Pin | Is | Has | How sure |
 |---|---|---|---|
-| 1 | 3.3 V | The head's servo board, VCC | Planned on 2026-12-21, not wired: empty in the photo |
+| 1 | 3.3 V | The head's servo board, VCC | Wired on the evening of 2026-12-24, by the owner's word; not seen. The board answers, so its chip has power |
 | 2 | 5 V | The bench supply's plus lead, 5.1 V: it feeds the Pi here | Seen in the photo of 2026-12-24 |
-| 3 | GPIO2 | The servo board, SDA | Planned, not wired: empty in the photo |
+| 3 | GPIO2 | The servo board, SDA | Wired on the evening of 2026-12-24: the board answered on the bus |
 | 4 | 5 V | To the breadboard's + rail: the amplifier's Vin, and the listening light's 150 Ohm and LED | Seen in the photo |
-| 5 | GPIO3 | The servo board, SCL | Planned, not wired: empty in the photo |
+| 5 | GPIO3 | The servo board, SCL | Wired on the evening of 2026-12-24: the board answered on the bus |
 | 6 | GND | To the breadboard's - rail: the amplifier's GND, and the light's transistor | Seen in the photo |
 | 7 | GPIO4 | No wire. The amplifier's driver drives it (SD) | Since 2026-12-15; empty in the photo |
 | 9 | GND | The bench supply's minus lead | Seen in the photo of 2026-12-24 |
 | 12 | GPIO18 | The amplifier, BCLK | Seen in the photo, and heard that day |
-| 14 | GND | The servo board, GND | Planned on 2026-12-24 (a session's suggestion: the plan had pin 9), not wired |
+| 14 | GND | The servo board, GND | Wired on the evening of 2026-12-24, by the owner's word; not seen. The plan had pin 9 until that day, and pin 14 was a session's suggestion |
 | 18 | GPIO24 | The listening light: 2.2 kOhm, then the transistor's base | Seen in the photo |
 | 27, 28 | GPIO0, GPIO1 | No wire. The Pi keeps them for add-on boards (their ID chip) | Always |
 | 35 | GPIO19 | The amplifier, LRC | Seen in the photo, and heard that day |
@@ -524,6 +526,23 @@ from which the table is as it stands.
   them, so the table keeps its "planned, not wired" for the board's four
   pins and the picture its four rings: a pin changes there when it is
   wired, not when the kernel is told what it is for.
+- The servo board's four wires, on the evening of 2026-12-24. The owner
+  soldered the board's pins, was told the wiring in a reply (VCC to pin
+  1, SDA to 3, SCL to 5, GND to 14) and wrote "done 4", the reply's
+  fourth step. At 21:45 `head.sh check` found the board at 0x40 on bus 1
+  (see "The head", "The board wired, and its first answer").
+  - What that shows: SDA and SCL are on pins 3 and 5, since bus 1 is on
+    no other pins, and the chip has power and a ground in common with
+    the Pi.
+  - What it does not show, and no command can ask: that VCC is on pin 1
+    and not on pin 17, the other 3.3 V pin, and which ground pin has the
+    board's GND. Those two rows rest on the owner's word and on the
+    reply's table. No photo was taken.
+  - With it, in the same commit: the table's four rows, the picture
+    (the four rings became full discs with white numbers, the legend's
+    entry a disc, the red-edged box and a footnote reworded, the sheet
+    18 px longer for the footnote) and the README's words. No pin has a
+    ring now.
 
 ## Planned: running from a battery
 

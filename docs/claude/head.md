@@ -15,20 +15,23 @@ this design and the appropriate python code".
 
 What was done that day is the plan below and the code: `robot/head.py`,
 `scripts/head.sh`, the tools `move_head` and `head_position`, and 125
-tests. NOTHING of it has met the hardware. The Pi could not be reached
+tests. Nothing of it had met the hardware then. The Pi could not be reached
 from the laptop that day (`ssh pi` was refused at the address the laptop
 has for it, so something else has that address now, and `pi-local` did
 not resolve at three tries). The code is on the Pi since 2026-12-23,
 deployed from the desktop, and its tests pass there (next section). I2C
 is on since 2026-12-24, switched on at the owner's word (the section
-after that): the bus opens, and no servo board answered on it that day.
-That afternoon the owner's photo of the bench showed why, and more: pins
-1, 3 and 5 are empty, and pin 9, this plan's ground, has the bench
-supply's lead (the section "The Pi 4 again, and pin 9 taken"). A second
-photo that day, of the servo board itself, showed its pins on it and the
-capacitor's place empty (the section "The servo board seen, and its
-capacitor"). What a session suggests here is not the owner's decision
-until the owner says so.
+after that): the bus opened, and no servo board answered on it that
+morning. That afternoon the owner's photo of the bench showed why, and
+more: pins 1, 3 and 5 were empty, and pin 9, this plan's ground, has the
+bench supply's lead (the section "The Pi 4 again, and pin 9 taken"). A
+second photo that day, of the servo board itself, showed its pins on it
+and the capacitor's place empty (the section "The servo board seen, and
+its capacitor"). In the evening the owner soldered and wired the board,
+and at 21:45 it answered: the code's first meeting with the chip, and
+the read works (the section "The board wired, and its first answer").
+NO SERVO HAS MOVED YET. What a session suggests here is not the owner's
+decision until the owner says so.
 
 ### On the Pi on 2026-12-23
 
@@ -164,7 +167,8 @@ photo, enlarged. Nothing was done on the Pi for it.
 - It is Adafruit's board, by its print: "adafruit!", "16 x 12-bit PWM",
   "PCA9685". On it are the 6-pin header at the control end, all four
   blocks of servo pins and the screw terminal. Whether they are soldered
-  cannot be seen from above. The second row of six holes, at the other
+  cannot be seen from above; the owner wrote later that evening that all
+  the headers are soldered on. The second row of six holes, at the other
   end (for a further board in a chain), is empty, and so is C2.
 - All six address jumpers, A0 to A5, are open: each is two bare pads with
   nothing across them. So the address is 0x40, the one the code asks.
@@ -195,15 +199,81 @@ photo, enlarged. Nothing was done on the Pi for it.
   Adafruit's guide says, as remembered, that one may or may not be
   needed. The owner was told so, should none be in the drawer.
 
+### The board wired, and its first answer, 2026-12-24
+
+Later that evening the owner wrote: "I have soldered all the headers onto
+the servo driver board. Tell me exctly how to wire it up!" The reply gave
+the plan's wiring in five steps, with two things added:
+
+- Step 1, new: before any wire goes on, three pairs touched with a
+  multimeter on its beep setting, none of which may beep: V+ and VCC, V+
+  and GND, VCC and GND. V+ and VCC are neighbours on the 6-pin header,
+  and a bridge of solder between them puts the servos' 5 V onto the Pi's
+  3.3 V pin. The README's step 1 has it since that day.
+- Step 2, the four wires of "The wiring", with where each pin is: VCC to
+  pin 1, SDA to 3, SCL to 5, GND to 14.
+- Step 3, the screw terminal's pair to the bench supply.
+- Step 4, the first switch-on with no servo in, the Pi's power either of
+  the two ways of "The servos' power", and 5.1 V to be measured between
+  the V+ and the GND rows.
+- Step 5, the servos, not before the board has answered. New in it: red
+  is the middle wire of a servo's plug and V+ the middle row, so a plug
+  put on the wrong way round keeps its power where it belongs; ground
+  and signal change places, and the servo does not move. Reasoned from
+  the plug, not tried.
+
+The owner answered "done 4". Then, from the desktop, reading only:
+
+- The Pi 4, started at 21:42:51 and asked at 21:45:53: `get_throttled`
+  `0x0`, no line about voltage in the kernel's log, 37.0 degrees. The
+  afternoon's start had `0x50000` (see "Target device"). Which of the
+  two ways feeds the Pi was not said, and it cannot be read on the Pi.
+- One run was in progress, and was not looked into: a check of the bus
+  uses neither the camera nor the sound. The checkout was clean.
+- `/dev/i2c-1`, `-20` and `-21`; `pinctrl get 2,3`: `a0`, pulled up,
+  high, `SDA1` and `SCL1`.
+- `bash ~/robot/scripts/head.sh check`, exit code 0, in full:
+
+      The servo board answers at 0x40 on I2C bus 1.
+      It was asleep (MODE1 0x11, prescaler 30), as it is after power-up or `off`.
+      It is awake and makes 50 pulses a second (prescaler 121); a pulse is set in steps of 4.88 us. It had to be set up for that: every output is off.
+      Read-back test on channel 15, its output off throughout: what was written came back.
+      pan (channel 0): nothing sent since the board was set up, so where it stands is not known [not tuned: 10 us a degree assumed, only 1000 to 2000 us allowed]
+      tilt (channel 1): nothing sent since the board was set up, so where it stands is not known [not tuned: 10 us a degree assumed, only 1000 to 2000 us allowed]
+
+- What it settles:
+  - The code has met the chip, and the read works as it was written
+    blind: a register named in one message and read in the next, with no
+    repeated start between them.
+  - The chip is as its data sheet says: MODE1 11h and the prescaler 30
+    after power-up, and it took the prescaler 121 while asleep.
+  - SDA and SCL are on pins 3 and 5, and the chip has power and a ground
+    in common with the Pi.
+- What it does not settle: that VCC is on pin 1 and GND on pin 14 (the
+  owner's word, and the reply's table), the pair at the screw terminal
+  and what was measured between the rows (no figure was given), and
+  whether the capacitor is in.
+- The chip is left awake, at 50 pulses a second, with every output off:
+  a servo plugged in now gets no pulse and stays limp until a command
+  sends one.
+- No servo is tuned (the data folder has neither `head_calibration.json`
+  nor `head_position.json`), so no run is offered the two tools.
+
 ### Owed on the Pi
 
-What is left of the list of 2026-12-21, in this order:
+What is left of the list of 2026-12-21, in this order. Its first point,
+`head.sh check` with the board wired, was done on the evening of
+2026-12-24: the board answers, and the read-back test passed (the
+section above).
 
-1. With the board wired: `bash ~/robot/scripts/head.sh check`. On
-   2026-12-24, with I2C on, no board answered it. Its line about the
-   read-back test is the one to look at first (see "The code").
-2. A check moves no servo unasked (see `CLAUDE.md`, "Running and
-   testing"): the owner is at the bench with their hands near it.
+1. The first moves and the tuning, steps 5 to 7 of "The order of
+   building", each at the owner's word: the owner is at the bench with
+   their hands near it, and a check moves no servo unasked (see
+   `CLAUDE.md`, "Running and testing").
+2. `head.sh check` after the Pi has been restarted with the board's
+   power left on: whether it says "It was asleep" tells what a spoken
+   "bye" leaves the servos doing (see "What is not known until it is
+   tried").
 3. What the two tools weigh in a request, measured as `web_fetch` was (see
    "Tools" in `agent.md`), and a paid check on Haiku that the robot turns
    its head when asked.
@@ -217,7 +287,9 @@ comes off this list. There were six: who switches I2C on was answered on
 2026-12-24 (see "I2C switched on, 2026-12-24"), and how the bench supply
 feeds the Pi was seen in the owner's photo the same day: through the
 header's pins 2 and 9, not by the Pi's power socket (see "The Pi 4
-again, and pin 9 taken").
+again, and pin 9 taken"). A seventh, of 2026-12-24, whether pin 14 suits
+for the board's ground with pin 9 taken, was answered by the wiring that
+evening: the owner wired by the reply's table, which has pin 14.
 
 1. What the bench supply can give at the most. About 4 A is the worst
    case with the servos on it (see "The servos' power, from the bench
@@ -231,9 +303,6 @@ again, and pin 9 taken").
 4. Which saved instructions should block `move_head` and `head_position`
    once a servo is tuned. The watch's `JustChat` and the autostart's run
    would be offered them; `Zero state chat` and `Watch` block neither.
-5. New on 2026-12-24: whether pin 14 suits for the servo board's ground,
-   pin 9 being taken by the supply's lead. Put to the owner in the reply
-   of that day.
 
 Where the owner sees the plan: the README's "Turning the head" has it in
 short (the wiring, the servos' power, the order of building) and names
@@ -302,12 +371,13 @@ All of it with the Pi off and the bench supply off.
 | V+ (the pin beside VCC) | not connected | The servos' power comes in at the screw terminal |
 | The screw terminal, + and - | The bench supply's own two terminals, by a pair of wires of its own | The servos' power (next section) |
 
-- Pins 1, 3, 5 and 14 are free (seen in the owner's photo of
-  2026-12-24). What every other pin has is in "Target
+- Pins 1, 3, 5 and 14 were free in the owner's photo of 2026-12-24 and
+  have the board's four wires since that evening (see "The board wired,
+  and its first answer"). What every other pin has is in "Target
   device", "The header's pins", and drawn in `docs/header-pins.svg` (in
-  the README), which the owner asked for the same day: the four of this
-  table are its rings. Once they are wired they become full discs there
-  (class `head plan` to `head`), in the commit that says so here.
+  the README), which the owner asked for on 2026-12-21: the four of this
+  table were its rings, and are full discs since the commit that says so
+  here (class `head plan` to `head`).
 - Where they are: the header's odd pins are the row away from the board's
   edge. Counted from the SD card's end, pin 1 is the first of that row, 3
   the second and 5 the third; the fourth, pin 7, stays empty, and the
@@ -403,25 +473,31 @@ by the same wires.
 Each step has a sign that it worked. Nothing moves before step 5.
 
 1. Solder: the 6-pin header, the screw terminal, one 3x4 header (channels
-   0 to 3) at least, the capacitor.
+   0 to 3) at least, the capacitor. DONE by the owner on 2026-12-24: all
+   the headers, in their words; the capacitor was not mentioned. After
+   it, since that day: the three checks for bridges of solder (see "The
+   board wired, and its first answer").
 2. Pi off. The four wires of the table: VCC, GND, SDA, SCL. No servo
-   power, no servo.
+   power, no servo. DONE on 2026-12-24, the screw terminal's pair in the
+   same sitting, as the reply of that evening had it.
 3. Pi on (with autostart on, that starts the owner's run: see "Starting by
    itself"). I2C switched on, once for each SD card: `sudo raspi-config
    nonint do_i2c 0`. It writes `dtparam=i2c_arm=on` into `config.txt` and
    loads the driver at once, with no restart. A setting of the Pi: a
    session does it when the owner says so. DONE on 2026-12-24 for the
-   card in the 3 A+ (see "I2C switched on, 2026-12-24"). The two signs
-   that follow are still to come:
+   card in the 3 A+ (see "I2C switched on, 2026-12-24"). Of the two signs
+   that follow, the second was seen on 2026-12-24 at 21:45:
    - `i2cdetect -y 1` (if `i2c-tools` is there: on 2026-12-23 it was not,
      and nothing here needs it) then shows `40`, and `70`
      as well. The `70` is the same chip: a second address every PCA9685
      answers until it is told not to (its data sheet: "LED All Call",
      E0h, "enabled" at power-up). It is not a second device.
    - `bash ~/robot/scripts/head.sh check` says that the board answers and
-     that "what was written came back".
+     that "what was written came back". So it did.
 4. The servos' power as in the section above, no servo in yet: 5.1 V
-   between the rows. `head.sh check` again, and `get_throttled`.
+   between the rows. `head.sh check` again, and `get_throttled`. The
+   owner's "done 4" of 2026-12-24 covers it; the figure was not given.
+   `check` passed and `get_throttled` said `0x0` after it.
 5. Pan in channel 0, the kit standing free with nothing on it. `head.sh
    pulse 0 1500`: it jumps to about its middle, at full speed, this once.
    Then `head.sh by 0 10`, `by 0 -20`: small moves, slowly. Then `head.sh
@@ -441,8 +517,10 @@ Each step has a sign that it worked. Nothing moves before step 5.
 
 Written on 2026-12-21. On the Pi since 2026-12-23, where its tests pass.
 `check` found no bus to open that day and, with I2C on, a bus and no
-board on 2026-12-24 (see "On the Pi on 2026-12-23" and "I2C switched on,
-2026-12-24"): no chip has answered it yet. The owner chose tools in the
+board on the morning of 2026-12-24 (see "On the Pi on 2026-12-23" and
+"I2C switched on, 2026-12-24"). That evening the wired board answered it,
+and the read-back test passed (see "The board wired, and its first
+answer"). The owner chose tools in the
 program over the plan's first suggestion, a skill with `i2cset`.
 
 - `robot/head.py`, standard library only. One file, three users: the
@@ -468,7 +546,8 @@ program over the plan's first suggestion, a skill with `i2cset`.
   - The data sheet's own read uses a repeated start between the two
     messages. This code ends the first message and starts another, as
     Adafruit's Arduino library did for years (as remembered). `head.sh
-    check` proves it on the real chip: see the read-back test below.
+    check` proves it on the real chip: see the read-back test below. It
+    did, on 2026-12-24.
   - `ROBOT_HEAD_BUS` names another bus, or `none` for no head;
     `ROBOT_HEAD_ADDRESS` another address.
 - The chip, from the data sheet:
@@ -522,7 +601,8 @@ program over the plan's first suggestion, a skill with `i2cset`.
   throughout, read again, and what was there put back. "What was written
   came back", or "READ-BACK FAILED" with both sets of bytes. It is the
   first thing to look at on the real chip, and the piece most likely to be
-  wrong written blind.
+  wrong written blind. On 2026-12-24 the real chip gave "what was written
+  came back".
 - A move (`move()`): every servo of it arrives together; from a known
   place in steps of one pulse (a fiftieth of a second), slowly at both
   ends, 60 degrees a second on average unless `--speed` says otherwise;
@@ -613,9 +693,10 @@ what it is there to find.
 
 ### What is not known until it is tried
 
-- Whether the read works as written (the read-back test). The other half
-  of this point is known since 2026-12-24: the lock on `/dev/i2c-1`
-  behaves as on an ordinary file (see "I2C switched on, 2026-12-24").
+- Known since 2026-12-24, both halves of what was the first point here:
+  the read works as written (the read-back test on the real chip, that
+  evening), and the lock on `/dev/i2c-1` behaves as on an ordinary file
+  (see "I2C switched on, 2026-12-24").
 - The servos at the microphone. A held servo under load hums. Hands-free
   has the microphone open only while the robot waits, so a move is not
   heard; a hum while it waits may be taken for something said. `hold off`
@@ -635,7 +716,8 @@ what it is there to find.
     everything: `wake()` leaves it alone and the head's place is known.
   - If it goes: the servos go limp, and the chip starts afresh.
   - Which it is shows the first time: `head.sh check` after a restart
-    says "It was asleep", or does not.
+    says "It was asleep", or does not. On 2026-12-24 it said so after
+    the power had been off altogether, which is not this case.
   - Whether the power-off should let the servos go first is the owner's
     to decide. Not built: `power.py` knows nothing of the head.
 - A halted Pi 4 wakes when GPIO3 is pulled low (the documentation's

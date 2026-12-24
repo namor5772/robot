@@ -846,3 +846,16 @@ Read from the Pi that morning, and from the code.
   network, and what was pushed that evening (notes and README alone)
   reaches it with the next deploy. See "The head", "The servo board
   seen, and its capacitor".
+- 2026-12-24, late evening, on the desktop: the owner soldered the servo
+  board's headers and asked how to wire it. The reply gave the plan's
+  wiring in five steps, with three checks for bridges of solder before
+  any wire goes on. After the owner's "done 4" (wired, switched on, no
+  servo in), `head.sh check`, which moves nothing, found the board at
+  0x40 at 21:45: the code's first meeting with the chip, and the
+  read-back test passed. `get_throttled` said `0x0` at that start. So
+  pins 1, 3, 5 and 14 are full discs in the header's picture, and the
+  table, the README and `CLAUDE.md` say that the board is wired. Seen
+  are the two signal wires alone; VCC and GND are the owner's word. No
+  code changed, no servo is tuned, no servo has moved. See "The head",
+  "The board wired, and its first answer", and "Target device", "The
+  header's pins".

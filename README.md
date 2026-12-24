@@ -1383,11 +1383,12 @@ speed 1.
 
 ### Turning the head
 
-Not built yet (December 2026). The parts are there, and the plan and the
-program's side of it are written. The program's side is on the Pi since
-2026-12-23, where its tests pass, and I2C is switched on there since
-2026-12-24 (step 3 below). It has not met the servo board yet: asked that
-day, `head.sh check` found no board answering.
+Being built (December 2026). The driver board is soldered and wired to the
+Pi since the evening of 2026-12-24, and it answers: `head.sh check` found
+it at its address, and what the program wrote to its chip came back. No
+servo has moved yet: that is step 5 below. The program's side is on the Pi
+since 2026-12-23, where its tests pass, and I2C is switched on there since
+2026-12-24.
 
 The webcam is to sit on a small pan-tilt mount with two servos: one turns it
 left and right (pan), the other tilts it up and down (tilt). The servos plug
@@ -1435,16 +1436,20 @@ Pi, at 5.1 V, with four things minded:
   bench supply on the Pi's 5 V together.
 
 **The order of building.** Nothing moves before step 5. The `head.sh`
-commands are in the table below.
+commands are in the table below. Steps 1 to 4 were done on 2026-12-24.
 
 1. Solder the driver board's pins: the 6-pin header, the screw terminal,
-   one block of servo pins, the capacitor.
+   one block of servo pins, the capacitor. Then, before any wire goes on,
+   touch three pairs with a multimeter on its beep setting; none may beep
+   (a short chirp is the capacitor): V+ and VCC, V+ and GND, VCC and GND.
+   V+ and VCC are neighbours on the 6-pin header, and a bridge of solder
+   between them would put the servos' 5 V onto the Pi's 3.3 V pin.
 2. With the Pi off, the four wires of the table above. No servo power and
    no servo yet.
 3. Pi on, and I2C switched on (the command above; done on 2026-12-24).
    `head.sh check` then says that the board answers and that "what was
-   written came back". Until the four wires are in, it says that the board
-   does not answer.
+   written came back", as it did that evening. Until the four wires are
+   in, it says that the board does not answer.
 4. The servos' power, with no servo in yet: 5.1 V measured between the
    board's V+ and GND rows.
 5. The pan servo in channel 0, the mount standing free with nothing on it.
@@ -2136,7 +2141,7 @@ The robot as it stands:
 | Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered through the Pi: Vin and GND from the breadboard's two rails, which pin 4 (5V) and pin 6 (GND) feed, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). SD and GAIN are not connected (SD wired to GPIO4 made speech crackle). `/boot/firmware/config.txt` has `dtoverlay=max98357a`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. Two capacitors (100 uF and 100 nF) across Vin and GND at the amplifier. |
 | Listening light | Wired on 2026-12-21: a green LED switched by an NPN transistor (BC547, BC337, 2N3904 or 2N2222). 5 V from the breadboard's rail (the Pi's pin 4) to a 150 Ohm resistor to the LED's long leg; the LED's short leg to the collector; pin 18 (GPIO24) to a 2.2 kOhm resistor to the base; the emitter to the breadboard's ground rail (the Pi's pin 6). |
 | Power | A bench supply at 5.1 V, through the header: its plus on pin 2 (5V) and its minus on pin 9 (GND), by two leads with hook clips. The Pi's own power socket is empty: never a power adapter in it while the bench supply is on the pins. |
-| Head | Not built yet (December 2026): the webcam on a pan-tilt mount with two servos, on a PCA9685 driver board on I2C (pins 1, 3, 5 and 14). See "Turning the head". |
+| Head | Being built (December 2026): a PCA9685 driver board on I2C, wired to pins 1, 3, 5 and 14 since 2026-12-24 and answering. Still to come: its two servos, and the pan-tilt mount with the webcam on it. See "Turning the head". |
 | Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi. |
 | Network | Wi-Fi. The Pi is `robot.local`, and its address comes from the router. |
 
@@ -2176,14 +2181,16 @@ card's end is up. Pin 1 is then at the top left: the odd pins are the row
 away from the board's edge, the even pins the row at the edge, and pins 1
 and 2 are the pair nearest the SD card.
 
-- A full disc is a pin with a wire on it, eight in all. The bench supply's
+- A full disc is a pin with a wire on it, twelve in all. The bench supply's
   two, which feed the Pi: 5.1 V into pin 2 and its ground on pin 9. Pins 4
   and 6, which take 5 V and ground on to the breadboard's two rails, for
   the amplifier and the listening light. The amplifier's three signals
-  (pins 12, 35 and 40) and the light's one (pin 18).
-- A ring is a pin that is planned and not wired yet: the four of the head's
-  servo board (see "Turning the head"). Its ground was planned on pin 9
-  and moved to pin 14 when pin 9 turned out to be taken.
+  (pins 12, 35 and 40) and the light's one (pin 18). And the four of the
+  head's servo board (pins 1, 3, 5 and 14; see "Turning the head"), wired
+  on the evening of 2026-12-24.
+- A ring is a pin that is planned and not wired yet. None is at present:
+  the servo board's four were rings until they were wired. Its ground was
+  planned on pin 9 and moved to pin 14 when pin 9 turned out to be taken.
 - A grey pin has no wire and is not free all the same. Pins 7 and 38 are
   held by the amplifier's sound drivers (both read on the Pi on
   2026-12-23); pins 27 and 28 are kept by the Pi for add-on boards.
@@ -2196,8 +2203,11 @@ Pi's documentation; the Pi itself could not be asked that day. Asked on
 picture shows. On 2026-12-24 the wires were read from a photo of the
 bench, pin by pin, and the picture put right by it: until then it had the
 supply's ground on pins 14 and 30, "not confirmed", and the light's on
-pin 20. It is a text file (SVG): a pin that is taken or freed is a
-changed word or two in it.
+pin 20. That evening the servo board's four wires went on and the board
+answered on its bus, which shows its two signal wires in place; that its
+VCC is on pin 1 and its ground on pin 14 is as you wired them, and no
+command can ask the Pi. It is a text file (SVG): a pin that is taken or
+freed is a changed word or two in it.
 
 ### Another board
 
