@@ -861,6 +861,9 @@ Read from the Pi that morning, and from the code.
   degrees. The chip took all four and holds it at 1,493 us; whether it
   turned was not seen by a session (a run was in progress, so the
   microphone that was to listen was left alone). No code changed and no
-  servo is tuned: `head.sh tune pan` is the owner's next step. See "The
-  head", "The board wired, and its first answer", and "Target device",
-  "The header's pins".
+  servo is tuned: `head.sh tune pan` is the owner's next step, and the
+  owner wrote "will complete tomorrow". At 22:11 the Pi no longer
+  answered, so a `release` for the night could not be sent and the last
+  commit of the evening (notes alone) waits for the next deploy. See
+  "The head", "The board wired, and its first answer", and "Target
+  device", "The header's pins".

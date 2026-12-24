@@ -279,6 +279,16 @@ then be sent. The owner wrote "pan servo is in".
   said so plainly.
 - The servo was left held at 1493 us, and `head_position.json` is in the
   data folder since the first of the four.
+- The owner then wrote "will complete tomorrow". A `head.sh release 0`,
+  to leave the servo let go for the night as it had been found, could
+  not be sent: at 22:11 the Pi no longer answered (`ssh pi` timed out
+  twice, `pi-local` did not resolve twice), so it was off or off the
+  network. With the bench supply off nothing is held. Had the Pi alone
+  been shut down with its power left on, the servo may have stayed held
+  (see "What is not known until it is tried", the head after a spoken
+  "bye"): the owner was told, and that switching the supply off ends it.
+- Where the power was off, the next start finds the chip asleep and the
+  servo's place only remembered (1493 us, from the position file).
 - Tuning is the owner's, typed at the Pi's prompt: `head.sh tune pan`.
   The reply gave the lines to type (see "Tuning a servo") and said what
   the first `save` changes: every run that starts after it is offered
@@ -719,6 +729,13 @@ what it is there to find.
 - `save` wants all four: the centre, both limits, an angle.
 - A servo against its stop hums and takes its highest current. Back off at
   once; the limit goes a little before that.
+- Noticed while reading the code on 2026-12-24, and not changed: `tune`
+  warns of a jump only where nothing at all is known of the servo's
+  place. Where the place is the one remembered from before the power was
+  off, it says nothing, and the first nudge sends about that pulse at
+  once: a servo that was turned by hand meanwhile jumps back there. The
+  same holds for the first `move()` after the power was off. The owner
+  was told to keep clear at the first nudge of the next day.
 
 ### What is not known until it is tried
 
