@@ -22,8 +22,11 @@ not resolve at three tries). The code is on the Pi since 2026-12-23,
 deployed from the desktop, and its tests pass there (next section). I2C
 is on since 2026-12-24, switched on at the owner's word (the section
 after that): the bus opens, and no servo board answered on it that day.
-Whether a part is wired no session has seen. What a session suggests
-here is not the owner's decision until the owner says so.
+That afternoon the owner's photo of the bench showed why, and more: pins
+1, 3 and 5 are empty, and pin 9, this plan's ground, has the bench
+supply's lead (the section "The Pi 4 again, and pin 9 taken"). What a
+session suggests here is not the owner's decision until the owner says
+so.
 
 ### On the Pi on 2026-12-23
 
@@ -123,6 +126,33 @@ At the owner's word ("switch i2c on on the pi"), from the desktop, at
   do_i2c 1`. As read in the same function and not tried: it writes
   `dtparam=i2c_arm=off` and leaves `i2c-dev` in `/etc/modules`.
 
+### The Pi 4 again, and pin 9 taken, 2026-12-24
+
+- The card went from the 3 A+ into the Pi 4 at 16:58 (see "Target
+  device"). I2C is a setting of the card, so it is on there, and it came
+  up by itself at that start, which the morning had left untried:
+  `/dev/i2c-1` is there and `pinctrl get 2,3` says `SDA1` and `SCL1`. The
+  Pi 4 lists `/dev/i2c-20` and `/dev/i2c-21` beside it, where the 3 A+
+  had `/dev/i2c-2`: its other adapters, none of them on the header. The
+  code opens bus 1 by its number.
+- `head.sh check`, which moves nothing, at 17:11: the board does not
+  answer at 0x40, as in the morning.
+- The owner's photo of that afternoon shows the header from above (see
+  "Target device", "The header's pins"). Pins 1, 3, 5 and 7 have nothing
+  on them: the board is not wired yet. And pin 9, where this plan had the
+  board's ground, has the bench supply's minus lead: the supply feeds the
+  Pi through the header's pins 2 and 9.
+- So the board's ground goes to another ground pin. Pin 14 stands in its
+  place from that day, here, in the picture and in the README: a
+  session's suggestion, and any free ground does as well (14, 20, 25,
+  30, 34, 39). Nothing else of the plan changes. The owner was told in
+  the reply of that day.
+- For "The servos' power": the leads that feed the Pi are two thin
+  jumper leads with hook clips, clipped to the bench supply's own leads
+  where those end, taped to the breadboard's edge. The servo board's pair
+  of wires starts there or at the supply's terminals, as planned: not at
+  the Pi's pins and not at the breadboard's rails, which pin 4 feeds.
+
 ### Owed on the Pi
 
 What is left of the list of 2026-12-21, in this order:
@@ -142,24 +172,26 @@ Gathered on 2026-12-22, when the owner asked for the plan to be saved "for
 the next converation so that i can see itt". Each was put to the owner in
 a reply of 2026-12-21. An answer goes to its own place in these notes and
 comes off this list. There were six: who switches I2C on was answered on
-2026-12-24 (see "I2C switched on, 2026-12-24").
+2026-12-24 (see "I2C switched on, 2026-12-24"), and how the bench supply
+feeds the Pi was seen in the owner's photo the same day: through the
+header's pins 2 and 9, not by the Pi's power socket (see "The Pi 4
+again, and pin 9 taken").
 
-1. How the bench supply feeds the Pi: through the header's pins 2 and 4
-   with its ground on 14 and 30, or by the Pi's own power socket. The
-   picture's two dashed rings wait for it (see "Target device", "The
-   header's pins").
-2. What the bench supply can give at the most. About 4 A is the worst
+1. What the bench supply can give at the most. About 4 A is the worst
    case with the servos on it (see "The servos' power, from the bench
    supply").
-3. The wording of the two tools' descriptions, shown to the owner for
+2. The wording of the two tools' descriptions, shown to the owner for
    approval (see "The code"). The defaults were listed with it: pan
    positive to the robot's right and tilt positive up, 60 degrees a
    second, 1,000 to 2,000 us for a servo that is not tuned.
-4. Whether a spoken "bye" should let the servos go before the Pi powers
+3. Whether a spoken "bye" should let the servos go before the Pi powers
    off. Not built (see "What is not known until it is tried").
-5. Which saved instructions should block `move_head` and `head_position`
+4. Which saved instructions should block `move_head` and `head_position`
    once a servo is tuned. The watch's `JustChat` and the autostart's run
    would be offered them; `Zero state chat` and `Watch` block neither.
+5. New on 2026-12-24: whether pin 14 suits for the servo board's ground,
+   pin 9 being taken by the supply's lead. Put to the owner in the reply
+   of that day.
 
 Where the owner sees the plan: the README's "Turning the head" has it in
 short (the wiring, the servos' power, the order of building) and names
@@ -218,22 +250,27 @@ All of it with the Pi off and the bench supply off.
 | Driver | Goes to | What it is |
 |---|---|---|
 | VCC | Pi's pin 1 (3.3 V) | Power for the chip alone. 3.3 V, NOT 5 V: it sets the voltage of the two signal lines, and the Pi's pins are 3.3 V. |
-| GND | Pi's pin 9 (GND) | Ground for the signals |
+| GND | Pi's pin 14 (GND) | Ground for the signals. The plan had pin 9 until 2026-12-24, when the bench supply's lead was seen on it |
 | SDA | Pi's pin 3 (GPIO2) | I2C data |
 | SCL | Pi's pin 5 (GPIO3) | I2C clock |
 | OE | not connected | The outputs are on when it is left alone |
 | V+ (the pin beside VCC) | not connected | The servos' power comes in at the screw terminal |
 | The screw terminal, + and - | The bench supply's own two terminals, by a pair of wires of its own | The servos' power (next section) |
 
-- Pins 1, 3, 5 and 9 are free. What every other pin has is in "Target
+- Pins 1, 3, 5 and 14 are free (seen in the owner's photo of
+  2026-12-24). What every other pin has is in "Target
   device", "The header's pins", and drawn in `docs/header-pins.svg` (in
   the README), which the owner asked for the same day: the four of this
   table are its rings. Once they are wired they become full discs there
   (class `head plan` to `head`), in the commit that says so here.
 - Where they are: the header's odd pins are the row away from the board's
   edge. Counted from the SD card's end, pin 1 is the first of that row, 3
-  the second, 5 the third and 9 the fifth; the fourth, pin 7, stays empty.
-  Pin 1 is right beside the two 5V pins (2 and 4, in the other row). VCC
+  the second and 5 the third; the fourth, pin 7, stays empty, and the
+  fifth, pin 9, has the bench supply's ground lead. Pin 14 is in the
+  other row, the one at the edge: its seventh from the SD card's end,
+  between the amplifier's wire on pin 12 and the free pin 16.
+  Pin 1 is right beside the two 5V pins (2 and 4, in the other row), and
+  pin 2 has the supply's 5.1 V coming in. VCC
   on one of those by mistake pulls the two signal lines above what the
   Pi's pins take: count twice.
 - The servos: pan (the lower one, which turns everything) in channel 0,
@@ -267,7 +304,7 @@ by the same wires.
   voltage along its own pair only, and the supply holds its terminals at
   5.1 V for everything else.
 - One ground. The supply's minus is it; the screw terminal's minus carries
-  the servos' current back there. The GND wire from the board to pin 9
+  the servos' current back there. The GND wire from the board to pin 14
   stays in as well: without it the two signal lines have nothing to be
   measured against.
 - The supply's current limit. A bench supply that reaches its limit lowers
@@ -290,7 +327,7 @@ by the same wires.
     1 A. A mistake in the wiring then costs nothing, and the supply's
     display shows what the servos alone take, at rest, moving and held:
     the first measurements for these notes. The two grounds meet through
-    the wire to pin 9. NEVER the adapter and the bench supply on the Pi's
+    the wire to pin 14. NEVER the adapter and the bench supply on the Pi's
     5 V together: only one of them feeds the Pi.
   - Or the one supply for everything from the start, with a fuse of 2 A
     in the servo board's plus wire.

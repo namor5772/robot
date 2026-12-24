@@ -208,7 +208,9 @@ time), the dated points hold.
 - Built the same morning, as in the wiring table below, with the Pi
   switched off: the owner soldered the header and the screw terminal, put
   the amplifier on a breadboard and ran female jumpers to the header. Vin
-  is on pin 2 (pin 4 is the listening light's, see "Hands-free"). A photo
+  is on pin 2 (pin 4 is the listening light's, see "Hands-free"), as the
+  notes had it until the owner's photo of 2026-12-24, which shows Vin on
+  the breadboard's rail that pin 4 feeds (the point of that day). A photo
   of the wiring caught the 5V jumper one breadboard column to the right of
   Vin's, which would have left the amplifier unpowered; the owner moved it
   before starting the Pi. Check that column first if the speaker is ever
@@ -382,6 +384,28 @@ time), the dated points hold.
   "there is no volume for you to set", and a point on one sound at a time.
   The skill as it was is in `~/robot-data/tmp/play-sound.SKILL.md.before-amp`.
   No other skill named the socket.
+- 2026-12-24, on the Pi 4 again: the card and the wires came over from
+  the 3 A+ that afternoon (see "Target device"). The amplifier is card 0
+  as before, the silence service runs, and the level is as the owner
+  left it (36, -14 dB).
+  - Heard at 17:16 as on 2026-12-15, with no run in progress and 6 s
+    into the watch's twenty, this time through `default`: eight
+    half-second slots of 880 Hz, 1320 Hz and silence at a quarter of full
+    scale, each pitch measured in the middle 0.3 s of its slot against
+    the room's level at that pitch in the second before the play. The
+    880 Hz slots stood 41 to 42 dB over the room, the 1320 Hz slots 34 dB
+    and the two silent ones under 5 dB: all eight as sent. The capture's
+    loudest sample was 21% of full scale. The figures are not to be held
+    against the 72 to 76 dB of 2026-12-15: the level is 14 dB lower now,
+    and the room was measured another way.
+  - A play of 4 s the same way two minutes later, with four cores busy
+    and the webcam streaming, ended with code 0 and no low voltage (see
+    "Target device").
+  - The wiring as the owner's photo of that day shows it: Vin and GND
+    come from the breadboard's two rails, which the Pi's pins 4 and 6
+    feed, and not from pin 2, which has the bench supply's lead (see
+    "Target device", "The header's pins"). BCLK, LRC and DIN are on pins
+    12, 35 and 40, as the table below has them.
 
 - The parts: Adafruit's "I2S 3W Class D Amplifier Breakout - MAX98357A"
   and its "Mono Enclosed Speaker with Plain Wires - 3W 4 Ohm". They would

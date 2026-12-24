@@ -121,16 +121,25 @@ The full section, with everything that was measured, is in
   then a Raspberry Pi Zero 2 W; the owner moved the SD card (32 GB) from
   board to board. What is dated before 2026-12-07 was measured on the 3 A+,
   and before 2026-11-22 on the Zero 2 W.
-- On 2026-12-17 the owner put a backup card into the 3 A+ again, to try
-  it: look which board answers (`cat /proc/device-tree/model`). On
-  2026-12-23 it was still the 3 A+ (415 MB usable: memory is to be minded
-  there, in every check that starts a program). That board
+- From 2026-12-17 the owner had a backup card in the 3 A+ again, to try
+  it, and on 2026-12-24 (16:58) put that card into the Pi 4: what is
+  dated in between was measured on the 3 A+. Look which board answers
+  (`cat /proc/device-tree/model`). The 3 A+ has 415 MB usable (memory is
+  to be minded there, in every check that starts a program) and
   needs `dwc_otg.fiq_fsm_mask=0x3` on its boot line (`cmdline.txt`, there
-  since that day), or the webcam stops answering and leaves the USB within
+  since 2026-12-17), or the webcam stops answering and leaves the USB within
   minutes of the watch's photos; a webcam gone from `lsusb` there comes
   back with a restart of the Pi (see "The watch", "The camera's turn").
-- The board has four USB ports: the webcam is in one and a keyboard in
-  another. The webcam's microphone is the sound card NAMED `B100`. Since
+- Power: the owner's bench supply at 5.1 V feeds the Pi through the
+  header, plus on pin 2 and minus on pin 9, by two thin leads with hook
+  clips; the Pi's own power socket is empty (seen in the owner's photo
+  of 2026-12-24). What comes in there passes none of the Pi's input
+  protection. After a start or a load, read `vcgencmd get_throttled`:
+  bits 0 and 16 are under-voltage, now and since the start. Bit 16 was
+  set once that day, in the first seconds after the power came on; four
+  busy cores did not bring it back.
+- The board has four USB ports: the webcam is in one (a keyboard was in
+  another until 2026-12-17). The webcam's microphone is the sound card NAMED `B100`. Since
   2026-12-15 the sound comes from one speaker on an I2S amplifier on the
   GPIO pins (GPIO18, 19, 21), the sound card `MAX98357A` and the only
   playback device; the headphone socket is switched off in `config.txt`
@@ -151,7 +160,8 @@ The full section, with everything that was measured, is in
 - The Pi keeps no log across restarts (the journal is in memory), and it has
   no clock of its own: started with no network, it carries an old date
   until a network gives it the time.
-- The Pi also has a screen and a keyboard attached: a text console (tty1)
+- The Pi can have a screen and a keyboard attached (on 2026-12-24 it had
+  neither): a text console (tty1)
   of 240 columns by 67 rows, in UTF-8, with no mouse service. The
   autostart's interface is on console 8; once it has ended that console
   shows `[exited]` and takes no keys, and Alt+F1 (or `sudo chvt 1` over

@@ -812,3 +812,23 @@ Read from the Pi that morning, and from the code.
   and started its conversation, which it ended five minutes later with
   nobody in view. Nothing of this sitting used the camera, the microphone
   or the speaker.
+- 2026-12-24, afternoon, on the desktop: the owner put the card and the
+  wires from the 3 A+ onto the Pi 4 (started 16:58) and asked, with a
+  photo of the bench from above, to have it confirmed that all is well
+  ("the wiring on the rp side should be unchanged"). No code changed.
+  The photo was read pin by pin: the amplifier's three signals on pins
+  12, 35 and 40, the light's on pin 18, pins 4 and 6 to the breadboard's
+  rails, and the bench supply into pins 2 and 9, the Pi's power socket
+  empty. That is how the supply feeds the Pi, which no session had seen;
+  the table, the picture and the README were put right by it, and the
+  head's planned ground moved from pin 9, now seen taken, to pin 14 (a
+  session's suggestion). On the Pi, with no run in progress: the board,
+  the sound card, the microphone, the webcam, I2C and the pins all as
+  they should be; eight beeps through the speaker heard as sent by the
+  microphone; the supply held with four cores busy, a play and the
+  webcam's stream at once. One thing is not clean: an under-voltage in
+  the first seconds after the power came on (`get_throttled` `0x50000`),
+  not seen again. The lamp of the listening light was not seen lit (no
+  ear listened), and no servo board answers yet. See "Target device"
+  (its first point, and "The header's pins"), "Sound" and "The head".
+  2,329 tests pass on the desktop (171 skipped).

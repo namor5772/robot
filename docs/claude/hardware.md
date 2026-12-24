@@ -2,10 +2,68 @@
 
 Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 
+- On 2026-12-24, at 16:58, the owner started the Pi 4 again, with the
+  card and the wires of the 3 A+ (the next point)
+  ("I have just replaced the rp 3 a+ with the rp 4 4GB the wiring on the
+  rp side should be unchanged. Just confirm that all is OK", with a photo
+  of the bench from above). What the photo showed and what was read on
+  the Pi from the desktop, from 17:10 on, with no run in progress:
+  - The board: `Raspberry Pi 4 Model B Rev 1.5`, 3,795 MB in all and
+    3,583 MB available, the 2 GB of swap unused, 42 degrees idle. The
+    router gave it another address once more, and `ssh pi-local` answered
+    at the second try.
+  - The card is the one that was in the 3 A+ that morning: I2C is on, the
+    checkout clean and level with GitHub, `dwc_otg.fiq_fsm_mask=0x3` on
+    the boot line (no harm here). The Pi carried the time of its last
+    shutdown (16:36) until the network gave it the right one: its device
+    files are dated 16:36, and so is the name of the chat the watch
+    started in the first minute, which ran until 17:07.
+  - The wiring, wire by wire, is under "The header's pins" below ("Seen
+    in the owner's photo on 2026-12-24"). In short: eight wires, each on a
+    pin that suits it; the Pi's power socket is empty, and the bench
+    supply feeds the Pi through pins 2 and 9.
+  - What the kernel has: card 0 `MAX98357A`, the only playback device,
+    and card 1 `B100`; `/dev/video0`, the webcam on port 2 of the board's
+    own hub; `pinctrl get 2,3,4,18,19,20,21,24` as on the 3 A+ that
+    morning (`SDA1`, `SCL1`, GPIO4 an output and high, the four `PCM_`
+    pins, GPIO24 an output and low). `/dev/i2c-1`, and beside it
+    `/dev/i2c-20` and `/dev/i2c-21` where the 3 A+ had `/dev/i2c-2`:
+    adapters that are not on the header. `robot-amp-silence` and
+    `robot-wifi` running, the watch on and looking, autostart off. No
+    keyboard on the USB and no screen (the photo's two HDMI sockets are
+    empty, and the kernel says "Cannot find any crtc or sizes").
+  - The sound, at 17:16: eight half-second slots of 880 Hz, 1320 Hz and
+    silence through `default`, at a quarter of full scale with the
+    speaker's level as found (36, -14 dB), while `arecord` on `B100`
+    listened. All eight were heard as sent: the tones 33 to 42 dB over
+    the room at their pitch, the silent slots under 5 dB. So the three
+    signal wires, the amplifier's power, the speaker and the microphone
+    work on this board. The method is that of 2026-12-15 (see "Sound");
+    the script was fed over stdin and its two files in `/tmp` removed.
+  - The voltage. `vcgencmd get_throttled` said `0x50000` from the first
+    look: bit 16, under-voltage has occurred, and bit 18, throttling has
+    occurred. The kernel's log has it once, "Undervoltage detected!" at
+    9.3 s of the start and "Voltage normalised" at 11.3 s. Those are the
+    first two readings of the driver that asks every two seconds
+    (`rpi_volt`), so the dip came at some moment between the power coming
+    on and second 9, and was over by second 11.
+  - Then the supply under load, at 17:18: one, two and four busy cores
+    for 8 s each (`sha256sum /dev/zero`), the four kept busy for 18 s in
+    all, with a play of beeps and 100 frames of the webcam's stream on
+    top at the end, and the flag read about five times a second. In 167
+    readings under load bit 0 was never set, the kernel logged no second
+    line, and the clock stayed at 1,800 MHz; 65.7 degrees at the most,
+    53.5 five seconds after. So the two leads hold what this board asks
+    for at its busiest. What dipped at the start was not found: the
+    moment the supply is switched on is a session's guess. A restart
+    would say whether every start does it, and was not done unasked.
+  - Nothing was changed on the Pi. On the desktop, `HostName` under `Host
+    pi` got the new address.
 - On 2026-12-17 the owner put a backup card (an image of the day before)
   into the Raspberry Pi 3 Model A+ again, "trying" it (`Raspberry Pi 3
   Model A Plus Rev 1.1`, 415 MB usable, 414 MB of swap, another address
-  from the router). What that board needs and the Pi 4 does not:
+  from the router), and it stayed there until 2026-12-24 (the point
+  above). What that board needs and the Pi 4 does not:
   - `dwc_otg.fiq_fsm_mask=0x3` at the end of the one line of
     `/boot/firmware/cmdline.txt`, there since that day at the owner's
     word (the line before it is `cmdline.txt.before-fiq`). Without it the
@@ -296,30 +354,80 @@ single topics' notes, when the owner asked for "the picture of the header
 with the taken pins". The picture is `docs/header-pins.svg`, shown in
 `README.md` ("The header's pins"). The Pi could not be reached that day:
 nothing in this section was read on it until 2026-12-23, when eight pins
-were (the point "Read on the Pi" below).
+were (the point "Read on the Pi" below), and no wire was seen until the
+owner's photo of 2026-12-24 (the point "Seen in the owner's photo"),
+from which the table is as it stands.
 
 | Pin | Is | Has | How sure |
 |---|---|---|---|
-| 1 | 3.3 V | The head's servo board, VCC | Planned on 2026-12-21, not wired |
-| 2 | 5 V | The amplifier, Vin | Wired 2026-12-15 |
-| 3 | GPIO2 | The servo board, SDA | Planned, not wired |
-| 4 | 5 V | The listening light: 150 Ohm, then the LED | Wired 2026-12-21 |
-| 5 | GPIO3 | The servo board, SCL | Planned, not wired |
-| 6 | GND | The amplifier, GND | Wired |
-| 7 | GPIO4 | No wire. The amplifier's driver drives it (SD) | Since 2026-12-15 |
-| 9 | GND | The servo board, GND | Planned, not wired |
-| 12 | GPIO18 | The amplifier, BCLK | Wired |
-| 14, 30 | GND | The bench supply's ground | NOT confirmed |
-| 18 | GPIO24 | The listening light: 2.2 kOhm, then the transistor's base | Wired |
-| 20 | GND | The listening light: the transistor's emitter | Wired |
+| 1 | 3.3 V | The head's servo board, VCC | Planned on 2026-12-21, not wired: empty in the photo |
+| 2 | 5 V | The bench supply's plus lead, 5.1 V: it feeds the Pi here | Seen in the photo of 2026-12-24 |
+| 3 | GPIO2 | The servo board, SDA | Planned, not wired: empty in the photo |
+| 4 | 5 V | To the breadboard's + rail: the amplifier's Vin, and the listening light's 150 Ohm and LED | Seen in the photo |
+| 5 | GPIO3 | The servo board, SCL | Planned, not wired: empty in the photo |
+| 6 | GND | To the breadboard's - rail: the amplifier's GND, and the light's transistor | Seen in the photo |
+| 7 | GPIO4 | No wire. The amplifier's driver drives it (SD) | Since 2026-12-15; empty in the photo |
+| 9 | GND | The bench supply's minus lead | Seen in the photo of 2026-12-24 |
+| 12 | GPIO18 | The amplifier, BCLK | Seen in the photo, and heard that day |
+| 14 | GND | The servo board, GND | Planned on 2026-12-24 (a session's suggestion: the plan had pin 9), not wired |
+| 18 | GPIO24 | The listening light: 2.2 kOhm, then the transistor's base | Seen in the photo |
 | 27, 28 | GPIO0, GPIO1 | No wire. The Pi keeps them for add-on boards (their ID chip) | Always |
-| 35 | GPIO19 | The amplifier, LRC | Wired |
+| 35 | GPIO19 | The amplifier, LRC | Seen in the photo, and heard that day |
 | 38 | GPIO20 | No wire. The sound driver's (I2S data in) | Read on 2026-12-23: `PCM_DIN` |
-| 40 | GPIO21 | The amplifier, DIN | Wired |
+| 40 | GPIO21 | The amplifier, DIN | Seen in the photo, and heard that day |
 
-- The other 22 have nothing on them by the notes: 8, 10, 11, 13, 15, 16,
-  17, 19, 21 to 26, 29, 31 to 34, 36, 37 and 39. Of those, 17 is 3.3 V and
-  25, 34 and 39 are grounds.
+- The other 24 have nothing on them: 8, 10, 11, 13, 15, 16, 17, 19 to 26,
+  29 to 34, 36, 37 and 39. Of those, 17 is 3.3 V and 20, 25, 30, 34 and
+  39 are grounds. Until the photo the notes had the light's ground on
+  pin 20 and, "not confirmed", the supply's ground on 14 and 30.
+- Seen in the owner's photo on 2026-12-24, taken from above after the
+  Pi 4 had taken the 3 A+'s place (see the first point of this file). The
+  photo is the owner's and is not in the repo.
+  - How it was read. The USB ports are on the left in it and the header
+    runs along the board's lower edge, so pin 1 is the upper right pin:
+    the upper row is the odd pins, the lower row, at the edge, the even
+    ones, and pins 39 and 40 are at the left, by the four PoE pins. The
+    header was cut out of the photo and enlarged. A pin with nothing on
+    it shows its bright tip: 28 tips are to be counted, and of the twelve
+    pins without one, eight have a wire and four are under a wire or a
+    leaning plug (20, 36, 37 and 39). The columns were counted from the
+    SD card's end, where pin 1's tip is the last of its row, and held
+    against the length of the header (twenty of them between the two
+    mounting holes).
+  - Pin 2: a thin red lead that ends in a red hook clip, clipped to the
+    bench supply's red lead, whose end is taped to the breadboard's edge.
+    Its plug sits on the pin at a slant, pulled by the lead.
+  - Pin 9: the same kind of lead, dark, with a black hook clip on the
+    supply's black lead. It is the fifth pin of the odd row, with pin 7's
+    tip showing on one side of it and pin 11's on the other.
+  - Pins 4 and 6: a purple and a grey wire, side by side, to the upper
+    two rails of the lower breadboard, the purple in the row by the red
+    line, the grey in the row by the blue one. From those rails two short
+    jumpers go to the amplifier's end of the board (Vin and GND are the
+    two pins at that end), and a resistor goes to the LED. Two more
+    jumpers, at the board's other end, join the upper rails to the lower
+    pair.
+  - Pins 12, 35 and 40: orange, yellow and red, to the three sockets in
+    front of the amplifier's BCLK, LRC and DIN.
+  - Pin 18: teal, to the breadboard beside the transistor.
+  - Pin 20 is under that wire. No second wire leaves the header there,
+    and the transistor's emitter has a short jumper to the breadboard's
+    lower rails: the light's ground is the rail's, so pin 6's, as far as
+    a photo says. The owner was not asked.
+  - Pins 1, 3, 5 and 7 show their tips: no servo board is wired. So do
+    14 and 30.
+  - The Pi's power socket and its two HDMI sockets are empty. One cable
+    is in a USB socket: the webcam's.
+  - What it settles: the supply feeds the Pi through the header, by one
+    5 V pin and one ground pin and two thin leads with hook clips, where
+    2026-12-16 had talked of two pins each way. Whether that is enough
+    was measured the same day and it is (the first point of this file);
+    one dip in the first seconds after the power came on is all that was
+    seen.
+  - What changed with it, in the same commit: this table, the picture
+    (pins 2 and 9 the supply's, as discs; 14 and 30 no longer its; pin 20
+    free; the servo board's ground planned on 14, pin 9 being taken) and
+    the README's words.
 - The bench supply. On 2026-12-16 a session told the owner how a bench
   supply would feed the Pi 4 through the header (see "State on
   2026-11-28"): one 5 V point for pins 2 and 4, which the amplifier and
@@ -327,11 +435,11 @@ were (the point "Read on the Pi" below).
   Nothing was built that day. On 2026-12-21 the owner wrote of "My
   Benchtop Power supply at 5.1V as is used to power the Pi and the
   amplifier": so it feeds the Pi, and by which way (those pins, or the
-  Pi's own power socket) no session has seen or been told. The picture
-  draws 14 and 30 with a dashed ring and says "not confirmed"; pins 2 and
-  4 keep their
-  first owner's colour and name the supply in their words. The owner's
-  word settles it: asked in the reply that day.
+  Pi's own power socket) no session had seen or been told. Until
+  2026-12-24 the picture drew 14 and 30 with a dashed ring and said "not
+  confirmed", and pins 2 and 4 kept their first owner's colour and named
+  the supply in their words. The owner was asked in the reply that day;
+  the photo of 2026-12-24 settled it (the point above): pins 2 and 9.
 - Pin 38. The amplifier has no wire on it, and the notes of 2026-12-15
   read GPIO18, 19 and 21 alone (see "Sound"). The kernel gives the I2S
   driver all four: in Raspberry Pi's kernel source (branch `rpi-6.12.y`,
@@ -418,10 +526,12 @@ Thought about by the owner on 2026-12-04, NOT built, nothing bought (the
 adjustable module below apart, which the owner may have) and nothing
 tried. What is suggested here was suggested by a session and is not the
 owner's decision until the owner says so. The figures are typical ones from the parts' documentation,
-not measured on this Pi. Which supply the Pi runs from today is not
-written down anywhere in these notes. It goes together with the
-amplifier, built on 2026-12-15 and fed from the Pi's own 5V pin 2 (see
-"Sound", its section "The amplifier on the GPIO pins and one speaker").
+not measured on this Pi. The supply the Pi runs from since at least
+2026-12-24 is the owner's bench supply at 5.1 V, through the header's
+pins 2 and 9 (see "The header's pins"). It goes together with the
+amplifier, built on 2026-12-15 and fed from the Pi's 5V pin 4 by the
+breadboard's rail (see "Sound", its section "The amplifier on the GPIO
+pins and one speaker").
 
 - What there is to feed: the Pi, the webcam and the amplifier.
   About 5 W on average and peaks of about 12 W: the Pi up to about 1 A at

@@ -1398,15 +1398,16 @@ over two wires (I2C).
 | Board | Goes to |
 |---|---|
 | VCC | The Pi's pin 1 (3.3 V, not 5 V) |
-| GND | Pin 9 |
+| GND | Pin 14 (pin 9, where the plan first had it, has the bench supply's ground lead) |
 | SDA | Pin 3 (GPIO2) |
 | SCL | Pin 5 (GPIO3) |
 | The screw terminal, + and - | 5 V for the servos, by a pair of wires of its own from the power supply. Never from the Pi's 5V pins: a servo that starts would pull the Pi's voltage down. |
 
 The pan servo goes in the board's channel 0 and the tilt servo in channel 1.
 I2C is switched on once for each SD card, with `sudo raspi-config nonint
-do_i2c 0`. That was done on 2026-12-24 for the card in the Pi 3 A+, and it
-needed no restart. Where the four pins are, and what the others hold, is
+do_i2c 0`. That was done on 2026-12-24 for the card that was in the Pi
+3 A+ then and is in the Pi 4 since that afternoon, and it needed no
+restart. Where the four pins are, and what the others hold, is
 drawn under "The header's pins" in "Setup on the Pi". Pin 1 sits right
 beside the two 5 V pins: count twice.
 
@@ -2127,10 +2128,11 @@ The robot as it stands:
 | System | 64-bit Raspberry Pi OS Lite (Trixie), Python 3.13, tmux 3.5. No desktop. |
 | Card | 32 GB SD card. |
 | Camera and microphone | A Logitech Brio 100 webcam on a USB port. |
-| Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered by the Pi: Vin to pin 2 (5V), GND to pin 6, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). SD and GAIN are not connected (SD wired to GPIO4 made speech crackle). `/boot/firmware/config.txt` has `dtoverlay=max98357a`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. Two capacitors (100 uF and 100 nF) across Vin and GND at the amplifier. |
-| Listening light | Wired on 2026-12-21: a green LED switched by an NPN transistor (BC547, BC337, 2N3904 or 2N2222). Pin 4 (5V) to a 150 Ohm resistor to the LED's long leg; the LED's short leg to the collector; pin 18 (GPIO24) to a 2.2 kOhm resistor to the base; the emitter to pin 20 (GND). |
-| Head | Not built yet (December 2026): the webcam on a pan-tilt mount with two servos, on a PCA9685 driver board on I2C (pins 1, 3, 5 and 9). See "Turning the head". |
-| Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi; one is attached. |
+| Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered through the Pi: Vin and GND from the breadboard's two rails, which pin 4 (5V) and pin 6 (GND) feed, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). SD and GAIN are not connected (SD wired to GPIO4 made speech crackle). `/boot/firmware/config.txt` has `dtoverlay=max98357a`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. Two capacitors (100 uF and 100 nF) across Vin and GND at the amplifier. |
+| Listening light | Wired on 2026-12-21: a green LED switched by an NPN transistor (BC547, BC337, 2N3904 or 2N2222). 5 V from the breadboard's rail (the Pi's pin 4) to a 150 Ohm resistor to the LED's long leg; the LED's short leg to the collector; pin 18 (GPIO24) to a 2.2 kOhm resistor to the base; the emitter to the breadboard's ground rail (the Pi's pin 6). |
+| Power | A bench supply at 5.1 V, through the header: its plus on pin 2 (5V) and its minus on pin 9 (GND), by two leads with hook clips. The Pi's own power socket is empty: never a power adapter in it while the bench supply is on the pins. |
+| Head | Not built yet (December 2026): the webcam on a pan-tilt mount with two servos, on a PCA9685 driver board on I2C (pins 1, 3, 5 and 14). See "Turning the head". |
+| Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi. |
 | Network | Wi-Fi. The Pi is `robot.local`, and its address comes from the router. |
 
 Every run is a program of 80 to 95 MB. On the boards before this one, with
@@ -2169,13 +2171,14 @@ card's end is up. Pin 1 is then at the top left: the odd pins are the row
 away from the board's edge, the even pins the row at the edge, and pins 1
 and 2 are the pair nearest the SD card.
 
-- A full disc is a pin with a wire on it: the amplifier's five and the
-  listening light's three.
+- A full disc is a pin with a wire on it, eight in all. The bench supply's
+  two, which feed the Pi: 5.1 V into pin 2 and its ground on pin 9. Pins 4
+  and 6, which take 5 V and ground on to the breadboard's two rails, for
+  the amplifier and the listening light. The amplifier's three signals
+  (pins 12, 35 and 40) and the light's one (pin 18).
 - A ring is a pin that is planned and not wired yet: the four of the head's
-  servo board (see "Turning the head").
-- A dashed ring is not confirmed: the bench supply's ground on pins 14 and
-  30, and its 5 V into pins 2 and 4, hold only if the Pi is fed through the
-  header and not by its power socket.
+  servo board (see "Turning the head"). Its ground was planned on pin 9
+  and moved to pin 14 when pin 9 turned out to be taken.
 - A grey pin has no wire and is not free all the same. Pins 7 and 38 are
   held by the amplifier's sound drivers (both read on the Pi on
   2026-12-23); pins 27 and 28 are kept by the Pi for add-on boards.
@@ -2185,7 +2188,10 @@ so the listening light, on pin 18, is GPIO24. The picture was drawn on
 2026-12-21 from this project's notes, with the pins' names from Raspberry
 Pi's documentation; the Pi itself could not be asked that day. Asked on
 2026-12-23 about eight of the pins (`pinctrl get`), it said what the
-picture shows. It is a text file (SVG): a pin that is taken or freed is a
+picture shows. On 2026-12-24 the wires were read from a photo of the
+bench, pin by pin, and the picture put right by it: until then it had the
+supply's ground on pins 14 and 30, "not confirmed", and the light's on
+pin 20. It is a text file (SVG): a pin that is taken or freed is a
 changed word or two in it.
 
 ### Another board

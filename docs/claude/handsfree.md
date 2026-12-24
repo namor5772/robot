@@ -512,7 +512,20 @@ as it was written on 2026-12-04, and where the two differ, "Built" holds.
   pd`, as found.
 - Wiring as in the plan below: pin 4 (5V), pin 18 (GPIO24), pin 20 (GND).
   The amplifier is on pins 2, 6, 12, 35 and 40, and its driver holds
-  GPIO4 (pin 7), none of which the light uses.
+  GPIO4 (pin 7), none of which the light uses. So the notes had it. The
+  owner's photo of 2026-12-24 shows it built with one wire of its own,
+  on pin 18: its 5 V and its ground come from the breadboard's rails,
+  which pins 4 and 6 feed for the amplifier as well, and no wire leaves
+  the header at pin 20 (see "Target device", "The header's pins"). It
+  works the same: every ground pin of the header is one ground. The
+  lamp itself was not seen lit that day. No ear listened during the
+  checks, so at 17:35, with no run in progress, the pin was switched on
+  for two seconds (`pinctrl set 24 op dh`: it read high, and low again
+  after) while the webcam took four frames before, four during and four
+  after, compared on the Pi block by block and removed. Nothing in the
+  picture changed with the lamp, beyond what changes between two takes
+  by itself: the lamp is not in the camera's view. Whether it lights is
+  the owner's to see.
 - The LED was wired and tried by the owner on 2026-12-21, as planned: an
   ordinary green one (2.06 V measured across it), 2.2 kOhm to the
   transistor's base, and 220 Ohm for the LED at first (about 13 mA, "a
@@ -673,7 +686,8 @@ decision until the owner says so.
     pin 18, is 3.3 V.
   - Why these: GPIO24 and the ground beside it are clear of the
     amplifier's pins (6, 12, 35 and 40, see "Sound") and of the head's
-    (1, 3, 5 and 9, see "The head"), and GPIO24 has no second job that
+    (1, 3, 5 and 9, see "The head"; 14 in place of 9 since 2026-12-24),
+    and GPIO24 has no second job that
     anything here uses. The amplifier's plan had "pin 2 or 4" for its
     5 V: the light takes pin 4, and the amplifier was wired to pin 2
     when it was built (2026-12-15). Its driver also holds pin 7 (GPIO4,

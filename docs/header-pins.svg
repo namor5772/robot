@@ -21,12 +21,13 @@
      role="img" aria-labelledby="title desc">
 <title id="title">The robot's Raspberry Pi: its 40-pin header and what is on each pin</title>
 <desc id="desc">Two columns of twenty pins, seen from above with the SD card's end up: odd
-pins on the left, even pins on the right, pin 1 at the top left. Wired: the amplifier on
-pins 2, 6, 12, 35 and 40, and the listening light on pins 4, 18 and 20. Planned and not
-wired yet: the head's servo board on pins 1 (3.3 V), 3 (SDA), 5 (SCL) and 9 (ground). Not
-confirmed: the bench supply's 5 V into pins 2 and 4 and its ground on pins 14 and 30. No
-wire, but not free: pins 7 and 38, which the sound drivers hold, and pins 27 and 28, which
-the Pi keeps for add-on boards.</desc>
+pins on the left, even pins on the right, pin 1 at the top left. Wired: the bench supply,
+which feeds the Pi, with its 5.1 V on pin 2 and its ground on pin 9; pins 4 and 6, which
+take 5 V and ground on to the breadboard's two rails for the amplifier and the listening
+light; the amplifier's three signals on pins 12, 35 and 40; the light's signal on pin 18.
+Planned and not wired yet: the head's servo board on pins 1 (3.3 V), 3 (SDA), 5 (SCL) and
+14 (ground). No wire, but not free: pins 7 and 38, which the sound drivers hold, and pins
+27 and 28, which the Pi keeps for add-on boards.</desc>
 <style>
   text { font-family: Arial, Helvetica, "Liberation Sans", sans-serif; fill: #191919; }
   .paper { fill: #ffffff; }
@@ -83,7 +84,7 @@ the Pi keeps for add-on boards.</desc>
 <rect class="frame" x="0.5" y="0.5" width="999" height="1127"/>
 
 <text class="title" x="28" y="46">The Pi's 40-pin header: what is on each pin</text>
-<text class="sub" x="28" y="70">From the project's notes of 21 December 2026. Eight pins were read on the Pi on the 23rd. The Pi 4 and the 3 A+ have the same header.</text>
+<text class="sub" x="28" y="70">The wires as seen in a photo of 24 December 2026; eight pins read on the Pi on the 23rd. The Pi 4 and the 3 A+ have the same header.</text>
 
 <!-- Which way up: the board from above, the SD card's end up. -->
 <text class="tiny mid" x="78" y="104">SD card</text>
@@ -107,13 +108,13 @@ the Pi keeps for add-on boards.</desc>
 
 <!-- What the colours and the pads' styles mean. -->
 <circle cx="540" cy="112.0" r="8" fill="#ee7fac"/>
-<text class="say" x="560" y="116.7">Amplifier (MAX98357A): wired</text>
+<text class="say" x="560" y="116.7">Amplifier (MAX98357A) and the breadboard's two rails: wired</text>
 <circle cx="540" cy="133.5" r="8" fill="#008a17"/>
 <text class="say" x="560" y="138.2">Listening light: wired</text>
 <circle cx="540" cy="155.0" r="7" fill="#ffffff" stroke="#6a4ce2" stroke-width="2.6"/>
 <text class="say" x="560" y="159.7">The head's servo board (PCA9685): planned, not wired yet</text>
-<circle cx="540" cy="176.5" r="7" fill="#ffffff" stroke="#f2a600" stroke-width="2.6" stroke-dasharray="4 2.6"/>
-<text class="say" x="560" y="181.2">Bench supply: only if it feeds the Pi through the header *</text>
+<circle cx="540" cy="176.5" r="8" fill="#f2a600"/>
+<text class="say" x="560" y="181.2">Bench supply (5.1 V), which feeds the Pi here: wired</text>
 <circle cx="540" cy="198.0" r="7.25" fill="#dcdcdc" stroke="#9c9c9c" stroke-width="1.5"/>
 <text class="say" x="560" y="202.7">No wire, but not free: held by a driver, or reserved</text>
 <circle cx="540" cy="219.5" r="7.25" fill="#ffffff" stroke="#c2c2c2" stroke-width="1.5"/>
@@ -135,13 +136,13 @@ the Pi keeps for add-on boards.</desc>
   <text class="name pw" x="450" y="5">3V3</text>
   <text class="use" x="376" y="5">Servo board: VCC (3.3 V, never 5 V)</text>
 </g>
-<g class="pin even amp" transform="translate(0,312)" data-pin="2" data-name="5V">
+<g class="pin even feed" transform="translate(0,312)" data-pin="2" data-name="5V">
   <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
   <circle class="pad" cx="522" cy="0" r="13.5"/>
   <text class="num" x="522" y="4.5">2</text>
   <rect class="chip" x="549" y="-10.5" width="30" height="21" rx="4"/>
   <text class="name v5" x="564" y="4.8">5V</text>
-  <text class="use" x="624" y="5">Amplifier: Vin. Also the bench supply's 5 V in *</text>
+  <text class="use" x="624" y="5">Bench supply: 5.1 V in. It feeds the Pi here.</text>
 </g>
 <g class="pin odd head plan" transform="translate(0,346)" data-pin="3" data-name="GPIO2">
   <rect class="band" x="24" y="-14" width="468" height="28" rx="14"/>
@@ -150,13 +151,13 @@ the Pi keeps for add-on boards.</desc>
   <text class="name" x="450" y="5">GPIO2</text>
   <text class="use" x="376" y="5">Servo board: SDA (I2C data)</text>
 </g>
-<g class="pin even light" transform="translate(0,346)" data-pin="4" data-name="5V">
+<g class="pin even amp" transform="translate(0,346)" data-pin="4" data-name="5V">
   <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
   <circle class="pad" cx="522" cy="0" r="13.5"/>
   <text class="num" x="522" y="4.5">4</text>
   <rect class="chip" x="549" y="-10.5" width="30" height="21" rx="4"/>
   <text class="name v5" x="564" y="4.8">5V</text>
-  <text class="use" x="624" y="5">Light: 150 Ohm, then the LED. Also 5 V in *</text>
+  <text class="use" x="624" y="5">To the breadboard's + rail: amplifier, light</text>
 </g>
 <g class="pin odd head plan" transform="translate(0,380)" data-pin="5" data-name="GPIO3">
   <rect class="band" x="24" y="-14" width="468" height="28" rx="14"/>
@@ -170,7 +171,7 @@ the Pi keeps for add-on boards.</desc>
   <circle class="pad" cx="522" cy="0" r="13.5"/>
   <text class="num" x="522" y="4.5">6</text>
   <text class="name pw" x="550" y="5">GND</text>
-  <text class="use" x="624" y="5">Amplifier: GND</text>
+  <text class="use" x="624" y="5">To the breadboard's - rail: amplifier, light</text>
 </g>
 <g class="pin odd held" transform="translate(0,414)" data-pin="7" data-name="GPIO4">
   <rect class="band" x="24" y="-14" width="468" height="28" rx="14"/>
@@ -185,12 +186,12 @@ the Pi keeps for add-on boards.</desc>
   <text class="name" x="550" y="5">GPIO14</text>
   <text class="use" x="624" y="5">serial TXD</text>
 </g>
-<g class="pin odd head plan" transform="translate(0,448)" data-pin="9" data-name="GND">
+<g class="pin odd feed" transform="translate(0,448)" data-pin="9" data-name="GND">
   <rect class="band" x="24" y="-14" width="468" height="28" rx="14"/>
   <circle class="pad" cx="478" cy="0" r="13.5"/>
   <text class="num" x="478" y="4.5">9</text>
   <text class="name pw" x="450" y="5">GND</text>
-  <text class="use" x="376" y="5">Servo board: GND</text>
+  <text class="use" x="376" y="5">Bench supply: ground (its minus lead)</text>
 </g>
 <g class="pin even free" transform="translate(0,448)" data-pin="10" data-name="GPIO15">
   <circle class="pad" cx="522" cy="0" r="13.5"/>
@@ -215,12 +216,12 @@ the Pi keeps for add-on boards.</desc>
   <text class="num" x="478" y="4.5">13</text>
   <text class="name" x="450" y="5">GPIO27</text>
 </g>
-<g class="pin even feed unsure" transform="translate(0,516)" data-pin="14" data-name="GND">
+<g class="pin even head plan" transform="translate(0,516)" data-pin="14" data-name="GND">
   <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
   <circle class="pad" cx="522" cy="0" r="13.5"/>
   <text class="num" x="522" y="4.5">14</text>
   <text class="name pw" x="550" y="5">GND</text>
-  <text class="use" x="624" y="5">Bench supply: ground *</text>
+  <text class="use" x="624" y="5">Servo board: GND</text>
 </g>
 <g class="pin odd free" transform="translate(0,550)" data-pin="15" data-name="GPIO22">
   <circle class="pad" cx="478" cy="0" r="13.5"/>
@@ -250,12 +251,10 @@ the Pi keeps for add-on boards.</desc>
   <text class="name" x="450" y="5">GPIO10</text>
   <text class="use" x="376" y="5">SPI MOSI</text>
 </g>
-<g class="pin even light" transform="translate(0,618)" data-pin="20" data-name="GND">
-  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+<g class="pin even free" transform="translate(0,618)" data-pin="20" data-name="GND">
   <circle class="pad" cx="522" cy="0" r="13.5"/>
   <text class="num" x="522" y="4.5">20</text>
   <text class="name pw" x="550" y="5">GND</text>
-  <text class="use" x="624" y="5">Light: the transistor's emitter</text>
 </g>
 <g class="pin odd free" transform="translate(0,652)" data-pin="21" data-name="GPIO9">
   <circle class="pad" cx="478" cy="0" r="13.5"/>
@@ -310,12 +309,10 @@ the Pi keeps for add-on boards.</desc>
   <text class="num" x="478" y="4.5">29</text>
   <text class="name" x="450" y="5">GPIO5</text>
 </g>
-<g class="pin even feed unsure" transform="translate(0,788)" data-pin="30" data-name="GND">
-  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
+<g class="pin even free" transform="translate(0,788)" data-pin="30" data-name="GND">
   <circle class="pad" cx="522" cy="0" r="13.5"/>
   <text class="num" x="522" y="4.5">30</text>
   <text class="name pw" x="550" y="5">GND</text>
-  <text class="use" x="624" y="5">Bench supply: ground *</text>
 </g>
 <g class="pin odd free" transform="translate(0,822)" data-pin="31" data-name="GPIO6">
   <circle class="pad" cx="478" cy="0" r="13.5"/>
@@ -379,13 +376,13 @@ the Pi keeps for add-on boards.</desc>
 <path d="M57 483 l9 16 h-18 z" fill="#dc3c3d"/>
 <text x="57" y="496.5" class="mid b" style="font-size:11px;fill:#ffffff">!</text>
 <text class="say" x="74" y="496"><tspan class="b">Wiring the servo board</tspan></text>
-<text class="say small" x="50" y="516">Four wires: pins 1, 3, 5 and 9. Pin 7 stays empty.</text>
+<text class="say small" x="50" y="516">Four wires: pins 1, 3, 5 and 14 (not 9: taken).</text>
 <text class="say small" x="50" y="533">VCC goes on pin 1 (3.3 V). Pins 2 and 4, beside</text>
 <text class="say small" x="50" y="550">it, are 5 V: on VCC that can damage the Pi.</text>
 
 <!-- The notes. -->
-<text class="foot" x="28" y="1028">*  Not confirmed. Talked through on 16 December: if the bench supply feeds the Pi through the header, one 5 V point feeds pins 2 and 4</text>
-<text class="foot" x="41" y="1046">(with the amplifier and the light), and the ground returns by pins 14 and 30. If the Pi is fed by its power socket, 14 and 30 have nothing on them.</text>
+<text class="foot" x="28" y="1028">The bench supply (5.1 V) feeds the Pi through the header and not by its power socket: its plus on pin 2, its minus on pin 9.</text>
+<text class="foot" x="28" y="1046">Pins 4 and 6 take 5 V and ground to the breadboard's rails, which feed the amplifier and the light. Pin 20 has no wire in the photo.</text>
 <text class="foot" x="28" y="1064">Pin 38 is the sound driver's: pinctrl get 20 on the Pi says PCM_DIN (read on 23 December 2026). Pin 7: the wire it had (SD) was taken off again.</text>
 <text class="foot" x="28" y="1082">The servos' power is not on the header: the servo board's screw terminal gets a pair of wires of its own from the supply.</text>
 <text class="foot" x="28" y="1100">Pin numbers are not GPIO numbers. pinctrl and the code count by GPIO: the listening light is GPIO24, which is pin 18.</text>
