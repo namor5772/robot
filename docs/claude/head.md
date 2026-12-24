@@ -24,9 +24,11 @@ is on since 2026-12-24, switched on at the owner's word (the section
 after that): the bus opens, and no servo board answered on it that day.
 That afternoon the owner's photo of the bench showed why, and more: pins
 1, 3 and 5 are empty, and pin 9, this plan's ground, has the bench
-supply's lead (the section "The Pi 4 again, and pin 9 taken"). What a
-session suggests here is not the owner's decision until the owner says
-so.
+supply's lead (the section "The Pi 4 again, and pin 9 taken"). A second
+photo that day, of the servo board itself, showed its pins on it and the
+capacitor's place empty (the section "The servo board seen, and its
+capacitor"). What a session suggests here is not the owner's decision
+until the owner says so.
 
 ### On the Pi on 2026-12-23
 
@@ -153,6 +155,46 @@ At the owner's word ("switch i2c on on the pi"), from the desktop, at
   of wires starts there or at the supply's terminals, as planned: not at
   the Pi's pins and not at the breadboard's rails, which pin 4 feeds.
 
+### The servo board seen, and its capacitor, 2026-12-24
+
+That evening the owner sent a photo of the servo board, taken from above,
+and asked: "What capacitor do I solder in the c2 spot". Read from the
+photo, enlarged. Nothing was done on the Pi for it.
+
+- It is Adafruit's board, by its print: "adafruit!", "16 x 12-bit PWM",
+  "PCA9685". On it are the 6-pin header at the control end, all four
+  blocks of servo pins and the screw terminal. Whether they are soldered
+  cannot be seen from above. The second row of six holes, at the other
+  end (for a further board in a chain), is empty, and so is C2.
+- All six address jumpers, A0 to A5, are open: each is two bare pads with
+  nothing across them. So the address is 0x40, the one the code asks.
+- The print at the screw terminal: "V+" at its end nearer the power
+  transistor (the black part with the metal tab, "POWER" printed beside
+  it), "GND" at its end nearer the address jumpers.
+- The print between the blocks of servo pins names their three rows:
+  "GND" at the board's edge, "V+" in the middle, "PWM" nearest the chip.
+- C2, the capacitor's place, is between that transistor and the control
+  end. It is a printed circle of about 8 mm with two holes about 3.7 mm
+  apart, measured in the photo against the board's width of 25.4 mm:
+  the place of a can 8 mm across with legs 3.5 mm apart.
+- The board marks the PLUS: a small "+" beside the hole nearest the
+  transistor. The other hole, the one nearer the control end, is the
+  minus. The gold dot inside the circle is no hole (as remembered: a mark
+  for the machine that placed the parts).
+- The answer given: an electrolytic capacitor of 470 uF for 16 V. 10 V or
+  more does, and so does anything up to 1,000 uF, as "The parts" has it.
+  Adafruit's start is 100 uF a servo, 200 uF for the two, and 470 uF is
+  the next common size with room to spare. Its longer leg is the plus and
+  goes in the hole marked "+"; the stripe on the can is the minus.
+- As remembered, and not looked up that day: a capacitor of 470 uF for
+  16 V is commonly 8 mm across and 11.5 mm high with legs 3.5 mm apart,
+  which is this place exactly. One of 1,000 uF for 16 V is commonly
+  10 mm across with legs 5 mm apart: it goes in with its legs bent in a
+  little and stands over the circle's edge.
+- The board works without the capacitor: none comes with it, and
+  Adafruit's guide says, as remembered, that one may or may not be
+  needed. The owner was told so, should none be in the drawer.
+
 ### Owed on the Pi
 
 What is left of the list of 2026-12-21, in this order:
@@ -232,7 +274,9 @@ Adafruit's pages and from NXP's data sheet of the chip (rev. 4, 16 April
     to VCC; OE pulled low on the board, so the outputs are on when it is
     left alone.
   - A place for an electrolytic capacitor on V+: "n * 100uF where n is the
-    number of servos" as a start. None comes with the board.
+    number of servos" as a start. None comes with the board. The place is
+    marked C2; its size, and which of its holes is the plus, are in "The
+    servo board seen, and its capacitor".
   - Its address is 0x40 as it comes; six solder jumpers change it.
 - Why a driver board: a servo wants a pulse of an exact length 50 times a
   second, and Linux is bad at such timing. The PCA9685 makes the pulses
@@ -240,7 +284,8 @@ Adafruit's pages and from NXP's data sheet of the chip (rev. 4, 16 April
   nothing. I2C is a bus of two wires on which the Pi sends short commands
   to a chip by its address.
 - Still to get, if not in the drawer: an electrolytic capacitor of 470 to
-  1,000 uF for 10 V or more, four jumper leads with female ends, and wire
+  1,000 uF for 10 V or more (a can 8 mm across with legs 3.5 mm apart is
+  what C2 is drawn for), four jumper leads with female ends, and wire
   of 22 AWG or thicker for the servos' power.
 
 ### The wiring
@@ -276,10 +321,15 @@ All of it with the Pi off and the bench supply off.
 - The servos: pan (the lower one, which turns everything) in channel 0,
   tilt in channel 1. Each channel is three pins, named on the board: PWM,
   V+ and GND. Brown or black to GND, red to V+, orange or yellow to PWM.
-  GND is the row at the board's edge, as remembered: go by the print.
-- The capacitor in its place on the board, its minus (the stripe on the
-  can) where the board marks it. The wrong way round it fails, and can
-  burst.
+  GND is the row at the board's edge, V+ the middle one and PWM the one
+  nearest the chip: so the print between the blocks has it in the
+  owner's photo of 2026-12-24.
+- The capacitor in its place on the board, C2. The board marks the PLUS,
+  not the minus: the capacitor's longer leg goes in the hole with the
+  small "+" beside it, the one nearest the power transistor (the black
+  part with the metal tab), and the stripe on the can, its minus, is
+  then at the other hole (seen in the owner's photo of 2026-12-24). The
+  wrong way round it fails, and can burst.
 - No clash with what is there: the amplifier has GPIO18, 19 and 21 (and
   its driver GPIO4), the light GPIO24, this GPIO2 and 3.
 

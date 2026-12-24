@@ -834,3 +834,12 @@ Read from the Pi that morning, and from the code.
   (its first point, and "The header's pins"), "Sound" and "The head".
   2,329 tests pass on the desktop (171 skipped) and on the Pi 4 (4
   skipped, 71 s).
+- 2026-12-24, evening, on the desktop: the owner sent a photo of the
+  servo board and asked which capacitor goes into its place C2. Answered
+  from the plan and the photo: 470 uF for 16 V (10 V or more, up to
+  1,000 uF), a can 8 mm across with legs 3.5 mm apart, its plus in the
+  hole the board marks "+", the one nearest the power transistor. The
+  photo also shows the board's pins on it, C2 empty and all six address
+  jumpers open (0x40). No code changed, and nothing was done on the Pi
+  but the deploy. See "The head", "The servo board seen, and its
+  capacitor".

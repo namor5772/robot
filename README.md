@@ -1423,7 +1423,12 @@ Pi, at 5.1 V, with four things minded:
   drawn is 1 to 1.5 A. A supply that reaches its limit lowers its voltage,
   and the Pi then fails.
 - An electrolytic capacitor of 470 to 1,000 uF, for 10 V or more, in the
-  place the driver board has for one.
+  place the driver board has for one, marked C2. The circle printed there
+  is for a can 8 mm across with legs 3.5 mm apart, which a capacitor of
+  470 uF for 16 V commonly is. Its longer leg, the plus, goes in the hole
+  with the small "+" beside it: the one nearest the black part with the
+  metal tab. The stripe on the can, the minus, is then at the other hole.
+  The wrong way round it fails, and can burst.
 - The first time the servos get power: the Pi on its own power adapter,
   and the bench supply for the driver board alone, limited to about 1 A. A
   mistake in the wiring then costs nothing. Never the adapter and the
