@@ -523,7 +523,8 @@ in the same tests:
   the sweeps before them. `move_head` can ask for the same: the limits
   saved are the whole range. Narrower limits until the kit is fixed
   firmly (`head.sh tune`, a number, `limit`, `save`) were offered to the
-  owner and not set.
+  owner, who said no the same morning: "ignore naqrrowing the limits".
+  The limits stay the whole range.
 - Left: both servos held at 0 and 0. `head.sh release` lets them go.
 
 What the first `save` changed, as step 8 of "The order of building"
