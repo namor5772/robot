@@ -81,6 +81,15 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
   sound recordings from its microphone: `scripts/pi_sound.py` fetches one to
   `~/RobotSound` and plays it (see "Sound"). The microphone is also what
   the `microphone_listen` tool listens through (see "Hearing").
+- Since 2026-12-25 the webcam sits on the head's pan-tilt mount: what a
+  photo shows depends on where the head points, and a photo taken while
+  the head moves is blurred (see "The head").
+- How wide it sees: 55.4 degrees from left to right by its own frames,
+  measured on 2026-12-25 while the head turned (the middle of 31 pairs
+  of frames; see "The head", "Tuned through the camera"). Logitech gives
+  58 degrees across the diagonal, which comes to 51.6 from left to
+  right. With 55.4, the 1920-pixel picture has a focal length of 1,830
+  pixels, and its height spans 32.9 degrees.
 
 ## Editing a picture
 

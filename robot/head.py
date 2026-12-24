@@ -390,6 +390,21 @@ def _number(value, low, high):
     return float(value)
 
 
+def _pulse(value):
+    """The value as a pulse in microseconds where it is one a servo is ever
+    sent, else None. What decides is the step of the chip's that it lands on,
+    as in `Board.set_pulse`, and not the figure: asked for 500 us the chip
+    makes 497.8, and that is what a file then holds. Held to 500 as a figure,
+    a servo left at its shortest pulse was forgotten once the power had been
+    off, and one whose limit was marked there was dropped from the calibration
+    file when it was next read (found on 2026-12-25, a day after the owner had
+    taken the pan servo to that end)."""
+    us = _number(value, 0, 10 * HARD_MAX_US)
+    if us is None or not MIN_COUNT <= round(us / US_PER_COUNT) <= MAX_COUNT:
+        return None
+    return us
+
+
 def _servo_from(name, entry):
     """A tuned Servo from one entry of the calibration file, or None where the
     entry cannot be used as it is."""
@@ -398,8 +413,7 @@ def _servo_from(name, entry):
     channel = entry.get("channel")
     if isinstance(channel, bool) or not isinstance(channel, int) or not 0 <= channel < CHANNELS:
         return None
-    centre, low, high = (_number(entry.get(key), HARD_MIN_US, HARD_MAX_US)
-                         for key in ("centre_us", "min_us", "max_us"))
+    centre, low, high = (_pulse(entry.get(key)) for key in ("centre_us", "min_us", "max_us"))
     scale = _number(entry.get("us_per_degree"), -MAX_SCALE, MAX_SCALE)
     if (None in (centre, low, high, scale) or abs(scale) < MIN_SCALE
             or low >= high or not low <= centre <= high):
@@ -475,7 +489,7 @@ def remembered() -> dict:
         return {}
     kept = {}
     for key, value in (raw.items() if isinstance(raw, dict) else ()):
-        us = _number(value, HARD_MIN_US, HARD_MAX_US)
+        us = _pulse(value)
         if key.isdigit() and int(key) < CHANNELS and us is not None:
             kept[int(key)] = us
     return kept

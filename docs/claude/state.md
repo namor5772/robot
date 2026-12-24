@@ -867,3 +867,29 @@ Read from the Pi that morning, and from the code.
   commit of the evening (notes alone) waits for the next deploy. See
   "The head", "The board wired, and its first answer", and "Target
   device", "The header's pins".
+- 2026-12-25, morning, on the desktop: the owner had both servos plugged
+  in, the webcam on the pan-tilt mount and the mount taped to the
+  robot's base, set the head to straight ahead by hand, and asked for
+  calibrations and tests. A session cannot see the bench, so it tuned
+  both servos through the webcam's own pictures: a frame of the forward
+  view, then moves in small steps with a frame after each, the turn
+  between two frames measured by phase correlation. Saved at 08:45
+  through `head.sh tune` fed its lines by a pipe: pan 1,430 us at
+  straight ahead, 11.4 us a degree, a longer pulse to the left, 522 to
+  2,479 us (79 degrees right to 92 left); tilt 1,688 us, 11.0 us a
+  degree, a longer pulse up, 1,513 to 2,479 us (16 down, where something
+  stops it 3 degrees further, to 72 up). Asked for set angles, pan
+  landed within 3.5 degrees and tilt within half a degree up to 30. The
+  camera sees 55.4 degrees across by its own frames (Logitech's figure
+  comes to 51.6). So every run that starts is offered `move_head` and
+  `head_position` now; a paid check on Haiku ($0.0004) had the robot
+  turn its head and back, and the two tools weigh 568 tokens. One fault
+  in the code, found and put right: a pulse at the shortest end of the
+  range (497.8 us, the chip's step for 500) was not believed when read
+  from a file. 2,332 tests (171 skipped on the desktop). The hardest of
+  the tests worked the tape under the mount loose (the view at the same
+  pulses ended 4.7 degrees lower, later 4.5 further left). The owner
+  pressed it down again ("will have to make a more permanent attachment
+  later"), and a gentle test then held; at 0 and 0 the camera now looks
+  about 11 degrees right of the forward view of that morning. See "The
+  head", "Tuned through the camera, 2026-12-25" and "Owed on the Pi".

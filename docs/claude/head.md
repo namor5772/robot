@@ -31,8 +31,16 @@ its capacitor"). In the evening the owner soldered and wired the board,
 and at 21:45 it answered: the code's first meeting with the chip, and
 the read works (the section "The board wired, and its first answer").
 At 22:01 the pan servo, plugged into channel 0, was sent its first four
-moves at the owner's word. NO SERVO IS TUNED YET. What a session
-suggests here is not the owner's decision until the owner says so.
+moves at the owner's word. On the morning of 2026-12-25 the owner had
+both servos plugged in and the webcam on the head, and asked for them to
+be calibrated and tested. BOTH SERVOS ARE TUNED since 08:46 that
+morning, by a session, through the webcam's own pictures: so every run
+that starts since then is offered `move_head` and `head_position`, and
+on Haiku the robot turned its head when asked (the section "Tuned
+through the camera, 2026-12-25"). The same tests worked the tape under
+the kit loose; the owner pressed it down again and will fix the kit more
+firmly later: "Owed on the Pi" has it first. What a session suggests
+here is not the owner's decision until the owner says so.
 
 ### On the Pi on 2026-12-23
 
@@ -295,26 +303,264 @@ then be sent. The owner wrote "pan servo is in".
   the two tools, the watch's conversations included (the fourth point of
   "Asked of the owner").
 
+### Tuned through the camera, 2026-12-25
+
+The owner, that morning: "I have plugged in both servos, can we now do
+some calibrations and tests on both pan and tilt?" While a session
+worked on it they added, in this order: "the pan tilt kit is attached
+with two way trape to the robot base, but is free to move"; "I have
+adjusted the servos so the webcam is pointing forward"; "had the servo
+1(tilt?) wired the wrong way. fixed and restarted robot"; and, after
+declining one move while they were at the head, "I have set the webcam
+to point straight aheadcontinue caliobrating/testing sertvo movement
+etc." So the webcam was on the platform already (step 9 of "The order of
+building" before steps 5 to 7), and the owner had set by hand, with the
+servos limp, where straight ahead is.
+
+What the day began with:
+
+- The Pi 4 started at 07:30:40. The board answered and had been asleep:
+  its power had been off overnight. Nothing was saved. The position file
+  held `{"0": 497.8}`, written at 22:08:41 on 2026-12-24: after the
+  session's four moves the owner had taken the pan servo to the shortest
+  pulse there is, in `head.sh tune` or with `pulse --wide`, and had saved
+  nothing.
+- `head.sh check` said of pan "where it stands is not known" all the
+  same. A fault in the code, put right that day: see "The code", the
+  point on the two ends of the range.
+- A script that was to send both servos their first moves stopped before
+  it sent one. `hearing.find_microphone()` gives a pair (the device, a
+  name to show), and the script handed the pair to `arecord`. The same
+  script had not got that far on 2026-12-24, when a run was in progress.
+- The owner restarted the Pi twice in that hour (it started at 07:54:09
+  and at 08:06:03), the first time after turning the tilt servo's plug
+  round. `/tmp` is a RAM disk: the reference frame was lost and put back
+  from the PC's copy.
+
+How a session tunes a servo it cannot see. A servo says nothing of where
+it stands, and a session has no eye on the bench. But the camera is on
+the head, so the picture moves when the head does:
+
+- A frame is taken with the head as the owner set it: the forward view.
+  A frame is the photo command of "Pictures" (1920 by 1080, 20 frames
+  skipped), made small (640 by 360) and grey.
+- Two frames are compared by phase correlation (numpy's FFT, which the
+  watch's detector had brought to the Pi): how far what is in the middle
+  of the one lies from the middle of the other, to a fraction of a
+  pixel. First the whole frames, then a part of each, the two parts as
+  far from their frames' middles as each other on opposite sides. The
+  angle between them is `atan(a / f) + atan(b / f)`, with `a` and `b`
+  the two parts' distances from the middle and `f` the focal length in
+  pixels: exact for a camera that turns about itself. What is in the
+  picture moves left when the camera turns right, and down when it looks
+  up. How far a match stands out of the noise says whether to believe
+  it: 80 to 140 for frames of the same things, under 8 for frames that
+  share nothing (a white ceiling, or a step too large).
+- One step can be followed up to about 15 degrees sideways and 10 up or
+  down. A longer way is walked in steps and added up.
+- A frame is taken clear of the watch's look (not in seconds 0 to 5.5 or
+  after 16.7 of each twenty). Neither the microphone nor the speakers
+  are used. The frames stayed in `/tmp` on the Pi and were removed, as
+  were the copies a session had looked at on the PC.
+- The program that did it (about 450 lines: `ref`, `frame`, `inch`,
+  `go`, `walk`, `to`, `fov`) was a check's own, fed over stdin, and is
+  not in the repo. This section is what there is of it.
+
+The first move with a camera on the head. A servo whose place is not
+known goes to its first pulse as fast as it can (see "The code"), and
+here that would have swung the webcam and its cable. So the first pulse
+was given in bursts: the pulse on, a short wait, the output off again
+(`Board.set_pulse`, `Board.release`), a frame after each.
+
+- A burst of 0.03 s moved nothing on pan, and one of 0.04 s nothing on
+  tilt. A servo wants a few pulses before it acts.
+- 0.05 s took the tilt servo to its place in one hop of about 19
+  degrees. So a burst does not make a slow first move: it makes one hop.
+- Pan had been set by hand within 5 degrees of 1,500 us, and jumped
+  those 5 degrees when it was held. Tilt had been 19 degrees from it.
+- The owner set the forward view twice. The second frame, of 08:12, is
+  the one everything is counted from; it is 2 degrees higher than the
+  first, of 07:59.
+
+The camera's width of view, which every angle here hangs on:
+
+- Logitech gives the Brio 100 "58 degrees" across the diagonal (looked
+  up that day: the maker's answer on a shop's page, and two listings).
+  Over a 16:9 picture that is 51.6 degrees from left to right.
+- The frames themselves say more. A camera that turns about itself moves
+  the sides of its picture further than the middle, and by how much
+  tells the focal length. Measured in strips 128 pixels wide across each
+  pair of frames of the pan sweeps, about 8 degrees apart: 31 pairs gave
+  548 to 714 pixels on the 640-pixel frame, the middle one 610, which is
+  55.4 degrees across. Each pair alone is weak (things at different
+  distances shift by different amounts, because the camera does not sit
+  on the pan axis), and the middle of 31 is steady: 610 from the first
+  20 and 610 from the other 11.
+- 55.4 degrees is what the angles are counted with. With Logitech's
+  figure every angle here would be 8 per cent smaller. (The walks ran
+  with Logitech's figure and their angles were converted afterwards; the
+  tests ran with 55.4.) Not settled by anything measured with a ruler:
+  "A judged angle is enough", as "Tuning a servo" has it, and the robot
+  corrects by looking.
+
+What was found, each walk at 30 degrees a second by the program's
+untuned figure:
+
+| | Pan (channel 0) | Tilt (channel 1) |
+|---|---|---|
+| A longer pulse turns it | to the left | up |
+| The owner's forward view | 1,430 us | 1,688 us |
+| The shortest pulse tried | 522 us: 83 degrees right, still following | about 1,480 us: something stops it, 19 degrees down |
+| The longest pulse tried | 2,479 us: 94 degrees left, still following | 2,479 us: 77 degrees up, still following |
+| Microseconds a degree | 11.0 over the whole way; 11.2 to 12.5 near the middle | 10.3 from the centre to the top; 11.0 up to 30 degrees |
+| Back at the same pulse | within 1.3 degrees, by which way it came | within 0.3 degrees |
+
+- Neither servo is even along its way: equal steps of the pulse gave 7.3
+  to 11.1 degrees on pan, and more at tilt's top than at its middle. One
+  figure for the scale is a middle course. Pan's is the line of least
+  squares through the centre over its whole way; tilt's is that of its
+  lower 30 degrees, where it will mostly be used.
+- Pan follows over the whole range a servo is ever sent, 178 degrees,
+  and meets no stop in it. Its ends were set a little inside the
+  shortest pulse there is, which the code then mishandled (see "The
+  code").
+- Tilt's lower stop: walking down in steps of 49 us, the step to 1,454
+  us gave 1.8 degrees in place of 4 and the next gave nothing. What is
+  in its way was not seen: the camera does not see itself. For some
+  seconds the servo was held against it, at 1,454 and 1,405 us, before
+  it was taken back; the walk's rule was made stricter for that (a step
+  under seven tenths of the usual one ends it, and it goes back to the
+  last full step). The limit is 1,513 us, 30 us inside the stop.
+- The pan axis is not quite upright: a sweep of 178 degrees took the
+  view 4.6 degrees up, so it leans by 2 to 3 degrees. Not a fault of a
+  servo: the base or the kit is not quite level.
+- The supply: `get_throttled` said `0x0` at every reading, and the
+  kernel's log has no line about voltage. What the servos draw was not
+  read: a session does not see the supply's display.
+
+Saved at 08:45, by the program itself: the figures were typed into
+`head.sh tune pan` and `head.sh tune tilt` through a pipe, a line for
+each mark (`1430`, `centre`, `522.2`, `limit`, `angle 79.4`, `2479`,
+`limit`, `hold on`, `save`), so each number was a slow move and the
+save a sweep of the whole range. `head_calibration.json` since then:
+
+    pan:  channel 0, centre 1429.8 us, -11.432 us a degree, 522.2 to 2479.0 us, held
+    tilt: channel 1, centre 1688.5 us, +10.995 us a degree, 1512.8 to 2479.0 us, held
+
+`head.sh check` says of them: pan -92 to +79 degrees, tilt -16 to +72.
+
+The tests, each move by `head.sh to` at the usual 60 degrees a second
+and measured as above:
+
+- Pan asked for 15, 30, 45, 60, 75 and 79 degrees: seen at 14.0, 29.5,
+  45.2, 62.2, 77.6 and 82.2. Asked for -15 to -90 in the same steps and
+  -92 (starting 1.5 degrees left of forward): seen at -14.8, -28.9,
+  -43.8, -59.5, -75.4, -93.1 and -95.5 from forward. Within 3.5 degrees
+  everywhere.
+- Tilt asked for 8 to 72 degrees in steps of 8: seen at 8.1, 16.0, 24.4,
+  32.4, 41.5, 49.3, 58.4, 67.6 and 77.5. Asked for -8 and -16: seen at
+  -7.8 and -15.8. Within half a degree up to 32, and 5 degrees over at
+  the top.
+- Back at 0 after its whole way: pan 1.5 degrees left of the forward
+  view, from either end; tilt within 0.1. While tilt moves, pan (held)
+  wanders by up to 2 degrees: its gears' play, the cable, or both.
+- With pan at its right end and at its left end, tilt went down to its
+  limit and back in full steps: the stop is not nearer there. Upward it
+  followed to the top at the left end, and to 36 degrees at the right
+  end, above which the camera sees a bare wall and nothing can be told.
+- Held against let go, through the webcam's microphone with no run in
+  progress, three seconds each: the two servos held make the room 5.2
+  dB louder at the microphone than let go, and none of it is in the low
+  hum (see "What is not known until it is tried").
+- `ZZ head check` on Haiku, 09:07, $0.0004, the first request with the
+  tools in it that the API was ever sent: offered `move_head` and
+  `head_position` alone and asked to, the robot called `move_head` with
+  pan 15 and tilt 10, then `head_position`, then `move_head` with 0 and
+  0, and said "The head now points straight ahead and level (pan 0,
+  tilt 0)."
+- What the two tools weigh: 568 tokens. The first call's cache write of
+  two runs on Haiku that differed in nothing else, one offered
+  `get_current_datetime` alone (1,045) and one that and the head's two
+  (1,613). The estimate had been 400. All four runs of the two checks
+  cost $0.0008, and their instructions were taken out again.
+
+Something slipped, and it was not a servo: the tape under the kit. Seen
+in the same tests:
+
+- At 08:50, back at 0 and 0, the view was 0.2 degrees from the forward
+  view in height. Then tilt went through its whole way twice more, at
+  pan's two ends. At 08:54, back at 0 and 0, the view sat 4.7 degrees
+  LOWER, and steps of 8 degrees came out as 6.3 to 7.5.
+- Let go at 08:58, the view did not move: nothing was pulling a servo
+  off its place. Four minutes later it was the same, and held again the
+  same (4.4 degrees low, steps of 6.4 to 7.2 for 8): not a servo that
+  drifts as it warms and comes back.
+- At 09:09, after the paid check's small moves, the view at 0 and 0 was
+  4.5 degrees LEFT of the forward view and 3.4 low.
+- So the camera no longer pointed where it did at the same pulses, and
+  it went on changing. Which joint gave could not be seen from a
+  session: the webcam on the platform, the kit on its tape, a servo's
+  horn, or the robot's base turning on the desk (the forward view is a
+  view of the room). The owner was told to look, and no move was sent
+  after 09:09 until they had.
+- What it was, in the owner's words: "tape holding base became a little
+  loose, set it tighter now. will have to make a more permanent
+  attachment later". The tape under the kit.
+- With the tape pressed down again, at 09:21, the view at 0 and 0 was
+  about 11 degrees to the RIGHT of the morning's forward view and about
+  4 lower. Told by eye from where the same things stand in one frame
+  against the morning's (the reference frames had been removed by then),
+  so to a degree or so. The kit sits turned on its tape, unless the base
+  has turned on the desk. Nothing was tuned again for it: the fixing is
+  to be made anew, and the figures saved are the servos' own.
+- A gentle test of the tighter tape, 09:22 to 09:23: pan to 45 degrees,
+  to -45 and back, then tilt to 30, to -10 and back, all of it twice, at
+  the usual speed. Back at 0 and 0 the view was 1.1 to 1.5 degrees left
+  of where it began and within 0.6 in height, each of the four times:
+  what the servos do by themselves (above), and nothing that grows. It
+  holds in such use.
+- What worked the tape loose were tilt's whole way at pan's two ends and
+  the sweeps before them. `move_head` can ask for the same: the limits
+  saved are the whole range. Narrower limits until the kit is fixed
+  firmly (`head.sh tune`, a number, `limit`, `save`) were offered to the
+  owner and not set.
+- Left: both servos held at 0 and 0. `head.sh release` lets them go.
+
+What the first `save` changed, as step 8 of "The order of building"
+says: every run that starts after 08:45 on 2026-12-25 is offered the two
+tools, the watch's conversations in `JustChat` included. The owner was
+told again, with the fourth point of "Asked of the owner".
+
 ### Owed on the Pi
 
-What is left of the list of 2026-12-21, in this order. Its first point,
-`head.sh check` with the board wired, was done on the evening of
-2026-12-24: the board answers, and the read-back test passed (the
-section above).
+In this order. Done and off the list: `head.sh check` with the board
+wired (2026-12-24), the tuning of both servos, the tools' weight and the
+paid check on Haiku (all three on 2026-12-25, the section above).
 
-1. The tuning, and the tilt servo: steps 5 to 7 of "The order of
-   building". The pan servo had its first four moves on 2026-12-24 (the
-   section above); `head.sh tune pan` is the owner's to type. Any move a
-   session sends is at the owner's word: the owner is at the bench with
-   their hands near it, and a check moves no servo unasked (see
-   `CLAUDE.md`, "Running and testing").
+1. A firmer fixing of the kit to the robot's base, which is the owner's
+   to make: "will have to make a more permanent attachment later". The
+   double-sided tape worked loose in the tests of 2026-12-25 and was
+   pressed down again (the section above); gentle moves it then held.
+   When the kit is fixed for good: with both servos held at 0 and 0
+   (`head.sh centre`), it is seated so that the camera looks straight
+   ahead and level. Then nothing needs tuning again: the figures saved
+   are the servos' own and did not change. As it sits since 09:21 that
+   day, 0 and 0 is about 11 degrees to the right of the forward view the
+   owner had set in the morning, and 4 lower. Whether a fixing holds can
+   be told through the camera as on that day: a frame at 0 and 0, moves
+   away and back, a second frame.
 2. `head.sh check` after the Pi has been restarted with the board's
    power left on: whether it says "It was asleep" tells what a spoken
    "bye" leaves the servos doing (see "What is not known until it is
-   tried").
-3. What the two tools weigh in a request, measured as `web_fetch` was (see
-   "Tools" in `agent.md`), and a paid check on Haiku that the robot turns
-   its head when asked.
+   tried"). The three restarts of 2026-12-25 were with the power off.
+3. What stops tilt near 1,480 us, 19 degrees down: the owner can see
+   what touches. If it can be moved out of the way, the lower limit is
+   found again: `head.sh tune tilt`, a number, `limit`, `save`.
+4. What the servos draw, from the supply's display: never read.
+
+Any move a session sends is at the owner's word: the owner is at the
+bench with their hands near it, and a check moves no servo unasked (see
+`CLAUDE.md`, "Running and testing").
 
 ### Asked of the owner, not yet answered
 
@@ -338,9 +584,11 @@ evening: the owner wired by the reply's table, which has pin 14.
    second, 1,000 to 2,000 us for a servo that is not tuned.
 3. Whether a spoken "bye" should let the servos go before the Pi powers
    off. Not built (see "What is not known until it is tried").
-4. Which saved instructions should block `move_head` and `head_position`
-   once a servo is tuned. The watch's `JustChat` and the autostart's run
-   would be offered them; `Zero state chat` and `Watch` block neither.
+4. Which saved instructions should block `move_head` and `head_position`.
+   No longer a question for later: both servos are tuned since
+   2026-12-25, so the watch's `JustChat`, the autostart's run and every
+   other run that starts are offered them now; `Zero state chat` and
+   `Watch` block neither. Put to the owner again that day.
 
 Where the owner sees the plan: the README's "Turning the head" has it in
 short (the wiring, the servos' power, the order of building) and names
@@ -540,16 +788,28 @@ Each step has a sign that it worked. Nothing moves before step 5.
    pulse 0 1500`: it jumps to about its middle, at full speed, this once.
    Then `head.sh by 0 10`, `by 0 -20`: small moves, slowly. Then `head.sh
    tune pan` (see "Tuning a servo"). The jump and three small moves were
-   sent on 2026-12-24 at 22:01; the tuning is still to come.
-6. Tilt in channel 1: the same, `head.sh tune tilt`.
+   sent on 2026-12-24 at 22:01. DONE on 2026-12-25, another way: the
+   webcam was on the platform by then (step 9), so a session tuned both
+   servos through its pictures (see "Tuned through the camera").
+6. Tilt in channel 1: the same, `head.sh tune tilt`. DONE on 2026-12-25,
+   with step 5. Its plug had been on the wrong way round and the owner
+   turned it.
 7. `head.sh sweep pan`, `head.sh sweep tilt`: the whole range, slowly.
-   Look, listen, and read the supply's display.
+   Look, listen, and read the supply's display. DONE on 2026-12-25 as
+   far as a session can: the whole range of each, measured through the
+   camera and heard through the microphone. The supply's display was
+   not read.
 8. From the first `save` of pan or tilt on, every run that STARTS is
    offered `move_head` and `head_position` (a run that is open keeps the
    list it has). That includes the autostart's run and the watch's
    conversations: an instruction that should not have them blocks them.
+   So it is since 08:45 on 2026-12-25.
 9. The webcam on the platform, the supply's limit raised. Then the limits
    again (`tune`), because the cable now pulls; and whether tilt holds it.
+   The owner had it on by the morning of 2026-12-25, and the kit on the
+   robot's base with double-sided tape. The limits were found with it on.
+   The tape worked loose in the tests and was pressed down again: first
+   in "Owed on the Pi".
 10. One supply for all, as the owner asked.
 
 ### The code
@@ -635,6 +895,18 @@ program over the plan's first suggestion, a skill with `i2cset`.
     and put right with three tests.
   - Those two commands are the only ways past a servo's limits, and no
     tool has either.
+  - The two ends of the range, put right on 2026-12-25. Asked for 500 us
+    the chip makes its step 102, which is 497.8 us, and that figure is
+    what the position file and the calibration file then hold. The chip
+    was read by its steps, and the files by the figure against 500: so
+    a servo left at its shortest pulse was "not known" once the power
+    had been off (seen that morning, after the owner had taken pan there
+    the evening before), and a servo whose limit was marked there would
+    have been saved by `tune` with "Saved in ..." and then left out as
+    an entry that makes no sense whenever the file was read. Now one
+    rule everywhere (`_pulse`): a pulse is one a servo may be sent where
+    the step it lands on is, as in `Board.set_pulse`. Nothing that is
+    written changed. Three tests, each of which failed before.
 - The read-back test in `head.sh check` (`Board.read_back`): a count
   written to a channel that no servo of the file uses, its output off
   throughout, read again, and what was there put back. "What was written
@@ -685,17 +957,19 @@ program over the plan's first suggestion, a skill with `i2cset`.
   - The wording of the two descriptions was written with the feature and
     shown to the owner afterwards, as `conversation_cost`'s was. Nothing
     was added to the system prompt.
-  - Their weight in a request was not measured: about 400 tokens, an
-    estimate.
+  - Their weight in a request: 568 tokens, measured on Haiku on
+    2026-12-25 (see "Tuned through the camera"). The estimate had been
+    400.
   - `editor.TOOL_NAMES` and `watch.BLOCKED_TOOLS` have both. The saved
     instructions `Zero state chat` and `Watch` on the Pi do not block
     them: as with `web_fetch`, that is for the owner to ask for.
-- Tests: `tests/test_head.py`, 125, with a stand-in chip that behaves as
+- Tests: `tests/test_head.py`, 128 since 2026-12-25 (125 before), with a
+  stand-in chip that behaves as
   the data sheet says (the prescaler refused while awake, auto-increment,
   the registers for all channels). `tests/__init__.py` sets
   `ROBOT_HEAD_BUS=none`: no test opens the real bus, and no run under test
-  is offered the two tools on a Pi that has a head. 2,310 tests pass on
-  the laptop (81 skipped). Four tests of the Instruction Editor's tools
+  is offered the two tools on a Pi that has a head. 2,310 tests passed on
+  the laptop (81 skipped) when it was written. Four tests of the Instruction Editor's tools
   window look at its last rows after End or a letter now: the list is two
   rows longer and they were below the fold.
 - Not built: a speed for `move_head`; nodding and shaking the head as one
@@ -736,6 +1010,18 @@ what it is there to find.
   once: a servo that was turned by hand meanwhile jumps back there. The
   same holds for the first `move()` after the power was off. The owner
   was told to keep clear at the first nudge of the next day.
+- It takes its lines from a pipe as well as from the keys, and ends at
+  the end of them: so figures found another way can be given to it, and
+  it is still the program that writes the file. Done so on 2026-12-25,
+  when the centre, the limits and the scale of both servos had been
+  found through the camera (see "Tuned through the camera"). A servo
+  that is tuned starts from its saved marks: to change one limit, a
+  number, `limit` and `save` are enough.
+- The owner can set straight ahead without typing a pulse: with the
+  servos held at 0 and 0, the camera is seated on the platform so that
+  it looks straight ahead. And the other way round, as on 2026-12-25:
+  with the servos limp the head is turned by hand to straight ahead, and
+  a session finds the pulses that give that view.
 
 ### What is not known until it is tried
 
@@ -747,7 +1033,16 @@ what it is there to find.
   has the microphone open only while the robot waits, so a move is not
   heard; a hum while it waits may be taken for something said. `hold off`
   for that servo is the first thing to try.
-- Whether tilt, let go, holds the webcam or sinks.
+  - Measured on 2026-12-25, both servos held at 0 and 0 with the webcam
+    on: the room is 5.2 dB louder at the webcam's microphone than with
+    both let go (three seconds each, the middle level of each tenth of a
+    second, nobody speaking). None of it is in the low hum: it is the
+    higher buzz of a servo holding. Whether the hands-free ear takes it
+    for speech was not tried: that needs a run of the owner's.
+- Whether tilt, let go, holds the webcam or sinks. It holds: let go on
+  2026-12-25 with the webcam on, the view was the same four minutes
+  later, and the owner's hand-set head had stayed put for an hour
+  before that.
 - The head after a spoken "bye". The chip lives on the Pi's 3.3 V pin and
   goes on sending its pulses for as long as it has power. Raspberry Pi's
   documentation (read on 2026-12-21) does not say whether that pin stays
@@ -776,14 +1071,31 @@ what it is there to find.
   conversation; somebody heard within the minute still counts as there
   (see "The watch"). A photo taken while the head moves is blurred.
 - A buzz in the speaker from the shared supply.
-- What the servos draw: read from the supply's display at step 5.
-- The camera's angle of view, for turning by a place in a photo: the Brio
-  100 sees about 50 degrees across, as remembered. A photo of something of
-  known width at a known distance gives it.
+- What the servos draw: read from the supply's display at step 5. Not
+  read on 2026-12-25: a session does not see the display.
+  `get_throttled` stayed at `0x0` through every sweep that day.
+- The camera's angle of view, for turning by a place in a photo: 55.4
+  degrees across by the camera's own frames on 2026-12-25, against the
+  51.6 that Logitech's "58 degrees" across the diagonal comes to (see
+  "Tuned through the camera"). On the 1920-pixel picture that is a focal
+  length of 1,830 pixels, so something seen x pixels right of the middle
+  is `atan(x / 1830)` to the right. A photo of something of known width
+  at a known distance would settle it.
+- How well the head comes back to a place: pan within 1.3 degrees, by
+  which way it came, and tilt within 0.3 (2026-12-25). Finer than that
+  cannot be asked of these servos.
 
 ### The head itself
 
 From the plan of 2026-12-04, as it was, with the parts' figures put right.
+Built by the owner by the morning of 2026-12-25: the webcam is on the
+platform and the kit on the robot's base, "attached with two way trape
+... but is free to move". How the webcam is fixed to the platform, what
+it weighs and whether its clip came off are not in these notes: the
+owner did it and a session has not seen it. What the camera showed that
+day is in "Tuned through the camera": the head turns 83 degrees right
+and 94 left, nods 77 up and 16 down, and the tape under the kit worked
+loose once under the hardest moves.
 
 - The kit is made for very light cameras. The webcam is about 100 g with
   its clip (as remembered, not weighed). The owner will take the clip off,
@@ -835,7 +1147,8 @@ anything is bought.
 - The idea: the sensor sits on the head beside the webcam and looks
   where it looks. The robot takes a photo, the model says where the
   object is in the frame, the servos turn the head by the matching
-  angle (the Brio 100 sees about 50 degrees across, so a pixel is a
+  angle (the Brio 100 sees about 55 degrees across, measured on
+  2026-12-25, so a pixel is a
   known part of a degree), a second photo checks, and after two or
   three rounds the sensor is read.
 - The choice that matters is how narrow the sensor's beam is.
@@ -931,7 +1244,8 @@ anything is bought.
   code of their own, `robot/head.py`, which opens the bus itself: a
   sensor on the same two wires could go the same way, at its own
   address. And a place in a photo could then become an angle in
-  `move_head`, once the camera's angle of view has been measured.)
+  `move_head`, once the camera's angle of view has been measured. It
+  was, on 2026-12-25: see "What is not known until it is tried".)
 - The order suggested: the head built and holding the webcam first
   (above); then the sensor wired and read by hand with nothing moving;
   then where its beam falls in the picture; then the centring.

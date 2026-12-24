@@ -9,10 +9,10 @@ robot.tui`, see "The windowed interface"). It sees (a webcam and `view_image`),
 hears speech and talks (`microphone_listen` and `speak`, through xAI's speech
 services), can listen hands-free and start with the Pi, remembers from one run
 to the next (see "Memory"), and can run an instruction in an interface nobody
-watches (`ui.sh --headless`). Code for a head that turns the webcam
-(`head.py`, `move_head`) is on the Pi since 2026-12-23. Its servo board is
-wired and answers since the evening of 2026-12-24, when the pan servo was
-sent its first moves; no servo was tuned by then (see "The head").
+watches (`ui.sh --headless`). It turns the head its webcam sits on
+(`head.py`, `move_head`): the servo board is wired since 2026-12-24 and
+both servos are tuned since 2026-12-25, so every run that starts is
+offered the two head tools (see "The head").
 
 ## Where the rest is
 
@@ -74,9 +74,11 @@ was tried and how, what failed and why, and the owner's decisions.
   wiring, the servos' power from the bench supply, the order of building)
   and the code written for it that day (`robot/head.py`,
   `scripts/head.sh`, the tools `move_head` and `head_position`), which
-  is on the Pi since 2026-12-23 and has met the servo board and, for
-  four moves, the pan servo (2026-12-24); NO servo was tuned then: "Owed
-  on the Pi" there comes first. At its end,
+  is on the Pi since 2026-12-23. Both servos are tuned since 2026-12-25,
+  by a session, through the webcam's own pictures ("Tuned through the
+  camera": the method, the figures, the tests). The tape that holds the
+  mount worked loose that day and a firmer fixing is to come: "Owed on
+  the Pi" there comes first. At its end,
   a planned change: a laser distance sensor on the head, aimed by
   centring the object in the picture (not built).
 - `docs/claude/watch.md`: "The watch". A look through the camera every
@@ -295,7 +297,8 @@ show the user the output. The user does not want to be asked to test things.
   `web_fetch` added about 500 on 2026-12-12).
 - The instruction of a paid check blocks the tools it has no use for
   (`blocked_tools`: `speak`, `microphone_listen`, `voice_settings`,
-  `move_head`, and the shell where it is not needed), and its text says
+  `move_head`, which every run is offered since 2026-12-25, and the shell
+  where it is not needed), and its text says
   "use no tools" where none is meant. On 2026-11-28 a check's child, told
   to "count aloud", spoke through the speakers unplanned.
 - A check moves no servo unasked. `head.sh check` and `head_position`
@@ -550,8 +553,8 @@ which file formats match is in `docs/claude/origin.md`.
   code since 2026-12-21: the head's two servos on
   a PCA9685 board (I2C, address 0x40), the one piece the code reaches
   itself, through the kernel's `/dev/i2c-1`, and not through a program
-  of the Pi's (`head.py`). The board is wired and answers since
-  2026-12-24; whether a servo has moved since is in "The head". No other
+  of the Pi's (`head.py`). The board is wired since 2026-12-24 and both
+  servos are tuned since 2026-12-25 (see "The head"). No other
   motor, no sensor and no camera is wired into the code. Ask before
   assuming any hardware that is not listed here.
 - Which pin of the Pi's header has what is in "Target device" ("The
@@ -561,7 +564,9 @@ which file formats match is in `docs/claude/origin.md`.
   The picture is seen from above with the SD card's end up, pin 1 at the
   top left: never mirror or turn it.
 - Attached since 2026-11-20: a Logitech Brio 100 webcam on one of the Pi's
-  USB ports, `/dev/video0`; its microphone is a USB sound card. Its
+  USB ports, `/dev/video0`; its microphone is a USB sound card. Since
+  2026-12-25 it sits on the head: a servo's move turns what it, and the
+  watch, see. Its
   driver, its formats and the command that takes a photo are in
   `docs/claude/pictures.md`, under "The webcam". Nothing in the repo takes
   photos: the robot does that with the shell tool, told how by its

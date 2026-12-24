@@ -491,6 +491,21 @@ class ThePositionFile(HeadCase):
         with mock.patch.object(head, "atomic_write_text", side_effect=OSError("full")):
             head.remember({0: 1500.0})
 
+    def test_the_two_ends_of_what_a_servo_is_sent_are_remembered(self):
+        # Asked for 500 us the chip makes 497.8: under 500 as a figure, and
+        # still the pulse the servo was left at.
+        lowest, highest = (counts(us) * head.US_PER_COUNT for us in (500, 2500))
+        self.assertLess(lowest, head.HARD_MIN_US)
+        head.remember({0: lowest, 1: highest})
+        self.assertEqual(json.loads((self.data / head.POSITION_NAME).read_text(encoding="utf-8")),
+                         {"0": 497.8, "1": 2498.6})
+        self.assertEqual(head.remembered(), {0: 497.8, 1: 2498.6})
+        # One step of the chip's further out is no pulse of a servo's.
+        (self.data / head.POSITION_NAME).write_text(
+            json.dumps({"0": round((counts(500) - 1) * head.US_PER_COUNT, 1),
+                        "1": round((counts(2500) + 1) * head.US_PER_COUNT, 1)}), encoding="utf-8")
+        self.assertEqual(head.remembered(), {})
+
 
 class Moving(HeadCase):
     def setUp(self):
@@ -783,6 +798,22 @@ class TheCommandLine(HeadCase):
         self.assertIn("pan (channel 0): nothing sent since the board was set up; the last "
                       "pulse before that was 1698 us, +19.8 degrees [not tuned", out)
 
+    def test_after_the_power_was_off_a_servo_left_at_its_shortest_pulse_is_still_known(self):
+        self.run_main("pulse", "0", "500", "--wide")
+        self.run_main("off")
+        code, out, _ = self.run_main("check")
+        self.assertEqual(code, 0)
+        self.assertIn("pan (channel 0): nothing sent since the board was set up; the last "
+                      "pulse before that was 498 us", out)
+        # So the next move steps away from there and does not leap. It begins
+        # at the narrow range's end, which a servo that is not tuned is held to.
+        self.chip.writes.clear()
+        self.run_main("pulse", "0", "1100")
+        sent = self.chip.sent(0)
+        self.assertGreater(len(sent), 3)
+        self.assertEqual(sent[-1], counts(1100))
+        self.assertLess(sent[0], counts(1010))
+
     def test_an_angle_is_never_minus_nothing(self):
         self.assertEqual(head._signed(-0.04), "+0.0")
         self.assertEqual(head._signed(-0.4, 0), "+0")
@@ -866,6 +897,22 @@ class Tuning(HeadCase):
         said = self.tune("600", "-150", "2600")
         self.assertEqual(self.chip.count(0), counts(600))
         self.assertTrue(any("outside the 500 to 2500 us" in line for line in said))
+
+    def test_limits_at_the_two_ends_of_what_a_servo_is_sent_are_kept(self):
+        # The shortest pulse the chip makes is 497.8 us: saved as that figure,
+        # the servo must still be there when the file is read again.
+        said = self.tune("+", "centre", "500", "limit", "2500", "limit", "angle -90", "save",
+                         "quit")
+        self.assertTrue(any("Saved in" in line for line in said))
+        saved = head.saved_servos()["pan"]
+        self.assertTrue(saved.tuned)
+        self.assertAlmostEqual(saved.min_us, counts(500) * head.US_PER_COUNT, places=1)
+        self.assertAlmostEqual(saved.max_us, counts(2500) * head.US_PER_COUNT, places=1)
+        self.chip.writes.clear()
+        code, _, err = self.run_main("sweep", "pan")
+        self.assertEqual((code, err), (0, ""))
+        sent = self.chip.sent(0)
+        self.assertEqual((min(sent), max(sent)), (counts(500), counts(2500)))
 
     def test_nothing_is_saved_until_everything_is_marked(self):
         said = self.tune("save", "+", "centre", "save")
