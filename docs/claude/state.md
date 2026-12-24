@@ -840,6 +840,9 @@ Read from the Pi that morning, and from the code.
   1,000 uF), a can 8 mm across with legs 3.5 mm apart, its plus in the
   hole the board marks "+", the one nearest the power transistor. The
   photo also shows the board's pins on it, C2 empty and all six address
-  jumpers open (0x40). No code changed, and nothing was done on the Pi
-  but the deploy. See "The head", "The servo board seen, and its
-  capacitor".
+  jumpers open (0x40). No code changed, and nothing was done on the Pi.
+  It did not answer at about 20:40: `ssh pi` timed out twice, and
+  `pi-local` did not resolve at three tries. So it was off, or off the
+  network, and what was pushed that evening (notes and README alone)
+  reaches it with the next deploy. See "The head", "The servo board
+  seen, and its capacitor".
