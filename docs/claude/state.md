@@ -893,3 +893,19 @@ Read from the Pi that morning, and from the code.
   later"), and a gentle test then held; at 0 and 0 the camera now looks
   about 11 degrees right of the forward view of that morning. See "The
   head", "Tuned through the camera, 2026-12-25" and "Owed on the Pi".
+- 2026-12-25, later that morning, on the desktop: the owner said no to
+  narrower limits for the head, had tilt taken slowly to its lower limit
+  and back (`head.sh to tilt -16 --speed 5`), and asked whether it could
+  go further. A walk past the limit through the camera told nothing (the
+  owner was in the picture and one bad match ended it; the walk's rule
+  was made sturdier), and the owner then looked and confirmed the limit:
+  "just a physical limitation of the setup". The owner also restarted
+  the Pi and set the webcam straight ahead by hand, servos limp. The
+  program cannot know that, and would have dropped tilt back by 16
+  degrees at the next move. So a frame of the hand-set view was taken
+  first, each servo was held at its saved centre by one short burst, and
+  the centres were moved onto the view and saved: pan 1,395.7 us, tilt
+  1,708.0 us (before: 1,429.8 and 1,688.5), a change of 3 and 2 degrees.
+  The limits are the same places and now read -95 to +76 and -18 to +70
+  degrees. See "The head", "Tuned through the camera, 2026-12-25", from
+  "Tilt's lower limit, looked at by the owner" on.

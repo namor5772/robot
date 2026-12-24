@@ -442,12 +442,15 @@ Saved at 08:45, by the program itself: the figures were typed into
 `head.sh tune pan` and `head.sh tune tilt` through a pipe, a line for
 each mark (`1430`, `centre`, `522.2`, `limit`, `angle 79.4`, `2479`,
 `limit`, `hold on`, `save`), so each number was a slow move and the
-save a sweep of the whole range. `head_calibration.json` since then:
+save a sweep of the whole range. `head_calibration.json` as first saved:
 
     pan:  channel 0, centre 1429.8 us, -11.432 us a degree, 522.2 to 2479.0 us, held
     tilt: channel 1, centre 1688.5 us, +10.995 us a degree, 1512.8 to 2479.0 us, held
 
-`head.sh check` says of them: pan -92 to +79 degrees, tilt -16 to +72.
+`head.sh check` said of them: pan -92 to +79 degrees, tilt -16 to +72.
+The two centres were moved at 10:49 the same morning, after the owner had
+set straight ahead by hand once more (below, "Straight ahead set again"):
+what the file holds now is there.
 
 The tests, each move by `head.sh to` at the usual 60 degrees a second
 and measured as above:
@@ -525,7 +528,75 @@ in the same tests:
   firmly (`head.sh tune`, a number, `limit`, `save`) were offered to the
   owner, who said no the same morning: "ignore naqrrowing the limits".
   The limits stay the whole range.
+
+Tilt's lower limit, looked at by the owner:
+
+- At 10:27, asked to ("could you tilt the camera down slowly from its
+  current (straight ahead position) down to its safe limit then back to
+  the start"): `head.sh to tilt -16 --speed 5`, three seconds there, and
+  `to tilt 0 --speed 5`. Five degrees a second is the slowest the
+  program has. "Worked well, Are you sure it cant go down any further?"
+- Not sure, was the answer: the stop had been found once, through the
+  camera, before the tape was pressed down. At the owner's "go, I'm
+  watching" tilt was walked down again in steps of 24 us. It told
+  nothing: with the owner in the picture one pair of frames matched
+  badly (16 degrees sideways, standing out by 9.0 where a true match
+  stands out by 60 to 140), the walk believed it, took the next full
+  step for a short one and went back to 1,513 us. The walk was made
+  sturdier for it (a match must stand out by 25 to decide anything, a
+  frame is taken again up to three times, and a tuned servo is judged
+  along its own way by its saved figure), and was not run again:
+- The owner had looked meanwhile: "confirmed also that teh 16% down
+  seems correct and is just a physical limitation of the setup!" So the
+  limit stays where it is, 1,513 us, and what stops tilt is the setup
+  itself. The limit is a place and not an angle: it reads as 16 or as
+  18 degrees down by where the centre is.
+
+Straight ahead set again, 10:37 to 10:51. The owner: "I restarted the
+pi again and "centered" the webcam. (ie. looking straight ahead)". With
+the power off the servos are limp, and the head was turned by hand.
+
+- A servo says nothing of where it stands, so the program knew nothing
+  of it: `head.sh check` still gave tilt's last pulse as 1,513 us, 16
+  degrees down, where the walk had left it. The next move of anything,
+  the robot's own tool included, would have begun there: tilt would
+  have dropped those 16 degrees at once, and then gone on slowly. That
+  is the point noticed on 2026-12-24 in "Tuning a servo", met for real.
+- So, in this order. A frame of the view as set by hand, before
+  anything moved. Then each servo held at its saved centre by one burst
+  of 0.05 s at that pulse (`Board.set_pulse`, a wait, `Board.release`),
+  after which the chip knows the place and `head.sh pulse` holds it
+  without a step: tilt hopped 2.4 degrees down, pan 2.4 to the left.
+  The saved centres were that near to what the owner had set: 2.6
+  degrees left of it and 2.5 below.
+- The centres were then moved onto the view. Each new one was come to
+  from both sides: tilt at 1,712.9 us stood 0.56 and 0.21 degrees high,
+  pan at 1,400.6 us 0.23 and 0.51 to the left. One step of the chip's
+  less for each puts the middle of that play on the view.
+- Saved at 10:49 by `head.sh tune`, a number, `centre`, `save`: the
+  limits and the scale stay as they were saved. The file since then:
+
+      pan:  channel 0, centre 1395.7 us, -11.432 us a degree, 522.2 to 2479.0 us, held
+      tilt: channel 1, centre 1708.0 us, +10.995 us a degree, 1512.8 to 2479.0 us, held
+
+  `head.sh check`: pan -95 to +76 degrees, tilt -18 to +70. The same
+  places as before, counted from a centre 3 degrees to the right and 2
+  higher.
+- Checked: at 0 and 0 the view is 0.55 degrees right of the hand-set
+  view and 0.19 above it (twice, nine seconds apart). After pan to 20
+  and back, tilt to 10, to -10 and back, it was within 0.8.
+- What the morning's tests found of the two ends was counted from the
+  first centre: from this one pan's ends lie about 81 degrees right and
+  97 left, and tilt's top about 76 up.
 - Left: both servos held at 0 and 0. `head.sh release` lets them go.
+
+What the owner was told of it: a head turned by hand while its servos
+are limp is not where the program thinks it is, and goes back to its
+last place at the next move. Straight ahead is changed by turning the
+kit on the base while the servos hold 0 and 0, or by a session matching
+the centres to a hand-set view as here. The program has no command for
+the second: the matching needs the camera, and the check that did it is
+not in the repo.
 
 What the first `save` changed, as step 8 of "The order of building"
 says: every run that starts after 08:45 on 2026-12-25 is offered the two
@@ -545,19 +616,19 @@ paid check on Haiku (all three on 2026-12-25, the section above).
    When the kit is fixed for good: with both servos held at 0 and 0
    (`head.sh centre`), it is seated so that the camera looks straight
    ahead and level. Then nothing needs tuning again: the figures saved
-   are the servos' own and did not change. As it sits since 09:21 that
-   day, 0 and 0 is about 11 degrees to the right of the forward view the
-   owner had set in the morning, and 4 lower. Whether a fixing holds can
-   be told through the camera as on that day: a frame at 0 and 0, moves
-   away and back, a second frame.
+   are the servos' own. As it sits since 10:49 that day, 0 and 0 is the
+   view the owner set by hand after the tape had been pressed down (the
+   section above, "Straight ahead set again"). Whether a fixing holds
+   can be told through the camera as on that day: a frame at 0 and 0,
+   moves away and back, a second frame.
 2. `head.sh check` after the Pi has been restarted with the board's
    power left on: whether it says "It was asleep" tells what a spoken
    "bye" leaves the servos doing (see "What is not known until it is
-   tried"). The three restarts of 2026-12-25 were with the power off.
-3. What stops tilt near 1,480 us, 19 degrees down: the owner can see
-   what touches. If it can be moved out of the way, the lower limit is
-   found again: `head.sh tune tilt`, a number, `limit`, `save`.
-4. What the servos draw, from the supply's display: never read.
+   tried"). The four restarts of 2026-12-25 were with the power off.
+3. What the servos draw, from the supply's display: never read.
+
+Off the list on 2026-12-25 as well: what stops tilt on its way down.
+The owner looked: "just a physical limitation of the setup".
 
 Any move a session sends is at the owner's word: the owner is at the
 bench with their hands near it, and a check moves no servo unasked (see
@@ -1010,7 +1081,11 @@ what it is there to find.
   off, it says nothing, and the first nudge sends about that pulse at
   once: a servo that was turned by hand meanwhile jumps back there. The
   same holds for the first `move()` after the power was off. The owner
-  was told to keep clear at the first nudge of the next day.
+  was told to keep clear at the first nudge of the next day. It came up
+  for real on 2026-12-25: the owner turned the limp head by hand to
+  straight ahead, and the program still had tilt 16 degrees down (see
+  "Tuned through the camera", "Straight ahead set again", for what was
+  done about it that once).
 - It takes its lines from a pipe as well as from the keys, and ends at
   the end of them: so figures found another way can be given to it, and
   it is still the program that writes the file. Done so on 2026-12-25,
@@ -1094,9 +1169,10 @@ platform and the kit on the robot's base, "attached with two way trape
 ... but is free to move". How the webcam is fixed to the platform, what
 it weighs and whether its clip came off are not in these notes: the
 owner did it and a session has not seen it. What the camera showed that
-day is in "Tuned through the camera": the head turns 83 degrees right
-and 94 left, nods 77 up and 16 down, and the tape under the kit worked
-loose once under the hardest moves.
+day is in "Tuned through the camera": from the centre saved since 10:49
+the head turns about 81 degrees right and 97 left, and nods about 76 up
+and 18 down, where the setup itself stops it. The tape under the kit
+worked loose once under the hardest moves.
 
 - The kit is made for very light cameras. The webcam is about 100 g with
   its clip (as remembered, not weighed). The owner will take the clip off,

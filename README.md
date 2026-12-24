@@ -1386,11 +1386,11 @@ speed 1.
 Working since 2026-12-25, with one thing left to do. The driver board
 is soldered and wired to the Pi (2026-12-24), the webcam sits on the
 pan-tilt mount, and both servos are tuned and saved. By the saved figures
-the head turns from 92 degrees left to 79 degrees right and nods from 16
-degrees down to 72 up; measured through the camera that is 94 left to 83
-right, and 16 down to 77 up. Every run that starts is offered the two
-tools described further down, and asked to on Haiku, the robot turned its
-head and back.
+the head turns from 95 degrees left to 76 degrees right and nods from 18
+degrees down to 70 up; measured through the camera that is about 97 left
+to 81 right, and 18 down to 76 up. Every run that starts is offered the
+two tools described further down, and asked to on Haiku, the robot turned
+its head and back.
 
 Left to do: a firmer fixing of the mount. It is held on the robot's base
 by double-sided tape, which worked loose during the hardest tests of that
@@ -1399,10 +1399,16 @@ further left, at the same servo positions. Pressed down again, it held in
 a gentle test (45 degrees to each side, 30 up and 10 down, twice). When
 the mount is fixed for good, type `head.sh centre`, which holds both
 servos at straight ahead, and seat the mount so that the camera looks
-straight ahead and level. Nothing needs tuning again for that. As it sits
-since the tape was pressed down, straight ahead for the servos is about 11
-degrees to the right of where it was set by hand that morning, and 4
-degrees lower.
+straight ahead and level. Nothing needs tuning again for that.
+
+A head that is turned by hand while its servos are limp (the power off,
+or after `head.sh release`) is not where the program thinks it is: a
+servo cannot say where it stands, and at the next move the head goes
+back to where it was last sent. That was done once, later on 2026-12-25,
+to set straight ahead anew; the saved centres were then matched to that
+view through the camera, which only a Claude Code session can do. The
+other way needs nobody: turn the mount on the base while the servos hold
+straight ahead.
 
 The webcam sits on a small pan-tilt mount with two servos: one turns it
 left and right (pan), the other tilts it up and down (tilt). The servos plug
@@ -1525,14 +1531,18 @@ to straight ahead by hand first:
 
 | | Pan (channel 0) | Tilt (channel 1) |
 |---|---|---|
-| Straight ahead | 1,430 microseconds | 1,688 microseconds |
+| Straight ahead | 1,396 microseconds | 1,708 microseconds |
 | A longer pulse turns it | to the left | up |
 | Microseconds a degree | 11.4 | 11.0 |
-| May be sent | 522 to 2,479: 79 degrees right to 92 left | 1,513 to 2,479: 16 degrees down to 72 up |
+| May be sent | 522 to 2,479: 76 degrees right to 95 left | 1,513 to 2,479: 18 degrees down to 70 up |
 | After a move | held | held |
 
-- Pan has no stop anywhere in the range a servo is sent. Tilt has one: at
-  about 19 degrees down something is in its way, so its limit is at 16.
+- Straight ahead is the view set by hand at about 10:40 that morning. It
+  was first saved as 1,430 and 1,688, from the view set earlier that day.
+- Pan has no stop anywhere in the range a servo is sent. Tilt has one: a
+  little below its limit the setup itself stops it, which was looked at
+  and found to be so that day. The limit is a place, 1,513 microseconds:
+  it reads as 18 degrees down from this centre.
 - Neither servo is quite even along its way, so an angle is right to within
   about 3 degrees for pan, and for tilt to within half a degree up to 30
   and 5 degrees at the very top. Coming back to a place, pan is within
@@ -2182,7 +2192,7 @@ The robot as it stands:
 | Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered through the Pi: Vin and GND from the breadboard's two rails, which pin 4 (5V) and pin 6 (GND) feed, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). SD and GAIN are not connected (SD wired to GPIO4 made speech crackle). `/boot/firmware/config.txt` has `dtoverlay=max98357a`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. Two capacitors (100 uF and 100 nF) across Vin and GND at the amplifier. |
 | Listening light | Wired on 2026-12-21: a green LED switched by an NPN transistor (BC547, BC337, 2N3904 or 2N2222). 5 V from the breadboard's rail (the Pi's pin 4) to a 150 Ohm resistor to the LED's long leg; the LED's short leg to the collector; pin 18 (GPIO24) to a 2.2 kOhm resistor to the base; the emitter to the breadboard's ground rail (the Pi's pin 6). |
 | Power | A bench supply at 5.1 V, through the header: its plus on pin 2 (5V) and its minus on pin 9 (GND), by two leads with hook clips. The Pi's own power socket is empty: never a power adapter in it while the bench supply is on the pins. |
-| Head | Since 2026-12-25: the webcam on a small pan-tilt mount (Adafruit's kit with two micro servos), stuck to the robot's base with double-sided tape. The servos are on a PCA9685 driver board on I2C (pins 1, 3, 5 and 14), pan in its channel 0 and tilt in channel 1, and are fed by the bench supply through the board's screw terminal. Both are tuned: 92 degrees left to 79 right, 16 down to 72 up. The tape worked loose once and a firmer fixing is to come: see "Turning the head". |
+| Head | Since 2026-12-25: the webcam on a small pan-tilt mount (Adafruit's kit with two micro servos), stuck to the robot's base with double-sided tape. The servos are on a PCA9685 driver board on I2C (pins 1, 3, 5 and 14), pan in its channel 0 and tilt in channel 1, and are fed by the bench supply through the board's screw terminal. Both are tuned: 95 degrees left to 76 right, 18 down to 70 up. The tape worked loose once and a firmer fixing is to come: see "Turning the head". |
 | Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi. |
 | Network | Wi-Fi. The Pi is `robot.local`, and its address comes from the router. |
 
