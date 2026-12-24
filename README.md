@@ -1385,10 +1385,11 @@ speed 1.
 
 Being built (December 2026). The driver board is soldered and wired to the
 Pi since the evening of 2026-12-24, and it answers: `head.sh check` found
-it at its address, and what the program wrote to its chip came back. No
-servo has moved yet: that is step 5 below. The program's side is on the Pi
-since 2026-12-23, where its tests pass, and I2C is switched on there since
-2026-12-24.
+it at its address, and what the program wrote to its chip came back. The
+pan servo is in channel 0 and was sent its first moves that evening; no
+servo is tuned yet, which is the rest of step 5 below. The program's side
+is on the Pi since 2026-12-23, where its tests pass, and I2C is switched
+on there since 2026-12-24.
 
 The webcam is to sit on a small pan-tilt mount with two servos: one turns it
 left and right (pan), the other tilts it up and down (tilt). The servos plug

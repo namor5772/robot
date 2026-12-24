@@ -11,8 +11,8 @@ services), can listen hands-free and start with the Pi, remembers from one run
 to the next (see "Memory"), and can run an instruction in an interface nobody
 watches (`ui.sh --headless`). Code for a head that turns the webcam
 (`head.py`, `move_head`) is on the Pi since 2026-12-23. Its servo board is
-wired and answers since the evening of 2026-12-24; no servo had moved by
-then (see "The head").
+wired and answers since the evening of 2026-12-24, when the pan servo was
+sent its first moves; no servo was tuned by then (see "The head").
 
 ## Where the rest is
 
@@ -74,8 +74,9 @@ was tried and how, what failed and why, and the owner's decisions.
   wiring, the servos' power from the bench supply, the order of building)
   and the code written for it that day (`robot/head.py`,
   `scripts/head.sh`, the tools `move_head` and `head_position`), which
-  is on the Pi since 2026-12-23 and has met the servo board (2026-12-24)
-  and NO servo yet: "Owed on the Pi" there comes first. At its end,
+  is on the Pi since 2026-12-23 and has met the servo board and, for
+  four moves, the pan servo (2026-12-24); NO servo was tuned then: "Owed
+  on the Pi" there comes first. At its end,
   a planned change: a laser distance sensor on the head, aimed by
   centring the object in the picture (not built).
 - `docs/claude/watch.md`: "The watch". A look through the camera every

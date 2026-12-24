@@ -30,8 +30,9 @@ and the capacitor's place empty (the section "The servo board seen, and
 its capacitor"). In the evening the owner soldered and wired the board,
 and at 21:45 it answered: the code's first meeting with the chip, and
 the read works (the section "The board wired, and its first answer").
-NO SERVO HAS MOVED YET. What a session suggests here is not the owner's
-decision until the owner says so.
+At 22:01 the pan servo, plugged into channel 0, was sent its first four
+moves at the owner's word. NO SERVO IS TUNED YET. What a session
+suggests here is not the owner's decision until the owner says so.
 
 ### On the Pi on 2026-12-23
 
@@ -259,6 +260,31 @@ The owner answered "done 4". Then, from the desktop, reading only:
 - No servo is tuned (the data folder has neither `head_calibration.json`
   nor `head_position.json`), so no run is offered the two tools.
 
+The pan servo's first moves, the same evening. The reply after the check
+told the owner to plug the pan servo into channel 0, to stand the kit
+free and hold its base, and to say when it was in: the first move would
+then be sent. The owner wrote "pan servo is in".
+
+- Sent from the desktop at 22:01:11, 1.5 s apart: `head.sh pulse 0
+  1500`, `by 0 10`, `by 0 -20`, `by 0 10`. Each ended with exit code 0
+  and the chip's own account: 1498 us held, then 1596, 1396 and 1493 us,
+  held. A count is 4.88 us and each `by` starts from the count the chip
+  has, so moves that add up to nothing ended 5 us from where they began.
+- `get_throttled` said `0x0` before and after, the kernel's log has no
+  line about voltage, 42.8 degrees.
+- NOT seen or heard by a session: whether the servo turned. The
+  microphone was to listen for it (ten seconds, the file removed
+  afterwards) and was left alone, because a run was in progress: the
+  rule of `CLAUDE.md`. The owner was at the bench and saw it; the reply
+  said so plainly.
+- The servo was left held at 1493 us, and `head_position.json` is in the
+  data folder since the first of the four.
+- Tuning is the owner's, typed at the Pi's prompt: `head.sh tune pan`.
+  The reply gave the lines to type (see "Tuning a servo") and said what
+  the first `save` changes: every run that starts after it is offered
+  the two tools, the watch's conversations included (the fourth point of
+  "Asked of the owner").
+
 ### Owed on the Pi
 
 What is left of the list of 2026-12-21, in this order. Its first point,
@@ -266,8 +292,10 @@ What is left of the list of 2026-12-21, in this order. Its first point,
 2026-12-24: the board answers, and the read-back test passed (the
 section above).
 
-1. The first moves and the tuning, steps 5 to 7 of "The order of
-   building", each at the owner's word: the owner is at the bench with
+1. The tuning, and the tilt servo: steps 5 to 7 of "The order of
+   building". The pan servo had its first four moves on 2026-12-24 (the
+   section above); `head.sh tune pan` is the owner's to type. Any move a
+   session sends is at the owner's word: the owner is at the bench with
    their hands near it, and a check moves no servo unasked (see
    `CLAUDE.md`, "Running and testing").
 2. `head.sh check` after the Pi has been restarted with the board's
@@ -501,7 +529,8 @@ Each step has a sign that it worked. Nothing moves before step 5.
 5. Pan in channel 0, the kit standing free with nothing on it. `head.sh
    pulse 0 1500`: it jumps to about its middle, at full speed, this once.
    Then `head.sh by 0 10`, `by 0 -20`: small moves, slowly. Then `head.sh
-   tune pan` (see "Tuning a servo").
+   tune pan` (see "Tuning a servo"). The jump and three small moves were
+   sent on 2026-12-24 at 22:01; the tuning is still to come.
 6. Tilt in channel 1: the same, `head.sh tune tilt`.
 7. `head.sh sweep pan`, `head.sh sweep tilt`: the whole range, slowly.
    Look, listen, and read the supply's display.

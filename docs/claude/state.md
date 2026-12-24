@@ -855,7 +855,12 @@ Read from the Pi that morning, and from the code.
   read-back test passed. `get_throttled` said `0x0` at that start. So
   pins 1, 3, 5 and 14 are full discs in the header's picture, and the
   table, the README and `CLAUDE.md` say that the board is wired. Seen
-  are the two signal wires alone; VCC and GND are the owner's word. No
-  code changed, no servo is tuned, no servo has moved. See "The head",
-  "The board wired, and its first answer", and "Target device", "The
-  header's pins".
+  are the two signal wires alone; VCC and GND are the owner's word. At
+  22:01, with the pan servo in channel 0 and at the owner's word, its
+  first four moves were sent: a jump to 1,500 us, then +10, -20 and +10
+  degrees. The chip took all four and holds it at 1,493 us; whether it
+  turned was not seen by a session (a run was in progress, so the
+  microphone that was to listen was left alone). No code changed and no
+  servo is tuned: `head.sh tune pan` is the owner's next step. See "The
+  head", "The board wired, and its first answer", and "Target device",
+  "The header's pins".
