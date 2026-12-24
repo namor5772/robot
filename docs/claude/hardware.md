@@ -57,8 +57,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     for at its busiest. What dipped at the start was not found: the
     moment the supply is switched on is a session's guess. A restart
     would say whether every start does it, and was not done unasked.
-  - Nothing was changed on the Pi. On the desktop, `HostName` under `Host
-    pi` got the new address.
+  - The unit tests, after the deploy of that day's notes (17:42): all
+    2,329 pass on this board (4 skipped) in 71 s, 76 with the start of
+    Python; 47.7 degrees before and 51.1 after, the flags as they were.
+  - No setting of the Pi was changed. The listening light's pin was
+    switched on for two seconds and back, to see the lamp through the
+    webcam, which does not have it in view (see "Hands-free"). On the
+    desktop, `HostName` under `Host pi` got the new address.
 - On 2026-12-17 the owner put a backup card (an image of the day before)
   into the Raspberry Pi 3 Model A+ again, "trying" it (`Raspberry Pi 3
   Model A Plus Rev 1.1`, 415 MB usable, 414 MB of swap, another address

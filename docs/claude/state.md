@@ -828,7 +828,9 @@ Read from the Pi that morning, and from the code.
   microphone; the supply held with four cores busy, a play and the
   webcam's stream at once. One thing is not clean: an under-voltage in
   the first seconds after the power came on (`get_throttled` `0x50000`),
-  not seen again. The lamp of the listening light was not seen lit (no
-  ear listened), and no servo board answers yet. See "Target device"
+  not seen again. The lamp of the listening light was not seen lit (its
+  pin switches, and the lamp is not in the camera's view), and no servo
+  board answers yet. See "Target device"
   (its first point, and "The header's pins"), "Sound" and "The head".
-  2,329 tests pass on the desktop (171 skipped).
+  2,329 tests pass on the desktop (171 skipped) and on the Pi 4 (4
+  skipped, 71 s).
