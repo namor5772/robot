@@ -759,6 +759,15 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     head is forward of their body's middle.
   - 7 tests (`TheFaceIsAimedAt`). The tests of the following itself run
     with `ROBOT_WATCH_AIM=middle`, which is plain to count.
+  - The owner asked that afternoon whether YOLOE on the Pi looks for a
+    head (no: for "person", and the face is judged from the box), how a
+    file for another word gets onto the Pi (made on a PC, then copied),
+    and how well a file for "head" or for "glasses" would do. They were
+    told that neither has been tried here, that a part of a person and
+    a small thing are both harder for such a model than a person is,
+    and that a face detector or a pose model is made for the job. Their
+    decision: "thanks, I will leave the code on the Pi/robot alone". So
+    no such model is to be made or wired in unasked.
 - Shorter gaps while somebody is in view. The owner, of the same three
   things, an hour later: "Try shorter gaps between looks".
   - The timer was NOT changed: it ticks every twenty seconds, the
