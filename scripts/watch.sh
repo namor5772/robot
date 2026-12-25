@@ -27,6 +27,8 @@
 # With YOLOE and a head whose servos are tuned, each look also turns the head:
 # to the face of the person it sees (ROBOT_WATCH_AIM=middle: to the middle of
 # them), and back to straight ahead when nobody has been seen for a minute.
+# While somebody is in view there are three looks in each twenty seconds
+# (ROBOT_WATCH_QUICK=1: one, as when nobody is there).
 # ROBOT_WATCH_FOLLOW=no in ~/robot/.env leaves the head alone.
 set -euo pipefail
 

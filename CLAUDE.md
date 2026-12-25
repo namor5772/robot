@@ -339,11 +339,12 @@ show the user the output. The user does not want to be asked to test things.
   keeps clear of the first 5 s of each twenty; switching the watch off is the
   owner's to do or to ask for. Since 2026-12-25 a look of YOLOE's also
   TURNS THE HEAD: to a person it sees, and back to straight ahead after a
-  minute of nobody ("The watch", "The head follows"). So the head moves
-  by itself, and a check that moves it or measures through the camera is
-  disturbed every twenty seconds while somebody is in view. The looks read
-  `~/robot/.env` (`ROBOT_WATCH_FOLLOW=no`): a check cannot switch that
-  off for itself.
+  minute of nobody ("The watch", "The head follows"). While somebody is
+  in view there are THREE looks in each twenty seconds, at about 0, 7
+  and 13 s. So the head moves by itself, and a check that moves it or
+  uses the camera has little room while somebody is there. The looks
+  read `~/robot/.env` (`ROBOT_WATCH_FOLLOW=no`, `ROBOT_WATCH_QUICK=1`):
+  a check cannot switch that off for itself.
 - Four busy cores take the Pi past 80 degrees in minutes, and under a
   load that lasts programs crash: four of the owner's looks did during a
   check on 2026-12-10, one with two cores at 75 degrees (see "Target

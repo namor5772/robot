@@ -167,6 +167,23 @@ FACE_BELOW_TOP = (0.25, 0.20)  # of the box's width, and at most of its height
 # A box that begins this near the photo's top is cut off there: the head is at
 # the edge or above it, and the edge itself is what to look at.
 TOP_EDGE = 2
+# While somebody is in the photo the looks come quicker, so that the head
+# follows in shorter steps (the owner's word the same day: "Try shorter gaps
+# between looks"). The timer still ticks every twenty seconds and an empty
+# room is looked at as often as before. But a tick whose look sees a person,
+# where there is a head to turn, goes on looking in the same process, the
+# looks spread evenly over its twenty seconds: three in all, one about every
+# seven seconds, unless ROBOT_WATCH_QUICK says 1 (as before) or 2.
+QUICK_ENV = "ROBOT_WATCH_QUICK"
+DEFAULT_QUICK = 3
+# A look takes about four seconds, and about five and a half with a turn of
+# the head. One that could not end before the next tick is not begun: systemd
+# skips a tick that finds the last one still running, and the gap would then
+# be forty seconds, not seven.
+LOOK_ROOM = 5.5
+QUICK_MARGIN = 0.5
+QUICK_GRACE = 20  # seconds after a person was last seen for which the looks stay quick
+SEEN_NOTE = "person_seen.txt"  # beside the photo: when a look last saw a person
 
 _CHAT_NAME = re.compile(
     r"^" + re.escape(INSTRUCTION) + r"_\d{4}-\d\d-\d\d_\d{6}(_\d+)?\.(json|txt)$")
@@ -623,6 +640,74 @@ def follow(answer: str, seen: str, gone_for: float, *, turn=None) -> str:
     return f"; the head {'back to' if home else 'turned to'} {places}"
 
 
+def quick_looks() -> int:
+    """How many looks each twenty seconds have while somebody is in view:
+    DEFAULT_QUICK, unless ROBOT_WATCH_QUICK says 1, 2 or 3."""
+    try:
+        given = int(os.environ.get(QUICK_ENV, "").strip())
+    except ValueError:
+        return DEFAULT_QUICK
+    return given if 1 <= given <= 3 else DEFAULT_QUICK
+
+
+def _note_person(work: Path, now: datetime) -> None:
+    """Write down when a look saw a person. Never stops a look."""
+    try:
+        (work / SEEN_NOTE).write_text(now.strftime("%Y-%m-%d %H:%M:%S"), encoding="ascii")
+    except OSError:
+        pass
+
+
+def _seen_lately(work: Path, now: datetime) -> bool:
+    """Whether a look saw a person within QUICK_GRACE seconds before `now`."""
+    try:
+        seen = datetime.strptime((work / SEEN_NOTE).read_text(encoding="ascii").strip(),
+                                 "%Y-%m-%d %H:%M:%S")
+    except (OSError, ValueError):
+        return False
+    return 0 <= (now - seen).total_seconds() <= QUICK_GRACE
+
+
+def _quick_wanted() -> bool:
+    """Whether a tick's look is followed by quicker ones at all: only where
+    they are of use and cost nothing, which is with YOLOE (a look of the
+    API's is a paid call) and a head that follows."""
+    try:
+        return (quick_looks() > 1 and detector() == YOLOE and following()
+                and head.available())
+    except Exception:
+        return False
+
+
+def tick_looks(datadir, *, one=None, clock=time.time, sleep=time.sleep):
+    """The looks of one tick of the timer: (worked, line) of each, as it is
+    made. The first is the tick's own. While somebody is in view (seen
+    within QUICK_GRACE seconds) and the head can follow them, more follow in
+    this same process, spread evenly over the twenty seconds up to the next
+    tick. A look that could not end before that tick is not begun, and a
+    look that failed ends them."""
+    started = clock()
+    worked, line = (one or look)(datadir, tick=True)
+    yield worked, line
+    if not worked or not line or not _quick_wanted():
+        return
+    begun = started // TICK * TICK
+    end = begun + TICK - QUICK_MARGIN
+    count = quick_looks()
+    work = work_dir()
+    for number in range(1, count):
+        now = clock()
+        at = max(now, begun + number * TICK / count)  # at once, where its moment has passed
+        if at + LOOK_ROOM > end or not _seen_lately(work, datetime.fromtimestamp(at)):
+            return
+        if at > now:
+            sleep(at - now)
+        worked, line = (one or look)(datadir)
+        yield worked, line
+        if not worked:
+            return
+
+
 def prune_chats(datadir, keep=KEEP_CHATS) -> int:
     """Remove the saved chats of all but the newest looks. A look a minute
     would otherwise leave thousands of files a day; their cost lines stay in
@@ -941,6 +1026,8 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
     # was there, and so still owes its sentence. Beside the photo.
     ended_note = work / "chat_ended.txt"
     moment = now or datetime.now()
+    if seen == PERSON:
+        _note_person(work, moment)  # the looks stay quick while somebody is there
     # The head first: whoever is greeted next has the camera on them.
     more += follow(answer, seen, _nobody_for(work, seen, moment))
     # Seconds since the conversation heard the person speak, when that was
@@ -1095,6 +1182,11 @@ def detector_lines() -> list:
                          f"straight ahead once nobody has been seen for {minutes} minute"
                          f"{'s' if minutes != 1 else ''} ({FOLLOW_ENV}=no in ~/robot/.env: "
                          "the looks leave it alone).")
+            if quick_looks() > 1:
+                lines.append(f"While somebody is in view it looks about every "
+                             f"{round(TICK / quick_looks())} seconds: {quick_looks()} looks in "
+                             f"each twenty ({QUICK_ENV}=1 in ~/robot/.env: every twenty, as "
+                             "when nobody is there).")
         else:
             lines.append(f"The looks leave the head alone ({FOLLOW_ENV} says so).")
     return lines
@@ -1139,18 +1231,24 @@ def main(argv=None) -> int:
     load_dotenv(ENV_FILE)
     datadir = DataDir()
     if args.action in ("look", "tick"):
-        worked, line = look(datadir, tick=args.action == "tick")
-        if not line:  # a tick that is no look: nothing to log or to show
-            return 0
-        line = f"{datetime.now():%Y-%m-%d %H:%M:%S} {line}"
-        print(line)
-        if is_on(datadir):
-            try:
-                work_dir().mkdir(parents=True, exist_ok=True)
-                (work_dir() / "last.txt").write_text(line + "\n", encoding="utf-8")
-            except OSError:
-                pass
-        return 0 if worked else 1
+        # A tick can be several looks, while somebody is in view (tick_looks);
+        # a look asked for by hand is one.
+        result = 0
+        for worked, line in (tick_looks(datadir) if args.action == "tick"
+                             else [look(datadir)]):
+            if not line:  # a tick that is no look: nothing to log or to show
+                continue
+            line = f"{datetime.now():%Y-%m-%d %H:%M:%S} {line}"
+            print(line, flush=True)
+            if is_on(datadir):
+                try:
+                    work_dir().mkdir(parents=True, exist_ok=True)
+                    (work_dir() / "last.txt").write_text(line + "\n", encoding="utf-8")
+                except OSError:
+                    pass
+            if not worked:
+                result = 1
+        return result
     if args.action == "on":
         lines = switch_on(datadir)
     elif args.action == "off":

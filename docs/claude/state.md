@@ -938,3 +938,12 @@ Read from the Pi that morning, and from the code.
   conversation of the watch's listened (13:02 to 13:05), which went on
   hearing them. At that restart (12:48) the low-voltage flag was set in
   the first seconds, as on 2026-12-24; no move since brought it back.
+- 2026-12-25, afternoon, on the desktop: "Try shorter gaps between
+  looks". The timer stays at twenty seconds; a tick whose look sees a
+  person goes on looking in the same process, three looks in each
+  twenty seconds (about every seven), for as long as somebody was seen
+  within the last twenty (`watch.tick_looks`). Only with YOLOE and a
+  head that follows; `ROBOT_WATCH_QUICK=1` in `.env` is the old way.
+  Also that hour: the photo kept of a missed look is named by its score
+  alone again (the head's note had got into the name). 2,383 tests. See
+  "The watch", "The head follows".

@@ -36,7 +36,7 @@ class WatchCase(unittest.TestCase):
         # unless a test chooses.
         patch = mock.patch.dict(os.environ, {watch.WORK_ENV: str(self.work), watch.CHAT_ENV: "",
                                              watch.DETECTOR_ENV: "", watch.FOLLOW_ENV: "",
-                                             watch.AIM_ENV: ""})
+                                             watch.AIM_ENV: "", watch.QUICK_ENV: ""})
         patch.start()
         self.addCleanup(patch.stop)
         self.chat_is_running = False
@@ -1473,6 +1473,201 @@ class TheFaceIsAimedAt(WatchCase):
                                "turned to pan +18, tilt +6")
         self.assertEqual(head.asked, [("towards", 18.2, 5.6, watch.FOLLOW_SPEED,
                                        watch.FOLLOW_WAIT)])
+
+
+class TheQuickLooks(WatchCase):
+    """While somebody is in view a tick is three looks, not one, so that the
+    head follows in shorter steps. The clock and the looks are stand-ins."""
+
+    TICK_AT = 1_800_000_000.0  # a whole twenty seconds: a tick of the timer
+
+    def setUp(self):
+        super().setUp()
+        self.head = FakeHead()
+        for patch in (mock.patch.object(watch, "head", self.head),
+                      mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"})):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.now = self.TICK_AT + 0.3  # the tick's program has started
+        self.slept = []
+        self.begun = []  # (seconds after the tick, the words look() was given)
+        self.takes = 4.0  # seconds a look takes
+        self.sees = ["person"] * 9  # what each look sees, in turn
+        self.fails = []  # the numbers of the looks that fail
+
+    def clock(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.slept.append(round(seconds, 2))
+        self.now += seconds
+
+    def one(self, datadir, **words):
+        number = len(self.begun)
+        self.begun.append((round(self.now - self.TICK_AT, 2), words))
+        seen = self.sees[number]
+        if seen == "person":
+            watch._note_person(self.work, datetime.fromtimestamp(self.now))
+        self.now += self.takes
+        return number not in self.fails, f"{seen}, as before"
+
+    def looks(self):
+        self.work.mkdir(parents=True, exist_ok=True)
+        return list(watch.tick_looks(self.datadir, one=self.one, clock=self.clock,
+                                     sleep=self.sleep))
+
+    def test_with_somebody_in_view_a_tick_is_three_looks_spread_over_its_twenty_seconds(self):
+        made = self.looks()
+        self.assertEqual(made, [(True, "person, as before")] * 3)
+        # The tick's own look, then one a third and one two thirds of the way.
+        self.assertEqual(self.begun, [(0.3, {"tick": True}), (6.67, {}), (13.33, {})])
+        self.assertEqual(self.slept, [2.37, 2.67])
+        # The last has ended before the next tick, which finds nothing running.
+        self.assertLess(self.now, self.TICK_AT + 20)
+
+    def test_with_nobody_in_view_a_tick_is_one_look_as_it_always_was(self):
+        self.sees = ["nobody"] * 9
+        self.assertEqual(self.looks(), [(True, "nobody, as before")])
+        self.assertEqual((self.begun, self.slept), ([(0.3, {"tick": True})], []))
+
+    def test_they_go_on_for_twenty_seconds_after_somebody_was_last_seen(self):
+        # Seen 15 seconds before this tick and by none of its looks: its second
+        # look would begin 21.7 seconds after that, and is not made.
+        self.work.mkdir(parents=True, exist_ok=True)
+        watch._note_person(self.work, datetime.fromtimestamp(self.TICK_AT - 15))
+        self.sees = ["nobody"] * 9
+        self.assertEqual(len(self.looks()), 1)
+        self.assertEqual([at for at, _ in self.begun], [0.3])
+        # Seen 3 seconds before the tick: all three are within the twenty seconds.
+        self.begun.clear()
+        self.now = self.TICK_AT + 0.3
+        watch._note_person(self.work, datetime.fromtimestamp(self.TICK_AT - 3))
+        self.assertEqual(len(self.looks()), 3)
+        self.assertEqual([at for at, _ in self.begun], [0.3, 6.67, 13.33])
+        # Seen 10 seconds before it: the second look, 16.7 s after, and not the third.
+        self.begun.clear()
+        self.now = self.TICK_AT + 0.3
+        watch._note_person(self.work, datetime.fromtimestamp(self.TICK_AT - 10))
+        self.assertEqual(len(self.looks()), 2)
+
+    def test_what_lately_means(self):
+        self.work.mkdir(parents=True, exist_ok=True)
+        seen = datetime(2026, 12, 25, 12, 0, 0)
+        self.assertFalse(watch._seen_lately(self.work, seen))  # nobody was ever seen
+        watch._note_person(self.work, seen)
+        for second, lately in ((0, True), (20, True), (21, False)):
+            self.assertEqual(watch._seen_lately(self.work, seen.replace(second=second)), lately)
+        # A note from a time yet to come (the Pi's clock was set meanwhile) says nothing.
+        self.assertFalse(watch._seen_lately(self.work, datetime(2026, 12, 25, 11, 59, 0)))
+        (self.work / watch.SEEN_NOTE).write_text("soon", encoding="ascii")
+        self.assertFalse(watch._seen_lately(self.work, seen))
+
+    def test_a_look_writes_down_that_it_saw_somebody_and_a_miss_leaves_that_as_it_is(self):
+        self.on()
+        self.look("PERSON (YOLOE 0.87) at 300,100 to 350,270 of 640x360", second=20)
+        note = self.work / watch.SEEN_NOTE
+        self.assertEqual(note.read_text(encoding="ascii"), "2026-12-08 12:00:20")
+        self.look("NOBODY (YOLOE 0.02)", second=40)
+        self.assertEqual(note.read_text(encoding="ascii"), "2026-12-08 12:00:20")
+
+    def test_a_look_that_could_not_end_before_the_next_tick_is_not_begun(self):
+        self.takes = 8.0
+        self.assertEqual(len(self.looks()), 2)
+        # The second begins at once, late as it is; a third would run into the tick.
+        self.assertEqual([at for at, _ in self.begun], [0.3, 8.3])
+        self.assertEqual(self.slept, [])
+
+    def test_a_tick_that_began_late_makes_no_more_looks_than_fit(self):
+        self.now = self.TICK_AT + 9.0
+        self.assertEqual(len(self.looks()), 2)
+        # The second at once, its moment having passed; a third would not fit.
+        self.assertEqual([at for at, _ in self.begun], [9.0, 13.0])
+
+    def test_a_look_that_failed_ends_them(self):
+        self.fails = [1]
+        self.assertEqual([worked for worked, _ in self.looks()], [True, False])
+        self.begun.clear()
+        self.now, self.fails = self.TICK_AT + 0.3, [0]
+        self.assertEqual([worked for worked, _ in self.looks()], [False])
+
+    def test_the_setting_says_how_many(self):
+        for word, count in (("", 3), ("3", 3), ("2", 2), ("1", 1), ("0", 3), ("4", 3),
+                            ("many", 3)):
+            with mock.patch.dict(os.environ, {watch.QUICK_ENV: word}):
+                self.assertEqual(watch.quick_looks(), count, word)
+        with mock.patch.dict(os.environ, {watch.QUICK_ENV: "2"}):
+            self.assertEqual(len(self.looks()), 2)
+        self.assertEqual([at for at, _ in self.begun], [0.3, 10.0])
+        self.begun.clear()
+        self.now = self.TICK_AT + 0.3
+        with mock.patch.dict(os.environ, {watch.QUICK_ENV: "1"}):
+            self.assertEqual(len(self.looks()), 1)
+
+    def test_only_where_the_head_follows_and_the_looks_cost_nothing(self):
+        for name, value in ((watch.DETECTOR_ENV, "api"), (watch.FOLLOW_ENV, "no")):
+            self.begun.clear()
+            self.now = self.TICK_AT + 0.3
+            with mock.patch.dict(os.environ, {name: value}):
+                self.assertEqual(len(self.looks()), 1, name)
+        self.begun.clear()
+        self.now = self.TICK_AT + 0.3
+        self.head.there = False
+        self.assertEqual(len(self.looks()), 1)
+
+    def test_a_tick_that_is_no_look_is_followed_by_none(self):
+        made = list(watch.tick_looks(self.datadir, one=lambda datadir, **words: (True, ""),
+                                     clock=self.clock, sleep=self.sleep))
+        self.assertEqual(made, [(True, "")])
+
+    def test_each_look_of_a_tick_is_printed_as_it_is_made_and_the_last_is_the_last_look(self):
+        self.on()
+        printed = io.StringIO()
+
+        def looks(datadir):
+            yield True, "person, as before (YOLOE 0.87)"
+            yield False, "no photo: the camera did not answer in time"
+            yield True, "person, as before (YOLOE 0.90); the head turned to pan +8, tilt +2"
+
+        with mock.patch.dict(os.environ, {"ROBOT_DATA_DIR": str(self.datadir.root)}), \
+                mock.patch.object(main, "ENV_FILE", self.folder / "none.env"), \
+                mock.patch.object(watch, "tick_looks", looks), \
+                mock.patch("sys.stdout", printed):
+            code = watch.main(["tick"])
+        lines = printed.getvalue().splitlines()
+        self.assertEqual(code, 1)  # one of them failed
+        self.assertEqual([line[20:] for line in lines],
+                         ["person, as before (YOLOE 0.87)",
+                          "no photo: the camera did not answer in time",
+                          "person, as before (YOLOE 0.90); the head turned to pan +8, tilt +2"])
+        self.assertEqual((self.work / "last.txt").read_text(encoding="utf-8"), lines[-1] + "\n")
+
+    def test_a_look_asked_for_by_hand_is_one_look(self):
+        self.on()
+        printed = io.StringIO()
+        with mock.patch.dict(os.environ, {"ROBOT_DATA_DIR": str(self.datadir.root)}), \
+                mock.patch.object(main, "ENV_FILE", self.folder / "none.env"), \
+                mock.patch.object(watch, "look", return_value=(True, "person, as before")) \
+                as looked, mock.patch.object(watch, "tick_looks") as ticked, \
+                mock.patch("sys.stdout", printed):
+            self.assertEqual(watch.main(["look"]), 0)
+        self.assertEqual((looked.call_count, ticked.call_count), (1, 0))
+
+    def test_the_status_says_how_often_it_looks_while_somebody_is_there(self):
+        from robot import yoloe
+
+        self.on()
+        quick = ("While somebody is in view it looks about every 7 seconds: 3 looks in each "
+                 "twenty (ROBOT_WATCH_QUICK=1 in ~/robot/.env: every twenty, as when nobody "
+                 "is there).")
+        with mock.patch.object(yoloe, "problem", lambda model=None: ""):
+            self.assertIn(quick, watch.status(self.datadir, timer=self.timer))
+            with mock.patch.dict(os.environ, {watch.QUICK_ENV: "2"}):
+                told = watch.status(self.datadir, timer=self.timer)
+            self.assertTrue(any("about every 10 seconds: 2 looks in each twenty" in line
+                                for line in told), told)
+            with mock.patch.dict(os.environ, {watch.QUICK_ENV: "1"}):
+                told = watch.status(self.datadir, timer=self.timer)
+            self.assertFalse(any("While somebody" in line for line in told), told)
 
 
 class TheTicks(WatchCase):

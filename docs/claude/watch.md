@@ -759,6 +759,47 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     head is forward of their body's middle.
   - 7 tests (`TheFaceIsAimedAt`). The tests of the following itself run
     with `ROBOT_WATCH_AIM=middle`, which is plain to count.
+- Shorter gaps while somebody is in view. The owner, of the same three
+  things, an hour later: "Try shorter gaps between looks".
+  - The timer was NOT changed: it ticks every twenty seconds, the
+    owner's choice of 2026-12-11, and an empty room is looked at as
+    often as before. A tick whose look sees a person goes on looking in
+    the same process (`watch.tick_looks`, which `main` runs for `tick`):
+    three looks in each twenty seconds, at the tick and a third and two
+    thirds of the way to the next, so one about every seven seconds.
+  - Why three and not more: a look takes about four seconds (the photo,
+    YOLOE in a process of its own), and about five and a half with a
+    turn of the head. A look that could not end half a second before
+    the next tick is not begun (`LOOK_ROOM`), because systemd skips a
+    tick that finds the last one still running, and the gap would then
+    be forty seconds. A fourth look would begin 15 s after the tick and
+    could not end in time.
+  - Why not a quicker timer: every tick is a Python started and a line
+    or more in the journal, whether or not anybody is there (see "Every
+    ten seconds"). And why not one process that keeps the camera and the
+    model: the webcam is one device, and a run's own photo would find it
+    taken.
+  - For how long: while a look has seen a person within the last twenty
+    seconds (`QUICK_GRACE`; each look that sees one writes the time into
+    `person_seen.txt` beside the photo). So somebody who steps out of
+    the photo and back is found again within seven seconds, not twenty,
+    and half a minute after they have gone the looks are twenty seconds
+    apart again.
+  - Only where it is of use and costs nothing: YOLOE's looks (the API's
+    are paid, and stay one a minute), a head that is tuned and answers,
+    and the following not switched off. Without a head the watch is as
+    it was.
+  - `ROBOT_WATCH_QUICK` in `.env`: 1 (every twenty seconds, as before),
+    2 (every ten) or 3 (the default). `watch.sh look`, by hand, is one
+    look as ever. A look that fails ends a tick's looks.
+  - Each look prints its own line as it is made, so the journal has
+    three a tick while somebody is there, and `last.txt` the newest.
+  - What it costs while somebody is in view: three times the processor
+    time (about half of one core), the camera in use about a third of
+    the time (a run's own photo collides with a look's more often), and
+    the microphone given up for a turn of the head up to three times in
+    twenty seconds, for a person who keeps moving.
+  - 14 tests (`TheQuickLooks`), with a stand-in clock.
 - The microphone. The webcam is on the head and its microphone right
   beside the servos, and a hands-free conversation of the watch's own is
   usually listening when a look comes. So the move takes the microphone's

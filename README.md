@@ -408,9 +408,13 @@ The head follows (with YOLOE's looks, and a head whose servos are tuned:
 see "Turning the head"):
 
 - At every look that sees a person, the head turns so that their face
-  comes to the middle of the photo. So the camera follows you around, a
-  step every twenty seconds. No model is asked and nothing is sent
-  anywhere for it.
+  comes to the middle of the photo. So the camera follows you around. No
+  model is asked and nothing is sent anywhere for it.
+- While somebody is in view the looks come about every seven seconds:
+  three in each twenty, and for twenty seconds after you were last seen.
+  An empty room is looked at every twenty seconds as before. A line
+  `ROBOT_WATCH_QUICK=1` in `~/robot/.env` keeps it at twenty seconds
+  always (`2`: every ten).
 - No face is detected: YOLOE gives the outline box of the whole person,
   and the face is taken to be in the middle of that box from side to side
   and a quarter of its width below its top. That is about right for
@@ -2005,6 +2009,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_WATCH_YOLOE_CONFIDENCE` | The score from which YOLOE's look counts a person, in place of 0.2. In `.env`. |
 | `ROBOT_WATCH_FOLLOW` | `no` (or `off`, `0`, `false`): YOLOE's looks leave the head alone. Without it, the head turns to whoever a look sees and back to straight ahead once nobody has been seen for a minute. In `.env`. |
 | `ROBOT_WATCH_AIM` | `middle`: the head turns to the middle of the person a look sees. Without it, to their face, as judged from the box around them. In `.env`. |
+| `ROBOT_WATCH_QUICK` | How many looks each twenty seconds have while somebody is in view and the head follows: `3` (the default, one about every seven seconds), `2` or `1` (every twenty seconds, as when nobody is there). In `.env`. |
 | `ROBOT_WATCH_YOLOE_MODEL` | Another model file for YOLOE, in place of `~/robot-data/yoloe/person.onnx`. |
 | `ROBOT_WATCH_DIR` | Where the watch keeps its photo, in place of `/tmp/robot-watch`. |
 | `ROBOT_AUTOSTART_WAIT` | How many seconds the start with the Pi waits for the network and the clock, in place of 180. |
