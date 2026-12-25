@@ -34,7 +34,7 @@ class WatchCase(unittest.TestCase):
         # one the owner's watch has started. The detector is the default one
         # unless a test chooses.
         patch = mock.patch.dict(os.environ, {watch.WORK_ENV: str(self.work), watch.CHAT_ENV: "",
-                                             watch.DETECTOR_ENV: ""})
+                                             watch.DETECTOR_ENV: "", watch.FOLLOW_ENV: ""})
         patch.start()
         self.addCleanup(patch.stop)
         self.chat_is_running = False
@@ -1171,6 +1171,213 @@ class TheDetector(WatchCase):
             os.environ.pop(watch.DETECTOR_ENV)  # not set by hand: only the file names it
             self.assertEqual(watch.main(["status"]), 0)
         self.assertIn("It looks with YOLOE on the Pi itself", printed.getvalue())
+
+
+class FakeHead:
+    """robot.head as the watch uses it: what was asked of it, and where it
+    then points."""
+
+    def __init__(self):
+        self.there = True
+        self.at = {"pan": 0.0, "tilt": 0.0}
+        self.asked = []
+        self.fails = None
+
+    def available(self):
+        return self.there
+
+    def pointing(self, wait=None):
+        self.asked.append(("pointing", wait))
+        return dict(self.at)
+
+    def look_towards(self, right, up, speed=None, wait=None):
+        if self.fails:
+            raise self.fails
+        self.asked.append(("towards", round(right, 1), round(up, 1), speed, wait))
+        self.at = {"pan": self.at["pan"] + right, "tilt": self.at["tilt"] + up}
+        return dict(self.at)
+
+    def look_ahead(self, speed=None, wait=None):
+        self.asked.append(("ahead", speed, wait))
+        self.at = {"pan": 0.0, "tilt": 0.0}
+        return dict(self.at)
+
+
+class TheHeadFollows(WatchCase):
+    """With YOLOE and a head whose servos are tuned, a look turns the head to
+    the person it saw, and back to straight ahead once nobody is there."""
+
+    # A photo of 640 x 360 seen 55.4 degrees across has a focal length of
+    # 609.6 pixels. The box's middle is at 520,180: 200 pixels to the right.
+    RIGHT = "PERSON (YOLOE 0.87) at 420,80 to 620,280 of 640x360"
+    MIDDLE = "PERSON (YOLOE 0.87) at 300,100 to 350,270 of 640x360"  # 5 pixels off
+    NOBODY = "NOBODY (YOLOE 0.02)"
+    TURNED = "; the head turned to pan +18, tilt +0"
+
+    def setUp(self):
+        super().setUp()
+        self.head = FakeHead()
+        for patch in (mock.patch.object(watch, "head", self.head),
+                      mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"})):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def moves(self):
+        return [call for call in self.head.asked if call[0] != "pointing"]
+
+    def test_where_the_person_is_seen_from_the_middle_of_the_photo(self):
+        right, up = watch.person_at(self.RIGHT)
+        self.assertAlmostEqual(right, 18.17, places=2)
+        self.assertAlmostEqual(up, 0.0, places=6)
+        # Up and to the left: the middle at 70,50 is 250 pixels left and 130 up.
+        right, up = watch.person_at("PERSON (YOLOE 0.4) at 20,0 to 120,100 of 640x360")
+        self.assertAlmostEqual(right, -22.30, places=2)
+        self.assertAlmostEqual(up, 12.04, places=2)
+        # A larger photo of the same view: the same angles.
+        right, up = watch.person_at("PERSON (YOLOE 0.4) at 840,160 to 1240,560 of 1280x720")
+        self.assertAlmostEqual(right, 18.17, places=2)
+        self.assertAlmostEqual(up, 0.0, places=6)
+
+    def test_an_answer_that_does_not_say_where_is_nobody_to_turn_to(self):
+        for answer in ("PERSON", "PERSON (YOLOE 0.87)", self.NOBODY,
+                       "PERSON (YOLOE 0.87) at 300,100 to 200,270 of 640x360",
+                       "PERSON (YOLOE 0.87) at 0,0 to 700,100 of 640x360",
+                       "PERSON (YOLOE 0.87) at 0,0 to 0,0 of 0x0"):
+            self.assertIsNone(watch.person_at(answer), answer)
+
+    def test_a_person_to_one_side_is_brought_to_the_middle(self):
+        self.on()
+        self.assertEqual(self.look(self.RIGHT),
+                         (True, "person: said 'Let us have a chat' (YOLOE 0.87)" + self.TURNED))
+        self.assertEqual(self.moves(),
+                         [("towards", 18.2, 0.0, watch.FOLLOW_SPEED, watch.FOLLOW_WAIT)])
+        # And again from wherever they are seen at the next look.
+        worked, line = self.look("PERSON (YOLOE 0.80) at 20,0 to 120,100 of 640x360", second=20)
+        self.assertEqual(line, "person, as before (YOLOE 0.80); the head turned to pan -4, tilt +12")
+        self.assertEqual(self.moves()[-1][:3], ("towards", -22.3, 12.0))
+
+    def test_a_person_in_the_middle_is_left_there(self):
+        self.on()
+        self.assertEqual(self.look(self.MIDDLE),
+                         (True, "person: said 'Let us have a chat' (YOLOE 0.87)"))
+        self.assertEqual(self.head.asked, [])
+
+    def test_the_conversation_starts_with_the_camera_on_them(self):
+        self.on()
+        with mock.patch.dict(os.environ, {watch.CHAT_ENV: "JustChat"}):
+            self.assertEqual(self.look(self.RIGHT),
+                             (True, "person: started the chat 'JustChat' (YOLOE 0.87)" + self.TURNED))
+        self.assertEqual(self.chats, [("start", "JustChat")])
+        self.assertEqual(len(self.moves()), 1)
+
+    def test_nobody_for_a_minute_and_it_looks_straight_ahead_again(self):
+        self.on()
+        self.look(self.RIGHT)
+        self.head.asked.clear()
+        self.head.at = {"pan": 31.0, "tilt": -6.0}
+        for minute, second in ((0, 20), (0, 40), (1, 0)):
+            self.look(self.NOBODY, minute=minute, second=second)
+            self.assertEqual(self.moves(), [], (minute, second))
+        # The fourth look in a row without them, a minute after the first.
+        worked, line = self.look(self.NOBODY, minute=1, second=20)
+        self.assertTrue(worked)
+        self.assertTrue(line.endswith("(YOLOE 0.02); the head back to pan +0, tilt +0"), line)
+        self.assertEqual(self.moves(), [("ahead", watch.FOLLOW_SPEED, watch.FOLLOW_WAIT)])
+        # There it stays: the looks after that find it straight ahead.
+        self.look(self.NOBODY, minute=1, second=40)
+        self.assertEqual(len(self.moves()), 1)
+
+    def test_a_look_that_falls_a_second_or_two_short_of_the_minute_still_counts(self):
+        self.head.at = {"pan": 31.0, "tilt": 0.0}
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 56.0), "")
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 57.0),
+                         "; the head back to pan +0, tilt +0")
+
+    def test_a_head_that_looks_straight_ahead_already_is_not_touched(self):
+        asked = []
+        self.head.at = {"pan": 1.5, "tilt": -2.0}
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 300.0,
+                                      turn=lambda needed: asked.append("turn") or True), "")
+        # Nor is a robot that listens asked for its microphone for nothing.
+        self.assertEqual((self.moves(), asked), ([], []))
+
+    def test_the_microphone_is_asked_for_before_the_move_and_given_back_after(self):
+        order = []
+
+        def turn(needed):
+            order.append(("turn", needed()))
+            return True
+
+        def towards(right, up, speed=None, wait=None):
+            order.append("move")
+            return {"pan": right, "tilt": up}
+
+        with mock.patch.object(self.head, "look_towards", towards), \
+                mock.patch.object(watch.turns, "done", lambda: order.append("done")):
+            self.assertEqual(watch.follow(self.RIGHT, watch.PERSON, 0.0, turn=turn), self.TURNED)
+        self.assertEqual(order, [("turn", True), "move", "done"])
+
+    def test_while_somebody_is_speaking_the_head_stays_where_it_is(self):
+        gave_back = []
+        with mock.patch.object(watch.turns, "done", lambda: gave_back.append(True)):
+            said = watch.follow(self.RIGHT, watch.PERSON, 0.0, turn=lambda needed: False)
+        self.assertEqual(said, "; the head stays: the microphone is in use")
+        self.assertEqual((self.moves(), gave_back), ([], [True]))
+
+    def test_the_setting_that_leaves_the_head_alone(self):
+        self.on()
+        for word in ("no", " OFF ", "0", "false"):
+            with mock.patch.dict(os.environ, {watch.FOLLOW_ENV: word}):
+                self.assertFalse(watch.following(), word)
+                self.assertNotIn("head", self.look(self.RIGHT)[1])
+                self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 300.0), "")
+        self.assertEqual(self.head.asked, [])
+        for word in ("", "yes", "on"):
+            with mock.patch.dict(os.environ, {watch.FOLLOW_ENV: word}):
+                self.assertTrue(watch.following(), word)
+
+    def test_without_a_head_nothing_is_turned_and_nothing_is_said_of_one(self):
+        self.on()
+        self.head.there = False
+        self.assertEqual(self.look(self.RIGHT),
+                         (True, "person: said 'Let us have a chat' (YOLOE 0.87)"))
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 300.0), "")
+        self.assertEqual(self.head.asked, [])
+
+    def test_the_models_looks_turn_nothing(self):
+        self.on()
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "api"}):
+            self.assertNotIn("head", self.look(self.RIGHT)[1])
+            self.head.at = {"pan": 31.0, "tilt": 0.0}
+            self.assertEqual(watch.follow("NOBODY", watch.NOBODY, 300.0), "")
+        self.assertEqual(self.head.asked, [])
+
+    def test_a_head_that_cannot_be_turned_costs_no_look(self):
+        from robot import head
+
+        self.on()
+        self.head.fails = head.HeadBusy("another program has the head and is\nstill using it")
+        self.assertEqual(self.look(self.RIGHT),
+                         (True, "person: said 'Let us have a chat' (YOLOE 0.87); the head was "
+                                "not turned: another program has the head and is still using it"))
+        self.assertEqual(self.said, ["Let us have a chat"])
+        self.assertEqual(watch.read_state(self.datadir)["seen"], "person")
+
+    def test_the_status_says_that_the_head_follows_or_that_it_is_left_alone(self):
+        from robot import yoloe
+
+        self.on()
+        with mock.patch.object(yoloe, "problem", lambda model=None: ""):
+            told = watch.status(self.datadir, timer=self.timer)
+            self.assertIn("The head turns to whoever a look sees, and back to straight ahead "
+                          "once nobody has been seen for 1 minute (ROBOT_WATCH_FOLLOW=no in "
+                          "~/robot/.env: the looks leave it alone).", told)
+            with mock.patch.dict(os.environ, {watch.FOLLOW_ENV: "no"}):
+                told = watch.status(self.datadir, timer=self.timer)
+            self.assertIn("The looks leave the head alone (ROBOT_WATCH_FOLLOW says so).", told)
+            self.head.there = False
+            told = watch.status(self.datadir, timer=self.timer)
+        self.assertFalse(any("head" in line for line in told), told)
 
 
 class TheTicks(WatchCase):

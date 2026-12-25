@@ -970,6 +970,74 @@ def head_position(tool_input: dict = None) -> str:
             "is up.")
 
 
+# ---- For a program that turns the head by what its camera sees --------------
+
+def aim_at(pan: float, tilt: float, right: float, up: float) -> tuple:
+    """Where the head must point to look straight at what its camera now sees
+    `right` degrees to the right of the middle of its picture and `up`
+    degrees above it: (pan, tilt) in degrees, from the (pan, tilt) it has
+    now. For a camera on a pan axis that stands upright with the tilt axis
+    across it: looking up or down, a turn of pan moves the middle of the
+    picture sideways by less than itself, and what is off to one side stands
+    a little lower or higher than it looks."""
+    across, above = math.tan(math.radians(right)), math.tan(math.radians(up))
+    lean = math.radians(tilt)
+    ahead = math.cos(lean) - above * math.sin(lean)
+    height = above * math.cos(lean) + math.sin(lean)
+    return (pan + math.degrees(math.atan2(across, ahead)),
+            math.degrees(math.atan2(height, math.hypot(across, ahead))))
+
+
+def pointing(wait: float = LOCK_WAIT_SECONDS) -> dict:
+    """Where the head points, as far as that is known: {"pan": degrees,
+    "tilt": degrees} for its tuned servos, and None for one that nothing has
+    been sent to. After the board was off it is where the servo was last
+    sent. Moves nothing."""
+    parts = _head()
+    with open_bus(wait) as bus:
+        board = ready_board(bus)
+        found = {}
+        for name, servo in parts.items():
+            us = where(board, servo)[0]
+            found[name] = None if us is None else servo.degrees_of(us)
+    return found
+
+
+def look_towards(right: float, up: float, speed: float = DEFAULT_SPEED,
+                 wait: float = LOCK_WAIT_SECONDS) -> dict:
+    """Turn the head so that what its camera sees `right` degrees to the right
+    of the middle of its picture and `up` degrees above it comes to the middle
+    (aim_at), as far as the servos' limits let it. A servo that nothing has
+    been sent to yet is taken to stand at 0. Returns where the head was sent,
+    as pointing() gives it. A move like any other: through move(), every
+    pulse inside the limits."""
+    parts = _head()
+    with open_bus(wait) as bus:
+        board = ready_board(bus)
+        now = {}
+        for name in (PAN, TILT):
+            us = where(board, parts[name])[0] if name in parts else None
+            now[name] = 0.0 if us is None else parts[name].degrees_of(us)
+        wanted = dict(zip((PAN, TILT), aim_at(now[PAN], now[TILT], right, up)))
+        targets = {servo: aim(servo, wanted[name])[0] for name, servo in parts.items()}
+        move(board, targets, speed)
+        return {servo.name: servo.degrees_of(us) for servo, us in targets.items()}
+
+
+def look_ahead(speed: float = DEFAULT_SPEED, wait: float = LOCK_WAIT_SECONDS) -> dict:
+    """The head back to straight ahead, 0 and 0: each of its tuned servos
+    whose place is known. Returns where those were sent, as pointing() gives
+    it: nothing for a head of which nothing is known."""
+    parts = _head()
+    with open_bus(wait) as bus:
+        board = ready_board(bus)
+        targets = {servo: servo.held_in(servo.centre_us) for servo in parts.values()
+                   if where(board, servo)[0] is not None}
+        if targets:
+            move(board, targets, speed)
+        return {servo.name: servo.degrees_of(us) for servo, us in targets.items()}
+
+
 def _load_env() -> None:
     """The checkout's .env, the file robot.main reads, where the two settings
     of the head may be. The command line works without it, and without the

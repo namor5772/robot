@@ -88,8 +88,9 @@ was tried and how, what failed and why, and the owner's decisions.
   seconds", "Every twenty seconds", what a look costs. "The camera's turn": on a
   Pi 3 a photo ends the microphone's recording, so the look and the ear
   take turns; and why that board still loses the webcam until it is
-  restarted. "What the first two days cost": the looks and the
-  conversations, part by part.
+  restarted. "The head follows": YOLOE's looks turn the head to whoever
+  they see (2026-12-25). "What the first two days cost": the looks and
+  the conversations, part by part.
 - `docs/claude/interface.md`: "The windowed interface". "A run and the
   screen", "The screen and the keys", "The windows", "Starting by itself"
   (the autostart, and how to tell which code a running interface has),
@@ -335,7 +336,13 @@ show the user the output. The user does not want to be asked to test things.
   API's paid runs), whatever else runs, and speaks when the microphone
   and the speakers are free. A check that uses the camera or the speakers
   keeps clear of the first 5 s of each twenty; switching the watch off is the
-  owner's to do or to ask for.
+  owner's to do or to ask for. Since 2026-12-25 a look of YOLOE's also
+  TURNS THE HEAD: to a person it sees, and back to straight ahead after a
+  minute of nobody ("The watch", "The head follows"). So the head moves
+  by itself, and a check that moves it or measures through the camera is
+  disturbed every twenty seconds while somebody is in view. The looks read
+  `~/robot/.env` (`ROBOT_WATCH_FOLLOW=no`): a check cannot switch that
+  off for itself.
 - Four busy cores take the Pi past 80 degrees in minutes, and under a
   load that lasts programs crash: four of the owner's looks did during a
   check on 2026-12-10, one with two cores at 75 degrees (see "Target

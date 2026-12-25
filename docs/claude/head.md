@@ -1035,7 +1035,29 @@ program over the plan's first suggestion, a skill with `i2cset`.
   - `editor.TOOL_NAMES` and `watch.BLOCKED_TOOLS` have both. The saved
     instructions `Zero state chat` and `Watch` on the Pi do not block
     them: as with `web_fetch`, that is for the owner to ask for.
-- Tests: `tests/test_head.py`, 128 since 2026-12-25 (125 before), with a
+- For a program that turns the head by what its camera sees, since
+  2026-12-25, when the owner asked for the watch's looks to follow a
+  person (see "The watch", "The head follows", for the whole of it):
+  - `aim_at(pan, tilt, right, up)`: where the head must point to look
+    straight at what the camera now sees `right` degrees to the right of
+    its picture's middle and `up` degrees above it. The geometry of a pan
+    axis that stands upright with the tilt axis across it. Level, pan
+    turns by `right`; looking 40 degrees up it must turn 13 for 10.
+  - `pointing(wait)`: `{"pan": degrees, "tilt": degrees}`, None for a
+    servo nothing was sent to. It moves nothing.
+  - `look_towards(right, up, speed, wait)`: `aim_at` and the move, as far
+    as the limits let it. A servo nothing was sent to is taken to stand
+    at 0, and goes there at once, as in any first move.
+  - `look_ahead(speed, wait)`: to 0 and 0, each servo whose place is
+    known.
+  - All through `move()`, so every pulse is inside the servo's limits.
+    `wait` is how long to wait for a bus another program has: the watch
+    gives it 2 s and then leaves the head for the next look.
+  - After the power was off they go on from where a servo was last sent,
+    as every move does: a head turned by hand meanwhile goes back there
+    first (see "Tuning a servo").
+- Tests: `tests/test_head.py`, 140 since the following was added on
+  2026-12-25 (128 that morning, 125 before), with a
   stand-in chip that behaves as
   the data sheet says (the prescaler refused while awake, auto-increment,
   the registers for all channels). `tests/__init__.py` sets
@@ -1045,7 +1067,9 @@ program over the plan's first suggestion, a skill with `i2cset`.
   window look at its last rows after End or a letter now: the list is two
   rows longer and they were below the fold.
 - Not built: a speed for `move_head`; nodding and shaking the head as one
-  call; turning by a place in a photo (below).
+  call; turning by a place in a photo as a tool of the model's (below).
+  The watch does turn by a place in a photo since 2026-12-25, with no
+  model in it: `look_towards`, above.
 
 ### Tuning a servo
 

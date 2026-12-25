@@ -37,7 +37,8 @@ What it can do, in short:
   instruction and listening, with no screen and no keyboard.
 - **Watching.** Switched on, it looks through its camera every twenty seconds
   (with YOLOE on the Pi itself; once a minute when the looks are the API's)
-  and starts a spoken conversation with whoever comes into view.
+  and starts a spoken conversation with whoever comes into view. With
+  YOLOE its head turns to follow them.
 
 ## Contents
 
@@ -402,6 +403,26 @@ The conversation it starts:
   conversation at the next look that sees you.
 - `watch.sh off` ends a conversation the watch started, along with the
   looks.
+
+The head follows (with YOLOE's looks, and a head whose servos are tuned:
+see "Turning the head"):
+
+- At every look that sees a person, the head turns so that the middle of
+  that person comes to the middle of the photo. So the camera follows you
+  around, a step every twenty seconds. No model is asked and nothing is
+  sent anywhere for it.
+- Within 3 degrees of the middle it stays put. With several people in view
+  it turns to the one YOLOE is surest of.
+- When nobody has been seen for a minute, it turns back to straight ahead.
+- It turns slowly. A robot that is listening closes its microphone for the
+  moment of the move (the listening light goes out), so that it does not
+  hear its own servos, and while you are speaking it does not move at all.
+- The look's line says what was done, in `journalctl -u robot-watch` and
+  `watch.sh status`: `person, as before (YOLOE 0.87); the head turned to
+  pan +18, tilt +0`.
+- A line `ROBOT_WATCH_FOLLOW=no` in `~/robot/.env` leaves the head alone.
+  Do that, or `watch.sh off`, before you put your hands on the head: with
+  the watch on it moves by itself.
 
 What it costs and leaves behind:
 
@@ -1560,6 +1581,12 @@ look left, to look up a little, or to look around the room and say what it
 sees. An instruction that should leave the head alone blocks the two (see
 "Switching tools off for one instruction").
 
+The watch turns the head as well, by itself and without any model: with
+YOLOE's looks it follows whoever is in view, and turns back to straight
+ahead when nobody is (see "Watching", "The head follows"). So a head the
+robot has turned for you is turned back to you, or to straight ahead,
+within a minute or so, while the watch is on.
+
 ### Hands-free
 
 With hands-free on (see "Starting a chat") the robot listens whenever it
@@ -1970,6 +1997,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_WATCH_CHAT` | The instruction of the conversation the watch starts, in place of `JustChat`; set but empty, it starts none. In `.env`. |
 | `ROBOT_WATCH_DETECTOR` | What the watch's looks use: `yoloe`, YOLOE on the Pi itself, or `api`, the instruction `Watch` (the default). In `.env`. It also sets how often the watch looks (every twenty seconds with YOLOE, once a minute with the API) and how soon it ends a conversation nobody is left in (after a minute, or three). |
 | `ROBOT_WATCH_YOLOE_CONFIDENCE` | The score from which YOLOE's look counts a person, in place of 0.2. In `.env`. |
+| `ROBOT_WATCH_FOLLOW` | `no` (or `off`, `0`, `false`): YOLOE's looks leave the head alone. Without it, the head turns to whoever a look sees and back to straight ahead once nobody has been seen for a minute. In `.env`. |
 | `ROBOT_WATCH_YOLOE_MODEL` | Another model file for YOLOE, in place of `~/robot-data/yoloe/person.onnx`. |
 | `ROBOT_WATCH_DIR` | Where the watch keeps its photo, in place of `/tmp/robot-watch`. |
 | `ROBOT_AUTOSTART_WAIT` | How many seconds the start with the Pi waits for the network and the clock, in place of 180. |

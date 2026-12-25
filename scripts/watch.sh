@@ -23,6 +23,10 @@
 # in use. ROBOT_WATCH_CHAT in ~/robot/.env names another instruction for the
 # conversation; set but empty, there is none, and the watch says "Let us have
 # a chat" when somebody comes into view.
+#
+# With YOLOE and a head whose servos are tuned, each look also turns the head:
+# to the person it sees, and back to straight ahead when nobody has been seen
+# for a minute. ROBOT_WATCH_FOLLOW=no in ~/robot/.env leaves the head alone.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

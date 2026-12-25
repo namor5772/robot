@@ -6,7 +6,8 @@ open-vocabulary detector. scripts/yoloe_export.py makes, on a PC, an ONNX file
 of it that looks for one thing, "person"; this module runs that file with
 onnxruntime. No PyTorch, no Ultralytics, no network and no cost.
 
-    python -m robot.yoloe PHOTO              PERSON or NOBODY, and the best score
+    python -m robot.yoloe PHOTO              PERSON or NOBODY and the best score,
+                                             and for a person where they are
     python -m robot.yoloe PHOTO --details    every person found, and the times
 
 numpy, Pillow and onnxruntime (requirements-yoloe.txt) are imported here
@@ -49,6 +50,7 @@ class Found(NamedTuple):
     people: list  # (score, (x1, y1, x2, y2) in the photo's pixels) at FLOOR or above, best first
     load_seconds: float  # reading the model
     run_seconds: float  # the photo through it
+    size: tuple = (0, 0)  # the photo's (width, height) in pixels; (0, 0) where not known
 
 
 def model_path() -> Path:
@@ -177,13 +179,21 @@ def find_people(photo, model=None, threads: int = THREADS) -> Found:
                          "not (1, boxes, 6 or more)")
     best, people = people_in(output[0], person_classes(meta.get("names", "")), scale,
                              offset, size)
-    return Found(best, people, loaded - started, time.perf_counter() - loaded)
+    return Found(best, people, loaded - started, time.perf_counter() - loaded, size)
 
 
 def answer(found: Found, minimum: float) -> str:
-    """The one line the watch reads: the word, and the best score."""
+    """The one line the watch reads: the word and the best score. For a
+    person it goes on with where the best one is in the photo and how large
+    the photo is ("PERSON (YOLOE 0.87) at 212,40 to 420,360 of 640x360"):
+    that is what the head turns to (watch.follow)."""
     word = "PERSON" if found.best >= minimum else "NOBODY"
-    return f"{word} (YOLOE {found.best:.2f})"
+    line = f"{word} (YOLOE {found.best:.2f})"
+    width, height = found.size
+    if word == "PERSON" and found.people and width > 0 and height > 0:
+        x1, y1, x2, y2 = found.people[0][1]
+        line += f" at {x1},{y1} to {x2},{y2} of {width}x{height}"
+    return line
 
 
 def main(argv=None) -> int:

@@ -25,10 +25,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `robot/head.py`: the head (see "The head"): the PCA9685 servo board on
   the kernel's `/dev/i2c-1`, a servo's figures and the file that keeps
   them, a move, the command line that tries and tunes the servos
-  (`scripts/head.sh` calls it), and the tools `move_head` and
-  `head_position`. Standard library only; `fcntl` is imported where the
-  bus is opened, nowhere else. Written on 2026-12-21; on the Pi since
-  2026-12-23, where no servo board has answered it yet.
+  (`scripts/head.sh` calls it), the tools `move_head` and
+  `head_position`, and what the watch turns the head with
+  (`look_towards`, `look_ahead`). Standard library only; `fcntl` is
+  imported where the bus is opened, nowhere else. Written on 2026-12-21;
+  on the Pi since 2026-12-23, and both servos tuned since 2026-12-25.
 - `robot/memory.py`: what the robot remembers from one run to the next,
   the call that does the remembering, which gives changes that are made
   here, and the call that shortens a memory past its budget (see
@@ -37,9 +38,12 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   ask for in place of the built-in one, and the tool that writes them (see
   "System prompts"). Standard library only.
 - `robot/watch.py`: the watch (see "The watch"): one look, the switch, and
-  the instruction and prompt it makes. `scripts/watch.sh` calls it.
+  the instruction and prompt it makes; since 2026-12-25 also the head
+  turned to whoever a look of YOLOE's sees (`follow`). `scripts/watch.sh`
+  calls it.
 - `robot/yoloe.py`: the watch's YOLOE detector, with onnxruntime. Only it
-  imports numpy or onnxruntime; Pillow it shares with `image_edit.py`.
+  imports numpy or onnxruntime; Pillow it shares with `image_edit.py`. Its
+  one line says where the person is as well, for the head.
 - `robot/image_edit.py`: the `edit_image` tool's work, with Pillow,
   imported only when an edit runs (see "Editing a picture" in
   `pictures.md`).

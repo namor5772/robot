@@ -35,11 +35,17 @@ be looked at afterwards.
 A look is made whatever else is running. Only the sentence waits: while the
 microphone or the speakers are in use it is held back, so that a robot that
 listens does not hear the watch, and it is said at the first look after that.
+
+Where the robot has a head whose servos are tuned, YOLOE's looks turn it
+(`follow`): a person away from the middle of the photo is brought to the
+middle, and when nobody has been seen for as long as ends a conversation it
+goes back to straight ahead. ROBOT_WATCH_FOLLOW=no leaves the head alone.
 """
 
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -52,7 +58,7 @@ import wave
 from datetime import datetime
 from pathlib import Path
 
-from robot import instructions, system_prompts, turns
+from robot import head, instructions, system_prompts, turns
 from robot.datastore import DataDir, atomic_write_text
 
 REPO = Path(__file__).resolve().parent.parent
@@ -130,6 +136,21 @@ END_SLACK = 3
 # 2026-12-16, after a conversation was ended while they sat talking to it.
 KEPT_FOLDER = "missed"
 KEEP_MISSES = 30
+
+# The head follows whoever YOLOE's looks see (the owner's word, 2026-12-25:
+# "the webcam follows the person around"). YOLOE's answer says where in the
+# photo the best person is; the head's servos bring the middle of that box
+# to the middle of the picture. No model is asked: the look is YOLOE's, the
+# rest is arithmetic and robot/head.py.
+FOLLOW_ENV = "ROBOT_WATCH_FOLLOW"  # no, off, 0 or false: the looks leave the head alone
+# Degrees the webcam sees from left to right, measured on 2026-12-25 from its
+# own frames while the head turned (see "The head" in the notes). For a photo
+# as wide as the camera sees: its 16:9 sizes.
+VIEW_ACROSS = 55.4
+FOLLOW_DEAD = 3.0  # degrees: a person nearer the middle than this is in the middle
+FOLLOW_SPEED = 30.0  # degrees a second: half of what a move of the head usually has
+FOLLOW_WAIT = 2.0  # seconds to wait for a head that another program is moving
+_WHERE = re.compile(r"\bat (\d+),(\d+) to (\d+),(\d+) of (\d+)x(\d+)")
 
 _CHAT_NAME = re.compile(
     r"^" + re.escape(INSTRUCTION) + r"_\d{4}-\d\d-\d\d_\d{6}(_\d+)?\.(json|txt)$")
@@ -501,6 +522,75 @@ def camera_turn(*, needed=turns_needed, busy=recording, sleep=time.sleep,
     return True
 
 
+# ---- the head follows ----
+
+
+def following() -> bool:
+    """Whether the looks may turn the head: yes, unless ROBOT_WATCH_FOLLOW
+    says no."""
+    return os.environ.get(FOLLOW_ENV, "").strip().lower() not in ("no", "off", "0", "false")
+
+
+def person_at(answer: str):
+    """Where the person of an answer is, seen from the middle of the photo:
+    (degrees to the right, degrees up) of the middle of their box. None for
+    an answer that does not say where: YOLOE's does ("PERSON (YOLOE 0.87) at
+    212,40 to 420,360 of 640x360"), the model's is one word."""
+    found = _WHERE.search(answer)
+    if not found:
+        return None
+    x1, y1, x2, y2, width, height = (int(number) for number in found.groups())
+    if not (0 <= x1 < x2 <= width and 0 <= y1 < y2 <= height):
+        return None
+    focal = width / 2 / math.tan(math.radians(VIEW_ACROSS / 2))
+    return (math.degrees(math.atan(((x1 + x2) / 2 - width / 2) / focal)),
+            math.degrees(math.atan((height / 2 - (y1 + y2) / 2) / focal)))
+
+
+def follow(answer: str, seen: str, gone_for: float, *, turn=None) -> str:
+    """Turn the head by what a look of YOLOE's saw, and say so for the look's
+    line ('' where nothing was done). A person away from the middle of the
+    photo is brought to the middle. When nobody has been seen for as long as
+    ends a conversation, the head goes back to straight ahead, so that
+    whoever comes next is seen wherever they come from. Never stops a look.
+
+    A servo is loud right beside the webcam's microphone. So a robot that is
+    listening is asked for the microphone first, as for a photo where that
+    is needed (robot.turns): it closes it for the move, and keeps it while
+    somebody is speaking, in which case the head stays where it is until the
+    next look."""
+    try:
+        if not following() or detector() != YOLOE:
+            return ""
+        wanted = person_at(answer) if seen == PERSON else None
+        home = seen == NOBODY and gone_for >= end_after() - END_SLACK
+        if wanted is None and not home:
+            return ""
+        if wanted is not None and math.hypot(*wanted) < FOLLOW_DEAD:
+            return ""
+        if not head.available():
+            return ""
+        if home:
+            now = head.pointing(wait=FOLLOW_WAIT)
+            if all(angle is None or abs(angle) < FOLLOW_DEAD for angle in now.values()):
+                return ""
+        try:
+            if not (turn or camera_turn)(needed=lambda: True):
+                return "; the head stays: the microphone is in use"
+            if home:
+                went = head.look_ahead(speed=FOLLOW_SPEED, wait=FOLLOW_WAIT)
+            else:
+                went = head.look_towards(*wanted, speed=FOLLOW_SPEED, wait=FOLLOW_WAIT)
+        finally:
+            turns.done()
+    except Exception as error:  # a head that cannot be turned must not cost a look
+        return f"; the head was not turned: {' '.join(str(error).split())[:120]}"
+    places = ", ".join(f"{name} {round(angle) + 0:+d}" for name, angle in went.items())
+    if not places:
+        return ""
+    return f"; the head {'back to' if home else 'turned to'} {places}"
+
+
 def prune_chats(datadir, keep=KEEP_CHATS) -> int:
     """Remove the saved chats of all but the newest looks. A look a minute
     would otherwise leave thousands of files a day; their cost lines stay in
@@ -818,6 +908,8 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
     # was there, and so still owes its sentence. Beside the photo.
     ended_note = work / "chat_ended.txt"
     moment = now or datetime.now()
+    # The head first: whoever is greeted next has the camera on them.
+    more += follow(answer, seen, _nobody_for(work, seen, moment))
     # Seconds since the conversation heard the person speak, when that was
     # within the time that ends it: they are talking to the robot, so they
     # are there, whatever the camera saw (the owner's word, 2026-12-16).
@@ -961,6 +1053,14 @@ def detector_lines() -> list:
     trouble = yoloe.problem()
     if trouble:
         lines.append(f"note: YOLOE cannot look: {trouble}.")
+    if head.available():
+        if following():
+            lines.append("The head turns to whoever a look sees, and back to straight ahead "
+                         f"once nobody has been seen for {minutes} minute"
+                         f"{'s' if minutes != 1 else ''} ({FOLLOW_ENV}=no in ~/robot/.env: "
+                         "the looks leave it alone).")
+        else:
+            lines.append(f"The looks leave the head alone ({FOLLOW_ENV} says so).")
     return lines
 
 

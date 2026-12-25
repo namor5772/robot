@@ -909,3 +909,17 @@ Read from the Pi that morning, and from the code.
   The limits are the same places and now read -95 to +76 and -18 to +70
   degrees. See "The head", "Tuned through the camera, 2026-12-25", from
   "Tilt's lower limit, looked at by the owner" on.
+- 2026-12-25, towards noon, on the desktop: the owner asked for the
+  webcam to follow a person, with YOLOE and no model: "Whenever the
+  camera takes a photo (every 20sec) if it identifies a person, I would
+  like the pan and tilt servos to move the head/webcam) so that the
+  centre of the person is in the YOLO photo." Built that day:
+  `yoloe.answer` says where the best person is in the photo,
+  `watch.follow` turns the head to them at every look (and back to
+  straight ahead after a minute of nobody, a session's choice), through
+  `head.look_towards` and `head.look_ahead`, slowly, with the listening
+  ear's microphone closed for the move. `ROBOT_WATCH_FOLLOW=no` in
+  `.env` leaves the head alone. 2,361 tests (171 skipped on the
+  desktop). Tried on the Pi in a scratch copy before the push, and on
+  the real head with a made-up person 15 degrees right and 5 up: it
+  went there and back. See "The watch", "The head follows".

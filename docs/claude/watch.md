@@ -683,6 +683,95 @@ the code for them stays, for a `dwc_otg` board without that setting.
   skipped, and the ear that gives the microphone up, not in mid-speech,
   and opens it again.
 
+## The head follows
+
+Since 2026-12-25, at the owner's word, on the day both servos were tuned:
+"I assume this just needs to use the current YOLO etc but no explicit
+Anthropic API's. Whenever the camera takes a photo (every 20sec) if it
+identifies a person, I would like the pan and tilt servos to move the
+head/webcam) so that the centre of the person is in the YOLO photo. (ie.
+the webcam follows the person around)". No model is asked: a look of
+YOLOE's, some arithmetic, and `robot/head.py`.
+
+- YOLOE's line says where. `answer` in `yoloe.py` goes on, for a person,
+  with the best one's box and the photo's size: `PERSON (YOLOE 0.87) at
+  212,40 to 420,360 of 640x360`. `Found` carries the photo's size for it.
+  Nothing reads that line but the watch (`verdict` takes its word,
+  `_aside` its score), and the model's one word says no place.
+- `watch.person_at` makes of it the angles of the box's middle from the
+  photo's middle, to the right and up: `atan(pixels / focal)`, the focal
+  length from the photo's width and the 55.4 degrees the webcam sees
+  across (`VIEW_ACROSS`, measured on 2026-12-25: "The head", "Tuned
+  through the camera"). That is 609.6 pixels for the watch's 640 x 360.
+  It holds for a photo as wide as the camera sees, which its 16:9 sizes
+  are; a 4:3 size (`ROBOT_WATCH_SIZE`) was not looked at.
+- `watch.follow`, called by `look` once the answer is clear and before
+  anything is said or started, so that a conversation begins with the
+  camera on the person:
+  - A person whose middle is 3 degrees or more from the photo's middle
+    (`FOLLOW_DEAD`): `head.look_towards(right, up)`. Nearer than that
+    they are in the middle. Pan alone comes back to a place within 1.3
+    degrees, and a head that twitches at every look is worse than one
+    that is 2 degrees off.
+  - Nobody for as long as ends a conversation (a minute with YOLOE, less
+    its 3 s of slack; the same count, `_nobody_for`): `head.look_ahead()`,
+    where the head points 3 degrees or more away from straight ahead. A
+    head left looking to one side does not see who comes in from the
+    other, and the watch would greet nobody. A session's choice, told to
+    the owner: they had asked for the following alone.
+  - Slowly: 30 degrees a second (`FOLLOW_SPEED`), half the usual. The kit
+    sits on tape (see "The head").
+  - The best-scored person where there are several. The middle of the
+    box, as asked: for somebody whose legs the desk hides that is about
+    their chest, not their face.
+  - Only YOLOE's looks: the model's answer says no place. Only where
+    `head.available()`: a tuned servo and a board that answers. And not
+    with `ROBOT_WATCH_FOLLOW=no` (or `off`, `0`, `false`) in
+    `~/robot/.env`, which every look reads.
+  - It never costs a look. Whatever goes wrong with the head is a few
+    words at the end of the look's line.
+- The microphone. The webcam is on the head and its microphone right
+  beside the servos, and a hands-free conversation of the watch's own is
+  usually listening when a look comes. So the move takes the microphone's
+  turn, with what "The camera's turn" built for a Pi 3's photos: `follow`
+  calls `camera_turn(needed=lambda: True)`, which writes the file; the
+  ear closes its microphone if nobody is speaking (the listening light
+  goes out); the head moves; `turns.done()` removes the file and the ear
+  opens the microphone again. While somebody speaks the ear keeps it, the
+  turn is given up after 4 s, and the head stays: `the head stays: the
+  microphone is in use`. The file is asked for only when the head is
+  really going to move. A move is under a second and a half, and an ear
+  looks at nothing for its first second after reopening.
+- In `head.py` (see "The code" in "The head"): `aim_at`, `pointing`,
+  `look_towards`, `look_ahead`. `aim_at` is the geometry of a pan axis
+  with a tilt axis across it: looking up or down, pan has to turn further
+  for the same place in the picture (40 degrees up, 13 degrees of pan for
+  10 in the picture).
+- The look's line ends with what was done: `person: started the chat
+  'JustChat' (YOLOE 0.87); the head turned to pan +18, tilt +0`, or `...;
+  the head back to pan +0, tilt +0`. `watch.sh status` says that the head
+  follows, or that the looks leave it alone.
+- Tests: 15 in `tests/test_watch.py` (`TheHeadFollows`, with a stand-in
+  for `robot.head`), 12 in `tests/test_head.py` (`ForAProgramThatLooks`,
+  on the stand-in chip), 2 in `tests/test_yoloe.py`. The watch's other
+  tests have no head (`ROBOT_HEAD_BUS=none`) and are as they were.
+- Tried on the Pi on 2026-12-25 before it was pushed, in a scratch copy
+  (`/tmp/robot-try`): the three test files (297 tests, the detector's
+  among them, which the desktop skips), the real detector on the watch's
+  own last photo, and `watch.follow` on the real head with a made-up line
+  for a person 15 degrees right and 5 up. The head went there in 1.1 s
+  (`the head turned to pan +15, tilt +5`) and the camera saw it turn 14.9
+  and 4.6 degrees. With a made-up minute of nobody it went back, to
+  within 0.3 degrees of where it had been. The file that asks for the
+  microphone was gone after each.
+- What follows from it for a session: with the watch on, the head moves
+  by itself whenever somebody is in view. A check that moves the head, or
+  measures through the camera, has it turned under it every twenty
+  seconds; the timer's looks read `~/robot/.env`, so a check cannot
+  switch that off for itself (`CLAUDE.md`, "Running and testing"). And
+  for the owner: `watch.sh off`, or the line in `.env`, before putting
+  their hands on the head.
+
 ## What it waits for
 
 - It looks every minute (every twenty seconds with YOLOE since 2026-12-11)

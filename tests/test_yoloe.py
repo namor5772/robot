@@ -164,6 +164,19 @@ class TheModelsAnswer(unittest.TestCase):
         self.assertEqual(yoloe.answer(found(0.399), 0.4), "NOBODY (YOLOE 0.40)")
         self.assertEqual(yoloe.answer(found(0.0), 0.4), "NOBODY (YOLOE 0.00)")
 
+    def test_for_a_person_the_line_says_where_the_best_one_is_and_how_large_the_photo(self):
+        people = [(0.87, (212, 40, 420, 360)), (0.31, (0, 0, 90, 200))]
+        seen = yoloe.Found(0.87, people, 0.1, 0.5, (640, 360))
+        self.assertEqual(yoloe.answer(seen, 0.2),
+                         "PERSON (YOLOE 0.87) at 212,40 to 420,360 of 640x360")
+        # Nobody is nowhere, whatever was found below the score that counts.
+        self.assertEqual(yoloe.answer(seen, 0.9), "NOBODY (YOLOE 0.87)")
+        # A photo whose size is not known says no place: nothing can be told from it.
+        self.assertEqual(yoloe.answer(yoloe.Found(0.87, people, 0.1, 0.5), 0.2),
+                         "PERSON (YOLOE 0.87)")
+        self.assertEqual(yoloe.answer(yoloe.Found(0.87, [], 0.1, 0.5, (640, 360)), 0.2),
+                         "PERSON (YOLOE 0.87)")
+
 
 class FakeSession:
     """onnxruntime.InferenceSession, for the export's kind of model."""
@@ -225,6 +238,9 @@ class FindingPeople(Folder):
             found = yoloe.find_people(self.photo, self.model, threads=2)
         self.assertEqual(found.best, self.numpy.float32(0.83).item())
         self.assertEqual(found.people, [(found.best, (10, 10, 110, 210))])
+        self.assertEqual(found.size, (640, 360))
+        self.assertEqual(yoloe.answer(found, 0.2),
+                         "PERSON (YOLOE 0.83) at 10,10 to 110,210 of 640x360")
         session = FakeSession.made[0]
         self.assertEqual(session.path, str(self.model))
         self.assertEqual(session.options.intra_op_num_threads, 2)
@@ -289,6 +305,11 @@ class TheCommandLine(Folder):
     def test_one_line_the_word_and_the_best_score(self):
         self.assertEqual(self.run_it(), (0, "PERSON (YOLOE 0.87)\n", ""))
         self.assertEqual(self.asked, (Path("photo.jpg"), None, yoloe.THREADS))
+
+    def test_the_line_says_where_the_person_is_when_the_photos_size_is_known(self):
+        found = self.found._replace(size=(640, 360))
+        self.assertEqual(self.run_it(found=found),
+                         (0, "PERSON (YOLOE 0.87) at 1,2 to 30,40 of 640x360\n", ""))
 
     def test_the_score_to_count_from_can_be_given(self):
         self.assertEqual(self.run_it("--confidence", "0.9")[1], "NOBODY (YOLOE 0.87)\n")

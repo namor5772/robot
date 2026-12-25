@@ -1198,6 +1198,124 @@ class TheTools(HeadCase):
         self.assertIn("'i2cdetect -y 1' should show 40", said)
 
 
+class ForAProgramThatLooks(HeadCase):
+    """aim_at, pointing, look_towards and look_ahead: what the watch turns the
+    head with when a look of its own has seen somebody."""
+
+    def angle(self, name):
+        servo = head.saved_servos()[name]
+        return servo.degrees_of(self.chip.count(servo.channel) * head.US_PER_COUNT)
+
+    def test_level_the_head_turns_by_what_the_camera_sees(self):
+        self.assertEqual(head.aim_at(7, -3, 0, 0), (7.0, -3.0000000000000004))
+        for now, seen, wanted in (((5, 0), (10, 0), (15, 0)), ((5, 0), (0, -8), (5, -8)),
+                                  ((-20, 12), (0, 6), (-20, 18))):
+            pan, tilt = head.aim_at(*now, *seen)
+            self.assertAlmostEqual(pan, wanted[0], places=6)
+            self.assertAlmostEqual(tilt, wanted[1], places=6)
+
+    def test_looking_up_pan_turns_further_for_the_same_place_in_the_picture(self):
+        pan, tilt = head.aim_at(0, 40, 10, 0)
+        self.assertAlmostEqual(pan, 12.96, places=2)
+        # And what is off to one side stands lower than the middle it is level with.
+        self.assertAlmostEqual(tilt, 39.27, places=2)
+        pan, _ = head.aim_at(0, -40, -10, 0)
+        self.assertAlmostEqual(pan, -12.96, places=2)
+
+    def test_what_the_camera_sees_to_one_side_comes_to_the_middle_slowly(self):
+        self.tune_both()
+        self.run_main("centre")
+        before = self.angle("pan")
+        self.chip.writes.clear()
+        went = head.look_towards(10, 0, speed=30)
+        self.assertAlmostEqual(went["pan"], before + 10, places=2)
+        self.assertAlmostEqual(self.angle("pan"), before + 10, delta=0.3)
+        # To the right is a shorter pulse for this servo, and it went in steps:
+        # ten degrees at thirty a second are 17 of them.
+        sent = self.chip.sent(0)
+        self.assertEqual(len(sent), 17)
+        self.assertEqual(sent, sorted(sent, reverse=True))
+        self.assertAlmostEqual(self.angle("tilt"), 0, delta=0.4)  # tilt had nowhere to go
+
+    def test_up_and_to_the_left_at_once(self):
+        self.tune_both()
+        self.run_main("centre")
+        pan, tilt = head.aim_at(self.angle("pan"), self.angle("tilt"), -12, 9)
+        went = head.look_towards(-12, 9)
+        self.assertAlmostEqual(went["pan"], pan, places=6)
+        self.assertAlmostEqual(went["tilt"], tilt, places=6)
+        # Each servo stands within one step of the chip's of where it was sent:
+        # 4.88 us are half a degree for pan and six tenths for tilt.
+        self.assertAlmostEqual(self.angle("pan"), pan, delta=0.3)
+        self.assertAlmostEqual(self.angle("tilt"), tilt, delta=0.35)
+        self.assertLess(self.angle("pan"), -11)
+        self.assertGreater(self.angle("tilt"), 8)
+
+    def test_a_servo_nothing_was_sent_to_is_taken_to_stand_at_0(self):
+        self.tune_both()
+        went = head.look_towards(-15, 0)
+        self.assertAlmostEqual(went["pan"], -15, places=6)
+        # At once: where it stood was not known. To the left is a longer pulse.
+        self.assertEqual(self.chip.sent(0), [counts(1480 + 150)])
+
+    def test_after_the_power_was_off_it_goes_on_from_where_it_was_last_sent(self):
+        self.tune_both()
+        self.run_main("to", "pan", "30")
+        self.run_main("off")
+        self.assertAlmostEqual(head.pointing()["pan"], 30, delta=0.3)
+        went = head.look_towards(5, 0)
+        self.assertAlmostEqual(went["pan"], 35, delta=0.3)
+
+    def test_it_goes_no_further_than_a_limit(self):
+        self.tune_both()  # tilt may be sent 1200 to 2000 us: 40 degrees down to 60 up
+        self.run_main("to", "tilt", "50")
+        went = head.look_towards(0, 25)
+        self.assertAlmostEqual(went["tilt"], 60, places=6)
+        self.assertEqual(self.chip.count(1), counts(2000))
+        self.assertLessEqual(max(self.chip.sent(1)), counts(2000))
+
+    def test_back_to_straight_ahead(self):
+        self.tune_both()
+        self.run_main("to", "pan", "30")
+        self.run_main("to", "tilt", "-20")
+        self.assertEqual(head.look_ahead(speed=30), {"pan": 0.0, "tilt": 0.0})
+        self.assertEqual((self.chip.count(0), self.chip.count(1)), (counts(1480), counts(1520)))
+
+    def test_straight_ahead_moves_only_a_servo_whose_place_is_known(self):
+        self.tune_both()
+        self.assertEqual(head.look_ahead(), {})
+        self.assertEqual((self.chip.sent(0), self.chip.sent(1)), ([], []))
+        self.run_main("to", "pan", "30")
+        self.chip.writes.clear()
+        self.assertEqual(head.look_ahead(), {"pan": 0.0})
+        self.assertEqual(self.chip.sent(1), [])
+
+    def test_where_it_points_is_told_and_nothing_moves(self):
+        self.tune_both()
+        self.assertEqual(head.pointing(), {"pan": None, "tilt": None})
+        self.run_main("to", "pan", "30")
+        self.chip.writes.clear()
+        now = head.pointing()
+        self.assertAlmostEqual(now["pan"], 30, delta=0.3)
+        self.assertIsNone(now["tilt"])
+        self.assertEqual(self.chip.writes, [])
+
+    def test_a_head_that_was_never_set_up_is_said(self):
+        for ask in (head.pointing, head.look_ahead, lambda: head.look_towards(1, 1)):
+            with self.assertRaisesRegex(head.HeadError, "has not been set up"):
+                ask()
+
+    def test_they_wait_for_the_bus_as_long_as_they_are_told_and_give_it_up(self):
+        self.tune_both()
+        waits = []
+        with mock.patch.object(head, "open_bus", lambda wait=None: waits.append(wait) or self.bus):
+            head.pointing(wait=2)
+            head.look_ahead(wait=3)
+            head.look_towards(0, 0, wait=4)
+        self.assertEqual(waits, [2, 3, 4])
+        self.assertFalse(self.bus.open)
+
+
 class AsTheModelIsOfferedThem(unittest.TestCase):
     def tool(self, name):
         return next(tool for tool in tools.ALL_TOOLS if tool.definition["name"] == name)
