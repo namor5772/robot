@@ -800,6 +800,28 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     the microphone given up for a turn of the head up to three times in
     twenty seconds, for a person who keeps moving.
   - 14 tests (`TheQuickLooks`), with a stand-in clock.
+  - Seen live from 13:34, the owner in view (deployed at 13:32, the
+    Pi's suite 2,383 tests): `13:34:45 person: started the chat
+    'JustChat' (YOLOE 0.90); the head turned to pan +12, tilt +16`,
+    then looks at 13:34:51, :58, 13:35:03, :11 and :16, and so on: 5 to
+    9 seconds apart, three to a tick, for three minutes, about half of
+    them turning the head. After the owner had gone (last seen at
+    13:37:16) the looks went on at :23, :30 and :36, were twenty
+    seconds apart again from 13:37:43, and at 13:38:26 `the head back
+    to pan +0, tilt +0`. 49 to 51 degrees, and no line about voltage.
+  - What had looked like the head tilting too far up was not. At
+    13:37:10 it went to tilt +48, and the next look, six seconds later,
+    saw the person at 0.93 and turned nothing: the judged face was
+    within 3 degrees of the middle there. Somebody standing at the desk
+    has their face that high, and the looks that then saw nobody were
+    them walking away. The earlier guess that the judged face might lie
+    above the real one (the point on what was seen live, below) has
+    nothing for it since.
+  - Whether a servo is heard as speech was looked into, because two
+    conversations in a row ended with a heard "Stop" while the head was
+    moving. It is the owner's way of ending them: 16 of that day's 28
+    conversations of the watch ended with a heard "Stop", 13 of them
+    before a look had ever turned the head.
 - The microphone. The webcam is on the head and its microphone right
   beside the servos, and a hands-free conversation of the watch's own is
   usually listening when a look comes. So the move takes the microphone's
