@@ -141,7 +141,8 @@ The full section, with everything that was measured, is in
   protection. After a start or a load, read `vcgencmd get_throttled`:
   bits 0 and 16 are under-voltage, now and since the start. Bit 16 was
   set once that day, in the first seconds after the power came on; four
-  busy cores did not bring it back.
+  busy cores did not bring it back. On 2026-12-25 it was set at one start
+  of five, the same way, and by no move of the head's servos.
 - The board has four USB ports: the webcam is in one (a keyboard was in
   another until 2026-12-17). The webcam's microphone is the sound card NAMED `B100`. Since
   2026-12-15 the sound comes from one speaker on an I2S amplifier on the

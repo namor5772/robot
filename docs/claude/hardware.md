@@ -57,6 +57,18 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     for at its busiest. What dipped at the start was not found: the
     moment the supply is switched on is a session's guess. A restart
     would say whether every start does it, and was not done unasked.
+  - Not every start does, by what 2026-12-25 told. The owner started
+    the Pi five times that day (07:30, 07:54, 08:06, 10:37 and 12:48).
+    `get_throttled` said `0x0` after each of the first four, through
+    all the sweeps of the head's servos, and `0x50000` after the fifth,
+    with the same two lines at the same place: "Undervoltage detected!"
+    9 s after that start and "Voltage normalised" 2 s later. At all
+    five the servo board had its power from the same supply; at the
+    fifth the watch's first look saw the owner and turned the head in
+    those same seconds (see "The watch", "The head follows"). Which of
+    it dipped the voltage is not known: the dip of 2026-12-24 came with
+    no servo board wired at all. The six moves of the head in the
+    quarter of an hour after it brought no further line.
   - The unit tests, after the deploy of that day's notes (17:42): all
     2,329 pass on this board (4 skipped) in 71 s, 76 with the start of
     Python; 47.7 degrees before and 51.1 after, the flags as they were.

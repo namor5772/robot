@@ -802,6 +802,41 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   look, and a move beside an ear that is listening (the microphone given
   up and opened again, and whether a conversation notices). The owner
   was told what a look's line shows of both.
+- Seen live after that, in the journal, the owner being in the photo:
+  - The owner restarted the Pi at 12:48. The first look of that start
+    saw them (0.91): `started the chat 'JustChat'`, and `the head turned
+    to pan +7, tilt +6`. The first real person followed, the middle of
+    them still the aim. (That line carries 11:56:48: the Pi has no clock
+    of its own, and the look came before the network had given it the
+    time.) Fourteen looks in a row then saw them (0.79 to 0.90) and
+    turned nothing: once in the middle, somebody who sits still stays
+    inside the 3 degrees.
+  - 12:58:06, nobody for a minute and not heard either: `the head back
+    to pan +0, tilt +0`, and the chat was ended. The look before it had
+    found `the microphone in use`: the move was made beside a
+    conversation that was listening, with the microphone's turn.
+  - With the face as the aim, deployed at 12:57 (the Pi's suite: 2,368
+    tests, 4 skipped): 13:02:25 `person: started the chat 'JustChat'
+    (YOLOE 0.92); the head turned to pan +16, tilt +16`; 13:02:46 `to
+    pan +22, tilt +22`; 13:03:04 `to pan +39, tilt +24`; 13:03:23
+    nothing, the face in the middle; three looks that saw nobody (0.11
+    to 0.13) while the conversation heard them (`nobody, but heard 9 s
+    ago: the chat goes on`); 13:04:45 `the head turned to pan +15, tilt
+    +24`. Three moves while a conversation listened, and it went on
+    hearing the person after each.
+  - The first of those, tilt +16, is the rule for a box cut off at the
+    photo's top (16.4 degrees): somebody near enough to fill its height.
+  - What the three looks without anybody show: somebody who steps out
+    of the photo between two looks is not followed, because nobody is
+    seen. The head stays until they are in the photo again, or goes
+    back after a minute. Not built: turning to where they went.
+  - Whether the middle of the photo is then on their face, no session
+    has seen: none looked at a photo with a person in it. The owner's
+    to say.
+  - The Pi's low-voltage flag was set at that 12:48 start, in the
+    seconds in which the first look turned the head, and no move since
+    brought another line (see "Target device", the point on the
+    voltage).
 - What follows from it for a session: with the watch on, the head moves
   by itself whenever somebody is in view. A check that moves the head, or
   measures through the camera, has it turned under it every twenty

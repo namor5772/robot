@@ -931,4 +931,10 @@ Read from the Pi that morning, and from the code.
   around the person: the box's middle from side to side, a quarter of
   its width under its top (`watch.person_at`). `ROBOT_WATCH_AIM=middle`
   brings the body's middle back. 2,368 tests. See "The watch", "The
-  head follows", the point on the face.
+  head follows", the point on the face. Seen live in the journal that
+  hour, the owner in the photo: the head turned to them at the first
+  look after a restart, went back to straight ahead a minute after they
+  left, and with the face as the aim moved three times while a
+  conversation of the watch's listened (13:02 to 13:05), which went on
+  hearing them. At that restart (12:48) the low-voltage flag was set in
+  the first seconds, as on 2026-12-24; no move since brought it back.
