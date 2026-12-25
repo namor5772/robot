@@ -833,6 +833,21 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   - Whether the middle of the photo is then on their face, no session
     has seen: none looked at a photo with a person in it. The owner's
     to say.
+  - More of the same minutes: 13:05:48 `the head stays: the microphone
+    is in use` (somebody was speaking: the turn refused, live); 13:06:05
+    `to pan +38, tilt +36`; 13:06:25 `to pan +8, tilt +48`; then three
+    looks that saw nobody (0.00 to 0.01); 13:07:44 `to pan -9, tilt
+    +37`. Two of the photos kept of those misses were looked at (and the
+    copies removed): at tilt +48 the ceiling and the top of a wall, at
+    pan +39 a part of the room with nobody in it. Either the owner had
+    stood close (a face 85 cm above the camera at 75 cm is 48 degrees
+    up) and then stepped away, or the judged face lay above the real
+    one: the photos of the looks that saw them are not kept, so it
+    cannot be told from here.
+  - A fault of the following's own, found in that folder and put right
+    the same hour: the kept photo of a miss took the head's note into
+    its name (`..._YOLOE-0.04-the-head-back-to-pan-0-tilt-0.jpg`). It is
+    named by the score alone again; one test.
   - The Pi's low-voltage flag was set at that 12:48 start, in the
     seconds in which the first look turned the head, and no move since
     brought another line (see "Target device", the point on the

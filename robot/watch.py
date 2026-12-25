@@ -936,6 +936,7 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
         return False, f"no clear answer: {' '.join(answer.split())[:120] or '(nothing)'}"
     chat = chat_instruction()
     more = _aside(answer)  # YOLOE's score, at the end of the line
+    score = more  # by itself: what the kept photo of a miss is named by
     # A note that the watch itself has ended a conversation because nobody
     # was there, and so still owes its sentence. Beside the photo.
     ended_note = work / "chat_ended.txt"
@@ -949,7 +950,7 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
     if chat:
         gone_for = _nobody_for(work, seen, moment)
         if seen == NOBODY and chat_running():
-            keep_miss(work, picture, moment, more)
+            keep_miss(work, picture, moment, score)
             heard = None if chat_ending() else chat_heard()
             if heard is not None:
                 ago = max(0.0, (moment - heard).total_seconds())

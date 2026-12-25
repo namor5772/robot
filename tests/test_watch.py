@@ -1292,6 +1292,23 @@ class TheHeadFollows(WatchCase):
         self.look(self.NOBODY, minute=1, second=40)
         self.assertEqual(len(self.moves()), 1)
 
+    def test_the_kept_photo_of_a_miss_is_named_by_its_score_alone(self):
+        # Seen on the Pi on 2026-12-25: "..._YOLOE-0.04-the-head-back-to-pan-0-tilt-0.jpg".
+        self.on()
+        with mock.patch.dict(os.environ, {watch.CHAT_ENV: "JustChat"}):
+            self.look(self.RIGHT)
+            self.head.at = {"pan": 31.0, "tilt": -6.0}
+            for minute, second in ((0, 20), (0, 40), (1, 0)):
+                self.look(self.NOBODY, minute=minute, second=second)
+            self.heard = datetime(2026, 12, 8, 12, 1, 10)  # they speak: the chat goes on
+            worked, line = self.look(self.NOBODY, minute=1, second=20)
+        self.assertIn("the head back to pan +0, tilt +0", line)
+        kept = sorted(path.name for path in (self.work / watch.KEPT_FOLDER).glob("*.jpg"))
+        self.assertEqual(kept, ["2026-12-08_120020_YOLOE-0.02.jpg",
+                                "2026-12-08_120040_YOLOE-0.02.jpg",
+                                "2026-12-08_120100_YOLOE-0.02.jpg",
+                                "2026-12-08_120120_YOLOE-0.02.jpg"])
+
     def test_a_look_that_falls_a_second_or_two_short_of_the_minute_still_counts(self):
         self.head.at = {"pan": 31.0, "tilt": 0.0}
         self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 56.0), "")
