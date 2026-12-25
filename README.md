@@ -407,10 +407,16 @@ The conversation it starts:
 The head follows (with YOLOE's looks, and a head whose servos are tuned:
 see "Turning the head"):
 
-- At every look that sees a person, the head turns so that the middle of
-  that person comes to the middle of the photo. So the camera follows you
-  around, a step every twenty seconds. No model is asked and nothing is
-  sent anywhere for it.
+- At every look that sees a person, the head turns so that their face
+  comes to the middle of the photo. So the camera follows you around, a
+  step every twenty seconds. No model is asked and nothing is sent
+  anywhere for it.
+- No face is detected: YOLOE gives the outline box of the whole person,
+  and the face is taken to be in the middle of that box from side to side
+  and a quarter of its width below its top. That is about right for
+  somebody sitting or standing who faces the robot, and less so with an
+  arm raised or seen from the side. A line `ROBOT_WATCH_AIM=middle` in
+  `~/robot/.env` has it turn to the middle of the person instead.
 - Within 3 degrees of the middle it stays put. With several people in view
   it turns to the one YOLOE is surest of.
 - When nobody has been seen for a minute, it turns back to straight ahead.
@@ -1998,6 +2004,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_WATCH_DETECTOR` | What the watch's looks use: `yoloe`, YOLOE on the Pi itself, or `api`, the instruction `Watch` (the default). In `.env`. It also sets how often the watch looks (every twenty seconds with YOLOE, once a minute with the API) and how soon it ends a conversation nobody is left in (after a minute, or three). |
 | `ROBOT_WATCH_YOLOE_CONFIDENCE` | The score from which YOLOE's look counts a person, in place of 0.2. In `.env`. |
 | `ROBOT_WATCH_FOLLOW` | `no` (or `off`, `0`, `false`): YOLOE's looks leave the head alone. Without it, the head turns to whoever a look sees and back to straight ahead once nobody has been seen for a minute. In `.env`. |
+| `ROBOT_WATCH_AIM` | `middle`: the head turns to the middle of the person a look sees. Without it, to their face, as judged from the box around them. In `.env`. |
 | `ROBOT_WATCH_YOLOE_MODEL` | Another model file for YOLOE, in place of `~/robot-data/yoloe/person.onnx`. |
 | `ROBOT_WATCH_DIR` | Where the watch keeps its photo, in place of `/tmp/robot-watch`. |
 | `ROBOT_AUTOSTART_WAIT` | How many seconds the start with the Pi waits for the network and the clock, in place of 180. |

@@ -25,8 +25,9 @@
 # a chat" when somebody comes into view.
 #
 # With YOLOE and a head whose servos are tuned, each look also turns the head:
-# to the person it sees, and back to straight ahead when nobody has been seen
-# for a minute. ROBOT_WATCH_FOLLOW=no in ~/robot/.env leaves the head alone.
+# to the face of the person it sees (ROBOT_WATCH_AIM=middle: to the middle of
+# them), and back to straight ahead when nobody has been seen for a minute.
+# ROBOT_WATCH_FOLLOW=no in ~/robot/.env leaves the head alone.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

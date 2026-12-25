@@ -4,6 +4,7 @@ writes. Nothing is photographed, sent or spoken."""
 
 import io
 import json
+import math
 import os
 import subprocess
 import tempfile
@@ -34,7 +35,8 @@ class WatchCase(unittest.TestCase):
         # one the owner's watch has started. The detector is the default one
         # unless a test chooses.
         patch = mock.patch.dict(os.environ, {watch.WORK_ENV: str(self.work), watch.CHAT_ENV: "",
-                                             watch.DETECTOR_ENV: "", watch.FOLLOW_ENV: ""})
+                                             watch.DETECTOR_ENV: "", watch.FOLLOW_ENV: "",
+                                             watch.AIM_ENV: ""})
         patch.start()
         self.addCleanup(patch.stop)
         self.chat_is_running = False
@@ -1205,7 +1207,9 @@ class FakeHead:
 
 class TheHeadFollows(WatchCase):
     """With YOLOE and a head whose servos are tuned, a look turns the head to
-    the person it saw, and back to straight ahead once nobody is there."""
+    the person it saw, and back to straight ahead once nobody is there. Here
+    it turns to the middle of them (ROBOT_WATCH_AIM=middle), which is plain
+    to count; what it turns to by itself, their face, is TheFaceIsAimedAt."""
 
     # A photo of 640 x 360 seen 55.4 degrees across has a focal length of
     # 609.6 pixels. The box's middle is at 520,180: 200 pixels to the right.
@@ -1218,7 +1222,8 @@ class TheHeadFollows(WatchCase):
         super().setUp()
         self.head = FakeHead()
         for patch in (mock.patch.object(watch, "head", self.head),
-                      mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"})):
+                      mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe",
+                                                   watch.AIM_ENV: "middle"})):
             patch.start()
             self.addCleanup(patch.stop)
 
@@ -1369,15 +1374,88 @@ class TheHeadFollows(WatchCase):
         self.on()
         with mock.patch.object(yoloe, "problem", lambda model=None: ""):
             told = watch.status(self.datadir, timer=self.timer)
-            self.assertIn("The head turns to whoever a look sees, and back to straight ahead "
-                          "once nobody has been seen for 1 minute (ROBOT_WATCH_FOLLOW=no in "
-                          "~/robot/.env: the looks leave it alone).", told)
+            self.assertIn("The head turns to whoever a look sees, to the middle of them, and "
+                          "back to straight ahead once nobody has been seen for 1 minute "
+                          "(ROBOT_WATCH_FOLLOW=no in ~/robot/.env: the looks leave it alone).",
+                          told)
+            with mock.patch.dict(os.environ, {watch.AIM_ENV: ""}):
+                told = watch.status(self.datadir, timer=self.timer)
+            self.assertIn("The head turns to whoever a look sees, to their face, as judged "
+                          "from their outline (ROBOT_WATCH_AIM=middle: to the middle of them), "
+                          "and back to straight ahead once nobody has been seen for 1 minute "
+                          "(ROBOT_WATCH_FOLLOW=no in ~/robot/.env: the looks leave it alone).",
+                          told)
             with mock.patch.dict(os.environ, {watch.FOLLOW_ENV: "no"}):
                 told = watch.status(self.datadir, timer=self.timer)
             self.assertIn("The looks leave the head alone (ROBOT_WATCH_FOLLOW says so).", told)
             self.head.there = False
             told = watch.status(self.datadir, timer=self.timer)
         self.assertFalse(any("head" in line for line in told), told)
+
+
+class TheFaceIsAimedAt(WatchCase):
+    """Where in a person's box their face is taken to be. No model finds it:
+    it is judged from the box, a quarter of its width under its top."""
+
+    FOCAL = 320 / math.tan(math.radians(watch.VIEW_ACROSS / 2))  # of a 640 x 360 photo
+
+    def up(self, pixels_above_the_middle):
+        return math.degrees(math.atan(pixels_above_the_middle / self.FOCAL))
+
+    def at(self, box, point=None):
+        return watch.person_at(f"PERSON (YOLOE 0.87) at {box} of 640x360", point)
+
+    def test_the_face_unless_the_setting_says_the_middle(self):
+        self.assertEqual(watch.aim_point(), watch.FACE)
+        for word, point in (("middle", watch.MIDDLE), (" MIDDLE\n", watch.MIDDLE),
+                            ("face", watch.FACE), ("chest", watch.FACE)):
+            with mock.patch.dict(os.environ, {watch.AIM_ENV: word}):
+                self.assertEqual(watch.aim_point(), point, word)
+
+    def test_somebody_sitting_close_seen_from_the_chest_up(self):
+        # 240 pixels wide at the shoulders: the face 60 under the top, at 320,90.
+        right, up = self.at("200,30 to 440,360")
+        self.assertAlmostEqual(right, 0.0, places=6)
+        self.assertAlmostEqual(up, self.up(180 - 90), places=6)
+        self.assertAlmostEqual(up, 8.40, places=2)
+        # The middle of the same box is 15 pixels under the photo's.
+        self.assertAlmostEqual(self.at("200,30 to 440,360", watch.MIDDLE)[1], self.up(-15),
+                               places=6)
+
+    def test_somebody_standing_across_the_room(self):
+        # 60 wide and 240 high: the face 15 under the top, not a fifth of the way down.
+        right, up = self.at("290,60 to 350,300")
+        self.assertAlmostEqual(up, self.up(180 - 75), places=6)
+
+    def test_arms_held_out_do_not_send_it_to_the_chest(self):
+        # 440 wide and 200 high: a quarter of the width would be 110 down, past
+        # the middle of them. A fifth of the height, 40, is as low as it goes.
+        right, up = self.at("100,100 to 540,300")
+        self.assertAlmostEqual(up, self.up(180 - 140), places=6)
+
+    def test_somebody_cut_off_at_the_top_of_the_photo_has_it_look_up_to_the_edge(self):
+        for box in ("200,0 to 440,360", "200,2 to 440,360"):
+            self.assertAlmostEqual(self.at(box)[1], self.up(180), places=6)
+        self.assertAlmostEqual(self.at("200,3 to 440,360")[1], self.up(180 - 63), places=6)
+
+    def test_from_side_to_side_it_is_the_middle_of_the_box_either_way(self):
+        box = "420,80 to 620,280"
+        self.assertEqual(self.at(box)[0], self.at(box, watch.MIDDLE)[0])
+        self.assertAlmostEqual(self.at(box)[0], 18.17, places=2)
+
+    def test_a_look_turns_the_head_to_the_face(self):
+        head = FakeHead()
+        self.on()
+        with mock.patch.object(watch, "head", head), \
+                mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
+            worked, line = self.look("PERSON (YOLOE 0.87) at 420,80 to 620,280 of 640x360")
+            # A face in the middle of the photo is left there, wherever the body's middle is.
+            self.look("PERSON (YOLOE 0.87) at 200,120 to 440,360 of 640x360", second=20)
+        # The box is 200 wide and 200 high: the face 40 under its top, 60 above the middle.
+        self.assertEqual(line, "person: said 'Let us have a chat' (YOLOE 0.87); the head "
+                               "turned to pan +18, tilt +6")
+        self.assertEqual(head.asked, [("towards", 18.2, 5.6, watch.FOLLOW_SPEED,
+                                       watch.FOLLOW_WAIT)])
 
 
 class TheTicks(WatchCase):

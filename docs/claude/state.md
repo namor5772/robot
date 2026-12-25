@@ -923,3 +923,12 @@ Read from the Pi that morning, and from the code.
   desktop). Tried on the Pi in a scratch copy before the push, and on
   the real head with a made-up person 15 degrees right and 5 up: it
   went there and back. See "The watch", "The head follows".
+- 2026-12-25, early afternoon, on the desktop: asked how strong the
+  YOLOE model is (size s, the right size by the comparison of
+  2026-12-10) and what would better the following, the owner said "Try
+  Aiming at the face". No model here finds a face, and the tools that
+  could make one are on the laptop, so the face is judged from the box
+  around the person: the box's middle from side to side, a quarter of
+  its width under its top (`watch.person_at`). `ROBOT_WATCH_AIM=middle`
+  brings the body's middle back. 2,368 tests. See "The watch", "The
+  head follows", the point on the face.

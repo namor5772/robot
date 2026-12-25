@@ -721,15 +721,44 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     the owner: they had asked for the following alone.
   - Slowly: 30 degrees a second (`FOLLOW_SPEED`), half the usual. The kit
     sits on tape (see "The head").
-  - The best-scored person where there are several. The middle of the
-    box, as asked: for somebody whose legs the desk hides that is about
-    their chest, not their face.
+  - The best-scored person where there are several.
+  - What of them comes to the middle: their face, since the afternoon of
+    the same day (next point). As first built and as first asked ("the
+    centre of the person"), it was the middle of the box, which for
+    somebody whose legs the desk hides is about their chest:
+    `ROBOT_WATCH_AIM=middle` in `.env` brings that back.
   - Only YOLOE's looks: the model's answer says no place. Only where
     `head.available()`: a tuned servo and a board that answers. And not
     with `ROBOT_WATCH_FOLLOW=no` (or `off`, `0`, `false`) in
     `~/robot/.env`, which every look reads.
   - It never costs a look. Whatever goes wrong with the head is a few
     words at the end of the look's line.
+- The face. The owner, asked what would better the following (a shorter
+  gap between looks, the face in place of the body's middle, a larger
+  picture): "Try Aiming at the face".
+  - No model here finds a face, and none could be made that day: a
+    model that does (YOLOE given "face" or "head" for its one prompt, or
+    one of Ultralytics' pose models, which give the nose, the eyes and
+    the shoulders) is exported with the yoloe project's Python, which is
+    on the laptop and not on the desktop (`scripts/yoloe_export.py`).
+    Not looked into: whether such a model does better here.
+  - So the face is JUDGED from the box YOLOE gives of the whole person
+    (`watch.person_at`, `aim_point`): from side to side the box's
+    middle; from the top, a quarter of the box's width down. The
+    reasoning: a head is about half as high as the shoulders are wide,
+    and a box is about as wide as the shoulders whether somebody sits
+    behind the desk or stands across the room, while its height differs
+    by three times. Arms held out widen the box, so never lower than a
+    fifth of its height (`FACE_BELOW_TOP`).
+  - A box that begins within 2 pixels of the photo's top is cut off
+    there: the head is at the edge or above it, and the edge itself is
+    looked at (16 degrees up for the watch's photo). The next look then
+    has more of them.
+  - What it does not know: a head that is not the top of the box (an arm
+    raised, somebody lying down), and somebody seen from the side, whose
+    head is forward of their body's middle.
+  - 7 tests (`TheFaceIsAimedAt`). The tests of the following itself run
+    with `ROBOT_WATCH_AIM=middle`, which is plain to count.
 - The microphone. The webcam is on the head and its microphone right
   beside the servos, and a hands-free conversation of the watch's own is
   usually listening when a look comes. So the move takes the microphone's
@@ -752,7 +781,8 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   the head back to pan +0, tilt +0`. `watch.sh status` says that the head
   follows, or that the looks leave it alone.
 - Tests: 15 in `tests/test_watch.py` (`TheHeadFollows`, with a stand-in
-  for `robot.head`), 12 in `tests/test_head.py` (`ForAProgramThatLooks`,
+  for `robot.head`; and the 7 of the face, above), 12 in
+  `tests/test_head.py` (`ForAProgramThatLooks`,
   on the stand-in chip), 2 in `tests/test_yoloe.py`. The watch's other
   tests have no head (`ROBOT_HEAD_BUS=none`) and are as they were.
 - Tried on the Pi on 2026-12-25 before it was pushed, in a scratch copy

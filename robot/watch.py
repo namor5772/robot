@@ -37,9 +37,10 @@ microphone or the speakers are in use it is held back, so that a robot that
 listens does not hear the watch, and it is said at the first look after that.
 
 Where the robot has a head whose servos are tuned, YOLOE's looks turn it
-(`follow`): a person away from the middle of the photo is brought to the
-middle, and when nobody has been seen for as long as ends a conversation it
-goes back to straight ahead. ROBOT_WATCH_FOLLOW=no leaves the head alone.
+(`follow`): a person's face, as judged from the box around them, is brought
+to the middle of the photo (ROBOT_WATCH_AIM=middle: the middle of them), and
+when nobody has been seen for as long as ends a conversation it goes back to
+straight ahead. ROBOT_WATCH_FOLLOW=no leaves the head alone.
 """
 
 import argparse
@@ -151,6 +152,21 @@ FOLLOW_DEAD = 3.0  # degrees: a person nearer the middle than this is in the mid
 FOLLOW_SPEED = 30.0  # degrees a second: half of what a move of the head usually has
 FOLLOW_WAIT = 2.0  # seconds to wait for a head that another program is moving
 _WHERE = re.compile(r"\bat (\d+),(\d+) to (\d+),(\d+) of (\d+)x(\d+)")
+# What of the person comes to the middle of the photo: their face (the owner's
+# word later that day: "Try Aiming at the face"), or with ROBOT_WATCH_AIM=middle
+# the middle of their box, as it was first built.
+AIM_ENV = "ROBOT_WATCH_AIM"
+FACE, MIDDLE = "face", "middle"
+# No model here finds a face: YOLOE gives the box around the whole person, and
+# where the face is in it is judged. A head is about half as high as the
+# shoulders are wide, so the middle of the face lies about a quarter of the
+# box's width under its top: that holds for somebody sitting behind a desk
+# and for somebody standing, whose boxes differ in height and not in that.
+# Arms held out widen the box: then never lower than a fifth of its height.
+FACE_BELOW_TOP = (0.25, 0.20)  # of the box's width, and at most of its height
+# A box that begins this near the photo's top is cut off there: the head is at
+# the edge or above it, and the edge itself is what to look at.
+TOP_EDGE = 2
 
 _CHAT_NAME = re.compile(
     r"^" + re.escape(INSTRUCTION) + r"_\d{4}-\d\d-\d\d_\d{6}(_\d+)?\.(json|txt)$")
@@ -531,26 +547,42 @@ def following() -> bool:
     return os.environ.get(FOLLOW_ENV, "").strip().lower() not in ("no", "off", "0", "false")
 
 
-def person_at(answer: str):
+def aim_point() -> str:
+    """What of a person the head turns to: FACE, or MIDDLE where
+    ROBOT_WATCH_AIM says so."""
+    return MIDDLE if os.environ.get(AIM_ENV, "").strip().lower() == MIDDLE else FACE
+
+
+def person_at(answer: str, point=None):
     """Where the person of an answer is, seen from the middle of the photo:
-    (degrees to the right, degrees up) of the middle of their box. None for
-    an answer that does not say where: YOLOE's does ("PERSON (YOLOE 0.87) at
-    212,40 to 420,360 of 640x360"), the model's is one word."""
+    (degrees to the right, degrees up) of the point the head is to turn to
+    (aim_point: their face as judged from their box, or the box's middle).
+    None for an answer that does not say where: YOLOE's does ("PERSON (YOLOE
+    0.87) at 212,40 to 420,360 of 640x360"), the model's is one word."""
     found = _WHERE.search(answer)
     if not found:
         return None
     x1, y1, x2, y2, width, height = (int(number) for number in found.groups())
     if not (0 <= x1 < x2 <= width and 0 <= y1 < y2 <= height):
         return None
+    across = (x1 + x2) / 2
+    if (point or aim_point()) == MIDDLE:
+        down = (y1 + y2) / 2
+    elif y1 <= TOP_EDGE:
+        down = 0.0
+    else:
+        of_width, of_height = FACE_BELOW_TOP
+        down = y1 + min(of_width * (x2 - x1), of_height * (y2 - y1))
     focal = width / 2 / math.tan(math.radians(VIEW_ACROSS / 2))
-    return (math.degrees(math.atan(((x1 + x2) / 2 - width / 2) / focal)),
-            math.degrees(math.atan((height / 2 - (y1 + y2) / 2) / focal)))
+    return (math.degrees(math.atan((across - width / 2) / focal)),
+            math.degrees(math.atan((height / 2 - down) / focal)))
 
 
 def follow(answer: str, seen: str, gone_for: float, *, turn=None) -> str:
     """Turn the head by what a look of YOLOE's saw, and say so for the look's
-    line ('' where nothing was done). A person away from the middle of the
-    photo is brought to the middle. When nobody has been seen for as long as
+    line ('' where nothing was done). A person whose face (or middle: see
+    aim_point) is away from the middle of the photo has it brought to the
+    middle. When nobody has been seen for as long as
     ends a conversation, the head goes back to straight ahead, so that
     whoever comes next is seen wherever they come from. Never stops a look.
 
@@ -1055,8 +1087,11 @@ def detector_lines() -> list:
         lines.append(f"note: YOLOE cannot look: {trouble}.")
     if head.available():
         if following():
-            lines.append("The head turns to whoever a look sees, and back to straight ahead "
-                         f"once nobody has been seen for {minutes} minute"
+            what = ("to the middle of them" if aim_point() == MIDDLE else
+                    f"to their face, as judged from their outline ({AIM_ENV}=middle: to "
+                    "the middle of them)")
+            lines.append(f"The head turns to whoever a look sees, {what}, and back to "
+                         f"straight ahead once nobody has been seen for {minutes} minute"
                          f"{'s' if minutes != 1 else ''} ({FOLLOW_ENV}=no in ~/robot/.env: "
                          "the looks leave it alone).")
         else:
