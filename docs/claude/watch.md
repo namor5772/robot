@@ -764,6 +764,14 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   and 4.6 degrees. With a made-up minute of nobody it went back, to
   within 0.3 degrees of where it had been. The file that asks for the
   microphone was gone after each.
+- Deployed at 11:36 the same day. The Pi's whole suite passed (2,361
+  tests, 4 skipped), `watch.sh status` has the line about the head, and
+  the looks of the next four minutes, all of which saw nobody, left the
+  head at straight ahead. NOT SEEN by a session by then, for want of
+  somebody in the camera's view: a real person followed from look to
+  look, and a move beside an ear that is listening (the microphone given
+  up and opened again, and whether a conversation notices). The owner
+  was told what a look's line shows of both.
 - What follows from it for a session: with the watch on, the head moves
   by itself whenever somebody is in view. A check that moves the head, or
   measures through the camera, has it turned under it every twenty
