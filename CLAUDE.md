@@ -12,7 +12,8 @@ to the next (see "Memory"), and can run an instruction in an interface nobody
 watches (`ui.sh --headless`). It turns the head its webcam sits on
 (`head.py`, `move_head`): the servo board is wired since 2026-12-24 and
 both servos are tuned since 2026-12-25, so every run that starts is
-offered the two head tools (see "The head").
+offered the two head tools (see "The head"). Since that day the watch
+also turns the head by itself, to whoever its looks see (see "The watch").
 
 ## Where the rest is
 
@@ -525,7 +526,13 @@ topic's file.
   purpose, for finding them: no tool has either. A change writes to the
   chip through `move()` and `set_pulse` only. `move_head` and
   `head_position` are offered only where the board answers and `pan` or
-  `tilt` has been tuned and saved (see "The head").
+  `tilt` has been tuned and saved (see "The head"). The watch turns the
+  head by the same rule and the same `move()` (`watch.follow`), and asks
+  a listening robot for its microphone first (`robot.turns`).
+- No model that looks for a head, a face or glasses is to be made or
+  wired in unasked: the owner's word of 2026-12-25. YOLOE on the Pi
+  looks for "person", and the face is judged from that box ("The watch",
+  "The head follows").
 
 ## Where it comes from
 

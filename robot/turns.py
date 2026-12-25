@@ -12,6 +12,11 @@ Where the driver's fast interrupt leaves high-speed streams alone (the Pi's
 boot line has dwc_otg.fiq_fsm_mask=0x3) the fault is gone, and the watch asks
 for nothing: see watch.turns_needed.
 
+The watch asks in the same way, on any board, before it turns the head the
+webcam sits on (watch.follow): the servos are right beside that microphone,
+and a robot that listens should not hear its own head move. The ear does
+what it does for a photo.
+
 The file is all there is between the two programs. One that was left behind
 (a look that died with its photo half taken) stops counting after STALE
 seconds, so that nothing is deaf for long because of it.

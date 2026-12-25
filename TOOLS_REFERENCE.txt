@@ -335,8 +335,15 @@ Notes       : The head moves smoothly, about 60 degrees a second, and the
               old view.
               The servos are tried and tuned by hand with scripts/head.sh;
               what was found is in head_calibration.json in the data folder.
-              Written on 2026-12-21; on the Pi since 2026-12-23, and not yet
-              tried with a servo board.
+              Written on 2026-12-21 and on the Pi since 2026-12-23. Both
+              servos of the Pi's head were tuned on 2026-12-25 (pan -95 to
+              76, tilt -18 to 70 there), and asked to on Haiku that day the
+              robot turned its head with this tool, and back.
+              With the watch on and YOLOE looking, the watch turns the head
+              as well, by itself: to the face of whoever its looks see, and
+              back to straight ahead once nobody has been seen for a minute.
+              So a place this tool has turned the head to does not last
+              while the watch is on (README, "Watching", "The head follows").
 
 --------------------------------------------------------------------------------
 2.9  head_position

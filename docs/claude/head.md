@@ -39,8 +39,12 @@ that starts since then is offered `move_head` and `head_position`, and
 on Haiku the robot turned its head when asked (the section "Tuned
 through the camera, 2026-12-25"). The same tests worked the tape under
 the kit loose; the owner pressed it down again and will fix the kit more
-firmly later: "Owed on the Pi" has it first. What a session suggests
-here is not the owner's decision until the owner says so.
+firmly later: "Owed on the Pi" has it first. Since that afternoon the
+head also moves by itself: the watch's looks turn it to the face of
+whoever they see, with YOLOE on the Pi and no model asked, which is all
+in "The watch", "The head follows" (`docs/claude/watch.md`). What a
+session suggests here is not the owner's decision until the owner says
+so.
 
 ### On the Pi on 2026-12-23
 

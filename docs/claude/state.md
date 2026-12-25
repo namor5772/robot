@@ -947,3 +947,16 @@ Read from the Pi that morning, and from the code.
   Also that hour: the photo kept of a missed look is named by its score
   alone again (the head's note had got into the name). 2,383 tests. See
   "The watch", "The head follows".
+- 2026-12-25, later that afternoon, on the desktop: questions, and no
+  code. Whether the following runs on the Pi alone (yes: shown on the Pi,
+  its own timer, its own Python, YOLOE there). Whether YOLOE looks for a
+  head (no: for "person", the face judged from the box). How a file for
+  another word gets to the Pi (made on a PC with the yoloe project's
+  Python, which is on the laptop, then copied). How a file for "head" or
+  "glasses" would do (not tried; harder than a person). The owner: "I
+  will leave the code on the Pi/robot alone". Then, at the owner's word
+  ("update all docs, commit, push and pull to pi"), the notes and the
+  README were gone through once more for what the day had left behind:
+  the tools' line in `agent.md`, the files' list in the README, the
+  ear's part in `handsfree.md`, a point for the day in `hardware.md`,
+  the PowerShell tool's refusal in `testing.md`, and two docstrings.

@@ -10,6 +10,11 @@ is. The owner approved the plan below before it was built.
 
 ## What it is
 
+- Since 2026-12-25 the looks do one thing more, where the robot has a
+  head and YOLOE looks: they turn the head to the face of whoever they
+  see, three looks in each twenty seconds while somebody is there, and
+  back to straight ahead after a minute of nobody. All of it is in "The
+  head follows", further down; the rest of these notes is as it was.
 - The sentence for somebody in view is "Let us have a chat" since the
   evening of 2026-12-08, at the owner's word; until then it was "Hello
   unidentified person", which is what the records of that day further
@@ -852,8 +857,9 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   'JustChat' (YOLOE 0.87); the head turned to pan +18, tilt +0`, or `...;
   the head back to pan +0, tilt +0`. `watch.sh status` says that the head
   follows, or that the looks leave it alone.
-- Tests: 15 in `tests/test_watch.py` (`TheHeadFollows`, with a stand-in
-  for `robot.head`; and the 7 of the face, above), 12 in
+- Tests: in `tests/test_watch.py` 16 of the following (`TheHeadFollows`,
+  with a stand-in for `robot.head`), the 7 of the face and the 14 of the
+  quick looks (both above); 12 in
   `tests/test_head.py` (`ForAProgramThatLooks`,
   on the stand-in chip), 2 in `tests/test_yoloe.py`. The watch's other
   tests have no head (`ROBOT_HEAD_BUS=none`) and are as they were.
@@ -1193,10 +1199,15 @@ YOLOE's, some arithmetic, and `robot/head.py`.
 - Each look prints one line, which the timer's service puts in the
   journal (`journalctl -u robot-watch`; in memory, gone at a restart), and
   `status` shows the last one (`last.txt` beside the photo). A tick that
-  is no look prints nothing and leaves `last.txt` as it was.
+  is no look prints nothing and leaves `last.txt` as it was. Since
+  2026-12-25 a tick is up to three looks while somebody is in view, each
+  with its line, and a line ends with what the head was turned to.
 - Beside the photo, in `/tmp/robot-watch` (gone at a restart):
   `last.txt`; `nobody_since.txt`, the time of the first look of a run of
-  looks that saw nobody (the count to the end of a conversation);
+  looks that saw nobody (the count to the end of a conversation, and to
+  the head's going back to straight ahead); `person_seen.txt`, the time
+  of the last look that saw a person (the looks stay quick for twenty
+  seconds after it);
   `chat_ended.txt`, there while the watch has ended a conversation for
   nobody and not yet said its sentence; and with the API's looks the
   run's `extra.txt` and `result.json`.
@@ -1401,3 +1412,15 @@ before the owner the same morning; nothing was changed.
   wall. The prompt says such a person does not count. YOLOE has no such
   prompt and counts them, as far as it finds them.
 - A dark room: the prompt says NOBODY.
+- Of the head's following (2026-12-25):
+  - Whether the place judged to be the face is the face. No session has
+    looked at a photo with a person in it; the looks' own figures say
+    only that the judged place comes to the middle and stays there.
+  - A photo that is not 16:9 (`ROBOT_WATCH_SIZE`): the angles are counted
+    from the photo's width and 55.4 degrees across.
+  - How a model that looks for a head, a face or glasses would do here.
+    None was made, and the owner decided against it for now.
+  - A servo taken for speech by a robot that listens. No sign of it in
+    the first hour; the ear's microphone is closed for each turn.
+  - Days of it: the tape under the kit, the servos' wear, the Pi's
+    warmth with somebody in view for hours (50 degrees after minutes).

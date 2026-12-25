@@ -2,6 +2,30 @@
 
 Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 
+- On 2026-12-25 the robot got its head, by the owner's hands: the webcam
+  sits on the pan-tilt kit, the kit is stuck to the robot's base with
+  double-sided tape, and the kit's two servos are in the servo board's
+  channels 0 (pan) and 1 (tilt). All of it, and what was measured, is in
+  `docs/claude/head.md`, "Tuned through the camera, 2026-12-25". What
+  bears on the device itself:
+  - The camera no longer looks one way. What a photo shows, and what the
+    watch sees, depends on where the head points (55 degrees across, 31
+    high, of a head that turns 95 degrees left to 76 right and 18 down
+    to 70 up). Since that day the watch turns it by itself (see "The
+    watch", "The head follows").
+  - The webcam's microphone is beside the two servos. Held, they make
+    the room 5 dB louder there; a robot that listens closes it while the
+    watch turns the head.
+  - The same bench supply feeds the Pi (pins 2 and 9), the amplifier and
+    the servo board (its screw terminal). `get_throttled` stayed at
+    `0x0` through every sweep of the servos; the one low-voltage flag of
+    the day came in the first seconds of a start (the point on the
+    voltage, below).
+  - The Pi was started five times that day, each time with the power
+    off first: twice after a spoken "bye" or "shut down" had switched it
+    off, once after a servo's plug was turned round.
+  - Nothing on the header changed: the picture and the table below are
+    as they were on the evening of 2026-12-24.
 - On 2026-12-24, at 16:58, the owner started the Pi 4 again, with the
   card and the wires of the 3 A+ (the next point)
   ("I have just replaced the rp 3 a+ with the rp 4 4GB the wiring on the

@@ -204,9 +204,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   tuned and saved in `head_calibration.json`, and the servo board
   answering (`head.available`, asked once as a run starts, without
   waiting for the bus). On a PC, and on a Pi whose servos have not been
-  tuned, neither is ever offered. Not parallel-safe. Written and not yet
-  run on the Pi; their weight in a request was not measured (about 400
-  tokens, an estimate).
+  tuned, neither is ever offered. Not parallel-safe. Offered on the Pi
+  since 2026-12-25, when both servos were tuned: a paid check on Haiku
+  that day had the robot turn its head with them and back, and the two
+  weigh 568 tokens in a request (the estimate had been 400; see "The
+  head", "Tuned through the camera").
 - `get_skill` when a skill is on demand. Its result adds the skill's folder
   path when the skill has bundled files, so they can be run with the shell.
 - With Meta on: `manage_instructions`, `manage_skills`, `manage_memories`

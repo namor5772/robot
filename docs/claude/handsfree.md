@@ -294,6 +294,16 @@ after the watch went to a photo every ten seconds (see "Every ten seconds"
 in `docs/claude/watch.md`): the microphone is the webcam's, and a recorder
 is now more often started, or running, while the camera takes a photo.
 
+Since 2026-12-25 the ear gives its microphone up for one thing more: a
+turn of the head by the watch (see "The head follows" in
+`docs/claude/watch.md`). The webcam sits on the head, its microphone
+beside the servos, and the watch asks through `robot.turns` as it does for
+a photo on a Pi 3. The ear's part is the same code and the same state,
+`camera`: closed while the file is there, not in the middle of what
+somebody is saying, the listening light out, and opened again after it.
+With somebody in view who keeps moving that can be three times in twenty
+seconds, each a second or two.
+
 - Until then a recorder that ended by itself ended listening for the rest
   of the wait (`Ear.problem`: "Hands-free has stopped listening: ... Type
   instead."), and neither console opened the microphone again before the

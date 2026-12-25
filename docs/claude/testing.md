@@ -41,6 +41,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     quoted in it held an `rm -rf`, and the tool's safety check spoke of a
     local `Remove-Item`. Steps that remove something on the Pi go into the
     script that is fed over stdin.
+  - The same check, the other way round (2026-12-25, twice): one call
+    that held a real local `Remove-Item` of a scratch file AND an `ssh ...
+    pi "... tr -d '\r' | ..."` line was refused whole, with "Remove-Item
+    on system path ''\r'' is blocked". Nothing had run. A local delete
+    and an ssh line with that `tr` go into two separate calls.
 - The windowed interface has three kinds of test:
   - `tests/test_tui_*.py` except `_terminal` run everywhere, the PCs
     included, on a screen that lives in memory (`tests/tui_fakes.py`:

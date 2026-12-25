@@ -45,7 +45,8 @@ LISTENING, HEARING, WORKING = "listening", "hearing", "working"
 OPENING = "opening"      # the microphone is open and settling: nothing is heard yet
 REOPENING = "reopening"  # waiting to start the recorder again
 # The microphone is closed while the webcam, whose microphone it is, takes a
-# photo (robot.turns): nothing is heard, and the light is out.
+# photo, or while the watch turns the head it sits on (robot.turns): nothing
+# is heard, and the light is out.
 CAMERA = "camera"
 _NOT_AFTER_PHOTO = "it could not be opened again after the camera's photo"
 LIT = (LISTENING, HEARING)  # the states in which the listening light is on
