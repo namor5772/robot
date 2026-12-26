@@ -986,3 +986,26 @@ Read from the Pi that morning, and from the code.
   breadboard, out of focus) and was not driven further blind. See "The
   head", "Fixed to the base, and tuned again, 2026-12-26", and "Owed on
   the Pi".
+- 2026-12-26, afternoon, on the desktop: "I have reseated the head,
+  continue calibrating pan". The owner had taken the head off the pan
+  servo's shaft and put it on again turned, the Pi left on. It sat
+  within 2 degrees of the middle of pan's range. Pan is saved with the
+  owner's straight ahead as 0 (1,498.2 us) and its whole range, 541.7
+  to 2,479.0 us: 85 degrees to the right and 86 to the left as the
+  camera sees it, nothing in its way, the cable included. Its 0 comes
+  back to within a degree of the owner's frame from either side; asked
+  for an angle it is right at both ends and up to 3 degrees short in
+  between, the servo being slowest in the middle of its range. Somebody
+  sat in the camera's view, so the measuring was given a strip of the
+  picture to match in, above their head. The walk's stop rule cried
+  stop three times where pan had only stuck for a step and caught up on
+  the next; it now ends a walk on a step that gives next to nothing or
+  on two short ones in a row. The head settled once after it was put
+  on, about a degree in height and in turn within its first half hour,
+  and held through some 80 moves after; tilt's centre was moved up for
+  it (1,708.0 us). Tilt's way down with pan turned: to the bottom at 40
+  degrees to either side; at the two ends the camera followed to 26 and
+  35 degrees and then saw only the table top, which is left to the
+  owner's eyes. No code changed; the watch is still off, the owner's to
+  switch on. See "The head", "Fixed to the base, and tuned again", from
+  "The head put on again, and pan tuned" on.

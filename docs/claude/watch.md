@@ -934,13 +934,15 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     seconds in which the first look turned the head, and no move since
     brought another line (see "Target device", the point on the
     voltage).
-- Since 2026-12-26, until the head has been put onto the pan servo's
-  shaft again (first in "Owed on the Pi" in "The head"): pan's 0 is the
-  middle of its range, which points to the robot's left, and pan has
-  only the half from there towards the owner's straight ahead. A watch
-  switched on meanwhile looks to the left when nobody is there, and
-  follows only towards the front. The watch was off that day, as the
-  owner had left it, and the owner was told to leave it off till then.
+- On 2026-12-26 the head was calibrated anew, the kit having been fixed
+  to the base (see "The head", "Fixed to the base, and tuned again").
+  For two hours at midday pan's 0 stood to the robot's left, until the
+  owner had put the head onto the pan servo's shaft again; the watch was
+  off all that day, as the owner had left it. Since 15:15 pan's 0 is the
+  owner's straight ahead, with 85 degrees to the right and 86 to the
+  left, and tilt's 0 their level view, with 72 degrees down and 75 up,
+  and the watch can follow to all of it. Switching it on again is the
+  owner's to do.
 - What follows from it for a session: with the watch on, the head moves
   by itself whenever somebody is in view. A check that moves the head, or
   measures through the camera, has it turned under it every twenty

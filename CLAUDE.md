@@ -13,10 +13,8 @@ watches (`ui.sh --headless`). It turns the head its webcam sits on
 (`head.py`, `move_head`): the servo board is wired since 2026-12-24 and
 both servos are tuned since 2026-12-25 (anew on 2026-12-26, the kit
 fixed to the base), so every run that starts is offered the two head
-tools (see "The head"). Pan's 0 points to the robot's LEFT until the
-owner has put the head onto the pan servo's shaft again. Since
-2026-12-25 the watch also turns the head by itself, to whoever its looks
-see (see "The watch").
+tools (see "The head"). Since 2026-12-25 the watch also turns the head
+by itself, to whoever its looks see (see "The watch").
 
 ## Where the rest is
 
@@ -82,9 +80,9 @@ was tried and how, what failed and why, and the owner's decisions.
   through the webcam's own pictures: on 2026-12-25, and anew on
   2026-12-26 with the kit fixed to the base ("Fixed to the base, and
   tuned again": the method, the figures, the camera's width of view put
-  right, what a burst does). Pan cannot reach the owner's straight ahead
-  until the head is put onto its shaft again: "Owed on the Pi" there
-  comes first. At its end,
+  right, what a burst does, a head turned by hand past pan's reach and
+  put on its shaft again, how it settled). "Owed on the Pi" there comes
+  first. At its end,
   a planned change: a laser distance sensor on the head, aimed by
   centring the object in the picture (not built).
 - `docs/claude/watch.md`: "The watch". A look through the camera every
