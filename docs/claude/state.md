@@ -1050,5 +1050,12 @@ Read from the Pi that morning, and from the code.
   addition; `watch.sh status` says which home is in use. From home the
   watch's photo shows about 10 to 40 degrees above the camera's height,
   which the owner was told. 14 tests more: 162 in `tests/test_head.py`,
-  20 of the following in `tests/test_watch.py`. See "The head", "The
-  code" (the head's home), and "The watch", "The head follows".
+  20 of the following in `tests/test_watch.py`; 2,410 on the desktop
+  (172 skipped), 2,446 on the Pi (4 skipped). Deployed at 09:34 with the
+  watch on and nobody in view: the first look with the new code took the
+  level head `back to pan +0, tilt +25`, the next turned nothing, and
+  the owner was seen from there when they came back. The push was
+  refused once (`could not read Username for 'https://github.com'`: the
+  sign-in helper gave nothing) and went through when it was tried again.
+  See "The head", "The code" (the head's home), and "The watch", "The
+  head follows".

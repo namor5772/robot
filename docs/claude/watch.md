@@ -990,6 +990,20 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   - Three tests more in `TheHeadFollows` (20): a level head is not at
     home, a home of the owner's own, and a servo whose place is not
     known.
+  - Deployed at 09:34 (the Pi's suite: 2,446 tests, 4 skipped), the
+    watch on and, as it happened, nobody in view: the owner had left at
+    09:30, and at 09:31:07 the old code had taken the head `back to pan
+    +0, tilt +0`. The first look with the new code, at 09:34:46, found
+    that level head not at home: `nobody, as before (YOLOE 0.00); the
+    head back to pan +0, tilt +25`. The look after it, at 09:35:04,
+    turned nothing. At 09:35:26 the owner came back and was seen from
+    there: `person: started the chat 'JustChat' (YOLOE 0.40); the head
+    turned to pan -29, tilt +37`, then `to pan -56, tilt +33` and on. No
+    session moved the head for any of it, and no line about voltage.
+  - Where the looks had the head all that morning while the owner was
+    in view: 56 to 75 degrees to the robot's left and 28 to 37 up. So
+    the owner was told that a home can have a pan of its own as well
+    (`ROBOT_HEAD_HOME=-65,30` would wait looking there). Theirs to say.
 - What follows from it for a session: with the watch on, the head moves
   by itself whenever somebody is in view. A check that moves the head, or
   measures through the camera, has it turned under it every twenty
