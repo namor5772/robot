@@ -57,7 +57,11 @@ about a degree in its first half hour on the shaft and has held since.
 What is left is for the owner's eyes: tilting all the way down with pan
 at either end (first in "Owed on the Pi"). The same day put the camera's
 width of view right: 51.6 degrees, not 55.4, so every angle counted
-before that day is about 8 per cent too large.
+before that day is about 8 per cent too large. That evening, at the
+owner's word, tilt got a second scale (it is quicker above level than
+below: 9.3 us a degree up, 10.5 down) and the program that had measured
+all this went into the repo: `scripts/head_measure.py` ("The measuring
+program").
 What a session suggests here is not the owner's decision until the owner
 says so.
 
@@ -954,8 +958,9 @@ before anything moved (14:05):
   and 1.8 under it coming from below, three times each, after moves of
   5, 20 and 40 degrees.
 
-Saved that afternoon, again by `save_servo`, and what the file holds
-now:
+Saved that afternoon, again by `save_servo` (tilt got its second scale
+that evening: what the file holds now is further down, in "A second
+scale for tilt"):
 
     pan:  channel 0, centre 1498.2 us, -11.34 us a degree, 541.7 to 2479.0 us, let go
     tilt: channel 1, centre 1708.0 us, -10.11 us a degree, 1000.4 to 2498.6 us, held
@@ -1003,6 +1008,42 @@ since; that tilting all the way down with pan at either end is for
 their eyes; and that the watch can be switched on again, which is
 theirs to do.
 
+A second scale for tilt, that evening. The owner asked for the watch to
+be switched on, stopped that before anything had been done, and wrote:
+"keep the measuring program in the repo and a second tilt scale". Both
+were built (see "The code", the second figure for a degree, and "The
+measuring program"), tried on the Pi in a scratch copy, pushed and
+deployed, and the scale was then found on the head with the program from
+the repo, the watch still off:
+
+- Saved by the program's `save`, which moves nothing: tilt 9.3 us a
+  degree above level and 10.5 below, in place of the one 10.11. WHAT THE
+  FILE HOLDS NOW:
+
+      pan:  channel 0, centre 1498.2 us, -11.34 us a degree, 541.7 to 2479.0 us, let go
+      tilt: channel 1, centre 1708.0 us, -9.3 us a degree above 0 and -10.5 below, 1000.4 to 2498.6 us, held
+
+  `head.sh check`: pan -86 to +84 degrees, tilt -75 to +76.
+- The test, by the program's own `to` in fives, with pan 13 degrees left
+  (noon's view): going up from 0, asked 5 to 75, seen within 0.9 degrees
+  every time (75.7 for 75); going down from 0, asked 5 to 75, within 1.3
+  (73.7 for 75). With the one figure the same asks had been up to 3.6
+  off at the top and 3.7 at the bottom.
+- 10.7 below level was tried first: right at the bottom (73.2 for 73)
+  and up to 1.8 ahead in the middle of that side, which is itself not
+  even (about 10.0 near level, 10.7 at its end). 10.5 halves that.
+- What no figure mends is the play. Come to from the other side the view
+  lags by 2.5 to 3 degrees all the way (asked 30 down on the way back
+  up: 34 seen), and 0 itself is that far apart from above and from
+  below. So an angle is right to within about 1.5 degrees where tilt
+  comes to it from 0, and to that and the play where it comes back to it
+  from further out.
+- By these figures the limits read 76 up and 75 down. Counted from the
+  middle of the play the camera sees 75 up and 72 down, as at noon.
+- Left: both servos at 0 and 0, pan let go and tilt held; the frames
+  removed with the program's `clean`; the watch off, as the owner had
+  left it when they stopped its switching on.
+
 ### Owed on the Pi
 
 In this order. Done and off the list: `head.sh check` with the board
@@ -1016,7 +1057,7 @@ fixed and put on now (2026-12-26, the section above).
    camera could follow there to 26 degrees down (right end) and 35 (left
    end) and was not driven further blind; from 40 degrees left to 40
    right it is proven to the bottom. `head.sh to pan 84`, then `head.sh
-   to tilt -78 --speed 5`, shows it at the slowest the program goes,
+   to tilt -75 --speed 5`, shows it at the slowest the program goes,
    and Ctrl-C stops the move where it is; the same with `to pan -86`.
    Should it touch: `head.sh tune tilt`, a pulse short of that place as
    a number, `limit`, `save`.

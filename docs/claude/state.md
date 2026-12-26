@@ -1027,5 +1027,11 @@ Read from the Pi that morning, and from the code.
   were run on the Pi in a scratch copy before the push: the first run
   there found a division by nothing and a test picture too smooth for
   the turn of a picture to read right. 2,432 tests on the Pi (4
-  skipped), 2,396 on the desktop (172 skipped). See "The head", "The
-  code" and "The measuring program".
+  skipped), 2,396 on the desktop (172 skipped). After the deploy tilt's
+  two figures were found on the head with the program from the repo and
+  saved: 9.3 us a degree above level, 10.5 below. Asked in fives over
+  its whole range, tilt is within 0.9 degrees going up from 0 and 1.3
+  going down (it had been up to 3.7 off with one figure); come to from
+  the other side it lags by its play, 2.5 to 3 degrees, which no figure
+  mends. See "The head", "The code", "The measuring program" and "A
+  second scale for tilt".

@@ -1429,7 +1429,7 @@ side. With pan at either end of its range the camera could follow to 26
 degrees down (right end) and 35 (left end) and no further: below that it
 sees only the table top under the head, and the head was not driven on
 blind. Whether the webcam clears the table there is for you to look at:
-`head.sh to pan 84`, then `head.sh to tilt -78 --speed 5`, takes it down
+`head.sh to pan 84`, then `head.sh to tilt -75 --speed 5`, takes it down
 at its slowest, and Ctrl-C stops it where it is; the same after `head.sh
 to pan -86`.
 
@@ -1586,8 +1586,8 @@ that was set by hand that day:
 |---|---|---|
 | 0 degrees | 1,498 microseconds: straight ahead | 1,708 microseconds: level |
 | A longer pulse turns it | to the left | down |
-| Microseconds a degree | 11.3 | 10.1 |
-| May be sent | 542 to 2,479: 84 degrees right to 86 left | 1,000 to 2,499: 70 degrees up to 78 down by these figures, 75 up to 72 down as the camera sees it |
+| Microseconds a degree | 11.3 | 9.3 above level, 10.5 below |
+| May be sent | 542 to 2,479: 84 degrees right to 86 left | 1,000 to 2,499: 76 degrees up to 75 down |
 | After a move | let go | held |
 
 - Straight ahead and level are the views set by hand that day, as near
@@ -1598,12 +1598,15 @@ that was set by hand that day:
   (see the caution above for the two ends).
 - Neither servo is quite even along its way. Pan is right at both ends
   of its range and up to 3 degrees short in between: it is slowest in
-  the middle, where straight ahead is. Tilt is right to within 1 degree
-  down to 40 and about 4 at either end: it is quicker above level than
-  below, so asked for 70 up it goes 74, and asked for 78 down, 74.
-- Coming back to a place from the other side in slow steps, pan is about
-  2 degrees off and tilt 2.6 near level. After a move at its usual speed
-  pan lands nearer than that.
+  the middle, where straight ahead is. Tilt is quicker above level than
+  below, which is why it has a scale for each side: with them an angle
+  is right to within about 1.5 degrees over its whole range, where tilt
+  comes to it from 0.
+- Coming back to a place from the other side, tilt lags by its play, 2.5
+  to 3 degrees, and no figure mends that: asked for 30 down on its way
+  back up from further down, it stands at 34. Pan's play is about 2
+  degrees in slow steps, and after a move at its usual speed it lands
+  nearer than that.
 - The figures of 2026-12-25 were for the mount as it then sat on its
   tape, and their angles were counted about 8 per cent too large (the
   camera sees 51.6 degrees across, not the 55.4 taken that day).
