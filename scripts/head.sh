@@ -12,6 +12,10 @@
 #   bash ~/robot/scripts/head.sh by 1 -10        channel 1, ten degrees back
 #                                                from where it stands
 #   bash ~/robot/scripts/head.sh centre          every servo to 0 degrees
+#   bash ~/robot/scripts/head.sh home            the head to where it waits when
+#                                                nobody is in view: pan 0, tilt 25
+#                                                up (ROBOT_HEAD_HOME=PAN,TILT in
+#                                                ~/robot/.env: another place)
 #   bash ~/robot/scripts/head.sh sweep pan       to one limit, the other, and
 #                                                the centre, slowly
 #   bash ~/robot/scripts/head.sh release         stop holding: the servos go limp

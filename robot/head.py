@@ -22,6 +22,7 @@ tried and tuned:
     bash ~/robot/scripts/head.sh to pan 30         to 30 degrees
     bash ~/robot/scripts/head.sh by tilt -10       ten degrees down from where it is
     bash ~/robot/scripts/head.sh centre            every servo to 0 degrees
+    bash ~/robot/scripts/head.sh home              the head to where it waits: pan 0, tilt 25 up
     bash ~/robot/scripts/head.sh sweep pan         slowly to one limit, the other, and the centre
     bash ~/robot/scripts/head.sh release           stop holding: the servos go limp
     bash ~/robot/scripts/head.sh tune pan          find a servo's centre, limits and scale, and save them
@@ -91,6 +92,14 @@ SIDES = {PAN: ("left", "right"), TILT: ("down", "up")}  # a negative angle, a po
 CALIBRATION_NAME = "head_calibration.json"  # in the data folder
 POSITION_NAME = "head_position.json"  # in the data folder: the last pulse sent to each channel
 _NAME = re.compile(r"[a-z][a-z0-9_-]{0,19}")
+
+# The head's home: where it points while it has nobody to look at. The watch
+# takes it back there, and `home` on the command line does by hand. The
+# owner's word, 2026-12-27: "25 degrees up (NOT straight ahead)"; until then
+# it went back to 0 and 0. The angles are counted as everywhere here, pan
+# from straight ahead and tilt from level: 0 is still level.
+HOME_ENV = "ROBOT_HEAD_HOME"  # "PAN,TILT" in degrees: another home
+DEFAULT_HOME = {PAN: 0.0, TILT: 25.0}
 
 TUNE_MAX_NUDGE = 200  # microseconds in one step of tuning
 TUNE_SPEED = 30.0
@@ -614,6 +623,59 @@ def move(board: Board, targets: dict, speed: float = DEFAULT_SPEED) -> dict:
     return sent
 
 
+# ---- Where the head waits ---------------------------------------------------
+
+def _home_given():
+    """(pan, tilt) as ROBOT_HEAD_HOME gives them, or None where it is not set
+    or is not two angles."""
+    words = os.environ.get(HOME_ENV, "").replace(",", " ").split()
+    try:
+        angles = tuple(float(word) for word in words)
+    except ValueError:
+        return None
+    if len(angles) != 2 or not all(math.isfinite(angle) and abs(angle) <= 360
+                                   for angle in angles):
+        return None
+    return angles
+
+
+def home_asked() -> dict:
+    """Where the head is to wait while it has nobody to look at: {"pan":
+    degrees, "tilt": degrees}. DEFAULT_HOME, unless ROBOT_HEAD_HOME names
+    another place."""
+    given = _home_given()
+    return dict(DEFAULT_HOME) if given is None else dict(zip((PAN, TILT), given))
+
+
+def home_problem() -> str:
+    """What is wrong with ROBOT_HEAD_HOME, in a few words; '' where it is not
+    set or can be gone by. One that cannot is left out: the head then waits
+    at DEFAULT_HOME."""
+    given = " ".join(os.environ.get(HOME_ENV, "").split())
+    if not given or _home_given() is not None:
+        return ""
+    return (f"{HOME_ENV}={given[:30]} is not two angles in degrees, pan and tilt, as in "
+            f"{HOME_ENV}=0,25")
+
+
+def in_words(angles: dict) -> str:
+    """Angles of the head as they are said: 'pan 0, tilt 25 up'."""
+    said = []
+    for name, degrees in angles.items():
+        whole = round(degrees)
+        said.append(f"{name} {abs(whole)}" + (f" {SIDES[name][whole > 0]}" if whole else ""))
+    return ", ".join(said)
+
+
+def home() -> dict:
+    """The head's home as its servos can reach it: {"pan": degrees, "tilt":
+    degrees} for those that are tuned, each held inside its limits. Moves
+    nothing and needs no bus."""
+    asked = home_asked()
+    return {name: servo.degrees_of(aim(servo, asked[name])[0])
+            for name, servo in _head().items()}
+
+
 # ---- The command line -------------------------------------------------------
 
 def _signed(degrees: float, places: int = 1) -> str:
@@ -712,6 +774,23 @@ def centre(names=(), speed: float = DEFAULT_SPEED) -> list:
         board = ready_board(bus)
         move(board, {servo: servo.held_in(servo.centre_us) for servo in servos}, speed)
         return [describe(servo, *where(board, servo)) for servo in servos]
+
+
+def go_home(speed: float = DEFAULT_SPEED) -> list:
+    """The head to its home, asked for by hand: pan and tilt, tuned or as they
+    are assumed, each as far as its limits let it."""
+    asked = home_asked()
+    servos = [servo for servo in _named(()) if servo.name in asked]
+    if not servos:
+        raise HeadError("the calibration file has no servo called pan or tilt")
+    with open_bus() as bus:
+        board = ready_board(bus)
+        move(board, {servo: aim(servo, asked[servo.name])[0] for servo in servos}, speed)
+        lines = [describe(servo, *where(board, servo)) for servo in servos]
+    problem = home_problem()
+    if problem:
+        lines.append(f"note: {problem}. It went to {in_words(asked)}.")
+    return lines
 
 
 def sweep(which: str, times: int = 1, speed: float = DEFAULT_SPEED) -> list:
@@ -1091,14 +1170,15 @@ def look_towards(right: float, up: float, speed: float = DEFAULT_SPEED,
         return {servo.name: servo.degrees_of(us) for servo, us in targets.items()}
 
 
-def look_ahead(speed: float = DEFAULT_SPEED, wait: float = LOCK_WAIT_SECONDS) -> dict:
-    """The head back to straight ahead, 0 and 0: each of its tuned servos
-    whose place is known. Returns where those were sent, as pointing() gives
-    it: nothing for a head of which nothing is known."""
-    parts = _head()
+def look_home(speed: float = DEFAULT_SPEED, wait: float = LOCK_WAIT_SECONDS) -> dict:
+    """The head back to its home (home_asked): each of its tuned servos whose
+    place is known, as far as its limits let it. Returns where those were
+    sent, as pointing() gives it: nothing for a head of which nothing is
+    known."""
+    parts, asked = _head(), home_asked()
     with open_bus(wait) as bus:
         board = ready_board(bus)
-        targets = {servo: servo.held_in(servo.centre_us) for servo in parts.values()
+        targets = {servo: aim(servo, asked[name])[0] for name, servo in parts.items()
                    if where(board, servo)[0] is not None}
         if targets:
             move(board, targets, speed)
@@ -1139,6 +1219,9 @@ def main(argv=None) -> int:
     one = actions.add_parser("centre", aliases=["center"], parents=[speed],
                              help="to 0 degrees: the servos named, or all of them")
     one.add_argument("servos", nargs="*")
+    actions.add_parser("home", parents=[speed],
+                       help="the head to where it waits when it has nobody to look at: "
+                            f"{in_words(DEFAULT_HOME)}, or what {HOME_ENV} says")
     one = actions.add_parser("sweep", parents=[speed],
                              help="to one limit, the other, and the centre")
     one.add_argument("servo")
@@ -1158,6 +1241,8 @@ def main(argv=None) -> int:
             lines = turn(args.servo, args.degrees, args.action == "by", args.speed)
         elif args.action in ("centre", "center"):
             lines = centre(args.servos, args.speed)
+        elif args.action == "home":
+            lines = go_home(args.speed)
         elif args.action == "sweep":
             lines = sweep(args.servo, args.times, args.speed)
         elif args.action == "release":

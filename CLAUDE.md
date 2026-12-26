@@ -348,8 +348,9 @@ show the user the output. The user does not want to be asked to test things.
   and the speakers are free. A check that uses the camera or the speakers
   keeps clear of the first 5 s of each twenty; switching the watch off is the
   owner's to do or to ask for. Since 2026-12-25 a look of YOLOE's also
-  TURNS THE HEAD: to a person it sees, and back to straight ahead after a
-  minute of nobody ("The watch", "The head follows"). While somebody is
+  TURNS THE HEAD: to a person it sees, and back to its home after a
+  minute of nobody: pan 0, tilt 25 up, the owner's word of 2026-12-27
+  ("The watch", "The head follows"). While somebody is
   in view there are THREE looks in each twenty seconds, at about 0, 7
   and 13 s. So the head moves by itself, and a check that moves it or
   uses the camera has little room while somebody is there. The looks

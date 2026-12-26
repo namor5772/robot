@@ -61,7 +61,10 @@ before that day is about 8 per cent too large. That evening, at the
 owner's word, tilt got a second scale (it is quicker above level than
 below: 9.3 us a degree up, 10.5 down) and the program that had measured
 all this went into the repo: `scripts/head_measure.py` ("The measuring
-program").
+program"). On 2026-12-27 the owner chose where the head waits while it
+has nobody to look at, its home: straight ahead and 25 degrees up, not
+level ("The code", the point on `home`; "The watch", "The head
+follows"). The angles are counted as before: tilt's 0 is still level.
 What a session suggests here is not the owner's decision until the owner
 says so.
 
@@ -1468,7 +1471,8 @@ program over the plan's first suggestion, a skill with `i2cset`.
     figure. 11 tests.
 - The command line, `scripts/head.sh` (755 in git) or `python -m
   robot.head`: `check`, `pulse SERVO US [--wide]`, `to SERVO DEGREES`, `by
-  SERVO DEGREES`, `centre [SERVO ...]`, `sweep SERVO [--times N]`,
+  SERVO DEGREES`, `centre [SERVO ...]`, `home` (since 2026-12-27: the
+  head to where it waits, see `home` below), `sweep SERVO [--times N]`,
   `release [SERVO ...]`, `tune SERVO [--channel N]`, `off`. A servo is a
   name or the number of its channel, 0 to 15: the owner's "move servo 1 by
   x degrees" is `head.sh by 1 20`. `--wide` lets `pulse` go from 500 to
@@ -1509,15 +1513,47 @@ program over the plan's first suggestion, a skill with `i2cset`.
   - `look_towards(right, up, speed, wait)`: `aim_at` and the move, as far
     as the limits let it. A servo nothing was sent to is taken to stand
     at 0, and goes there at once, as in any first move.
-  - `look_ahead(speed, wait)`: to 0 and 0, each servo whose place is
-    known.
+  - The head's home, since 2026-12-27: where it waits while it has
+    nobody to look at. The owner's word that day: "could you make the
+    "base"/initial/default position for the pan and tilt to be 25
+    degrees up (NOT straight ahead)". Until then the watch took it back
+    to 0 and 0 (`look_ahead`), a session's choice.
+    - `DEFAULT_HOME`: pan 0, tilt 25. Counted like every angle here, pan
+      from straight ahead and tilt from level. NOT done: moving tilt's 0
+      up by 25 degrees. `aim_at` needs tilt from level, the tools tell
+      the model that 0 is level, and the saved figures are as they were.
+    - `ROBOT_HEAD_HOME=PAN,TILT` in `~/robot/.env` names another home (a
+      comma or a blank between the two; a session's addition, so that
+      the owner can try another angle without a deploy). One that is not
+      two angles is left out, and `home_problem()` says what is wrong
+      with it, in `watch.sh status` and after `head.sh home`.
+    - `home_asked()`: the place as asked for. `home()`: as the tuned
+      servos can reach it, each held inside its limits; it moves nothing
+      and needs no bus. The watch compares where the head points with
+      that, so a home past a limit does not have it try again at every
+      look.
+    - `look_home(speed, wait)`: each tuned servo whose place is known,
+      to its home. The watch's way back.
+    - `head.sh home` (`go_home`): the same place by hand, for pan and
+      tilt whether their place is known or not, tuned or as they are
+      assumed. `head.sh centre` is still 0 and 0, which tuning needs.
+    - `in_words()`: "pan 0, tilt 25 up", for the status.
+    - Tilt comes to its home from above more often than from below (it
+      has been following somebody who stands), and then stands 2.5 to 3
+      degrees higher than asked: its play.
+    - 11 tests (162 in the file): 6 of the command, 5 more of what the
+      watch uses. `HeadCase` gives every test an empty `ROBOT_HEAD_HOME`:
+      `head.main` reads the checkout's `.env`, where the owner may have
+      named a home of their own, and a variable that is set, even to
+      nothing, is not written over by that file.
   - All through `move()`, so every pulse is inside the servo's limits.
     `wait` is how long to wait for a bus another program has: the watch
     gives it 2 s and then leaves the head for the next look.
   - After the power was off they go on from where a servo was last sent,
     as every move does: a head turned by hand meanwhile goes back there
     first (see "Tuning a servo").
-- Tests: `tests/test_head.py`, 151 since the second figure for a degree
+- Tests: `tests/test_head.py`, 162 since the head's home (2026-12-27),
+  151 since the second figure for a degree
   (2026-12-26), 140 since the following was added on
   2026-12-25 (128 that morning, 125 before), with a
   stand-in chip that behaves as

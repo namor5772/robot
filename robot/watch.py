@@ -40,7 +40,8 @@ Where the robot has a head whose servos are tuned, YOLOE's looks turn it
 (`follow`): a person's face, as judged from the box around them, is brought
 to the middle of the photo (ROBOT_WATCH_AIM=middle: the middle of them), and
 when nobody has been seen for as long as ends a conversation it goes back to
-straight ahead. ROBOT_WATCH_FOLLOW=no leaves the head alone.
+its home: straight ahead and 25 degrees up, unless ROBOT_HEAD_HOME names
+another place (robot/head.py). ROBOT_WATCH_FOLLOW=no leaves the head alone.
 """
 
 import argparse
@@ -603,8 +604,9 @@ def follow(answer: str, seen: str, gone_for: float, *, turn=None) -> str:
     line ('' where nothing was done). A person whose face (or middle: see
     aim_point) is away from the middle of the photo has it brought to the
     middle. When nobody has been seen for as long as
-    ends a conversation, the head goes back to straight ahead, so that
-    whoever comes next is seen wherever they come from. Never stops a look.
+    ends a conversation, the head goes back to its home (head.home: where
+    the owner wants it to wait, 25 degrees up), so that whoever comes next
+    is seen wherever they come from. Never stops a look.
 
     A servo is loud right beside the webcam's microphone. So a robot that is
     listening is asked for the microphone first, as for a photo where that
@@ -623,14 +625,16 @@ def follow(answer: str, seen: str, gone_for: float, *, turn=None) -> str:
         if not head.available():
             return ""
         if home:
+            there = head.home()
             now = head.pointing(wait=FOLLOW_WAIT)
-            if all(angle is None or abs(angle) < FOLLOW_DEAD for angle in now.values()):
+            if all(angle is None or abs(angle - there.get(name, angle)) < FOLLOW_DEAD
+                   for name, angle in now.items()):
                 return ""
         try:
             if not (turn or camera_turn)(needed=lambda: True):
                 return "; the head stays: the microphone is in use"
             if home:
-                went = head.look_ahead(speed=FOLLOW_SPEED, wait=FOLLOW_WAIT)
+                went = head.look_home(speed=FOLLOW_SPEED, wait=FOLLOW_WAIT)
             else:
                 went = head.look_towards(*wanted, speed=FOLLOW_SPEED, wait=FOLLOW_WAIT)
         finally:
@@ -1181,10 +1185,15 @@ def detector_lines() -> list:
             what = ("to the middle of them" if aim_point() == MIDDLE else
                     f"to their face, as judged from their outline ({AIM_ENV}=middle: to "
                     "the middle of them)")
-            lines.append(f"The head turns to whoever a look sees, {what}, and back to "
-                         f"straight ahead once nobody has been seen for {minutes} minute"
-                         f"{'s' if minutes != 1 else ''} ({FOLLOW_ENV}=no in ~/robot/.env: "
-                         "the looks leave it alone).")
+            lines.append(f"The head turns to whoever a look sees, {what}, and back to its "
+                         f"home ({head.in_words(head.home())}) once nobody has been seen for "
+                         f"{minutes} minute{'s' if minutes != 1 else ''} ({FOLLOW_ENV}=no in "
+                         f"~/robot/.env: the looks leave it alone; {head.HOME_ENV}=PAN,TILT: "
+                         "another home).")
+            trouble = head.home_problem()
+            if trouble:
+                lines.append(f"note: {trouble}: the home is as said above until that is put "
+                             "right in ~/robot/.env.")
             if quick_looks() > 1:
                 lines.append(f"While somebody is in view it looks about every "
                              f"{round(TICK / quick_looks())} seconds: {quick_looks()} looks in "

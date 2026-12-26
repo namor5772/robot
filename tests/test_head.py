@@ -138,7 +138,10 @@ class HeadCase(unittest.TestCase):
         self.chip = Chip()
         self.bus = Bus(self.chip)
         self.pauses = []
-        for patch in (mock.patch.dict(os.environ, {"ROBOT_DATA_DIR": folder.name}),
+        # No home but the program's own unless a test names one: head.main
+        # reads the checkout's .env, where the Pi's owner may have named theirs.
+        for patch in (mock.patch.dict(os.environ, {"ROBOT_DATA_DIR": folder.name,
+                                                   head.HOME_ENV: ""}),
                       mock.patch.object(head, "open_bus", lambda wait=None: self.bus),
                       mock.patch.object(head.time, "sleep", self.pauses.append)):
             patch.start()
@@ -833,6 +836,52 @@ class TheCommandLine(HeadCase):
         self.assertEqual(self.chip.count(1), 307)
         self.assertEqual(self.chip.sent(0), [])
 
+    def test_home_takes_the_head_to_where_it_waits(self):
+        self.tune_both()
+        code, out, err = self.run_main("home")
+        self.assertEqual((code, err), (0, ""))
+        # Pan straight ahead and tilt 25 degrees up, which is 200 us more for
+        # this tilt servo: not the centre.
+        self.assertEqual((self.chip.count(0), self.chip.count(1)), (counts(1480), counts(1720)))
+        self.assertEqual(len(out.splitlines()), 2)
+        self.assertIn("tilt (channel 1): 1718 us, +24.7 degrees, let go", out)
+
+    def test_home_is_where_the_setting_says(self):
+        self.tune_both()
+        with mock.patch.dict(os.environ, {head.HOME_ENV: "-20, 10"}):
+            code, out, _ = self.run_main("home", "--speed", "120")
+        self.assertEqual(code, 0)
+        # Twenty degrees to the left is a longer pulse for this pan servo.
+        self.assertEqual((self.chip.count(0), self.chip.count(1)), (counts(1680), counts(1600)))
+        self.assertNotIn("note:", out)
+
+    def test_a_home_past_a_limit_is_the_limit(self):
+        self.tune_both()  # tilt may be sent 1200 to 2000 us: 40 degrees down to 60 up
+        with mock.patch.dict(os.environ, {head.HOME_ENV: "0,80"}):
+            self.assertEqual(self.run_main("home")[0], 0)
+        self.assertEqual(self.chip.count(1), counts(2000))
+        self.assertLessEqual(max(self.chip.sent(1)), counts(2000))
+
+    def test_a_setting_that_is_not_two_angles_is_said_and_25_up_it_is(self):
+        self.tune_both()
+        with mock.patch.dict(os.environ, {head.HOME_ENV: "25"}):
+            code, out, _ = self.run_main("home")
+        self.assertEqual(code, 0)
+        self.assertEqual((self.chip.count(0), self.chip.count(1)), (counts(1480), counts(1720)))
+        self.assertIn("note: ROBOT_HEAD_HOME=25 is not two angles in degrees, pan and tilt, as "
+                      "in ROBOT_HEAD_HOME=0,25. It went to pan 0, tilt 25 up.", out)
+
+    def test_home_before_anything_is_tuned_goes_by_the_assumed_figures(self):
+        self.assertEqual(self.run_main("home")[0], 0)
+        self.assertEqual((self.chip.count(0), self.chip.count(1)), (counts(1500), counts(1750)))
+
+    def test_home_is_for_pan_and_tilt_and_says_where_there_is_neither(self):
+        head.save_servo(head.Servo("arm", 5, 1500, 10.0, 1000, 2000, True, True))
+        code, out, err = self.run_main("home")
+        self.assertEqual((code, out), (1, ""))
+        self.assertEqual(err, "Not done: the calibration file has no servo called pan or tilt.\n")
+        self.assertEqual(self.chip.sent(5), [])
+
     def test_a_sweep_goes_to_both_limits_and_ends_at_the_centre(self):
         self.tune_both()
         self.run_main("to", "pan", "0")
@@ -896,7 +945,8 @@ class TheCommandLine(HeadCase):
 
     def test_the_bus_is_given_up_after_every_command(self):
         for words in (("check",), ("pulse", "0", "1500"), ("to", "pan", "5"), ("centre",),
-                      ("sweep", "0"), ("release",), ("off",), ("pulse", "0", "9999")):
+                      ("home",), ("sweep", "0"), ("release",), ("off",),
+                      ("pulse", "0", "9999")):
             self.run_main(*words)
             self.assertFalse(self.bus.open, words)
 
@@ -1322,8 +1372,9 @@ class TheTools(HeadCase):
 
 
 class ForAProgramThatLooks(HeadCase):
-    """aim_at, pointing, look_towards and look_ahead: what the watch turns the
-    head with when a look of its own has seen somebody."""
+    """aim_at, pointing, look_towards, home and look_home: what the watch
+    turns the head with when a look of its own has seen somebody, and takes
+    it back with when nobody is there."""
 
     def angle(self, name):
         servo = head.saved_servos()[name]
@@ -1397,20 +1448,57 @@ class ForAProgramThatLooks(HeadCase):
         self.assertEqual(self.chip.count(1), counts(2000))
         self.assertLessEqual(max(self.chip.sent(1)), counts(2000))
 
-    def test_back_to_straight_ahead(self):
+    def test_home_is_25_degrees_up_unless_the_setting_names_another_place(self):
+        self.assertEqual(head.home_asked(), {"pan": 0.0, "tilt": 25.0})
+        self.assertEqual(head.home_problem(), "")
+        for given, pan, tilt in (("0,25", 0, 25), ("10, -5", 10, -5), (" -20.5 30 ", -20.5, 30),
+                                 ("0,0", 0, 0)):
+            with mock.patch.dict(os.environ, {head.HOME_ENV: given}):
+                self.assertEqual(head.home_asked(), {"pan": pan, "tilt": tilt}, given)
+                self.assertEqual(head.home_problem(), "", given)
+
+    def test_a_setting_that_is_not_two_angles_is_left_out_and_said(self):
+        for given in ("25", "up", "0,25,3", "0;25", "nan,0", "0,inf", "0,400"):
+            with mock.patch.dict(os.environ, {head.HOME_ENV: given}):
+                self.assertEqual(head.home_asked(), {"pan": 0.0, "tilt": 25.0}, given)
+                self.assertTrue(head.home_problem().startswith(
+                    f"ROBOT_HEAD_HOME={given} is not two angles in degrees"), given)
+
+    def test_the_angles_as_they_are_said(self):
+        self.assertEqual(head.in_words({"pan": 0.0, "tilt": 25.0}), "pan 0, tilt 25 up")
+        self.assertEqual(head.in_words({"pan": -20.4, "tilt": -0.3}), "pan 20 left, tilt 0")
+        self.assertEqual(head.in_words({"pan": 12.6, "tilt": -7}), "pan 13 right, tilt 7 down")
+
+    def test_the_home_is_told_as_the_servos_can_reach_it_and_nothing_moves(self):
+        self.tune_both()  # pan 85 degrees left to 80 right, tilt 40 down to 60 up
+        self.assertEqual(head.home(), {"pan": 0.0, "tilt": 25.0})
+        with mock.patch.dict(os.environ, {head.HOME_ENV: "-90,80"}):
+            self.assertEqual(head.home(), {"pan": -85.0, "tilt": 60.0})
+        self.assertEqual((self.chip.writes, self.bus.opened), ([], 0))
+
+    def test_back_to_its_home(self):
         self.tune_both()
         self.run_main("to", "pan", "30")
         self.run_main("to", "tilt", "-20")
-        self.assertEqual(head.look_ahead(speed=30), {"pan": 0.0, "tilt": 0.0})
-        self.assertEqual((self.chip.count(0), self.chip.count(1)), (counts(1480), counts(1520)))
+        self.assertEqual(head.look_home(speed=30), {"pan": 0.0, "tilt": 25.0})
+        self.assertEqual((self.chip.count(0), self.chip.count(1)), (counts(1480), counts(1720)))
 
-    def test_straight_ahead_moves_only_a_servo_whose_place_is_known(self):
+    def test_back_to_a_home_of_the_owners_own_as_far_as_the_limits_let_it(self):
         self.tune_both()
-        self.assertEqual(head.look_ahead(), {})
+        self.run_main("to", "pan", "30")
+        self.run_main("to", "tilt", "-20")
+        with mock.patch.dict(os.environ, {head.HOME_ENV: "-90,80"}):
+            self.assertEqual(head.look_home(), {"pan": -85.0, "tilt": 60.0})
+        self.assertEqual((self.chip.count(0), self.chip.count(1)), (counts(2330), counts(2000)))
+        self.assertLessEqual(max(self.chip.sent(0)), counts(2330))
+
+    def test_home_moves_only_a_servo_whose_place_is_known(self):
+        self.tune_both()
+        self.assertEqual(head.look_home(), {})
         self.assertEqual((self.chip.sent(0), self.chip.sent(1)), ([], []))
         self.run_main("to", "pan", "30")
         self.chip.writes.clear()
-        self.assertEqual(head.look_ahead(), {"pan": 0.0})
+        self.assertEqual(head.look_home(), {"pan": 0.0})
         self.assertEqual(self.chip.sent(1), [])
 
     def test_where_it_points_is_told_and_nothing_moves(self):
@@ -1424,7 +1512,7 @@ class ForAProgramThatLooks(HeadCase):
         self.assertEqual(self.chip.writes, [])
 
     def test_a_head_that_was_never_set_up_is_said(self):
-        for ask in (head.pointing, head.look_ahead, lambda: head.look_towards(1, 1)):
+        for ask in (head.pointing, head.home, head.look_home, lambda: head.look_towards(1, 1)):
             with self.assertRaisesRegex(head.HeadError, "has not been set up"):
                 ask()
 
@@ -1433,7 +1521,7 @@ class ForAProgramThatLooks(HeadCase):
         waits = []
         with mock.patch.object(head, "open_bus", lambda wait=None: waits.append(wait) or self.bus):
             head.pointing(wait=2)
-            head.look_ahead(wait=3)
+            head.look_home(wait=3)
             head.look_towards(0, 0, wait=4)
         self.assertEqual(waits, [2, 3, 4])
         self.assertFalse(self.bus.open)

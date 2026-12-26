@@ -341,7 +341,9 @@ Notes       : The head moves smoothly, about 60 degrees a second, and the
               robot turned its head with this tool, and back.
               With the watch on and YOLOE looking, the watch turns the head
               as well, by itself: to the face of whoever its looks see, and
-              back to straight ahead once nobody has been seen for a minute.
+              back to its home once nobody has been seen for a minute:
+              straight ahead and 25 degrees up since 2026-12-27 (level
+              until then; this tool's angles are counted as before).
               So a place this tool has turned the head to does not last
               while the watch is on (README, "Watching", "The head follows").
 

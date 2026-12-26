@@ -1179,14 +1179,25 @@ class FakeHead:
     """robot.head as the watch uses it: what was asked of it, and where it
     then points."""
 
+    HOME_ENV = watch.head.HOME_ENV
+    in_words = staticmethod(watch.head.in_words)
+
     def __init__(self):
         self.there = True
-        self.at = {"pan": 0.0, "tilt": 0.0}
+        self.at = {"pan": 0.0, "tilt": 0.0}  # level, which is not its home
+        self.home_at = {"pan": 0.0, "tilt": 25.0}
+        self.trouble = ""  # what is wrong with the setting that names a home
         self.asked = []
         self.fails = None
 
     def available(self):
         return self.there
+
+    def home(self):
+        return dict(self.home_at)
+
+    def home_problem(self):
+        return self.trouble
 
     def pointing(self, wait=None):
         self.asked.append(("pointing", wait))
@@ -1199,17 +1210,18 @@ class FakeHead:
         self.at = {"pan": self.at["pan"] + right, "tilt": self.at["tilt"] + up}
         return dict(self.at)
 
-    def look_ahead(self, speed=None, wait=None):
-        self.asked.append(("ahead", speed, wait))
-        self.at = {"pan": 0.0, "tilt": 0.0}
+    def look_home(self, speed=None, wait=None):
+        self.asked.append(("home", speed, wait))
+        self.at = dict(self.home_at)
         return dict(self.at)
 
 
 class TheHeadFollows(WatchCase):
     """With YOLOE and a head whose servos are tuned, a look turns the head to
-    the person it saw, and back to straight ahead once nobody is there. Here
-    it turns to the middle of them (ROBOT_WATCH_AIM=middle), which is plain
-    to count; what it turns to by itself, their face, is TheFaceIsAimedAt."""
+    the person it saw, and back to its home once nobody is there: straight
+    ahead and 25 degrees up, the owner's word. Here it turns to the middle
+    of them (ROBOT_WATCH_AIM=middle), which is plain to count; what it turns
+    to by itself, their face, is TheFaceIsAimedAt."""
 
     # A photo of 640 x 360 seen 51.6 degrees across has a focal length of
     # 662.0 pixels. The box's middle is at 520,180: 200 pixels to the right.
@@ -1281,7 +1293,7 @@ class TheHeadFollows(WatchCase):
         self.assertEqual(self.chats, [("start", "JustChat")])
         self.assertEqual(len(self.moves()), 1)
 
-    def test_nobody_for_a_minute_and_it_looks_straight_ahead_again(self):
+    def test_nobody_for_a_minute_and_it_goes_back_to_its_home(self):
         self.on()
         self.look(self.RIGHT)
         self.head.asked.clear()
@@ -1292,9 +1304,9 @@ class TheHeadFollows(WatchCase):
         # The fourth look in a row without them, a minute after the first.
         worked, line = self.look(self.NOBODY, minute=1, second=20)
         self.assertTrue(worked)
-        self.assertTrue(line.endswith("(YOLOE 0.02); the head back to pan +0, tilt +0"), line)
-        self.assertEqual(self.moves(), [("ahead", watch.FOLLOW_SPEED, watch.FOLLOW_WAIT)])
-        # There it stays: the looks after that find it straight ahead.
+        self.assertTrue(line.endswith("(YOLOE 0.02); the head back to pan +0, tilt +25"), line)
+        self.assertEqual(self.moves(), [("home", watch.FOLLOW_SPEED, watch.FOLLOW_WAIT)])
+        # There it stays: the looks after that find it at home.
         self.look(self.NOBODY, minute=1, second=40)
         self.assertEqual(len(self.moves()), 1)
 
@@ -1308,7 +1320,7 @@ class TheHeadFollows(WatchCase):
                 self.look(self.NOBODY, minute=minute, second=second)
             self.heard = datetime(2026, 12, 8, 12, 1, 10)  # they speak: the chat goes on
             worked, line = self.look(self.NOBODY, minute=1, second=20)
-        self.assertIn("the head back to pan +0, tilt +0", line)
+        self.assertIn("the head back to pan +0, tilt +25", line)
         kept = sorted(path.name for path in (self.work / watch.KEPT_FOLDER).glob("*.jpg"))
         self.assertEqual(kept, ["2026-12-08_120020_YOLOE-0.02.jpg",
                                 "2026-12-08_120040_YOLOE-0.02.jpg",
@@ -1319,15 +1331,36 @@ class TheHeadFollows(WatchCase):
         self.head.at = {"pan": 31.0, "tilt": 0.0}
         self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 56.0), "")
         self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 57.0),
-                         "; the head back to pan +0, tilt +0")
+                         "; the head back to pan +0, tilt +25")
 
-    def test_a_head_that_looks_straight_ahead_already_is_not_touched(self):
+    def test_a_head_that_is_at_home_already_is_not_touched(self):
         asked = []
-        self.head.at = {"pan": 1.5, "tilt": -2.0}
+        self.head.at = {"pan": 1.5, "tilt": 23.0}
         self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 300.0,
                                       turn=lambda needed: asked.append("turn") or True), "")
         # Nor is a robot that listens asked for its microphone for nothing.
         self.assertEqual((self.moves(), asked), ([], []))
+
+    def test_a_head_that_looks_straight_ahead_and_level_is_not_at_home(self):
+        # Until 2026-12-27 that was where it went back to.
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 300.0),
+                         "; the head back to pan +0, tilt +25")
+        self.assertEqual(self.moves(), [("home", watch.FOLLOW_SPEED, watch.FOLLOW_WAIT)])
+
+    def test_home_is_where_the_head_says_it_is(self):
+        # Another place named in the .env, or one a limit cut short.
+        self.head.home_at = {"pan": -20.0, "tilt": 10.0}
+        self.head.at = {"pan": -18.5, "tilt": 11.0}
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 300.0), "")
+        self.head.at = {"pan": 0.0, "tilt": 25.0}
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 300.0),
+                         "; the head back to pan -20, tilt +10")
+
+    def test_a_servo_whose_place_is_not_known_does_not_keep_it_from_home(self):
+        self.head.at = {"pan": None, "tilt": 25.5}
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 300.0), "")
+        self.head.at = {"pan": None, "tilt": 0.0}
+        self.assertIn("the head back to", watch.follow(self.NOBODY, watch.NOBODY, 300.0))
 
     def test_the_microphone_is_asked_for_before_the_move_and_given_back_after(self):
         order = []
@@ -1398,16 +1431,25 @@ class TheHeadFollows(WatchCase):
         with mock.patch.object(yoloe, "problem", lambda model=None: ""):
             told = watch.status(self.datadir, timer=self.timer)
             self.assertIn("The head turns to whoever a look sees, to the middle of them, and "
-                          "back to straight ahead once nobody has been seen for 1 minute "
-                          "(ROBOT_WATCH_FOLLOW=no in ~/robot/.env: the looks leave it alone).",
-                          told)
+                          "back to its home (pan 0, tilt 25 up) once nobody has been seen for "
+                          "1 minute (ROBOT_WATCH_FOLLOW=no in ~/robot/.env: the looks leave it "
+                          "alone; ROBOT_HEAD_HOME=PAN,TILT: another home).", told)
+            self.assertFalse(any(line.startswith("note:") for line in told), told)
             with mock.patch.dict(os.environ, {watch.AIM_ENV: ""}):
                 told = watch.status(self.datadir, timer=self.timer)
             self.assertIn("The head turns to whoever a look sees, to their face, as judged "
                           "from their outline (ROBOT_WATCH_AIM=middle: to the middle of them), "
-                          "and back to straight ahead once nobody has been seen for 1 minute "
-                          "(ROBOT_WATCH_FOLLOW=no in ~/robot/.env: the looks leave it alone).",
-                          told)
+                          "and back to its home (pan 0, tilt 25 up) once nobody has been seen "
+                          "for 1 minute (ROBOT_WATCH_FOLLOW=no in ~/robot/.env: the looks leave "
+                          "it alone; ROBOT_HEAD_HOME=PAN,TILT: another home).", told)
+            # Another home, and a setting that names none.
+            self.head.home_at = {"pan": -20.0, "tilt": -5.0}
+            self.head.trouble = "ROBOT_HEAD_HOME=up is not two angles"
+            told = watch.status(self.datadir, timer=self.timer)
+            self.assertTrue(any("back to its home (pan 20 left, tilt 5 down) once" in line
+                                for line in told), told)
+            self.assertIn("note: ROBOT_HEAD_HOME=up is not two angles: the home is as said "
+                          "above until that is put right in ~/robot/.env.", told)
             with mock.patch.dict(os.environ, {watch.FOLLOW_ENV: "no"}):
                 told = watch.status(self.datadir, timer=self.timer)
             self.assertIn("The looks leave the head alone (ROBOT_WATCH_FOLLOW says so).", told)

@@ -27,7 +27,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   them, a move, the command line that tries and tunes the servos
   (`scripts/head.sh` calls it), the tools `move_head` and
   `head_position`, and what the watch turns the head with
-  (`look_towards`, `look_ahead`). Standard library only; `fcntl` is
+  (`look_towards`, and `home` and `look_home` for the way back to where
+  it waits). Standard library only; `fcntl` is
   imported where the bus is opened, nowhere else. Written on 2026-12-21;
   on the Pi since 2026-12-23, and both servos tuned since 2026-12-25.
 - `robot/memory.py`: what the robot remembers from one run to the next,

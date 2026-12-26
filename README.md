@@ -423,7 +423,13 @@ see "Turning the head"):
   `~/robot/.env` has it turn to the middle of the person instead.
 - Within 3 degrees of the middle it stays put. With several people in view
   it turns to the one YOLOE is surest of.
-- When nobody has been seen for a minute, it turns back to straight ahead.
+- When nobody has been seen for a minute, it turns back to its home:
+  straight ahead and 25 degrees up (since 2026-12-27; until then it was
+  level). From there the photo shows what lies between about 10 and 40
+  degrees above the camera's own height, so somebody whose head is lower
+  than that is not in it. A line `ROBOT_HEAD_HOME=0,15` in `~/robot/.env`
+  names another home: pan, then tilt, in degrees as `head.sh` counts
+  them, here straight ahead and 15 up.
 - It turns slowly. A robot that is listening closes its microphone for the
   moment of the move (the listening light goes out), so that it does not
   hear its own servos, and while you are speaking it does not move at all.
@@ -1545,6 +1551,7 @@ prompt; in full, `bash ~/robot/scripts/head.sh`):
 | `head.sh by 1 20` | Turns the servo in channel 1 by 20 degrees from where it stands (`-20` for the other way). |
 | `head.sh to pan 30` | Turns pan to 30 degrees. |
 | `head.sh centre` | Every servo to 0 degrees. |
+| `head.sh home` | The head to its home, where it waits when nobody is in view: straight ahead and 25 degrees up, unless `ROBOT_HEAD_HOME` names another place. |
 | `head.sh sweep pan` | Slowly to one limit, to the other, and back to the centre. |
 | `head.sh release` | Stops holding the servos: they go limp. |
 | `head.sh tune pan` | Finds a servo's centre, its two limits and its scale with you, and saves them. |
@@ -1625,10 +1632,11 @@ sees. An instruction that should leave the head alone blocks the two (see
 "Switching tools off for one instruction").
 
 The watch turns the head as well, by itself and without any model: with
-YOLOE's looks it follows whoever is in view, and turns back to straight
-ahead when nobody is (see "Watching", "The head follows"). So a head the
-robot has turned for you is turned back to you, or to straight ahead,
-within a minute or so, while the watch is on.
+YOLOE's looks it follows whoever is in view, and turns back to its home,
+straight ahead and 25 degrees up, when nobody is (see "Watching", "The
+head follows"). So a head the robot has turned for you is turned back to
+you, or to its home, within a minute or so, while the watch is on. The
+angles themselves are counted as before: tilt 0 is still level.
 
 ### Hands-free
 
@@ -2033,6 +2041,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_CHILD_SOCKET` | The tmux a child run's window goes to, in place of the one the run is in. |
 | `ROBOT_LISTEN_LIGHT_PIN` | The GPIO number of the listening light, in place of 24; `none` for no light. |
 | `ROBOT_HEAD_BUS`, `ROBOT_HEAD_ADDRESS` | The I2C bus the head's servo board is on, in place of 1 (`none` for no head), and the board's address, in place of 0x40. In `.env`. |
+| `ROBOT_HEAD_HOME` | The head's home: where the watch takes it back to once nobody is in view, and where `head.sh home` sends it. Pan and tilt in degrees, as `0,15`; without the line it is `0,25`, straight ahead and 25 degrees up. An angle past a servo's limit is held to the limit. In `.env`, which every look reads. |
 | `ROBOT_POWEROFF_COMMAND` | What is run in place of `sudo poweroff` after a spoken "bye" or "shut down": set it to something harmless to try that out without the Pi going off. |
 | `ROBOT_WATCH_SIZE` | The size of the watch's photo, as `1280x720`, in place of 640 x 360. In `.env`, which every look reads. A larger one helps the API's looks only: YOLOE scales every photo to 640 x 360. |
 | `ROBOT_WATCH_TURNS` | `yes`: the watch asks a listening robot to close the microphone for each photo; `no`: it never does. Not set: it does on a board whose USB cannot do both at once (a Pi 3 or a Zero without `dwc_otg.fiq_fsm_mask=0x3` on its boot line). In `.env`. |
@@ -2040,7 +2049,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_WATCH_CHAT` | The instruction of the conversation the watch starts, in place of `JustChat`; set but empty, it starts none. In `.env`. |
 | `ROBOT_WATCH_DETECTOR` | What the watch's looks use: `yoloe`, YOLOE on the Pi itself, or `api`, the instruction `Watch` (the default). In `.env`. It also sets how often the watch looks (every twenty seconds with YOLOE, once a minute with the API) and how soon it ends a conversation nobody is left in (after a minute, or three). |
 | `ROBOT_WATCH_YOLOE_CONFIDENCE` | The score from which YOLOE's look counts a person, in place of 0.2. In `.env`. |
-| `ROBOT_WATCH_FOLLOW` | `no` (or `off`, `0`, `false`): YOLOE's looks leave the head alone. Without it, the head turns to whoever a look sees and back to straight ahead once nobody has been seen for a minute. In `.env`. |
+| `ROBOT_WATCH_FOLLOW` | `no` (or `off`, `0`, `false`): YOLOE's looks leave the head alone. Without it, the head turns to whoever a look sees and back to its home (`ROBOT_HEAD_HOME`) once nobody has been seen for a minute. In `.env`. |
 | `ROBOT_WATCH_AIM` | `middle`: the head turns to the middle of the person a look sees. Without it, to their face, as judged from the box around them. In `.env`. |
 | `ROBOT_WATCH_QUICK` | How many looks each twenty seconds have while somebody is in view and the head follows: `3` (the default, one about every seven seconds), `2` or `1` (every twenty seconds, as when nobody is there). In `.env`. |
 | `ROBOT_WATCH_YOLOE_MODEL` | Another model file for YOLOE, in place of `~/robot-data/yoloe/person.onnx`. |

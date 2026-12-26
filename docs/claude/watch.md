@@ -13,8 +13,10 @@ is. The owner approved the plan below before it was built.
 - Since 2026-12-25 the looks do one thing more, where the robot has a
   head and YOLOE looks: they turn the head to the face of whoever they
   see, three looks in each twenty seconds while somebody is there, and
-  back to straight ahead after a minute of nobody. All of it is in "The
-  head follows", further down; the rest of these notes is as it was.
+  back to its home after a minute of nobody: straight ahead and 25
+  degrees up since 2026-12-27, the owner's word (level until then). All
+  of it is in "The head follows", further down; the rest of these notes
+  is as it was.
 - The sentence for somebody in view is "Let us have a chat" since the
   evening of 2026-12-08, at the owner's word; until then it was "Hello
   unidentified person", which is what the records of that day further
@@ -723,11 +725,14 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     degrees, and a head that twitches at every look is worse than one
     that is 2 degrees off.
   - Nobody for as long as ends a conversation (a minute with YOLOE, less
-    its 3 s of slack; the same count, `_nobody_for`): `head.look_ahead()`,
-    where the head points 3 degrees or more away from straight ahead. A
-    head left looking to one side does not see who comes in from the
-    other, and the watch would greet nobody. A session's choice, told to
-    the owner: they had asked for the following alone.
+    its 3 s of slack; the same count, `_nobody_for`): `head.look_home()`,
+    where the head points 3 degrees or more away from its home. A head
+    left looking to one side does not see who comes in from the other,
+    and the watch would greet nobody. That it goes back at all was a
+    session's choice, told to the owner, who had asked for the following
+    alone. WHERE it goes back to is the owner's since 2026-12-27:
+    straight ahead and 25 degrees up, where it had been 0 and 0 (the
+    point of that day, below).
   - Slowly: 30 degrees a second (`FOLLOW_SPEED`), half the usual. The kit
     sits on tape (see "The head").
   - The best-scored person where there are several.
@@ -853,19 +858,21 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   really going to move. A move is under a second and a half, and an ear
   looks at nothing for its first second after reopening.
 - In `head.py` (see "The code" in "The head"): `aim_at`, `pointing`,
-  `look_towards`, `look_ahead`. `aim_at` is the geometry of a pan axis
+  `look_towards`, and for the way back `home` and `look_home`
+  (`look_ahead` until 2026-12-27). `aim_at` is the geometry of a pan axis
   with a tilt axis across it: looking up or down, pan has to turn further
   for the same place in the picture (40 degrees up, 13 degrees of pan for
   10 in the picture).
 - The look's line ends with what was done: `person: started the chat
   'JustChat' (YOLOE 0.87); the head turned to pan +18, tilt +0`, or `...;
-  the head back to pan +0, tilt +0`. `watch.sh status` says that the head
-  follows, or that the looks leave it alone.
-- Tests: in `tests/test_watch.py` 16 of the following (`TheHeadFollows`,
-  with a stand-in for `robot.head`), the 7 of the face and the 14 of the
-  quick looks (both above); 12 in
+  the head back to pan +0, tilt +25` (`tilt +0` until 2026-12-27).
+  `watch.sh status` says that the head follows and where its home is, or
+  that the looks leave it alone.
+- Tests: in `tests/test_watch.py` 20 of the following (`TheHeadFollows`,
+  with a stand-in for `robot.head`; 17 until the home of 2026-12-27),
+  the 7 of the face and the 14 of the quick looks (both above); 17 in
   `tests/test_head.py` (`ForAProgramThatLooks`,
-  on the stand-in chip), 2 in `tests/test_yoloe.py`. The watch's other
+  on the stand-in chip; 12 until that day), 2 in `tests/test_yoloe.py`. The watch's other
   tests have no head (`ROBOT_HEAD_BUS=none`) and are as they were.
 - Tried on the Pi on 2026-12-25 before it was pushed, in a scratch copy
   (`/tmp/robot-try`): the three test files (297 tests, the detector's
@@ -951,6 +958,38 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   middle and turned nothing. Whether the second and third turns were
   the person moving or the first turn landing wide, three looks do not
   tell: the pictures of looks that see somebody are not kept.
+- On 2026-12-27 the owner chose the head's home. Asked the evening
+  before how often the following works, they had been told that after a
+  minute of nobody the head "turns back to straight ahead", and wrote:
+  "could you make the "base"/initial/default position for the pan and
+  tilt to be 25 degrees up (NOT straight ahead)".
+  - Read as: where the head waits is pan 0, tilt 25 up. The angles are
+    counted as before and nothing was saved anew for a servo (see "The
+    head", "The code", the point on the head's home, for why tilt's 0
+    was not moved up instead).
+  - `follow` compares where the head points with `head.home()` and goes
+    there with `head.look_home()`. So a head that stands level is no
+    longer at home: the first look after a minute of nobody takes it up.
+  - `ROBOT_HEAD_HOME=PAN,TILT` in `~/robot/.env` names another home,
+    which every look reads. `watch.sh status` names the home in use:
+    `... and back to its home (pan 0, tilt 25 up) once nobody has been
+    seen for 1 minute (ROBOT_WATCH_FOLLOW=no in ~/robot/.env: the looks
+    leave it alone; ROBOT_HEAD_HOME=PAN,TILT: another home)`, and adds a
+    `note:` for a setting that is not two angles.
+  - What the camera sees from there, by the figures of 2026-12-26: the
+    watch's photo is 51.6 degrees across and 30.4 high, so at home it
+    shows what lies from about 10 to 40 degrees above the camera's own
+    height. Somebody whose head is lower than 10 degrees up (sitting
+    across the room, or a child) is not in that photo, and the watch
+    does not see them until they come nearer or stand up. The owner was
+    told so with the change.
+  - "Initial": nothing moves the head when the Pi starts or the watch is
+    switched on. It is where it was left, and the looks take it home
+    after their first minute of nobody, where its place is known and 3
+    degrees or more from there. Not built: a move at the start.
+  - Three tests more in `TheHeadFollows` (20): a level head is not at
+    home, a home of the owner's own, and a servo whose place is not
+    known.
 - What follows from it for a session: with the watch on, the head moves
   by itself whenever somebody is in view. A check that moves the head, or
   measures through the camera, has it turned under it every twenty
@@ -1226,7 +1265,7 @@ YOLOE's, some arithmetic, and `robot/head.py`.
 - Beside the photo, in `/tmp/robot-watch` (gone at a restart):
   `last.txt`; `nobody_since.txt`, the time of the first look of a run of
   looks that saw nobody (the count to the end of a conversation, and to
-  the head's going back to straight ahead); `person_seen.txt`, the time
+  the head's going back to its home); `person_seen.txt`, the time
   of the last look that saw a person (the looks stay quick for twenty
   seconds after it);
   `chat_ended.txt`, there while the watch has ended a conversation for

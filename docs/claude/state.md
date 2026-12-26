@@ -1038,3 +1038,17 @@ Read from the Pi that morning, and from the code.
   was switched on at 16:17: its first look saw the owner, started
   `JustChat` and turned the head to them, and the head followed over the
   next looks (see "The watch", "The head follows").
+- 2026-12-27, on the desktop: "could you make the "base"/initial/default
+  position for the pan and tilt to be 25 degrees up (NOT straight
+  ahead)". The head has a home since: where it waits while it has nobody
+  to look at, pan 0 and tilt 25 up (`head.DEFAULT_HOME`). The watch
+  takes it back there after a minute of nobody, where it had gone to 0
+  and 0 (`head.look_home`, until then `look_ahead`), and `head.sh home`
+  does by hand; `head.sh centre` is 0 and 0 as ever. The angles are
+  counted as before: tilt's 0 is level, and no servo's figures changed.
+  `ROBOT_HEAD_HOME=PAN,TILT` in `.env` names another home, a session's
+  addition; `watch.sh status` says which home is in use. From home the
+  watch's photo shows about 10 to 40 degrees above the camera's height,
+  which the owner was told. 14 tests more: 162 in `tests/test_head.py`,
+  20 of the following in `tests/test_watch.py`. See "The head", "The
+  code" (the head's home), and "The watch", "The head follows".
