@@ -1034,4 +1034,7 @@ Read from the Pi that morning, and from the code.
   going down (it had been up to 3.7 off with one figure); come to from
   the other side it lags by its play, 2.5 to 3 degrees, which no figure
   mends. See "The head", "The code", "The measuring program" and "A
-  second scale for tilt".
+  second scale for tilt". Asked again ("switch the watch on"), the watch
+  was switched on at 16:17: its first look saw the owner, started
+  `JustChat` and turned the head to them, and the head followed over the
+  next looks (see "The watch", "The head follows").

@@ -1042,7 +1042,9 @@ the repo, the watch still off:
   middle of the play the camera sees 75 up and 72 down, as at noon.
 - Left: both servos at 0 and 0, pan let go and tilt held; the frames
   removed with the program's `clean`; the watch off, as the owner had
-  left it when they stopped its switching on.
+  left it when they stopped its switching on. It was switched on at
+  16:17, when the owner asked again, and the head has followed since
+  (see "The watch", "The head follows").
 
 ### Owed on the Pi
 

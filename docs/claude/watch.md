@@ -941,8 +941,16 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   off all that day, as the owner had left it. Since 15:15 pan's 0 is the
   owner's straight ahead, with 85 degrees to the right and 86 to the
   left, and tilt's 0 their level view, with 72 degrees down and 75 up,
-  and the watch can follow to all of it. Switching it on again is the
-  owner's to do.
+  and the watch can follow to all of it. That evening tilt got a scale
+  for each side of level (9.3 us a degree up, 10.5 down). The watch was
+  switched on again at 16:17, at the owner's word ("switch the watch
+  on"). Its first look saw them (YOLOE 0.92), started `JustChat` and
+  turned the head to pan -6, tilt +3; of the five looks after it, five
+  to nine seconds apart, two turned it again (to pan -1, tilt +4, and
+  to pan -4, tilt +8) and three found the face within 3 degrees of the
+  middle and turned nothing. Whether the second and third turns were
+  the person moving or the first turn landing wide, three looks do not
+  tell: the pictures of looks that see somebody are not kept.
 - What follows from it for a session: with the watch on, the head moves
   by itself whenever somebody is in view. A check that moves the head, or
   measures through the camera, has it turned under it every twenty
