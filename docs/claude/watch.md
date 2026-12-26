@@ -1306,6 +1306,38 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     True and named the holder; the holder killed with `kill -9`, it said
     False at once and `--can-start` said yes again. The whole suite
     there: 2,483 tests (4 skipped).
+  - Deployed at 10:39 (the Pi's suite: 2,483 tests, 4 skipped), nobody
+    in view and no conversation running. Then, with the deployed code:
+    - The first real one: `10:48:46 person: started the chat 'JustChat'
+      (YOLOE 0.70); the head turned to pan -29, tilt +37`. Its program
+      (19979) wrote itself into `JustChat_241af560.lock` in that
+      second. The conversation heard the owner once, replied twice and
+      had ended by 10:49:13; `10:49:30 nobody: nothing said, no
+      conversation was running`, and the lock was free.
+    - A paid check on Haiku at 10:49, silent ($0.0001, one call): an
+      instruction of the check's own, `ZZ One`, every tool blocked,
+      named as the watch's by `ROBOT_WATCH_CHAT` for the check alone,
+      and started as the watch starts its conversation but for
+      `--hands-free`, in a tmux of the check's own (`ui.sh -l "ZZ One"
+      --headless --session zz1`). Its program had the lock
+      (`ZZ_One_2417e8e8.lock`: `{"pid": 20077, "since": "2026-12-27
+      10:49:17"}`), `JustChat`'s lock was not taken by it, and a second
+      start was refused three ways, each with exit 2: `--can-start`,
+      `ui.sh --headless` (which made no session) and `robot.main`. Ended
+      with SIGTERM, as the watch ends its own: the lock was free at once
+      and `--can-start` said yes. The instruction and its lock file were
+      removed; its cost-log line and its chat stay.
+    - NOT seen live: a look of the watch's held back by somebody else's
+      run of `JustChat` (`no chat: 'JustChat' is already running,
+      started by somebody else`), and START refused in an interface of
+      the owner's. Both are in the tests, and the second is what the
+      paid check did through the same program.
+  - How to see it without starting anything: `cd ~/robot &&
+    .venv/bin/python -m robot.tui --headless --can-start -l JustChat`
+    only asks. While a `JustChat` runs it prints the line and ends with
+    exit 2; otherwise a note about Convo and exit 0. `cat
+    ~/robot-data/locks/JustChat_*.lock` names the program that took the
+    lock last, which holds it only while it runs.
 - The watch ends the chat when the looks have seen nobody for 180
   seconds (60 with YOLOE since 2026-12-10, see "Every ten seconds";
   `END_CHAT_AFTER`; the time of the first such look is in

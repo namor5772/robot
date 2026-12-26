@@ -1076,6 +1076,11 @@ Read from the Pi that morning, and from the code.
   tests more, 11 of them with the real lock, which a PC skips; tried on
   the Pi in a scratch copy before the push, against a lock that another
   program held and after that program was killed outright. A standing
-  rule in `CLAUDE.md`. See "The watch", "The conversation with whoever
+  rule in `CLAUDE.md`. Deployed at 10:39: 2,483 tests on the Pi (4
+  skipped), 2,447 on the desktop (183 skipped). The first conversation
+  the watch started with it, at 10:48:46, took the lock and gave it up
+  when it ended half a minute later; and a silent paid check on Haiku
+  ($0.0001) had a real headless run hold the lock while a second start
+  was refused three ways. See "The watch", "The conversation with whoever
   comes into view" (one at a time), and "The windowed interface", "A run
   and the screen".
