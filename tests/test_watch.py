@@ -539,6 +539,74 @@ class TheConversation(WatchCase):
         self.assertEqual(self.said, [])
         self.assertEqual(self.chats, [("start", "JustChat")])
 
+    def test_no_second_chat_beside_one_of_its_own_that_is_only_finishing(self):
+        # They said stop and left; a look found the conversation ending and
+        # wrote nobody down. Back within seconds, while it is still being
+        # remembered: the look itself holds back.
+        self.look("PERSON")
+        self.chat_is_ending = True
+        self.look("NOBODY", second=20)
+        self.assertEqual(watch.read_state(self.datadir)["seen"], "nobody")
+        worked, line = self.look("PERSON", second=40)
+        self.assertEqual((worked, line), (True, "person: the chat is still running"))
+        self.assertEqual(self.chats, [("start", "JustChat")])
+
+    def test_no_chat_beside_one_that_somebody_else_started(self):
+        # START in the interface, the start with the Pi, the chat: a run of
+        # the same instruction that is not the watch's, found at a moment when
+        # the sound was free. Every run of it holds a lock (robot.single),
+        # and the look asks. The owner's word, 2026-12-27: only one at a time.
+        asked = []
+
+        def taken(datadir, name):
+            asked.append((datadir, name))
+            return True
+
+        with mock.patch.object(watch.single, "taken", taken):
+            worked, line = self.look("PERSON")
+            self.assertEqual((worked, line), (True, "person: no chat: 'JustChat' is already "
+                                                    "running, started by somebody else"))
+            self.assertEqual(asked, [(self.datadir, "JustChat")])
+            self.assertEqual(self.chats, [])
+            # The arrival is used up, as it is beside a chat of the watch's own.
+            self.assertEqual(watch.read_state(self.datadir)["seen"], "person")
+            self.assertEqual(self.look("PERSON", second=20), (True, "person, as before"))
+            self.assertEqual(self.chats, [])
+        # Gone and back once that run has ended: a chat of the watch's own.
+        self.look("NOBODY", minute=1)
+        self.look("PERSON", minute=2)
+        self.assertEqual(self.chats, [("start", "JustChat")])
+
+    def test_while_that_other_run_listens_the_look_waits_as_ever(self):
+        # The microphone in use comes first: nothing is asked or written down.
+        with mock.patch.object(watch.single, "taken", lambda datadir, name: True):
+            worked, line = self.look("PERSON", in_use=lambda: "the microphone")
+            self.assertEqual(line, "person, no chat yet: the microphone in use")
+            self.assertEqual(watch.read_state(self.datadir), {})
+            # A moment when the other run is busy with a reply: the sound is
+            # free, and until 2026-12-27 a second conversation started here.
+            worked, line = self.look("PERSON", second=20)
+        self.assertIn("no chat: 'JustChat' is already running", line)
+        self.assertEqual(self.chats, [])
+
+    def test_a_chat_of_its_own_is_said_to_be_its_own_whatever_the_lock_says(self):
+        self.look("PERSON")
+        self.chat_is_ending = True
+        self.look("NOBODY", second=20)
+        with mock.patch.object(watch.single, "taken", lambda datadir, name: True):
+            worked, line = self.look("PERSON", second=40)
+        self.assertEqual(line, "person: the chat is still running")
+
+    def test_the_status_says_when_somebody_elses_run_keeps_the_watch_from_starting_one(self):
+        with mock.patch.object(watch.single, "taken", lambda datadir, name: True):
+            told = watch.status(self.datadir, timer=self.timer)
+        self.assertIn("Somebody who comes into view has the chat 'JustChat' started for them, "
+                      "but not now: one is running that somebody else started, and only one "
+                      "runs at a time.", told)
+        told = watch.status(self.datadir, timer=self.timer)
+        self.assertIn("Somebody who comes into view has the chat 'JustChat' started for them.",
+                      told)
+
     def test_a_person_who_is_heard_talking_is_there_whatever_the_camera_saw(self):
         # The owner's word, 2026-12-16: a conversation was ended while they
         # sat talking to it, YOLOE scoring their photos 0.00 to 0.01.

@@ -104,6 +104,26 @@ class CanItStart(unittest.TestCase):
         self.assertEqual(problem, "")
         self.assertIn("'Talk' has Convo on", note)
 
+    def test_the_watchs_conversation_cannot_while_a_run_of_it_is_under_way(self):
+        # Said before an interface is made that would only close again
+        # (robot.single: one conversation of it at a time).
+        asked = []
+
+        def taken(datadir, name):
+            asked.append(name)
+            return name == "Talk"
+
+        with mock.patch.object(tui_app.single, "taken", taken):
+            problem, note = self.check("Talk")
+            self.assertEqual(problem, "'Talk' is already running, and only one conversation "
+                                      "of it runs at a time: this one was not started.")
+            self.assertEqual(note, "")
+            self.assertEqual(self.check("Task"), ("", ""))
+            # What cannot start anyway is not asked about.
+            self.check("Nope")
+            self.check("Empty")
+        self.assertEqual(asked, ["Talk", "Task"])
+
     def test_the_program_says_so_before_it_needs_a_terminal(self):
         def run(*words):
             said_here = io.StringIO()

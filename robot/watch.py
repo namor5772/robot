@@ -27,10 +27,12 @@ own): a saved instruction, run in a headless interface that listens. It
 ends that conversation when nobody has been seen for a minute (three with
 the API's looks, END_CHAT_AFTER), and nobody heard either: a person whom
 the conversation has heard speak within that time is there, whatever the
-camera saw. A spoken "bye" or "shut down" in it powers the Pi off, as in
-any conversation. The photos of the looks that missed somebody while a
-conversation ran are kept beside the photo (KEPT_FOLDER), so that a miss can
-be looked at afterwards.
+camera saw. One at a time: it starts none while a run of that instruction is
+under way, its own or one that somebody else started (robot/single.py). A
+spoken "bye" or "shut down" in it powers the Pi off, as in any conversation.
+The photos of the looks that missed somebody while a conversation ran are
+kept beside the photo (KEPT_FOLDER), so that a miss can be looked at
+afterwards.
 
 A look is made whatever else is running. Only the sentence waits: while the
 microphone or the speakers are in use it is held back, so that a robot that
@@ -60,7 +62,7 @@ import wave
 from datetime import datetime
 from pathlib import Path
 
-from robot import head, instructions, system_prompts, turns
+from robot import head, instructions, single, system_prompts, turns
 from robot.datastore import DataDir, atomic_write_text
 
 REPO = Path(__file__).resolve().parent.parent
@@ -1099,8 +1101,15 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
     if silent:
         write_state(datadir, seen, now)
         # One at a time: the name of a second one would be free, so the look
-        # itself has to hold back.
-        started = "the chat is still running" if chat_running() else start_chat(chat)
+        # itself has to hold back. That goes for a run of the same instruction
+        # which somebody else started as well (the interface's START, the
+        # start with the Pi): every run of it holds a lock (robot.single).
+        if chat_running():
+            started = "the chat is still running"
+        elif single.taken(datadir, chat):
+            started = f"no chat: '{chat}' is already running, started by somebody else"
+        else:
+            started = start_chat(chat)
         return True, f"{seen}: {started}{more}"
     try:
         say(sentence)
@@ -1155,9 +1164,14 @@ def status(datadir, *, timer=systemctl) -> list:
                      "taken, and there is no look while somebody is speaking.")
     chat = chat_instruction()
     if chat:
-        lines.append(f"Somebody who comes into view has the chat '{chat}' "
-                     + ("(running now: watch.sh show joins it)."
-                        if chat_running() else "started for them."))
+        if chat_running():
+            how = "(running now: watch.sh show joins it)."
+        elif single.taken(datadir, chat):
+            how = ("started for them, but not now: one is running that somebody else started, "
+                   "and only one runs at a time.")
+        else:
+            how = "started for them."
+        lines.append(f"Somebody who comes into view has the chat '{chat}' {how}")
     return lines
 
 

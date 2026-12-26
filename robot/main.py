@@ -19,7 +19,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from robot import costs, instructions, models
+from robot import costs, instructions, models, single
 from robot.console import INTERRUPTED, Console, Interrupts, convo_end_word
 from robot.datastore import DataDir, StoreUnreadableError
 from robot.skills import SkillStore
@@ -332,15 +332,28 @@ def main(argv=None) -> int:
         write_failed_result(args.result_file, args.load or "", str(error))
         return EXIT_CANNOT_START
 
-    if not loader.is_ready():
-        console.activity("Starting up...")
-    from robot.agent import Agent  # waits here if the SDK is still loading
+    # The conversation the watch starts runs one at a time, whoever starts it
+    # (robot.single): a second run of it does not begin. A dry run is no run.
+    held = single.Held() if args.dry_run else single.take(datadir, settings.name)
+    if held is None:
+        refused = single.refusal(datadir, settings.name)
+        console.error(refused)
+        write_failed_result(args.result_file, args.load or "", refused)
+        return EXIT_CANNOT_START
+    try:
+        if held.note:
+            console.warn(held.note)
+        if not loader.is_ready():
+            console.activity("Starting up...")
+        from robot.agent import Agent  # waits here if the SDK is still loading
 
-    agent = Agent(
-        settings=settings, console=console, datadir=datadir, get_client=loader.get,
-        skills=skills, save_thinking=args.save_thinking, result_file=args.result_file,
-        dry_run=args.dry_run)
-    status = agent.run()
+        agent = Agent(
+            settings=settings, console=console, datadir=datadir, get_client=loader.get,
+            skills=skills, save_thinking=args.save_thinking, result_file=args.result_file,
+            dry_run=args.dry_run)
+        status = agent.run()
+    finally:
+        held.release()
     return EXIT_RUN_ERROR if status == "error" else EXIT_OK
 
 

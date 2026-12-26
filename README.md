@@ -364,6 +364,12 @@ bash ~/robot/scripts/watch.sh show     # join the conversation it has started
   interface and the watch, and while that interface listens the watch
   starts no conversation of its own. With autostart off, the watch is the
   only thing that starts with the Pi.
+- Only one `JustChat` runs at a time, whoever starts it (since
+  2026-12-27). Every run of it holds a lock from its start until it has
+  ended: the watch asks before it starts one, and a second one that you
+  start yourself (START in the interface, `ui.sh -l JustChat`, the start
+  with the Pi) is refused with a line that says who has it. See "Only one
+  at a time" below.
 
 The conversation it starts:
 
@@ -403,6 +409,34 @@ The conversation it starts:
   conversation at the next look that sees you.
 - `watch.sh off` ends a conversation the watch started, along with the
   looks.
+
+Only one at a time:
+
+- Two `JustChat` conversations at once would both hear you through the one
+  microphone and both answer through the one speaker. So a run of
+  `JustChat` holds a lock for as long as it lasts, the goodbye and the
+  remembering included. A lock is a marker that the Pi's own system hands
+  to one program at a time and takes back the moment that program ends,
+  however it ends: nothing is left to clear away after a crash or a power
+  cut.
+- The watch asks for it before it starts a conversation. If a `JustChat`
+  is running that you started yourself, its look says `person: no chat:
+  'JustChat' is already running, started by somebody else`, and it starts
+  none until you have been out of view and are back.
+- If you start a second one yourself, it does not begin. The interface's
+  output pane, or the terminal, says: `'JustChat' is already running
+  (process 10398, since 2026-12-27 10:00:05), and only one conversation of
+  it runs at a time: this one was not started. It is the watch's
+  conversation: `watch.sh show` joins it.`
+- A conversation you have just ended with "stop" still has the lock while
+  it says goodbye and is being remembered, a few seconds: a start in that
+  moment is told `It is ending: try again in a moment.`
+- It is about `JustChat` only (or the instruction `ROBOT_WATCH_CHAT`
+  names). Any other instruction starts as often as you like, and beside a
+  listening run of another instruction the watch still starts `JustChat`
+  at the first look that finds the microphone and the speaker free.
+- Before it was there, two had been under way at once twice in 253
+  conversations: for 13 seconds on 2026-12-15 and for 51 on 2026-12-25.
 
 The head follows (with YOLOE's looks, and a head whose servos are tuned:
 see "Turning the head"):
@@ -530,6 +564,7 @@ three limits:
 | What | Limit |
 |---|---|
 | Instructions in one interface | One at a time: START is off while a run is going. |
+| `JustChat`, the conversation the watch starts | One at a time on the whole Pi, whoever starts it: a second one does not begin (see "Watching", "Only one at a time"). |
 | Child runs that a run starts itself (`run_instruction`, with Meta on) | As many as there is memory for, and never more than 8 at once in all, counting the children that children start: one is started only while 110 MB is free. On a small board that came to two at once; the Pi 4 has memory for all 8. |
 | Interfaces and chats open at once | No fixed number. What memory limits is how many are working at the same moment: about three on a small board, however they were started, and far more on the Pi 4. One that is open but idle takes far less (see below). |
 
@@ -2247,7 +2282,7 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
 - `robot/main.py`: the command line.
 - `robot/agent.py`: the run loop. `robot/api.py`: the model call and its retries.
 - `robot/console.py`: everything printed and typed, and Ctrl-C handling.
-- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/light.py`: the listening light. `robot/head.py`: the head's two servos on their driver board, the `head.sh` commands, the tools that turn it, and what the watch turns it with. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API), and the head's following of whoever it sees. `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself, which also says where in the photo the person is. `robot/turns.py`: how the watch asks a robot that is listening for the webcam's microphone, for a photo where the board needs that and for a turn of the head. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
+- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/light.py`: the listening light. `robot/head.py`: the head's two servos on their driver board, the `head.sh` commands, the tools that turn it, and what the watch turns it with. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API), and the head's following of whoever it sees. `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself, which also says where in the photo the person is. `robot/turns.py`: how the watch asks a robot that is listening for the webcam's microphone, for a photo where the board needs that and for a turn of the head. `robot/single.py`: the lock that lets only one `JustChat` conversation run at a time. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
 - `robot/instructions.py`, `robot/skills.py`: the library and the skills.
 - `robot/memory.py`: what the robot remembers from one run to the next, the
   call that does the remembering, and the `python -m robot.memory` commands.

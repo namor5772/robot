@@ -252,5 +252,122 @@ class StartingAndFailing(MainCase):
         self.assertIn("No ANTHROPIC_API_KEY found", shown)
 
 
+class OneAtATime(MainCase):
+    """The conversation the watch starts runs one at a time, whoever starts
+    it (robot.single): here the chat program, which is also what a child run
+    is."""
+
+    ENV = {"ANTHROPIC_API_KEY": "not-a-real-key", "ROBOT_WATCH_CHAT": "JustChat"}
+
+    def setUp(self):
+        super().setUp()
+        self.save(JustChat={"text": "Greet the person.", "model": "claude-haiku-5-5",
+                            "conversational": True},
+                  Patrol={"text": "Walk the hall.", "model": "claude-haiku-5-5"})
+        self.events = []
+        case = self
+
+        class Loader:  # no API library is loaded for a run that never begins
+            def is_ready(self):
+                return True
+
+            def get(self):
+                raise AssertionError("no client is asked for here")
+
+        class Agent:  # stands in for the run itself
+            fails = None
+
+            def __init__(self, **options):
+                case.events.append(("agent", options["settings"].name))
+
+            def run(self):
+                if self.fails:
+                    raise self.fails
+                case.events.append("ran")
+                return "completed"
+
+        self.Agent = Agent
+        for patch in (mock.patch.object(main, "ClientLoader", Loader),
+                      mock.patch.object(main, "load_dotenv", lambda *args, **kwargs: None),
+                      mock.patch("robot.agent.Agent", Agent)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def lock(self, note=""):
+        case = self
+
+        class Held:
+            fd = 7
+
+            def __init__(self):
+                self.note = note
+
+            def release(self):
+                case.events.append("released")
+
+        def take(datadir, name):
+            self.events.append(("take", name))
+            return Held()
+
+        return mock.patch.object(main.single, "take", take)
+
+    def test_a_second_run_of_it_does_not_start_and_a_waiting_parent_is_told(self):
+        result = Path(self._tmp.name) / "result.json"
+        with mock.patch.object(main.single, "take", lambda datadir, name: None):
+            code, shown = self.run_main("-l", "JustChat", "--headless", "--result-file",
+                                        str(result), env=self.ENV)
+        self.assertEqual(code, 2)
+        self.assertIn("error: 'JustChat' is already running, and only one conversation of it "
+                      "runs at a time: this one was not started.", shown)
+        self.assertEqual(self.events, [])
+        saved = json.loads(result.read_text(encoding="utf-8"))
+        self.assertEqual((saved["status"], saved["instruction"]), ("error", "JustChat"))
+        self.assertIn("is already running", saved["error"])
+        self.assertEqual(list(self.datadir.chats_dir.glob("*")), [])
+
+    def test_a_run_holds_the_lock_from_before_it_begins_until_it_has_ended(self):
+        with self.lock():
+            code, _ = self.run_main("-l", "JustChat", "--headless", env=self.ENV)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.events, [("take", "JustChat"), ("agent", "JustChat"), "ran",
+                                       "released"])
+
+    def test_a_run_that_breaks_gives_it_up_all_the_same(self):
+        self.Agent.fails = RuntimeError("the run broke")
+        with self.lock(), self.assertRaisesRegex(RuntimeError, "the run broke"):
+            self.run_main("-l", "JustChat", "--headless", env=self.ENV)
+        self.assertEqual(self.events, [("take", "JustChat"), ("agent", "JustChat"), "released"])
+
+    def test_a_lock_that_could_not_be_had_is_said_and_the_run_goes_ahead(self):
+        with self.lock(note="'JustChat' runs one at a time, but its lock could not be made."):
+            code, shown = self.run_main("-l", "JustChat", "--headless", env=self.ENV)
+        self.assertEqual(code, 0)
+        self.assertIn("warning: 'JustChat' runs one at a time, but its lock could not be made.",
+                      shown)
+        self.assertIn("ran", self.events)
+
+    def test_a_dry_run_is_no_run_and_asks_for_no_lock(self):
+        with mock.patch.object(main.single, "take", lambda datadir, name: None):
+            code, shown = self.run_main("-l", "JustChat", "--dry-run", env=self.ENV)
+        self.assertEqual(code, 0)
+        self.assertNotIn("is already running", shown)
+        self.assertEqual(self.events, [("agent", "JustChat"), "ran"])
+
+    def test_another_instruction_and_a_typed_chat_lock_nothing(self):
+        taken = []
+        real = main.single.take
+
+        def take(datadir, name):
+            held = real(datadir, name)
+            taken.append((name, held.fd))
+            return held
+
+        with mock.patch.object(main.single, "take", take):
+            self.assertEqual(self.run_main("-l", "Patrol", "--headless", env=self.ENV)[0], 0)
+            self.assertEqual(self.run_main(stdin="hello\n", env=self.ENV)[0], 0)
+        self.assertEqual(taken, [("Patrol", None), ("", None)])
+        self.assertFalse((self.root / "locks").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

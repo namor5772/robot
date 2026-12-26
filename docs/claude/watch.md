@@ -27,7 +27,8 @@ is. The owner approved the plan below before it was built.
   thing"). On a change to person the look writes the state down and
   starts the conversation, with no speech of its own; its line reads
   `person: started the chat 'JustChat'` (or `person: no chat: ...`,
-  `person: the chat is still running`). While another run has the
+  `person: the chat is still running`, and since 2026-12-27 `person: no
+  chat: 'JustChat' is already running, started by somebody else`). While another run has the
   microphone or the speakers it still holds back: `person, no chat yet:
   the microphone in use`, and the first look that finds them free
   starts it. "Let us have a chat" is said only when there is no
@@ -1144,7 +1145,9 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   second one; and a look that finds a conversation of the watch's
   still running starts no other (`start_chat` is not called: "the chat
   is still running"). Until the evening of 2026-12-08 it was `ui.sh`
-  that refused, by the name `watch`.
+  that refused, by the name `watch`. Since 2026-12-27 the same goes for
+  a run of that instruction which the watch did not start: the point on
+  one at a time, below.
   After they have left (the watch has said "I see nobody") and come
   back, they are greeted again and a new chat starts.
 - What follows from that, as the owner was told on 2026-12-09 when they
@@ -1180,7 +1183,129 @@ YOLOE's, some arithmetic, and `robot/head.py`.
 - A greeting that is held back (the microphone in use: another run is
   listening) starts no chat either. So beside a hands-free run of the
   owner's, such as the one autostart brings up, the watch neither speaks
-  nor starts anything: there is one microphone.
+  nor starts anything: there is one microphone. THAT WAS ONLY HALF TRUE
+  until 2026-12-27: it held while that run's recorder or player was
+  running at the moment of the look, and a look that fell while the run
+  was busy with a reply found the sound free and started a conversation
+  beside it (the point on one at a time, below).
+- One at a time, whoever starts it, since 2026-12-27. The owner, told
+  the day before that a look which misses them can start a conversation
+  by itself: "I want to make sure only one JustChat conversation is
+  running at a time, so do not want another JustChat to start while one
+  is already under way. Confirm that is the case or if not ensure it
+  does not happen and tell me how you will do it!"
+  - What could be confirmed: beside a conversation of ITS OWN the watch
+    starts no other. While one runs, a look that misses the person does
+    not count as their leaving (`nobody, but heard ...`, `not said yet:
+    ...`: the state stays `person`), and where the state did change (the
+    person had ended it and left, and is back while it is still being
+    remembered) the look holds back: `the chat is still running`. That
+    line had no test until this day.
+  - What could not: a run of `JustChat` that the watch did not start.
+    `chat_running` knows the watch's own programs only (`--headless` and
+    `--session watch-HHMMSS`), by design, so that it never ends an
+    interface of the owner's. Beside a `JustChat` started with START, by
+    `chat.sh` or by autostart, all that held the watch back was the sound
+    being in use at the moment of its look. And nothing at all held the
+    interface or autostart back from starting `JustChat` while the
+    watch's was running.
+  - It had happened. The cost log has 253 runs of `JustChat` from
+    2026-12-08 to that morning, each with its start (the chat's name)
+    and its end (the line's time). Two pairs were under way at once:
+    `JustChat_2026-12-15_083608` and `..._083812`, for 13 s, and
+    `JustChat_2026-12-25_074748` and `..._074813`, for 51 s. In the
+    first pair the earlier run had heard three messages and ended 13 s
+    after the later one began (which then heard nothing in its two and
+    three quarter minutes); in the second the earlier one heard nothing
+    and was gone after 76 s, while the later one heard one message and
+    ran six and a half minutes. Only the shape of the four saved chats
+    was read for this (their headers, and how many lines of each kind),
+    nothing of what was said. Who started which is not on record: the
+    journal of those days is gone, and these notes do not say whether
+    autostart was on then (it was off on 2026-12-09, 2026-12-23 and
+    2026-12-24). The code allows two of the watch's own at once in no
+    way that was found, and explains both pairs alike: one run was the
+    watch's and the other was not, in either order. The name of the
+    second pair's earlier chat may carry a clock not yet set, as a look
+    just after a start of the Pi does.
+  - Built: a lock, `robot/single.py`. Every run of the instruction the
+    watch starts (`watch.chat_instruction()`: `JustChat`, or what
+    `ROBOT_WATCH_CHAT` names; none where that is set but empty) takes it
+    at its start and holds it until the run has ended, the goodbye and
+    the remembering included. The lock is the kernel's: `flock` on
+    `~/robot-data/locks/JustChat_<8 hex>.lock`, taken without waiting.
+    A second run finds it held and does not start.
+  - Why a lock and not a look at what is running: the look at `/proc`
+    and at the in-progress records (which name the instruction) is two
+    steps, and at a start of the Pi the watch's first look and
+    autostart's interface come within seconds of each other; a record is
+    first written when a run's first call has been paid for, and an
+    interface started with `--start` has no instruction on its command
+    line. The lock is one step, so of two programs that start in the
+    same moment one has it. And it belongs to the program: the kernel
+    takes it back when the program ends, however it ends, so nothing is
+    left to clear away after a crash or a power cut, and no process
+    number is mistaken for another's.
+  - Who takes it (`single.take`): `robot.main`, which is the chat and
+    every child run, just before the `Agent` is made; and the
+    interface's `Runner._run_instruction`, which is START, `--start`
+    and a headless run. Refused, the run does not begin: `error:
+    'JustChat' is already running (process 10398, since 2026-12-27
+    10:00:05), and only one conversation of it runs at a time: this one
+    was not started.` and then whose it is (`It is the watch's
+    conversation: `watch.sh show` joins it.`, or `The watch did not
+    start that one: it runs in an interface or a chat that somebody
+    opened.`), and `It is ending: try again in a moment.` where its
+    record says so. Exit code 2 from the chat, with the reason in a
+    waiting parent's result file; `error` as the outcome of the
+    interface's run. A dry run takes no lock.
+  - Who asks (`single.taken`, a shared lock tried and given back at
+    once): `watch.look` before `start_chat`, after its own
+    `chat_running`: `person: no chat: 'JustChat' is already running,
+    started by somebody else`. The arrival is used up, as it is beside a
+    chat of the watch's own: the state is written, and the next
+    conversation is for whoever comes after a look has seen nobody. And
+    `headless_check` (`--can-start`), so that `ui.sh --headless` says
+    the reason on the terminal and makes no interface. `watch.sh status`
+    says `... started for them, but not now: one is running that
+    somebody else started, and only one runs at a time.`
+  - The order in `look` is as it was: the sound in use comes first
+    (`person, no chat yet: the microphone in use`, nothing written
+    down), and the lock is asked only at the look that would have
+    started a conversation. So nothing changes for a run of another
+    instruction that listens.
+  - A run that finds the lock held asks five more times, a tenth of a
+    second apart (`TRIES`, `PAUSE`), before it believes it: a look that
+    only asks holds it for an instant.
+  - What it does not do. A lock that cannot be had (no `fcntl`: Windows;
+    the folder cannot be made) lets the run start, with a warning in the
+    second case: a robot that cannot talk is worse than two. A
+    conversation that was running when this was deployed holds no lock
+    until it has ended (the watch still knows its own by their
+    programs). And it is about this ONE instruction: beside a listening
+    run of another instruction (`Zero state chat`, hands-free) the watch
+    still starts `JustChat` at the first look that finds the sound free.
+    The owner was told.
+  - The lock is not handed on to what a run starts (recorders, players,
+    shell commands, child runs): Python opens files so, and a test holds
+    it to that, since a program that outlived its run with the lock in
+    hand would keep every later conversation from starting.
+  - Tests: `tests/test_single.py`, 19 (11 of them with the real lock,
+    two programs and a `kill -9` among them, which a PC skips); 5 more
+    in `TheConversation` here, 6 in `tests/test_main.py` (`OneAtATime`),
+    6 in `tests/test_tui_app.py` (`OneAtATime`), 1 in
+    `tests/test_headless_ui.py`.
+  - Tried on the Pi before it was pushed, in a scratch copy with a data
+    folder, a tmux name and an instruction of the check's own (`ZZ
+    Chat`, named as the watch's by `ROBOT_WATCH_CHAT`), no start among
+    them that could have run: with nothing running `--can-start` said
+    yes; with another program holding the lock it said the line above
+    and exit 2, `ui.sh --headless` said the same and made no tmux
+    session, `robot.main` ended with the error and told the result
+    file, another instruction was not held back, `single.taken` said
+    True and named the holder; the holder killed with `kill -9`, it said
+    False at once and `--can-start` said yes again. The whole suite
+    there: 2,483 tests (4 skipped).
 - The watch ends the chat when the looks have seen nobody for 180
   seconds (60 with YOLOE since 2026-12-10, see "Every ten seconds";
   `END_CHAT_AFTER`; the time of the first such look is in

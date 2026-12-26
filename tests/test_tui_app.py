@@ -461,6 +461,99 @@ class SingleTask(MainCase):
         self.assertEqual(client.requests, [])
 
 
+class OneAtATime(MainCase):
+    """The conversation the watch starts runs one at a time, whoever starts
+    it (robot.single): here START, and a run that begins by itself."""
+
+    def setUp(self):
+        super().setUp()
+        self.library(JustChat=dict(TALK))
+        patcher = mock.patch.dict(os.environ, {"ROBOT_WATCH_CHAT": "JustChat"})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.events = []
+
+    def lock(self, note=""):
+        """A stand-in for the lock: what was asked of it is written down."""
+        case = self
+
+        class Held:
+            fd = 7
+
+            def __init__(self):
+                self.note = note
+
+            def release(self):
+                case.events.append("released")
+
+        def take(datadir, name):
+            self.events.append(("take", datadir, name))
+            return Held()
+
+        return mock.patch.object(tui_app.single, "take", take)
+
+    def test_start_is_refused_while_a_run_of_it_is_under_way(self):
+        with mock.patch.object(tui_app.single, "take", lambda datadir, name: None):
+            client = self.run_with(
+                "JustChat", [reply(text_block("Hello."))], "f2", self.ended(),
+                self.shows("error: 'JustChat' is already running", "--- run ended: error"),
+                self.lacks("robot> Hello."))
+        self.assertEqual(client.requests, [])
+        self.assertEqual(list(self.datadir.chats_dir.iterdir()), [])
+        self.assertEqual(self.app.outcome, "error")
+
+    def test_a_run_holds_the_lock_from_its_start_to_its_end(self):
+        def held_and_not_given_up(screen):
+            self.assertEqual(self.events, [("take", self.datadir, "JustChat")])
+
+        with self.lock():
+            self.run_with("JustChat", [reply(text_block("Hello."))], "f2", self.asked(),
+                          Check(held_and_not_given_up), "enter", self.ended(),
+                          self.shows("robot> Hello.", "--- run ended: completed"))
+        self.assertEqual(self.events, [("take", self.datadir, "JustChat"), "released"])
+
+    def test_it_is_given_up_when_the_run_is_stopped_or_cannot_begin(self):
+        with self.lock():
+            self.run_with("JustChat", [reply(text_block("Hello."))], "f2", self.asked(),
+                          "f3", self.ended())
+            self.assertEqual(self.events[-1], "released")
+            del self.events[:]
+            # No key: the run ends before it has begun, and the lock goes with it.
+            with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""}):
+                self.drive("f2", self.ended(), self.shows("No ANTHROPIC_API_KEY found"))
+        self.assertEqual(self.events, [("take", self.datadir, "JustChat"), "released"])
+
+    def test_a_lock_that_could_not_be_had_is_said_and_the_run_goes_on(self):
+        with self.lock(note="'JustChat' runs one at a time, but its lock could not be made."):
+            self.run_with("JustChat", [reply(text_block("Hello."))], "f2", self.asked(),
+                          self.shows("warning: 'JustChat' runs one at a time, but its lock",
+                                     "robot> Hello."))
+
+    def test_a_headless_run_of_it_ends_at_once_and_says_so_by_its_outcome(self):
+        client = FakeClient([reply(text_block("Hello."))])
+        self.start_runner(client)
+        self.make_app(headless=True, instruction="JustChat")
+        with mock.patch.object(tui_app.single, "take", lambda datadir, name: None):
+            self.drive(self.ended(), "tab", "tab", "tab")
+        self.assertTrue(self.app.quitting)
+        self.assertEqual((self.app.outcome, client.requests), ("error", []))
+
+    def test_another_instruction_is_started_as_ever(self):
+        taken = []
+        real = tui_app.single.take
+
+        def take(datadir, name):
+            held = real(datadir, name)
+            taken.append((name, held.fd))
+            return held
+
+        with mock.patch.object(tui_app.single, "take", take):
+            self.run_with("Task", [reply(text_block("It is done."))], "f2", self.ended(),
+                          self.shows("robot> It is done.", "--- run ended: completed"))
+        self.assertEqual(taken, [("Task", None)])  # asked, and it locks nothing
+        self.assertFalse((self.datadir.root / "locks").exists())
+
+
 class Conversation(MainCase):
     def test_an_instruction_without_text_asks_for_the_task(self):
         client = self.run_with(

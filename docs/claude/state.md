@@ -1059,3 +1059,23 @@ Read from the Pi that morning, and from the code.
   sign-in helper gave nothing) and went through when it was tried again.
   See "The head", "The code" (the head's home), and "The watch", "The
   head follows".
+- 2026-12-27, later that morning, on the desktop. Asked whether the head
+  follows without a conversation running (it does: the following is the
+  watch's, not `JustChat`'s; no code changed for that), the owner then
+  wrote: "I want to make sure only one JustChat conversation is running
+  at a time ... Confirm that is the case or if not ensure it does not
+  happen and tell me how you will do it!" Confirmed for the watch's own
+  conversations, and not beyond: the cost log has two pairs of
+  `JustChat` runs under way at once among 253 (13 s on 2026-12-15, 51 s
+  on 2026-12-25), which the code explains by one of each pair not being
+  the watch's. Built: `robot/single.py`, a lock (the kernel's `flock` on
+  a file in `~/robot-data/locks`) that every run of the watch's
+  conversation instruction holds from its start to its end. A second run
+  does not begin, whoever starts it (START, `--start`, a headless run,
+  the chat, a child run), and the watch asks before it starts one. 37
+  tests more, 11 of them with the real lock, which a PC skips; tried on
+  the Pi in a scratch copy before the push, against a lock that another
+  program held and after that program was killed outright. A standing
+  rule in `CLAUDE.md`. See "The watch", "The conversation with whoever
+  comes into view" (one at a time), and "The windowed interface", "A run
+  and the screen".

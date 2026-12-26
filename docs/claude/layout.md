@@ -22,6 +22,15 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `robot/turns.py`: the file through which the watch asks for the
   webcam's camera and the ear gives its microphone up for the photo (see
   "The watch", "The camera's turn"). Standard library only.
+- `robot/single.py`: one at a time. The lock that every run of the
+  watch's conversation instruction (`JustChat`) holds from its start to
+  its end, so that a second one does not start, whoever starts it; the
+  kernel's `flock` on a file in the data folder's `locks`. `take` for a
+  run (`robot.main`, the interface's `Runner`), `taken` for the watch and
+  for `--can-start`, `refusal` for what a refused start is told. Since
+  2026-12-27 (see "The watch", "The conversation with whoever comes into
+  view"). Standard library only; `fcntl` is imported where it is used,
+  and without it (Windows) nothing is locked.
 - `robot/head.py`: the head (see "The head"): the PCA9685 servo board on
   the kernel's `/dev/i2c-1`, a servo's figures and the file that keeps
   them, a move, the command line that tries and tunes the servos

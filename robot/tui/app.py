@@ -21,7 +21,7 @@ import traceback
 
 from dotenv import load_dotenv
 
-from robot import handsfree, instructions, models
+from robot import handsfree, instructions, models, single
 from robot import main as command_line
 from robot.console import HEARD_MARK, Console, Interrupts
 from robot.datastore import DataDir, load_store, save_store
@@ -357,6 +357,22 @@ class Runner:
             return "error", None
         for warning in warnings:
             console.warn(warning)
+        # The conversation the watch starts runs one at a time, whoever
+        # starts it (robot.single): START, --start and a headless run alike.
+        held = single.take(datadir, settings.name)
+        if held is None:
+            console.error(single.refusal(datadir, settings.name))
+            return "error", None
+        try:
+            if held.note:
+                console.warn(held.note)
+            return self._run_settings(settings, options)
+        finally:
+            held.release()
+
+    def _run_settings(self, settings, options):
+        """The run itself, once its settings are known and it may start."""
+        console, datadir = self.console, self.datadir
         if not os.environ.get("ANTHROPIC_API_KEY"):
             console.error(f"No ANTHROPIC_API_KEY found. It belongs in {command_line.ENV_FILE}.")
             return "error", None
@@ -1196,6 +1212,10 @@ def headless_check(datadir, session, load):
     if not str(entry.get("text") or "").strip():
         return (f"The saved instruction '{name}' has no text, and a headless run cannot "
                 "ask for the task."), ""
+    if single.taken(datadir, name):
+        # The conversation the watch starts, and one is under way: said here,
+        # before an interface is made that would only close again.
+        return single.refusal(datadir, name), ""
     note = ""
     if entry.get("conversational"):
         note = (f"'{name}' has Convo on: after each reply the run waits for a message, "

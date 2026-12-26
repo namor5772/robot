@@ -53,6 +53,20 @@ interface").
 - `costs.process_is_robot` counts a `robot.tui` process as the program. It
   must: otherwise a chat started beside the interface would take the
   interface's in-progress cost record for a dead run and log it.
+- One at a time for the conversation the watch starts, since 2026-12-27,
+  at the owner's word (see "The watch", "The conversation with whoever
+  comes into view", the point of that day, for the whole of it).
+  `Runner._run_instruction` asks `single.take` once the settings are
+  known, and the run itself is `_run_settings`, inside a `try` whose
+  `finally` gives the lock up. While another run of that instruction is
+  under way, START, `--start` and a headless run all end at once with one
+  line in the output pane (`error: 'JustChat' is already running (process
+  ..., since ...), and only one conversation of it runs at a time: this
+  one was not started. It is the watch's conversation: `watch.sh show`
+  joins it.`) and `--- run ended: error ---`. Every other instruction
+  gets a `Held` that locks nothing and starts as it always did. Not
+  built: a message box in place of the line. START clears the output of
+  the run before, as for any start.
 
 ## The screen and the keys
 
@@ -318,7 +332,10 @@ interface").
   for ever. With no `-l` the instruction is the one that session
   remembers; an `hN` session remembers none, so there `-l` is needed. The
   program itself makes the same check when started with `--headless`
-  alone. `ui.sh` calls `.venv/bin/python` for it, about a second on the
+  alone. Since 2026-12-27 it also asks whether a run of the watch's
+  conversation instruction is under way (`single.taken`): then the reason
+  is the one line above, and no interface is made that would only close
+  again. `ui.sh` calls `.venv/bin/python` for it, about a second on the
   Pi.
 - An instruction with Convo on is started, with a note: after each reply
   it waits for a message until somebody joins. That is MyAgent's

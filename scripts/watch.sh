@@ -22,7 +22,8 @@
 # conversation and says no sentence while the microphone or the speakers are
 # in use. ROBOT_WATCH_CHAT in ~/robot/.env names another instruction for the
 # conversation; set but empty, there is none, and the watch says "Let us have
-# a chat" when somebody comes into view.
+# a chat" when somebody comes into view. Only one such conversation runs at a
+# time, whoever started it: the watch starts none beside one that is running.
 #
 # With YOLOE and a head whose servos are tuned, each look also turns the head:
 # to the face of the person it sees (ROBOT_WATCH_AIM=middle: to the middle of
