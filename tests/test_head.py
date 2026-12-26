@@ -401,6 +401,35 @@ class AServo(unittest.TestCase):
         self.assertEqual(head.aim(servo, -90), (1200, True))
         self.assertEqual(head.aim(servo, 60), (2000.0, False))  # the limit itself
 
+    def test_a_second_figure_for_the_angles_below_0(self):
+        # A tilt servo that is quicker above level than below, a longer pulse
+        # tilting it down: 9.4 us a degree up, 10.8 down.
+        servo = head.Servo("tilt", 1, 1700, -9.4, 1000, 2500, True, True, -10.8)
+        self.assertEqual(servo.pulse_for(0), 1700)
+        self.assertAlmostEqual(servo.pulse_for(50), 1230)
+        self.assertAlmostEqual(servo.pulse_for(-50), 2240)
+        self.assertAlmostEqual(servo.degrees_of(1230), 50)
+        self.assertAlmostEqual(servo.degrees_of(2240), -50)
+        for degrees in (-70, -0.5, 0, 0.5, 33, 74):
+            self.assertAlmostEqual(servo.degrees_of(servo.pulse_for(degrees)), degrees)
+        low, high = servo.limits()
+        self.assertAlmostEqual(low, -800 / 10.8)
+        self.assertAlmostEqual(high, 700 / 9.4)
+        self.assertEqual(head.aim(servo, -90), (2500, True))
+        self.assertEqual(head.aim(servo, 90), (1000, True))
+
+    def test_the_second_figure_whichever_way_the_servo_turns(self):
+        servo = head.Servo("jaw", 4, 1500, 8.0, 1100, 1900, True, True, 10.0)
+        self.assertEqual(servo.pulse_for(10), 1580)
+        self.assertEqual(servo.pulse_for(-10), 1400)
+        self.assertEqual(servo.degrees_of(1400), -10)
+        self.assertEqual(servo.limits(), (-40.0, 50.0))
+
+    def test_without_a_second_figure_one_does_for_both_sides(self):
+        self.assertIsNone(head.Servo("pan", 0).us_per_degree_below)
+        servo = head.Servo("pan", 0, 1480, -10.0, 680, 2330, True, True)
+        self.assertEqual(servo.scale_for(-30), servo.scale_for(30))
+
 
 class TheCalibrationFile(HeadCase):
     def write(self, text: str):
@@ -452,6 +481,30 @@ class TheCalibrationFile(HeadCase):
                    "words": dict(good, centre_us="1500"), "9lives": good, "list": [1, 2]}
         self.write(json.dumps({"servos": entries}))
         self.assertEqual(list(head.saved_servos()), ["good"])
+
+    def test_a_second_figure_is_saved_and_comes_back(self):
+        tilt = head.Servo("tilt", 1, 1708.0, -9.4, 1000.4, 2498.6, True, True, -10.8)
+        head.save_servo(tilt)
+        self.assertEqual(head.saved_servos()["tilt"], tilt)
+        raw = json.loads((self.data / head.CALIBRATION_NAME).read_text(encoding="utf-8"))
+        self.assertEqual(raw["servos"]["tilt"]["us_per_degree_below"], -10.8)
+        # Saved again with one figure, the second is gone from the file.
+        head.save_servo(head.Servo("tilt", 1, 1708.0, -10.1, 1000.4, 2498.6, True, True))
+        raw = json.loads((self.data / head.CALIBRATION_NAME).read_text(encoding="utf-8"))
+        self.assertNotIn("us_per_degree_below", raw["servos"]["tilt"])
+        self.assertIsNone(head.saved_servos()["tilt"].us_per_degree_below)
+
+    def test_a_second_figure_that_makes_no_sense_leaves_the_entry_out(self):
+        good = {"channel": 2, "centre_us": 1500, "us_per_degree": -10, "min_us": 900,
+                "max_us": 2100, "us_per_degree_below": -11.5}
+        entries = {"good": good, "otherway": dict(good, us_per_degree_below=11.5),
+                   "flat": dict(good, us_per_degree_below=-1),
+                   "steep": dict(good, us_per_degree_below=-45),
+                   "words": dict(good, us_per_degree_below="-11"),
+                   "yes": dict(good, us_per_degree_below=True)}
+        self.write(json.dumps({"servos": entries}))
+        self.assertEqual(list(head.saved_servos()), ["good"])
+        self.assertEqual(head.saved_servos()["good"].us_per_degree_below, -11.5)
 
     def test_a_file_that_is_not_one_reads_as_nothing_saved(self):
         for text in ("", "not json", "[1, 2]", '{"servos": 7}'):
@@ -537,6 +590,17 @@ class Moving(HeadCase):
         head.remember({0: 1200.0})  # 30 degrees to go, to the hundredth
         head.move(self.board(), {self.servo: 1500})
         self.assertEqual(len(self.chip.sent(0)), 25)
+
+    def test_a_move_is_timed_by_its_degrees_on_whichever_side_of_the_centre(self):
+        # 15 us make a degree below 0 for this servo and 10 above: 30 degrees
+        # are half a second at the usual speed, 25 steps, wherever they lie.
+        servo = head.Servo("tilt", 1, 1500, 10.0, 600, 2400, True, True, 15.0)
+        for start, target in ((1500.0, 1050), (1500.0, 1800), (1275.0, 1650)):
+            self.chip = Chip()
+            self.bus.chip = self.chip
+            head.remember({1: start})
+            head.move(self.board(), {servo: target})
+            self.assertEqual(len(self.chip.sent(1)), 25, (start, target))
 
     def test_it_starts_and_stops_slowly(self):
         board = self.at(1000)
@@ -953,6 +1017,50 @@ class Tuning(HeadCase):
         self.assertTrue(head.saved_servos()["tilt"].hold)
         self.assertEqual(head.saved_servos()["pan"].us_per_degree, -10.0)  # left as it was
 
+    def test_an_angle_on_each_side_gives_each_side_its_own_scale(self):
+        said = self.tune("+", "centre", "1100", "limit", "angle 40", "1900", "limit",
+                         "angle -30", "show", "save", "quit")
+        middle = counts(1510) * head.US_PER_COUNT
+        above = (counts(1100) * head.US_PER_COUNT - middle) / 40
+        under = (counts(1900) * head.US_PER_COUNT - middle) / -30
+        saved = head.saved_servos()["pan"]
+        self.assertAlmostEqual(saved.us_per_degree, above, places=2)  # about -10.25
+        self.assertAlmostEqual(saved.us_per_degree_below, under, places=2)  # about -13.01
+        self.assertIn(f"{above:+.2f} us make a degree.", said)
+        self.assertIn(f"{under:+.2f} us make a degree to the left; to the right it stays "
+                      f"{above:+.2f}.", said)
+        shown = next(line for line in said if line.startswith("  centre:"))
+        self.assertIn(f"  scale: {above:+.2f} us a degree to the right, {under:+.2f} to the "
+                      "left", shown)
+        self.assertIn("pan on channel 0 turns from -30 to +40 degrees.", said[-2])
+
+    def test_an_angle_marked_anew_takes_the_place_of_the_one_figure_a_servo_had(self):
+        self.tune_both()  # tilt: 8 us a degree, for both sides
+        said = self.tune("1280", "angle -20", "save", which="tilt")
+        saved = head.saved_servos()["tilt"]
+        figure = (counts(1280) * head.US_PER_COUNT - 1520) / -20
+        self.assertAlmostEqual(saved.us_per_degree, figure, places=2)  # about +12.07
+        self.assertIsNone(saved.us_per_degree_below)
+        self.assertIn(f"{figure:+.2f} us make a degree.", said)
+
+    def test_a_servo_with_two_figures_keeps_the_side_that_is_not_marked(self):
+        head.save_servo(head.Servo("tilt", 1, 1500, -9.0, 1000, 2000, True, True, -11.0))
+        said = self.tune("show", "1300", "angle 25", "save", which="tilt")
+        shown = next(line for line in said if line.startswith("  centre:"))
+        self.assertIn("  scale: -9.00 us a degree up, -11.00 down", shown)
+        figure = (counts(1300) * head.US_PER_COUNT - 1500) / 25
+        saved = head.saved_servos()["tilt"]
+        self.assertAlmostEqual(saved.us_per_degree, figure, places=2)  # about -8.08
+        self.assertEqual(saved.us_per_degree_below, -11.0)
+        self.assertIn(f"{figure:+.2f} us make a degree up; down it stays -11.00.", said)
+
+    def test_two_angles_that_have_it_turn_opposite_ways_are_not_saved(self):
+        said = self.tune("+", "centre", "1100", "limit", "angle 40", "angle -40", "1900",
+                         "limit", "save")
+        self.assertIn("Not saved: the two angles have the servo turn opposite ways. Mark one of "
+                      "them again.", said)
+        self.assertFalse((self.data / head.CALIBRATION_NAME).exists())
+
     def test_release_and_help_and_a_word_that_is_none(self):
         said = self.tune("+", "release", "help", "dance", "")
         self.assertTrue(self.chip.off(0))
@@ -1125,6 +1233,21 @@ class TheTools(HeadCase):
         self.assertIn("tilt 70 (70 degrees up)", said)
         self.assertNotIn("past its limit", said)
         self.assertIn("tilt 71 is past its limit", head.move_head({"tilt": 71}))
+
+    def test_the_limits_of_a_servo_with_two_figures_can_be_asked_for(self):
+        # As the tilt servo of 2026-12-26 is saved: quicker above level than
+        # below, so its limits are counted each with its own figure.
+        head.save_servo(head.Servo("tilt", 1, 1708.0, -9.4, 1000.4, 2498.6, True, True, -10.8))
+        said = head.move_head({"tilt": -73})
+        self.assertIn("Limits: pan -85 to 80, tilt -73 to 75.", said)
+        self.assertIn("tilt -73 (73 degrees down)", said)
+        self.assertNotIn("past its limit", said)
+        self.assertEqual(self.chip.count(1), counts(1708.0 + 73 * 10.8))
+        said = head.move_head({"tilt": 75})
+        self.assertNotIn("past its limit", said)
+        self.assertEqual(self.chip.count(1), counts(1708.0 - 75 * 9.4))
+        self.assertIn("tilt 76 is past its limit", head.move_head({"tilt": 76}))
+        self.assertIn("tilt -74 is past its limit", head.move_head({"tilt": -74}))
 
     def test_what_is_given_is_checked_before_anything_moves(self):
         for given, complaint in (({}, "give 'pan', 'tilt' or both"),

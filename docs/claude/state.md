@@ -1009,3 +1009,23 @@ Read from the Pi that morning, and from the code.
   owner's eyes. No code changed; the watch is still off, the owner's to
   switch on. See "The head", "Fixed to the base, and tuned again", from
   "The head put on again, and pan tuned" on.
+- 2026-12-26, evening, on the desktop: the owner asked for the watch to
+  be switched on, stopped that before anything was done, and wrote "keep
+  the measuring program in the repo and a second tilt scale". So the
+  watch is still off. Both were built. A servo can have a second figure
+  for a degree, `us_per_degree_below`, for the angles below 0 (`Servo`,
+  the calibration file, `head.sh tune`, where an `angle` marked on each
+  side of the centre gives each side its own scale; 11 tests, 151 in
+  `tests/test_head.py`). And the program that had measured the head
+  through its webcam, written three times as a check's own script, is
+  `scripts/head_measure.py` with 37 tests of its own
+  (`tests/test_head_measure.py`: a stand-in camera that shows where the
+  stand-in chip has the servos). It has the whole range any servo is
+  sent, which makes it the third way past a servo's saved limits, said
+  so in `CLAUDE.md`, and it does not start while the watch is on. Its
+  tests need numpy and Pillow, so the desktop skips the file, and they
+  were run on the Pi in a scratch copy before the push: the first run
+  there found a division by nothing and a test picture too smooth for
+  the turn of a picture to read right. 2,432 tests on the Pi (4
+  skipped), 2,396 on the desktop (172 skipped). See "The head", "The
+  code" and "The measuring program".

@@ -845,8 +845,9 @@ Not proven: tilt's way down with pan turned away from the short end.
   owner watching, as on 2026-12-25 ("go, I'm watching").
 
 The program that measured, written again that day (about 800 lines, a
-check's own, fed over stdin, not in the repo; the owner was offered to
-have it put there). What it had that the one of 2026-12-25 did not:
+check's own, fed over stdin). It is in the repo since that evening, at
+the owner's word: `scripts/head_measure.py` (the section "The measuring
+program", further down). What it had that the one of 2026-12-25 did not:
 
 - The webcam as a stream that stays open (`v4l2-ctl --stream-mmap
   --stream-to=-`, MJPG at 1,280 by 720, read by a thread that keeps the
@@ -1408,6 +1409,20 @@ program over the plan's first suggestion, a skill with `i2cset`.
   - A servo that is not tuned is assumed: 1,500 us is 0 degrees, 10 us a
     degree, and only 1,000 to 2,000 us, the range every hobby servo takes.
     `pan` is then channel 0 and `tilt` channel 1.
+  - A second figure for a degree, since 2026-12-26, at the owner's word
+    ("a second tilt scale"): `us_per_degree_below`, the microseconds that
+    make a degree for the angles below 0, `us_per_degree` then being for
+    those above. The tilt servo is 17 per cent quicker above level than
+    below, and with one figure for both an angle asked for was 4 degrees
+    off at either end. A servo saved with one figure has it for both
+    sides, and its entry in the file is as it always was. The second
+    figure has the first one's sign (a servo does not turn about at its
+    centre); one that has not, or is no number a servo can have, makes
+    the whole entry one that makes no sense. The limits are pulses and
+    none of this touches them: no figure for a degree decides what is
+    written. A move is timed by its degrees on whichever side they lie,
+    and the limits a tool states are counted each with its side's
+    figure. 11 tests.
 - The command line, `scripts/head.sh` (755 in git) or `python -m
   robot.head`: `check`, `pulse SERVO US [--wide]`, `to SERVO DEGREES`, `by
   SERVO DEGREES`, `centre [SERVO ...]`, `sweep SERVO [--times N]`,
@@ -1459,7 +1474,8 @@ program over the plan's first suggestion, a skill with `i2cset`.
   - After the power was off they go on from where a servo was last sent,
     as every move does: a head turned by hand meanwhile goes back there
     first (see "Tuning a servo").
-- Tests: `tests/test_head.py`, 140 since the following was added on
+- Tests: `tests/test_head.py`, 151 since the second figure for a degree
+  (2026-12-26), 140 since the following was added on
   2026-12-25 (128 that morning, 125 before), with a
   stand-in chip that behaves as
   the data sheet says (the prescaler refused while awake, auto-increment,
@@ -1486,7 +1502,7 @@ what it is there to find.
 | `N` | To the pulse N, slowly |
 | `centre` | It now looks straight ahead: 0 degrees |
 | `limit` | It must go no further this way |
-| `angle D` | It now stands D degrees from the centre |
+| `angle D` | It now stands D degrees from the centre. Given once on each side of the centre, each side gets its own scale |
 | `hold on`, `hold off` | After a move it is held, or let go |
 | `release` | Let it go now |
 | `show`, `save`, `quit` | What is marked; write it; leave |
@@ -1500,6 +1516,15 @@ what it is there to find.
   robot's own right, tilt positive up, whichever way the servo is mounted.
   A judged angle is enough: the robot corrects by looking.
 - `save` wants all four: the centre, both limits, an angle.
+- Two scales, since 2026-12-26 (see "The code", the second figure for a
+  degree): an `angle` marked above 0 and one marked below 0 give each
+  side its own, and `show` then says both ("scale: -9.40 us a degree up,
+  -10.80 down"). Marked on one side only, the one figure is for both, as
+  it always was. A servo saved with one figure starts with it for both:
+  the next `angle`, on whichever side, takes its place, and one on the
+  other side after that makes it two. A servo saved with two keeps the
+  side that is not marked. Two angles that have the servo turn opposite
+  ways are not saved.
 - A servo against its stop hums and takes its highest current. Back off at
   once; the limit goes a little before that.
 - Noticed while reading the code on 2026-12-24, and not changed: `tune`
@@ -1532,6 +1557,65 @@ what it is there to find.
   head is taken off the shaft and put on again turned (see "Fixed to the
   base, and tuned again"). Seating the head with the servos held at 0
   and 0 cannot go wrong that way.
+
+### The measuring program
+
+`scripts/head_measure.py`, in the repo since the evening of 2026-12-26,
+at the owner's word: "keep the measuring program in the repo". Until then
+it had been written three times, on 2026-12-25 and twice over on
+2026-12-26, each time as a check's own script fed over stdin. It is a
+session's tool, and the owner's where they care for it: no run of the
+robot's uses it and no tool of the model's reaches it.
+
+- It runs on the Pi, from the checkout: `cd ~/robot && .venv/bin/python
+  scripts/head_measure.py COMMAND ... [, COMMAND ...]`. A comma that
+  stands alone separates the commands of one line, which share one
+  opening of the camera. `help` lists them; the file's own first lines
+  say what it is and what it keeps to.
+- It needs numpy and Pillow, which are on the Pi for YOLOE
+  (`requirements-yoloe.txt`). It is not part of the program: nothing in
+  `robot/` imports it, and of the program it imports `robot.head` and
+  where the data folder is.
+- What moves nothing: `help`, `selftest`, `status`, `ref`, `now`, `cmp`,
+  `far`, `noise`, `rows`, `mode`, `fov`, `save`, `clean`. What moves a
+  servo: `burst`, `hold`, `step`, `walk`, `to`, `tour` (and `release`
+  lets one go). The first four of those have the whole range any servo
+  is sent, past the servo's saved limits, as `tune` and `pulse --wide`
+  have: the third way past them, and like those two for finding them
+  (`CLAUDE.md` names all three). Every pulse still goes through
+  `move()`, or `Board.set_pulse` and `release` for a burst, and nothing
+  is written outside 500 to 2,500 us.
+- It refuses to use the camera or a servo while the watch is on, and
+  says why: the watch takes photos with the same camera and turns the
+  head by itself. It does not look whether a run is in progress: that is
+  the session's to look at first, as before any check with the camera
+  (`CLAUDE.md`, "Running and testing").
+- Its frames and its log are in `/tmp/robot-head-measure` on the Pi,
+  which is memory. `clean` removes them. A kept frame is a photo of the
+  owner's room: `NAME.jpg` there is for a session to look at (`scp`),
+  and no copy stays on a PC afterwards.
+- A walk's rule for a stop, the strip of rows to match in, the turn of
+  the picture and what a burst does are as "Fixed to the base, and tuned
+  again, 2026-12-26" found them; the file says each where it does it.
+- What its tests brought out: the turn of the picture as read from its
+  two sides leans with how much fine detail the picture has (1.01 for a
+  true 1.00 on a picture with detail four pixels across, 0.90 on one
+  twice as smooth). The turn found by turning the picture back until it
+  fits (`mode spin`, a walk with `spin`) does not lean, and pan's true
+  degrees of 2026-12-26 were counted with that. The sweep with the
+  camera 28 degrees up, which went into the camera's width of view, was
+  read from the two sides: its share of that figure may be a few per
+  cent off, inside the degree the figure is given to.
+- `tests/test_head_measure.py`, 37 tests: the arithmetic on made-up
+  pictures (a shift, a turn, a strip, two frames far apart), the frames
+  of a stream cut anywhere, and the walks, bursts, tours and saves with
+  a stand-in camera that shows where the stand-in chip of the head's
+  tests has the two servos: a place a servo cannot pass, a step that
+  sticks, two short steps in a row, a view with nothing in it, the watch
+  on. They need numpy and Pillow: the desktop, which has neither, skips
+  the file whole (one skip). So they were tried on the Pi in a scratch
+  copy before the push, where the first run found a walk's summary
+  dividing by nothing when the view had never moved.
 
 ### What is not known until it is tried
 

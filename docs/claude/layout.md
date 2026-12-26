@@ -88,6 +88,14 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   (see "Sound"); it takes the copying, and the rule about where such files
   may go, from `pi_photo.py`. `scripts/yoloe_export.py`, with the yoloe
   project's Python, makes YOLOE's model and copies it to the Pi.
+- `scripts/head_measure.py` runs on the Pi, with the checkout's Python:
+  the head's two servos measured through the webcam that sits on them (see
+  "The head", "The measuring program"). A session's tool, in the repo
+  since 2026-12-26 at the owner's word. Not part of the program: nothing
+  in `robot/` imports it, and it needs numpy and Pillow. It has the whole
+  range any servo is sent, past a servo's saved limits, and does not
+  start while the watch is on. `tests/test_head_measure.py` has its
+  tests, which are skipped whole where numpy and Pillow are missing.
 - `TOOLS_REFERENCE.txt`: every tool a run can be offered, described in
   full, for the owner (see "Tools" in `agent.md`).
 - `docs/header-pins.svg`: the picture of the Pi's 40-pin header and what
@@ -99,10 +107,12 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `requirements.txt`: `anthropic==2.8.0`, `python-dotenv==1.2.4`. Pinned on
   purpose: 2.8.0 sends API version 2026-10-21, has no `temperature`
   parameter, sends the key as a Bearer token, and is built on `httpx2`.
-  `requirements-yoloe.txt`: numpy, Pillow, onnxruntime, for that detector
-  alone; `deploy.sh` installs it. Without it a PC skips 11 of its tests:
-  the laptop's `.venv` has it, the desktop's goes without, at the owner's
-  word (2026-12-10). Do not install it there unasked.
+  `requirements-yoloe.txt`: numpy, Pillow, onnxruntime, for that detector;
+  `deploy.sh` installs it. Since 2026-12-26 the head's measuring program
+  uses its numpy and Pillow as well. Without it a PC skips 11 of its
+  tests, and the 37 of `tests/test_head_measure.py` as one: the laptop's
+  `.venv` has it, the desktop's goes without, at the owner's word
+  (2026-12-10). Do not install it there unasked.
 - `RandomCommands.txt` in the checkout is the owner's own notes file, not
   part of the program: it is in `.gitignore` since 2026-11-25, on both
   PCs, and is left alone.

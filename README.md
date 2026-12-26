@@ -1563,10 +1563,21 @@ the servo, `centre` marks straight ahead, `limit` marks how far it may go on
 that side (stop a little before it strains), `angle 90` says that it now
 stands 90 degrees from the centre (to the robot's right for pan, up for
 tilt), and `save` writes it all to `head_calibration.json` in the data
-folder. From then on no tool sends that servo past its limits, and no
-command but the two that are there to find them: `tune` itself, and `pulse`
-with `--wide` (500 to 2,500 microseconds). A servo driven against its stop
-is held there: it gets hot and takes all the current it can.
+folder. A servo need not be as quick on one side of its centre as on the
+other: an `angle` given once on each side (`angle 40` up there, `angle -40`
+down here) gives each side its own scale. From then on no tool sends that
+servo past its limits, and no command but those that are there to find
+them: `tune` itself, `pulse` with `--wide` (500 to 2,500 microseconds), and
+the measuring program below. A servo driven against its stop is held there:
+it gets hot and takes all the current it can.
+
+A Claude Code session does not tune by eye, having none on the bench: it
+measures through the webcam itself, with `scripts/head_measure.py` (on the
+Pi: `cd ~/robot && .venv/bin/python scripts/head_measure.py help`). It takes
+frames, compares them, and says by how many degrees the camera turned
+between them; that is how the figures below were found. It does not use the
+camera or move a servo while the watch is on, and what it keeps of its
+frames is in the Pi's `/tmp` until `clean` removes it.
 
 What is saved since 2026-12-26, found through the camera from the view
 that was set by hand that day:
@@ -2180,9 +2191,10 @@ The tests need no API key and make no network calls: a fake client scripts the
 model's replies, and recorded API replies are replayed through the real SDK.
 There are about 2,000 of them. Some need what only the Pi has (bash, curses,
 tmux, real process groups) and are skipped on Windows, so the suite is run
-on the Pi as well after a deploy. Those of YOLOE's looks need the packages of
-`requirements-yoloe.txt` (`.venv\Scripts\python.exe -m pip install -r
-requirements-yoloe.txt`) and are skipped without them.
+on the Pi as well after a deploy. Those of YOLOE's looks, and those of the
+head's measuring program, need the packages of `requirements-yoloe.txt`
+(`.venv\Scripts\python.exe -m pip install -r requirements-yoloe.txt`) and
+are skipped without them.
 
 ```bash
 cd ~/robot && .venv/bin/python -m unittest discover -s tests -t .
@@ -2232,11 +2244,11 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
   `python -m robot.system_prompts` commands.
 - `robot/models.py`: model and price tables. `robot/costs.py`, `robot/chats.py`, `robot/history.py`, `robot/datastore.py`, `robot/relay.py`: supporting parts.
 - `robot/tui/`: the windowed interface. `app.py`: the main window and how a run and the screen work side by side. `editor.py`, `skillsui.py`, `memoryui.py`, `promptsui.py`: the Instruction Editor, the Skills Manager, the Memories window and the System Prompts window. `widgets.py`, `dialogs.py`: buttons, lists, text boxes and small windows. `screen.py`: the screen and the keyboard (curses). `text.py`: wrapping and editing text.
-- `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`: the tmux launchers for the chat and the windowed interface. `scripts/child-window.sh`: what a child run's window runs (started by `run_instruction`, not by hand). `scripts/deploy.sh`: run on the Pi to update it. `scripts/wifi-reconnect.sh`: the `robot-wifi` service, which puts the Pi back on the Wi-Fi. `scripts/autostart.sh`: the switch for starting the interface and its run when the Pi starts, and what the `robot-autostart` service runs. `scripts/watch.sh`: the switch of the watch, and what its timer runs. `scripts/head.sh`: trying and tuning the head's servos by hand. `scripts/pi_photo.py`: run on a PC, fetches a photo from the Pi and opens it. `scripts/pi_sound.py`: the same for a sound recording, which it plays. `scripts/yoloe_export.py`: run on a PC with the yoloe project's Python, makes the model YOLOE's looks use and copies it to the Pi.
+- `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`: the tmux launchers for the chat and the windowed interface. `scripts/child-window.sh`: what a child run's window runs (started by `run_instruction`, not by hand). `scripts/deploy.sh`: run on the Pi to update it. `scripts/wifi-reconnect.sh`: the `robot-wifi` service, which puts the Pi back on the Wi-Fi. `scripts/autostart.sh`: the switch for starting the interface and its run when the Pi starts, and what the `robot-autostart` service runs. `scripts/watch.sh`: the switch of the watch, and what its timer runs. `scripts/head.sh`: trying and tuning the head's servos by hand. `scripts/pi_photo.py`: run on a PC, fetches a photo from the Pi and opens it. `scripts/pi_sound.py`: the same for a sound recording, which it plays. `scripts/yoloe_export.py`: run on a PC with the yoloe project's Python, makes the model YOLOE's looks use and copies it to the Pi. `scripts/head_measure.py`: run on the Pi, measures the head's two servos through the webcam that sits on them (see "Turning the head").
 - `TOOLS_REFERENCE.txt`: every tool the robot can be offered, described in full.
 - `docs/header-pins.svg`: the picture of the Pi's header and what is on each pin (see "The header's pins").
 - `tests/`: the test suite. `CLAUDE.md`: the rules and the layout for Claude Code sessions; `docs/claude/`: their detailed notes, one file per topic.
-- `requirements.txt`: the two packages the program needs beyond Python itself, `anthropic` and `python-dotenv`, each pinned to one version. `requirements-yoloe.txt`: numpy, Pillow and onnxruntime, for the watch's YOLOE alone. `.gitattributes`: Unix line endings for the scripts.
+- `requirements.txt`: the two packages the program needs beyond Python itself, `anthropic` and `python-dotenv`, each pinned to one version. `requirements-yoloe.txt`: numpy, Pillow and onnxruntime, for the watch's YOLOE, and the first two for the head's measuring program as well. `.gitattributes`: Unix line endings for the scripts.
 
 ## Setup on the Pi
 

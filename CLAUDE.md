@@ -81,8 +81,9 @@ was tried and how, what failed and why, and the owner's decisions.
   2026-12-26 with the kit fixed to the base ("Fixed to the base, and
   tuned again": the method, the figures, the camera's width of view put
   right, what a burst does, a head turned by hand past pan's reach and
-  put on its shaft again, how it settled). "Owed on the Pi" there comes
-  first. At its end,
+  put on its shaft again, how it settled), with `scripts/head_measure.py`
+  ("The measuring program"). "Owed on the Pi" there comes first. At its
+  end,
   a planned change: a laser distance sensor on the head, aimed by
   centring the object in the picture (not built).
 - `docs/claude/watch.md`: "The watch". A look through the camera every
@@ -312,7 +313,10 @@ show the user the output. The user does not want to be asked to test things.
   a head the owner may have their hands on, with a cable that can catch,
   and turns the camera the watch looks through (see "The head"). A limp
   servo's first move is a whole move at full speed, however short the
-  pulse is on: three pulses do it (2026-12-26).
+  pulse is on: three pulses do it (2026-12-26). The head is measured
+  through its own webcam with `scripts/head_measure.py` ("The head",
+  "The measuring program"): of its commands `burst`, `hold`, `step`,
+  `walk`, `to` and `tour` move a servo.
 - What Windows cannot run (bash, tmux, curses, `/proc`) has its tests
   skipped there, so green tests on a PC say nothing about it. Try such
   code on the Pi in a scratch copy BEFORE pushing it (see "Running and
@@ -452,10 +456,11 @@ What each module and each script is, file by file, is in
 
 - `requirements.txt`: `anthropic==2.8.0`, `python-dotenv==1.2.4`. Pinned on
   purpose (the reasons are in `docs/claude/layout.md`).
-- `requirements-yoloe.txt` is for the watch's detector alone. Without it a
-  PC skips 11 of its tests: the laptop's `.venv` has it, the desktop's goes
-  without, at the owner's word (2026-12-10). Do not install it there
-  unasked.
+- `requirements-yoloe.txt` is for the watch's detector, and the head's
+  measuring program uses its numpy and Pillow. Without it a PC skips 11
+  tests and `tests/test_head_measure.py` whole: the laptop's `.venv` has
+  it, the desktop's goes without, at the owner's word (2026-12-10). Do
+  not install it there unasked.
 - `RandomCommands.txt` in the checkout is the owner's own notes file, not
   part of the program: it is in `.gitignore` and is left alone.
 - `scripts/pi_photo.py` and `scripts/pi_sound.py` run on a PC, not on the
@@ -526,10 +531,12 @@ topic's file.
 - Every pulse of a move in `head.py` is held inside that servo's tuned
   limits, the target and each step on the way (`move()`), and everything
   written inside 500 to 2,500 microseconds (`Board.set_pulse`). What is
-  read from the chip or a file never decides that. The two ways past a
-  servo's own limits are `head.sh tune` and `head.sh pulse --wide`, on
-  purpose, for finding them: no tool has either. A change writes to the
-  chip through `move()` and `set_pulse` only. `move_head` and
+  read from the chip or a file never decides that. The ways past a
+  servo's own limits are `head.sh tune`, `head.sh pulse --wide` and,
+  since 2026-12-26 at the owner's word, a session's measuring program
+  (`scripts/head_measure.py`), on purpose, for finding them: no tool has
+  any of them. A change writes to the chip through `move()` and
+  `set_pulse` only. `move_head` and
   `head_position` are offered only where the board answers and `pan` or
   `tilt` has been tuned and saved (see "The head"). The watch turns the
   head by the same rule and the same `move()` (`watch.follow`), and asks

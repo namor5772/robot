@@ -100,7 +100,8 @@ TUNE_HELP = """\
   centre        it now looks straight ahead: this is 0 degrees
   limit         it must go no further this way (stop a little before it strains)
   angle D       it now stands D degrees from the centre
-                (pan: positive is to the robot's right; tilt: positive is up)
+                (pan: positive is to the robot's right; tilt: positive is up);
+                given once on each side of the centre, each side gets its own scale
   hold on|off   after a move, go on holding the servo (on) or let it go (off)
   release       let it go now
   show          what has been marked
@@ -357,12 +358,27 @@ class Servo:
     max_us: float = SAFE_MAX_US
     hold: bool = True  # after a move: go on sending the pulse, or let the servo go
     tuned: bool = False  # found by hand and saved, not assumed
+    # A servo need not be as quick on one side of its centre as on the other
+    # (the tilt servo of 2026-12-26: 9.4 microseconds a degree above level,
+    # 10.8 below). Then this is the figure for the angles below 0, and
+    # us_per_degree the one for those above. None: one figure for both.
+    us_per_degree_below: float = None
+
+    def scale_for(self, degrees: float) -> float:
+        """The microseconds that make a degree on the side an angle is on."""
+        if degrees < 0 and self.us_per_degree_below is not None:
+            return self.us_per_degree_below
+        return self.us_per_degree
 
     def pulse_for(self, degrees: float) -> float:
-        return self.centre_us + degrees * self.us_per_degree
+        return self.centre_us + degrees * self.scale_for(degrees)
 
     def degrees_of(self, us: float) -> float:
-        return (us - self.centre_us) / self.us_per_degree
+        # The two figures have one sign, so either tells which side a pulse is on.
+        degrees = (us - self.centre_us) / self.us_per_degree
+        if degrees < 0 and self.us_per_degree_below is not None:
+            return (us - self.centre_us) / self.us_per_degree_below
+        return degrees
 
     def limits(self):
         """The lowest and the highest angle it may stand at, in degrees."""
@@ -418,7 +434,15 @@ def _servo_from(name, entry):
     if (None in (centre, low, high, scale) or abs(scale) < MIN_SCALE
             or low >= high or not low <= centre <= high):
         return None
-    return Servo(name, channel, centre, scale, low, high, entry.get("hold") is not False, True)
+    below = entry.get("us_per_degree_below")
+    if below is not None:
+        # A second figure, for the angles below 0: a number as the first is,
+        # and turning the servo the same way.
+        below = _number(below, -MAX_SCALE, MAX_SCALE)
+        if below is None or abs(below) < MIN_SCALE or (below > 0) != (scale > 0):
+            return None
+    return Servo(name, channel, centre, scale, low, high, entry.get("hold") is not False, True,
+                 below)
 
 
 def saved_servos() -> dict:
@@ -449,10 +473,13 @@ def save_servo(servo: Servo) -> None:
     if not isinstance(raw, dict) or not isinstance(raw.setdefault("servos", {}), dict):
         raise HeadError(f"{path} is there but cannot be read as a calibration file. It was "
                         "left alone: move it away, then save again")
-    raw["servos"][servo.name] = {
+    entry = {
         "channel": servo.channel, "centre_us": round(servo.centre_us, 1),
         "us_per_degree": round(servo.us_per_degree, 3), "min_us": round(servo.min_us, 1),
         "max_us": round(servo.max_us, 1), "hold": servo.hold}
+    if servo.us_per_degree_below is not None:
+        entry["us_per_degree_below"] = round(servo.us_per_degree_below, 3)
+    raw["servos"][servo.name] = entry
     atomic_write_text(path, json.dumps(raw, indent=2) + "\n")
 
 
@@ -561,7 +588,8 @@ def move(board: Board, targets: dict, speed: float = DEFAULT_SPEED) -> dict:
         start = where(board, servo)[0]
         starts[servo] = None if start is None else servo.held_in(start)
         if start is not None:
-            furthest = max(furthest, abs(target - starts[servo]) / abs(servo.us_per_degree))
+            furthest = max(furthest, abs(servo.degrees_of(target)
+                                         - servo.degrees_of(starts[servo])))
     # Rounded first: half a second of steps must not come out as 25.000000000000004.
     steps = math.ceil(round(furthest / (speed * STEP_SECONDS), 6))
     sent = {}
@@ -714,6 +742,14 @@ def switch_off() -> list:
     return ["Every output is off and the chip is asleep. The servos are not held."]
 
 
+def _sides(name: str) -> tuple:
+    """What the angles under 0 and those above it are called for a servo, in a
+    sentence: (under, above)."""
+    if name == PAN:
+        return tuple(f"to the {side}" for side in SIDES[PAN])
+    return SIDES.get(name, ("under 0", "above 0"))
+
+
 def tune(which: str, channel=None, ask=input, say=print) -> None:
     """Find a servo's centre, limits and scale by hand, and save them.
 
@@ -740,7 +776,15 @@ def tune(which: str, channel=None, ask=input, say=print) -> None:
     middle = servo.centre_us if servo.tuned else None
     low = servo.min_us if servo.tuned else None
     high = servo.max_us if servo.tuned else None
-    scale = servo.us_per_degree if servo.tuned else None
+    # The microseconds that make a degree: one figure, or one for each side of
+    # the centre once an angle has been marked on both. `above` and `under`
+    # are those marks; a side that has none takes the other side's.
+    above = servo.us_per_degree if servo.tuned else None
+    under = servo.us_per_degree_below if servo.tuned else None
+    # A saved servo with one figure has it for both sides: the next angle that
+    # is marked, on whichever side, takes its place.
+    one_for_both = servo.tuned and under is None
+    under_words, above_words = _sides(servo.name)
     # While tuning, the whole range any servo is sent, and always held.
     wide = replace(servo, min_us=HARD_MIN_US, max_us=HARD_MAX_US, hold=True)
     with open_bus() as bus:
@@ -754,10 +798,14 @@ def tune(which: str, channel=None, ask=input, say=print) -> None:
     def marked() -> list:
         def said(value, unit="us"):
             return "not marked" if value is None else f"{value:.0f} {unit}"
+        if above is None and under is None:
+            scale = "not marked (angle D)"
+        elif above is None or under is None:
+            scale = f"{(under if above is None else above):+.2f} us a degree"
+        else:
+            scale = f"{above:+.2f} us a degree {above_words}, {under:+.2f} {under_words}"
         lines = [f"  centre: {said(middle)}", f"  limit of the shorter pulses: {said(low)}",
-                 f"  limit of the longer pulses: {said(high)}",
-                 "  scale: " + ("not marked (angle D)" if scale is None
-                                else f"{scale:+.2f} us a degree"),
+                 f"  limit of the longer pulses: {said(high)}", f"  scale: {scale}",
                  f"  after a move: {'held' if hold else 'let go'}"]
         return lines
 
@@ -815,8 +863,19 @@ def tune(which: str, channel=None, ask=input, say=print) -> None:
                     say(f"That would be {(us - middle) / degrees:+.1f} us a degree, which no "
                         "servo has: check the angle and the centre.")
                 else:
-                    scale = (us - middle) / degrees
-                    say(f"{scale:+.2f} us make a degree.")
+                    figure = (us - middle) / degrees
+                    if one_for_both:
+                        above = under = None
+                        one_for_both = False
+                    if degrees > 0:
+                        above, other, words = figure, under, (above_words, under_words)
+                    else:
+                        under, other, words = figure, above, (under_words, above_words)
+                    if other is None:
+                        say(f"{figure:+.2f} us make a degree.")
+                    else:
+                        say(f"{figure:+.2f} us make a degree {words[0]}; {words[1]} it stays "
+                            f"{other:+.2f}.")
             elif word == "hold" and rest and rest[0] in ("on", "off"):
                 hold = rest[0] == "on"
                 say("After a move it is " + ("held." if hold else "let go."))
@@ -827,6 +886,8 @@ def tune(which: str, channel=None, ask=input, say=print) -> None:
             elif word == "show":
                 say("\n".join(marked()))
             elif word == "save":
+                scale = under if above is None else above
+                both = above is not None and under is not None
                 missing = [name for name, value in (
                     ("centre", middle), ("limit (shorter pulses)", low),
                     ("limit (longer pulses)", high), ("angle", scale)) if value is None]
@@ -834,8 +895,13 @@ def tune(which: str, channel=None, ask=input, say=print) -> None:
                     say("Not saved. Still to be marked: " + ", ".join(missing) + ".")
                 elif not low <= middle <= high:
                     say("Not saved: the centre is outside the two limits. Mark them again.")
+                elif both and (above > 0) != (under > 0):
+                    say("Not saved: the two angles have the servo turn opposite ways. Mark one "
+                        "of them again.")
                 else:
-                    tuned = Servo(servo.name, servo.channel, middle, scale, low, high, hold, True)
+                    second = under if both and round(under, 3) != round(above, 3) else None
+                    tuned = Servo(servo.name, servo.channel, middle, scale, low, high, hold, True,
+                                  second)
                     save_servo(tuned)
                     lowest, highest = tuned.limits()
                     say(f"Saved in {calibration_file()}: {tuned.name} on channel "
@@ -912,8 +978,9 @@ def _reach(parts: dict) -> str:
     spans = []
     for name, servo in parts.items():
         low, high = servo.limits()
-        slack = US_PER_COUNT / 2 / abs(servo.us_per_degree)
-        spans.append(f"{name} {math.ceil(low - slack)} to {math.floor(high + slack)}")
+        # Half a step of the chip, in degrees, on the side each limit is on.
+        below, above = (US_PER_COUNT / 2 / abs(servo.scale_for(angle)) for angle in (low, high))
+        spans.append(f"{name} {math.ceil(low - below)} to {math.floor(high + above)}")
     return f"Limits: {', '.join(spans)}."
 
 
