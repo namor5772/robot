@@ -11,9 +11,12 @@ services), can listen hands-free and start with the Pi, remembers from one run
 to the next (see "Memory"), and can run an instruction in an interface nobody
 watches (`ui.sh --headless`). It turns the head its webcam sits on
 (`head.py`, `move_head`): the servo board is wired since 2026-12-24 and
-both servos are tuned since 2026-12-25, so every run that starts is
-offered the two head tools (see "The head"). Since that day the watch
-also turns the head by itself, to whoever its looks see (see "The watch").
+both servos are tuned since 2026-12-25 (anew on 2026-12-26, the kit
+fixed to the base), so every run that starts is offered the two head
+tools (see "The head"). Pan's 0 points to the robot's LEFT until the
+owner has put the head onto the pan servo's shaft again. Since
+2026-12-25 the watch also turns the head by itself, to whoever its looks
+see (see "The watch").
 
 ## Where the rest is
 
@@ -75,11 +78,13 @@ was tried and how, what failed and why, and the owner's decisions.
   wiring, the servos' power from the bench supply, the order of building)
   and the code written for it that day (`robot/head.py`,
   `scripts/head.sh`, the tools `move_head` and `head_position`), which
-  is on the Pi since 2026-12-23. Both servos are tuned since 2026-12-25,
-  by a session, through the webcam's own pictures ("Tuned through the
-  camera": the method, the figures, the tests). The tape that holds the
-  mount worked loose that day and a firmer fixing is to come: "Owed on
-  the Pi" there comes first. At its end,
+  is on the Pi since 2026-12-23. Both servos are tuned by a session,
+  through the webcam's own pictures: on 2026-12-25, and anew on
+  2026-12-26 with the kit fixed to the base ("Fixed to the base, and
+  tuned again": the method, the figures, the camera's width of view put
+  right, what a burst does). Pan cannot reach the owner's straight ahead
+  until the head is put onto its shaft again: "Owed on the Pi" there
+  comes first. At its end,
   a planned change: a laser distance sensor on the head, aimed by
   centring the object in the picture (not built).
 - `docs/claude/watch.md`: "The watch". A look through the camera every
@@ -307,7 +312,9 @@ show the user the output. The user does not want to be asked to test things.
 - A check moves no servo unasked. `head.sh check` and `head_position`
   move nothing; every other command of `head.sh`, and `move_head`, turns
   a head the owner may have their hands on, with a cable that can catch,
-  and turns the camera the watch looks through (see "The head").
+  and turns the camera the watch looks through (see "The head"). A limp
+  servo's first move is a whole move at full speed, however short the
+  pulse is on: three pulses do it (2026-12-26).
 - What Windows cannot run (bash, tmux, curses, `/proc`) has its tests
   skipped there, so green tests on a PC say nothing about it. Try such
   code on the Pi in a scratch copy BEFORE pushing it (see "Running and

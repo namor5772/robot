@@ -144,10 +144,13 @@ KEEP_MISSES = 30
 # to the middle of the picture. No model is asked: the look is YOLOE's, the
 # rest is arithmetic and robot/head.py.
 FOLLOW_ENV = "ROBOT_WATCH_FOLLOW"  # no, off, 0 or false: the looks leave the head alone
-# Degrees the webcam sees from left to right, measured on 2026-12-25 from its
-# own frames while the head turned (see "The head" in the notes). For a photo
-# as wide as the camera sees: its 16:9 sizes.
-VIEW_ACROSS = 55.4
+# Degrees the webcam sees from left to right: what Logitech's "58 degrees"
+# across the diagonal comes to for a 16:9 picture, and what the camera's own
+# frames bore out on 2026-12-26 (51, give or take one; see "The head" in the
+# notes). It was 55.4 for a day, from a first count that things near the
+# camera had made too wide. For a photo as wide as the camera sees: its 16:9
+# sizes.
+VIEW_ACROSS = 51.6
 FOLLOW_DEAD = 3.0  # degrees: a person nearer the middle than this is in the middle
 FOLLOW_SPEED = 30.0  # degrees a second: half of what a move of the head usually has
 FOLLOW_WAIT = 2.0  # seconds to wait for a head that another program is moving

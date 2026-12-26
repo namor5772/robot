@@ -84,12 +84,17 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
 - Since 2026-12-25 the webcam sits on the head's pan-tilt mount: what a
   photo shows depends on where the head points, and a photo taken while
   the head moves is blurred (see "The head").
-- How wide it sees: 55.4 degrees from left to right by its own frames,
-  measured on 2026-12-25 while the head turned (the middle of 31 pairs
-  of frames; see "The head", "Tuned through the camera"). Logitech gives
-  58 degrees across the diagonal, which comes to 51.6 from left to
-  right. With 55.4, the 1920-pixel picture has a focal length of 1,830
-  pixels, and its height spans 32.9 degrees.
+- How wide it sees: 51.6 degrees from left to right. That is what
+  Logitech's 58 degrees across the diagonal comes to for a 16:9 picture,
+  and what the camera's own frames bore out on 2026-12-26, to within a
+  degree, from how the picture turns about its middle when the head
+  pans with the camera looking up (see "The head", "Fixed to the base,
+  and tuned again", "The camera's width of view, put right"). The
+  1920-pixel picture has a focal length of 1,986 pixels, and its height
+  spans 30.4 degrees. For a day it was taken to be 55.4, from frames
+  made at level on 2026-12-25: things near the camera slide across the
+  picture further than the head turns, the lens being in front of the
+  head's axes, and that count came out too wide.
 
 ## Editing a picture
 

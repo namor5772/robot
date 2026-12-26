@@ -705,11 +705,15 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   `_aside` its score), and the model's one word says no place.
 - `watch.person_at` makes of it the angles of the box's middle from the
   photo's middle, to the right and up: `atan(pixels / focal)`, the focal
-  length from the photo's width and the 55.4 degrees the webcam sees
-  across (`VIEW_ACROSS`, measured on 2026-12-25: "The head", "Tuned
-  through the camera"). That is 609.6 pixels for the watch's 640 x 360.
-  It holds for a photo as wide as the camera sees, which its 16:9 sizes
-  are; a 4:3 size (`ROBOT_WATCH_SIZE`) was not looked at.
+  length from the photo's width and the 51.6 degrees the webcam sees
+  across (`VIEW_ACROSS`: Logitech's figure, borne out on 2026-12-26; it
+  was 55.4 for the first day, which was too wide: "The head", "Fixed to
+  the base, and tuned again"). That is 662.0 pixels for the watch's 640
+  x 360. The servos' saved figures are in the same degrees since that
+  day, so a turn lands where the look saw the person, less a few per
+  cent for somebody within a metre (the lens sits in front of the
+  head's axes). It holds for a photo as wide as the camera sees, which
+  its 16:9 sizes are; a 4:3 size (`ROBOT_WATCH_SIZE`) was not looked at.
 - `watch.follow`, called by `look` once the answer is clear and before
   anything is said or started, so that a conversation begins with the
   camera on the person:
@@ -757,8 +761,8 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     fifth of its height (`FACE_BELOW_TOP`).
   - A box that begins within 2 pixels of the photo's top is cut off
     there: the head is at the edge or above it, and the edge itself is
-    looked at (16 degrees up for the watch's photo). The next look then
-    has more of them.
+    looked at (15 degrees up for the watch's photo; 16 by the first
+    day's figure). The next look then has more of them.
   - What it does not know: a head that is not the top of the box (an arm
     raised, somebody lying down), and somebody seen from the side, whose
     head is forward of their body's middle.
@@ -930,6 +934,13 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     seconds in which the first look turned the head, and no move since
     brought another line (see "Target device", the point on the
     voltage).
+- Since 2026-12-26, until the head has been put onto the pan servo's
+  shaft again (first in "Owed on the Pi" in "The head"): pan's 0 is the
+  middle of its range, which points to the robot's left, and pan has
+  only the half from there towards the owner's straight ahead. A watch
+  switched on meanwhile looks to the left when nobody is there, and
+  follows only towards the front. The watch was off that day, as the
+  owner had left it, and the owner was told to leave it off till then.
 - What follows from it for a session: with the watch on, the head moves
   by itself whenever somebody is in view. A check that moves the head, or
   measures through the camera, has it turned under it every twenty
@@ -1417,7 +1428,7 @@ before the owner the same morning; nothing was changed.
     looked at a photo with a person in it; the looks' own figures say
     only that the judged place comes to the middle and stays there.
   - A photo that is not 16:9 (`ROBOT_WATCH_SIZE`): the angles are counted
-    from the photo's width and 55.4 degrees across.
+    from the photo's width and 51.6 degrees across.
   - How a model that looks for a head, a face or glasses would do here.
     None was made, and the owner decided against it for now.
   - A servo taken for speech by a robot that listens. No sign of it in

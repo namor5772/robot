@@ -960,3 +960,29 @@ Read from the Pi that morning, and from the code.
   the tools' line in `agent.md`, the files' list in the README, the
   ear's part in `handsfree.md`, a point for the day in `hardware.md`,
   the PowerShell tool's refusal in `testing.md`, and two docstrings.
+- 2026-12-26, midday, on the desktop: the owner had fixed the head's kit
+  to the base, set the webcam to straight ahead and level by hand, and
+  asked for the servos to be calibrated carefully, sure that tilt should
+  go more than 45 degrees down. Done through the camera again, with a
+  measuring program written anew (not in the repo). Tilt: a longer pulse
+  now tilts it down, the stop of the day before is gone, and from the
+  owner's level view it goes 72 degrees down and 75 up; saved with that
+  view as 0 (1,722.7 us, 10.11 us a degree, 1,000.4 to 2,498.6 us). Pan:
+  its whole range is free, 177 degrees, but the owner's straight ahead
+  lies 13 degrees beyond its short end, because a limp head was turned
+  by hand past where a pulse reaches. So pan is saved with the middle of
+  its range as 0 (1,512.8 us, 11.34 us a degree) and, for now, only the
+  half towards the owner's straight ahead; the head has to be put onto
+  the pan servo's shaft again, turned by about 104 degrees, which is the
+  owner's to do, and the watch stays off till then. Found on the way: a
+  burst of three pulses is a whole move at full speed (114 degrees on
+  one); tilt's play near level is 2.6 degrees; and the camera sees 51.6
+  degrees across, Logitech's figure, not the 55.4 of the day before,
+  shown by how the picture turns about its middle when pan turns under
+  a camera that looks up. `watch.VIEW_ACROSS` is 51.6 since, one test
+  more: 2,384 (171 skipped on the desktop). Tilting down with pan
+  turned to the robot's left or back could
+  be followed to 27 to 29 degrees only (the bench top, the robot's own
+  breadboard, out of focus) and was not driven further blind. See "The
+  head", "Fixed to the base, and tuned again, 2026-12-26", and "Owed on
+  the Pi".

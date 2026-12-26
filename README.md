@@ -1414,32 +1414,57 @@ speed 1.
 
 ### Turning the head
 
-Working since 2026-12-25, with one thing left to do. The driver board
-is soldered and wired to the Pi (2026-12-24), the webcam sits on the
-pan-tilt mount, and both servos are tuned and saved. By the saved figures
-the head turns from 95 degrees left to 76 degrees right and nods from 18
-degrees down to 70 up; measured through the camera that is about 97 left
-to 81 right, and 18 down to 76 up. Every run that starts is offered the
-two tools described further down, and asked to on Haiku, the robot turned
-its head and back.
+Working since 2026-12-25, and since 2026-12-26 with the mount fixed to
+the robot's base. One thing is left to do, and it is a job for your
+hands (next paragraph). The driver board is soldered and wired to the Pi
+(2026-12-24), the webcam sits on the pan-tilt mount, and both servos are
+tuned and saved. Tilt is right: from the level view that was set by hand
+the head nods 72 degrees down and 75 degrees up, and nothing stops it on
+the way. Pan is not yet: the head turns through 177 degrees, but all of
+them lie to the left of where straight ahead was set. Every run that
+starts is offered the two tools described further down.
 
-Left to do: a firmer fixing of the mount. It is held on the robot's base
-by double-sided tape, which worked loose during the hardest tests of that
-day: the camera came to point about 5 degrees lower, and later 4 degrees
-further left, at the same servo positions. Pressed down again, it held in
-a gentle test (45 degrees to each side, 30 up and 10 down, twice). When
-the mount is fixed for good, type `head.sh centre`, which holds both
-servos at straight ahead, and seat the mount so that the camera looks
-straight ahead and level. Nothing needs tuning again for that.
+Left to do: the head put onto the pan servo's shaft again, turned. When
+the head was turned to straight ahead by hand, the pan servo's shaft
+went with it to the very end of its travel, 13 degrees past the last
+place a pulse can send it. No setting mends that. As it is saved now,
+pan's 0 is the middle of the servo's range, and the head stands there:
+it points about 104 degrees to the left of that straight ahead.
+
+1. Leave the pan servo where it stands (`head.sh centre pan` takes it
+   there, should it have been moved). Switching the power off first is
+   fine: a limp servo stays where it was.
+2. Take the head off the pan servo's shaft, turn the head to straight
+   ahead without turning the shaft, and press it on again. The shaft has
+   teeth, so the head lands a few degrees to one side: near is enough.
+3. Tell a Claude Code session. It matches pan's 0 to your straight ahead
+   through the camera, gives pan its whole range back (85 degrees to
+   each side) and checks tilt's way down at both ends of it.
+
+Until then pan has only the half of its range that points towards
+straight ahead (0 to 86 degrees by its saved figures), `head.sh centre`
+points the head to the robot's left, and the watch is better left off:
+straight ahead is where it looks when nobody is there. To leave the head
+as it is instead, say so: pan's 0 can be the end of its range, 13
+degrees left of straight ahead, and the head then turns to the left
+only.
+
+A caution about tilting down. The 72 degrees down were tried with the
+head looking out over the edge of the bench. Turned to the robot's left,
+or towards its own back, the camera could follow tilt to 27 to 29 degrees
+down and no further: below that it sees only the bench top, or the
+robot's own breadboard a few centimetres off, out of focus, and the head
+was not driven down blind onto the wiring. Whether the webcam clears
+what is under it there is for you to look at.
 
 A head that is turned by hand while its servos are limp (the power off,
 or after `head.sh release`) is not where the program thinks it is: a
 servo cannot say where it stands, and at the next move the head goes
-back to where it was last sent. That was done once, later on 2026-12-25,
-to set straight ahead anew; the saved centres were then matched to that
-view through the camera, which only a Claude Code session can do. The
-other way needs nobody: turn the mount on the base while the servos hold
-straight ahead.
+back to where it was last sent, at full speed. And a limp head can be
+turned to where no pulse takes it, which is what happened to pan. The
+safe way to set straight ahead is the other one: with the servos holding
+0 and 0 (`head.sh centre`), seat the head so that the camera looks
+straight ahead and level.
 
 The webcam sits on a small pan-tilt mount with two servos: one turns it
 left and right (pan), the other tilts it up and down (tilt). The servos plug
@@ -1557,31 +1582,36 @@ command but the two that are there to find them: `tune` itself, and `pulse`
 with `--wide` (500 to 2,500 microseconds). A servo driven against its stop
 is held there: it gets hot and takes all the current it can.
 
-What is saved since 2026-12-25, found through the camera with the head set
-to straight ahead by hand first:
+What is saved since 2026-12-26, found through the camera from the view
+that was set by hand that day:
 
 | | Pan (channel 0) | Tilt (channel 1) |
 |---|---|---|
-| Straight ahead | 1,396 microseconds | 1,708 microseconds |
-| A longer pulse turns it | to the left | up |
-| Microseconds a degree | 11.4 | 11.0 |
-| May be sent | 522 to 2,479: 76 degrees right to 95 left | 1,513 to 2,479: 18 degrees down to 70 up |
-| After a move | held | held |
+| 0 degrees | 1,513 microseconds: the middle of its range, not yet straight ahead | 1,723 microseconds: level |
+| A longer pulse turns it | to the left | down |
+| Microseconds a degree | 11.3 | 10.1 |
+| May be sent | 542 to 1,513 for now (0 to 86 degrees); 542 to 2,479 once the head has been put on again | 1,000 to 2,499: 71 degrees up to 77 down by these figures, 75 up to 72 down as the camera sees it |
+| After a move | let go | held |
 
-- Straight ahead is the view set by hand at about 10:40 that morning. It
-  was first saved as 1,430 and 1,688, from the view set earlier that day.
-- Pan has no stop anywhere in the range a servo is sent. Tilt has one: a
-  little below its limit the setup itself stops it, which was looked at
-  and found to be so that day. The limit is a place, 1,513 microseconds:
-  it reads as 18 degrees down from this centre.
-- Neither servo is quite even along its way, so an angle is right to within
-  about 3 degrees for pan, and for tilt to within half a degree up to 30
-  and 5 degrees at the very top. Coming back to a place, pan is within
-  about 1.5 degrees and tilt within half a degree.
+- Tilt's level is the view set by hand at noon that day, as near as the
+  servo places it: within 2 degrees, by which way it came.
+- Nothing stops either servo in these ranges, as far as it was tried:
+  pan over the whole of its range, tilt with the head looking out over
+  the bench's edge (see the caution above).
+- Neither servo is quite even along its way. An angle is right to within
+  about 2 degrees for pan (3.5 on the way back), and for tilt to within
+  1 degree down to 40 and about 4 at either end. Tilt is quicker above
+  level than below: asked for 70 up it goes 74, asked for 78 down, 74.
+- Coming back to a place from the other side, pan is about 2 degrees off
+  and tilt 2.6 near level.
+- The figures of 2026-12-25 were for the mount as it then sat on its
+  tape, and their angles were counted about 8 per cent too large (the
+  camera sees 51.6 degrees across, not the 55.4 taken that day).
 - To change one limit: `head.sh tune tilt`, the pulse as a number (it goes
   there slowly), `limit`, `save`. The other marks stay as they are saved.
-- Held, the two servos buzz a little, which the webcam's microphone hears.
-  `hold off` in `head.sh tune` has a servo let go after each move instead.
+- Held, a servo buzzes a little, which the webcam's microphone hears.
+  `hold off` in `head.sh tune` has a servo let go after each move instead,
+  as pan is since 2026-12-26.
 
 Once pan or tilt has been tuned, every run that starts is offered two tools.
 With `move_head` the robot turns its head, to an angle or by one; with
@@ -2228,11 +2258,11 @@ The robot as it stands:
 | Board | Raspberry Pi 4 Model B: 4 GB of memory (about 3,800 MB usable), four cores at up to 1.8 GHz, four USB ports. |
 | System | 64-bit Raspberry Pi OS Lite (Trixie), Python 3.13, tmux 3.5. No desktop. |
 | Card | 32 GB SD card. |
-| Camera and microphone | A Logitech Brio 100 webcam on a USB port, on the head's pan-tilt mount since 2026-12-25: what it sees depends on where the head points. It sees about 55 degrees from left to right. |
+| Camera and microphone | A Logitech Brio 100 webcam on a USB port, on the head's pan-tilt mount since 2026-12-25: what it sees depends on where the head points. It sees 51.6 degrees from left to right. |
 | Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered through the Pi: Vin and GND from the breadboard's two rails, which pin 4 (5V) and pin 6 (GND) feed, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). SD and GAIN are not connected (SD wired to GPIO4 made speech crackle). `/boot/firmware/config.txt` has `dtoverlay=max98357a`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. Two capacitors (100 uF and 100 nF) across Vin and GND at the amplifier. |
 | Listening light | Wired on 2026-12-21: a green LED switched by an NPN transistor (BC547, BC337, 2N3904 or 2N2222). 5 V from the breadboard's rail (the Pi's pin 4) to a 150 Ohm resistor to the LED's long leg; the LED's short leg to the collector; pin 18 (GPIO24) to a 2.2 kOhm resistor to the base; the emitter to the breadboard's ground rail (the Pi's pin 6). |
 | Power | A bench supply at 5.1 V, through the header: its plus on pin 2 (5V) and its minus on pin 9 (GND), by two leads with hook clips. The Pi's own power socket is empty: never a power adapter in it while the bench supply is on the pins. |
-| Head | Since 2026-12-25: the webcam on a small pan-tilt mount (Adafruit's kit with two micro servos), stuck to the robot's base with double-sided tape. The servos are on a PCA9685 driver board on I2C (pins 1, 3, 5 and 14), pan in its channel 0 and tilt in channel 1, and are fed by the bench supply through the board's screw terminal. Both are tuned: 95 degrees left to 76 right, 18 down to 70 up. The tape worked loose once and a firmer fixing is to come: see "Turning the head". |
+| Head | Since 2026-12-25: the webcam on a small pan-tilt mount (Adafruit's kit with two micro servos), fixed to the robot's base since 2026-12-26. The servos are on a PCA9685 driver board on I2C (pins 1, 3, 5 and 14), pan in its channel 0 and tilt in channel 1, and are fed by the bench supply through the board's screw terminal. Both are tuned: tilt 72 degrees down to 75 up; pan through 177 degrees, all of them to the left of straight ahead until the head has been put onto the pan servo's shaft again: see "Turning the head". |
 | Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi. |
 | Network | Wi-Fi. The Pi is `robot.local`, and its address comes from the router. |
 

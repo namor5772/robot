@@ -1211,12 +1211,12 @@ class TheHeadFollows(WatchCase):
     it turns to the middle of them (ROBOT_WATCH_AIM=middle), which is plain
     to count; what it turns to by itself, their face, is TheFaceIsAimedAt."""
 
-    # A photo of 640 x 360 seen 55.4 degrees across has a focal length of
-    # 609.6 pixels. The box's middle is at 520,180: 200 pixels to the right.
+    # A photo of 640 x 360 seen 51.6 degrees across has a focal length of
+    # 662.0 pixels. The box's middle is at 520,180: 200 pixels to the right.
     RIGHT = "PERSON (YOLOE 0.87) at 420,80 to 620,280 of 640x360"
     MIDDLE = "PERSON (YOLOE 0.87) at 300,100 to 350,270 of 640x360"  # 5 pixels off
     NOBODY = "NOBODY (YOLOE 0.02)"
-    TURNED = "; the head turned to pan +18, tilt +0"
+    TURNED = "; the head turned to pan +17, tilt +0"
 
     def setUp(self):
         super().setUp()
@@ -1232,16 +1232,22 @@ class TheHeadFollows(WatchCase):
 
     def test_where_the_person_is_seen_from_the_middle_of_the_photo(self):
         right, up = watch.person_at(self.RIGHT)
-        self.assertAlmostEqual(right, 18.17, places=2)
+        self.assertAlmostEqual(right, 16.81, places=2)
         self.assertAlmostEqual(up, 0.0, places=6)
         # Up and to the left: the middle at 70,50 is 250 pixels left and 130 up.
         right, up = watch.person_at("PERSON (YOLOE 0.4) at 20,0 to 120,100 of 640x360")
-        self.assertAlmostEqual(right, -22.30, places=2)
-        self.assertAlmostEqual(up, 12.04, places=2)
+        self.assertAlmostEqual(right, -20.69, places=2)
+        self.assertAlmostEqual(up, 11.11, places=2)
         # A larger photo of the same view: the same angles.
         right, up = watch.person_at("PERSON (YOLOE 0.4) at 840,160 to 1240,560 of 1280x720")
-        self.assertAlmostEqual(right, 18.17, places=2)
+        self.assertAlmostEqual(right, 16.81, places=2)
         self.assertAlmostEqual(up, 0.0, places=6)
+
+    def test_the_photo_is_as_wide_as_logitech_says_the_camera_sees(self):
+        # 58 degrees from corner to corner of a 16:9 picture, the maker's figure.
+        focal = 320 / math.tan(math.radians(watch.VIEW_ACROSS / 2))
+        corner = 2 * math.degrees(math.atan(math.hypot(320, 180) / focal))
+        self.assertAlmostEqual(corner, 58.0, places=1)
 
     def test_an_answer_that_does_not_say_where_is_nobody_to_turn_to(self):
         for answer in ("PERSON", "PERSON (YOLOE 0.87)", self.NOBODY,
@@ -1255,11 +1261,11 @@ class TheHeadFollows(WatchCase):
         self.assertEqual(self.look(self.RIGHT),
                          (True, "person: said 'Let us have a chat' (YOLOE 0.87)" + self.TURNED))
         self.assertEqual(self.moves(),
-                         [("towards", 18.2, 0.0, watch.FOLLOW_SPEED, watch.FOLLOW_WAIT)])
+                         [("towards", 16.8, 0.0, watch.FOLLOW_SPEED, watch.FOLLOW_WAIT)])
         # And again from wherever they are seen at the next look.
         worked, line = self.look("PERSON (YOLOE 0.80) at 20,0 to 120,100 of 640x360", second=20)
-        self.assertEqual(line, "person, as before (YOLOE 0.80); the head turned to pan -4, tilt +12")
-        self.assertEqual(self.moves()[-1][:3], ("towards", -22.3, 12.0))
+        self.assertEqual(line, "person, as before (YOLOE 0.80); the head turned to pan -4, tilt +11")
+        self.assertEqual(self.moves()[-1][:3], ("towards", -20.7, 11.1))
 
     def test_a_person_in_the_middle_is_left_there(self):
         self.on()
@@ -1434,7 +1440,7 @@ class TheFaceIsAimedAt(WatchCase):
         right, up = self.at("200,30 to 440,360")
         self.assertAlmostEqual(right, 0.0, places=6)
         self.assertAlmostEqual(up, self.up(180 - 90), places=6)
-        self.assertAlmostEqual(up, 8.40, places=2)
+        self.assertAlmostEqual(up, 7.74, places=2)
         # The middle of the same box is 15 pixels under the photo's.
         self.assertAlmostEqual(self.at("200,30 to 440,360", watch.MIDDLE)[1], self.up(-15),
                                places=6)
@@ -1458,7 +1464,7 @@ class TheFaceIsAimedAt(WatchCase):
     def test_from_side_to_side_it_is_the_middle_of_the_box_either_way(self):
         box = "420,80 to 620,280"
         self.assertEqual(self.at(box)[0], self.at(box, watch.MIDDLE)[0])
-        self.assertAlmostEqual(self.at(box)[0], 18.17, places=2)
+        self.assertAlmostEqual(self.at(box)[0], 16.81, places=2)
 
     def test_a_look_turns_the_head_to_the_face(self):
         head = FakeHead()
@@ -1470,8 +1476,8 @@ class TheFaceIsAimedAt(WatchCase):
             self.look("PERSON (YOLOE 0.87) at 200,120 to 440,360 of 640x360", second=20)
         # The box is 200 wide and 200 high: the face 40 under its top, 60 above the middle.
         self.assertEqual(line, "person: said 'Let us have a chat' (YOLOE 0.87); the head "
-                               "turned to pan +18, tilt +6")
-        self.assertEqual(head.asked, [("towards", 18.2, 5.6, watch.FOLLOW_SPEED,
+                               "turned to pan +17, tilt +5")
+        self.assertEqual(head.asked, [("towards", 16.8, 5.2, watch.FOLLOW_SPEED,
                                        watch.FOLLOW_WAIT)])
 
 
