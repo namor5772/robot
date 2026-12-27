@@ -15,6 +15,17 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   `convo_end_word` takes "Bye." for "bye" (and "Shutdown." for "shut
   down"). The line shown and saved is
   `you> (heard) ...`; the model gets the words without the mark.
+- Only one conversation listens at a time, since 2026-12-27, at the
+  owner's word (the whole of it is in "The watch", "The conversation
+  with whoever comes into view"). A conversation with Hands-free on as it
+  starts holds a lock for it to its end (`robot/single.py`), and a second
+  one does not begin. For the rest, `Console._open_ear` asks the run's
+  locks before it opens the microphone (`ear_gate`, set by `robot.main`
+  and by the interface's `Runner` for the run): a run whose box is ticked
+  later, or a single task that asks something, listens only while no
+  other conversation does, and is otherwise told once to type. A
+  conversation that listens also says so in its run's record
+  (`listening`, `Agent._listens`), which the watch reads.
 - `handsfree.Segmenter` is the part that decides what is speech, a tenth
   of a second (3,200 bytes) at a time, and has no microphone in it:
   - A chunk's level is the RMS of its samples around their own average, so

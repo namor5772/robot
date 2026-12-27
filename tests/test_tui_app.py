@@ -538,6 +538,85 @@ class OneAtATime(MainCase):
         self.assertTrue(self.app.quitting)
         self.assertEqual((self.app.outcome, client.requests), ("error", []))
 
+    def listening(self, granted=True):
+        """A stand-in for the lock of the one conversation that listens."""
+        case = self
+
+        class Held:
+            fd, note = 8, ""
+
+            def release(self):
+                case.events.append("no longer listening")
+
+        def take_listening(datadir, name="", tries=None):
+            self.events.append(("listen", name, tries))
+            return Held() if granted else None
+
+        return mock.patch.object(tui_app.single, "take_listening", take_listening)
+
+    def test_a_second_conversation_that_listens_is_refused_whatever_its_instruction(self):
+        # The owner's word, 2026-12-27: "refuse a second listening
+        # conversation too". Here the Hands-free box is ticked and another
+        # conversation has the lock.
+        client = FakeClient([reply(text_block("Hello."))])
+        self.start_runner(client)
+        self.make_app(instruction="Talk", hands_free=True)
+        with self.lock(), self.listening(granted=False):
+            self.drive("f2", self.ended(),
+                       self.shows("error: A conversation is already listening, and only one",
+                                  "--- run ended: error"),
+                       self.lacks("robot> Hello."))
+        self.assertEqual(client.requests, [])
+        self.assertEqual(self.events, [("take", self.datadir, "Talk"),
+                                       ("listen", "Talk", tui_app.single.TRIES), "released"])
+
+    def test_with_the_box_cleared_the_same_conversation_starts_typed(self):
+        with self.lock(), self.listening(granted=False):
+            self.run_with("Talk", [reply(text_block("Hello."))], "f2", self.asked(),
+                          self.shows("robot> Hello."), "enter", self.ended())
+        self.assertNotIn("listen", [event[0] for event in self.events])
+
+    def test_a_single_task_starts_beside_it_with_the_box_ticked(self):
+        client = FakeClient([reply(text_block("It is done."))])
+        self.start_runner(client)
+        self.make_app(instruction="Task", hands_free=True)
+        with self.lock(), self.listening(granted=False):
+            self.drive("f2", self.ended(), self.shows("robot> It is done."))
+        self.assertNotIn("listen", [event[0] for event in self.events])
+
+    def test_the_one_that_listens_gives_that_lock_up_with_the_run(self):
+        from tests.test_handsfree import fake_ears
+
+        fake_ears(self)  # an ear that hears nothing: the microphone is no part of this
+        client = FakeClient([reply(text_block("Hello."))])
+        self.start_runner(client)
+        self.make_app(instruction="Talk", hands_free=True)
+        with self.lock(), self.listening():
+            self.drive("f2", self.asked(), self.shows("robot> Hello."), "f3", self.ended())
+        # Taken once, at the start with every try, and not again at the wait.
+        self.assertEqual([event for event in self.events if event[0] == "listen"],
+                         [("listen", "Talk", tui_app.single.TRIES)])
+        self.assertEqual(self.events[-2:], ["released", "no longer listening"])
+
+    def test_the_box_ticked_while_another_listens_opens_no_microphone(self):
+        from tests.test_handsfree import FakeEar, fake_ears
+
+        fake_ears(self)
+        with self.lock(), self.listening(granted=False), \
+                mock.patch.object(tui_app.single, "listener",
+                                  lambda datadir: {"instruction": "JustChat", "pid": 4321,
+                                                   "since": "2026-12-27 10:48:46"}):
+            self.run_with("Talk", [reply(text_block("Hello."))], "f2", self.asked(),
+                          "alt+h",  # ticked while the robot waits for a message
+                          Until(lambda: self.screen.find("Hands-free is not listening")
+                                is not None, "the reason to be shown"),
+                          self.shows("warning: Hands-free is not listening: 'JustChat' is"),
+                          "f3", self.ended())
+        self.assertEqual(FakeEar.opened, [])
+        # Asked once at that wait, with one try: the run is not kept waiting.
+        self.assertEqual([event for event in self.events if event[0] == "listen"],
+                         [("listen", "Talk", 1)])
+
     def test_another_instruction_is_started_as_ever(self):
         taken = []
         real = tui_app.single.take

@@ -608,6 +608,39 @@ class AtTheChatsPrompt(unittest.TestCase):
             self.assertEqual(console.ask(), "typed")
         self.assertEqual(FakeEar.opened, [])
 
+    def test_while_another_conversation_listens_no_ear_is_opened_and_it_is_said_once(self):
+        # Only one conversation listens at a time (robot.single). The run's
+        # own locks are asked before the microphone is opened, at each wait.
+        fake_ears(self, "never heard", "heard at last")
+        console = self.console()
+        answers = ["'JustChat' is listening already (process 4321), and only one conversation "
+                   "listens at a time"] * 2 + [""]
+        asked = []
+
+        def gate():
+            asked.append(len(asked))
+            return answers[len(asked) - 1]
+
+        console.ear_gate = gate
+        with mock.patch("builtins.input", side_effect=["first", "second"]):
+            self.assertEqual(console.ask(), "first")
+            self.assertEqual(console.ask(), "second")
+        self.assertEqual(FakeEar.opened, [])
+        said_here = self.out.getvalue()
+        self.assertEqual(said_here.count("Hands-free is not listening"), 1)
+        self.assertIn("warning: Hands-free is not listening: 'JustChat' is listening already "
+                      "(process 4321), and only one conversation listens at a time. Type "
+                      "instead.", said_here)
+        # That one has ended: the next wait listens.
+        self.assertEqual(console.ask(), "never heard")
+        self.assertEqual((len(asked), len(FakeEar.opened)), (3, 1))
+
+    def test_no_run_has_set_it_and_the_ear_opens_as_ever(self):
+        fake_ears(self, "Hello.")
+        console = self.console()
+        self.assertIsNone(console.ear_gate)
+        self.assertEqual(console.ask(), "Hello.")
+
 
 class HeardConsole(TerminalConsole):
     """A terminal console whose replies in `spoken` count as heard."""

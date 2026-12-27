@@ -442,10 +442,24 @@ Only one at a time:
   reads `person: no chat: 'Zero state chat' is listening (process 1234)`,
   and as beside its own conversation the watch starts none until you have
   been out of view and are back, even once that conversation has ended.
-- That holds the watch back, not you: with the watch's `JustChat` running
-  you can still start a listening conversation of another instruction
-  yourself (and so can the start with the Pi, where the watch's first look
-  comes before it), and then two listen.
+- Only one conversation listens at a time, whoever starts it (since later
+  on 2026-12-27). A conversation that listens holds a second lock, as
+  `JustChat` holds its own, and a second one that would listen does not
+  begin: START with the Hands-free box ticked, `ui.sh ... --hands-free`,
+  `chat.sh ... --hands-free` and the start with the Pi alike. It says
+  who has the microphone: `'JustChat' is already listening (process 19979,
+  since 2026-12-27 10:48:46), and only one conversation listens at a time:
+  this one was not started. It is the watch's conversation: `watch.sh
+  show` joins it. Without Hands-free it can start: it is then typed.`
+- So while the watch's `JustChat` is listening to you, say "stop" to it
+  before you start another conversation that listens (or join it with
+  `watch.sh show`). Typed, any conversation starts beside it, and so does
+  a single task whatever its Hands-free box says.
+- Ticking the Hands-free box of a conversation that is already running
+  typed does not open its microphone while another one listens: its
+  output says `Hands-free is not listening: 'JustChat' is listening
+  already (process 19979), and only one conversation listens at a time.
+  Type instead.` Once that other one has ended, its next wait listens.
 - Before it was there, two had been under way at once twice in 253
   conversations: for 13 seconds on 2026-12-15 and for 51 on 2026-12-25.
 
@@ -576,6 +590,7 @@ three limits:
 |---|---|
 | Instructions in one interface | One at a time: START is off while a run is going. |
 | `JustChat`, the conversation the watch starts | One at a time on the whole Pi, whoever starts it: a second one does not begin (see "Watching", "Only one at a time"). |
+| Conversations that listen (Convo and Hands-free on) | One at a time on the whole Pi, whatever their instruction: a second one does not begin, and typed it can. |
 | Child runs that a run starts itself (`run_instruction`, with Meta on) | As many as there is memory for, and never more than 8 at once in all, counting the children that children start: one is started only while 110 MB is free. On a small board that came to two at once; the Pi 4 has memory for all 8. |
 | Interfaces and chats open at once | No fixed number. What memory limits is how many are working at the same moment: about three on a small board, however they were started, and far more on the Pi 4. One that is open but idle takes far less (see below). |
 
@@ -2293,7 +2308,7 @@ differ: the desktop has PowerShell only, the laptop also Git Bash.
 - `robot/main.py`: the command line.
 - `robot/agent.py`: the run loop. `robot/api.py`: the model call and its retries.
 - `robot/console.py`: everything printed and typed, and Ctrl-C handling.
-- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/light.py`: the listening light. `robot/head.py`: the head's two servos on their driver board, the `head.sh` commands, the tools that turn it, and what the watch turns it with. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API), and the head's following of whoever it sees. `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself, which also says where in the photo the person is. `robot/turns.py`: how the watch asks a robot that is listening for the webcam's microphone, for a photo where the board needs that and for a turn of the head. `robot/single.py`: the lock that lets only one `JustChat` conversation run at a time. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
+- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/light.py`: the listening light. `robot/head.py`: the head's two servos on their driver board, the `head.sh` commands, the tools that turn it, and what the watch turns it with. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API), and the head's following of whoever it sees. `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself, which also says where in the photo the person is. `robot/turns.py`: how the watch asks a robot that is listening for the webcam's microphone, for a photo where the board needs that and for a turn of the head. `robot/single.py`: the two locks that let only one `JustChat` conversation run, and only one conversation listen, at a time. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
 - `robot/instructions.py`, `robot/skills.py`: the library and the skills.
 - `robot/memory.py`: what the robot remembers from one run to the next, the
   call that does the remembering, and the `python -m robot.memory` commands.

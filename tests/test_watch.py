@@ -674,6 +674,40 @@ class TheConversation(WatchCase):
             self.assertEqual(asked, [])
         self.assertEqual(self.said, ["Let us have a chat"])
 
+    HOLDER = {"instruction": "Zero state chat", "pid": 4321, "since": "2026-12-27 11:40:02"}
+
+    def test_the_lock_of_the_one_that_listens_is_asked_before_the_records(self):
+        # Since later on 2026-12-27 every conversation that listens holds a
+        # lock from its start to its end (robot.single), and a second one is
+        # refused. The watch asks who has it.
+        asked = []
+        with mock.patch.object(watch.single, "listener", lambda datadir: dict(self.HOLDER)), \
+                self.listening({}, asked):
+            worked, line = self.look("PERSON", in_use=lambda: "the microphone")
+        self.assertEqual(line, "person: no chat: 'Zero state chat' is listening (process 4321)")
+        self.assertEqual((asked, self.chats), ([], []))
+        self.assertEqual(watch.read_state(self.datadir)["seen"], "person")
+
+    def test_the_lock_in_the_hands_of_its_own_conversation_is_not_somebody_elses(self):
+        asked = []
+        with mock.patch.object(watch.single, "listener", lambda datadir: dict(self.HOLDER)), \
+                mock.patch.object(watch, "chat_programs", lambda proc="/proc": [4321]), \
+                self.listening({}, asked):
+            self.assertEqual(watch.listening_now(self.datadir), {})
+            # The records are asked all the same, for one that holds no lock.
+            self.assertEqual(asked, [(self.datadir.runs_dir,)])
+            with self.listening():
+                self.assertEqual(watch.listening_now(self.datadir), self.ZERO)
+
+    def test_a_holder_that_could_not_write_who_it_is_still_keeps_the_watch_back(self):
+        nobody = {"instruction": "", "pid": None, "since": ""}
+        with mock.patch.object(watch.single, "listener", lambda datadir: dict(nobody)):
+            worked, line = self.look("PERSON")
+            told = watch.status(self.datadir, timer=self.timer)
+        self.assertEqual(line, "person: no chat: a conversation is listening")
+        self.assertTrue(any("but not now: a conversation is listening, and the watch starts "
+                            "none" in said for said in told), told)
+
     def test_the_status_says_which_conversation_keeps_the_watch_from_starting_one(self):
         with self.listening():
             told = watch.status(self.datadir, timer=self.timer)

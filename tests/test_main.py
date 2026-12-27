@@ -353,6 +353,83 @@ class OneAtATime(MainCase):
         self.assertNotIn("is already running", shown)
         self.assertEqual(self.events, [("agent", "JustChat"), "ran"])
 
+    def listening(self, granted=True):
+        """A stand-in for the lock of the one conversation that listens."""
+        case = self
+
+        class Held:
+            fd, note = 8, ""
+
+            def release(self):
+                case.events.append("no longer listening")
+
+        def take_listening(datadir, name="", tries=None):
+            self.events.append(("listen", name))
+            return Held() if granted else None
+
+        return mock.patch.object(main.single, "take_listening", take_listening)
+
+    def at_a_terminal(self):
+        """The chat listens only where a person is at a terminal."""
+        return mock.patch("robot.console._isatty", lambda stream: True)
+
+    def test_a_second_conversation_that_listens_does_not_start(self):
+        # The owner's word, 2026-12-27: "refuse a second listening
+        # conversation too". Whatever its instruction.
+        self.save(Talk={"text": "Greet the person.", "model": "claude-haiku-5-5",
+                        "conversational": True})
+        result = Path(self._tmp.name) / "result.json"
+        with self.lock(), self.listening(granted=False), self.at_a_terminal():
+            code, shown = self.run_main("-l", "Talk", "--hands-free", "--result-file",
+                                        str(result), env=self.ENV)
+        self.assertEqual(code, 2)
+        self.assertIn("error: A conversation is already listening, and only one conversation "
+                      "listens at a time: this one was not started. Without Hands-free it can "
+                      "start: it is then typed.", shown)
+        # Nothing ran, and what it had taken for its instruction was given up.
+        self.assertEqual(self.events, [("take", "Talk"), ("listen", "Talk"), "released"])
+        self.assertIn("is already listening", json.loads(result.read_text("utf-8"))["error"])
+
+    def test_the_one_that_listens_holds_that_lock_to_its_end_too(self):
+        with self.lock(), self.listening(), self.at_a_terminal():
+            code, _ = self.run_main("-l", "JustChat", "--hands-free", env=self.ENV)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.events, [("take", "JustChat"), ("listen", "JustChat"),
+                                       ("agent", "JustChat"), "ran", "released",
+                                       "no longer listening"])
+
+    def test_typed_or_a_single_task_it_asks_for_no_such_lock(self):
+        with self.lock(), self.listening(granted=False), self.at_a_terminal():
+            # A conversation without --hands-free, and a single task with it.
+            self.assertEqual(self.run_main("-l", "JustChat", env=self.ENV)[0], 0)
+            self.assertEqual(self.run_main("-l", "Patrol", "--hands-free", env=self.ENV)[0], 0)
+        self.assertNotIn(("listen", "JustChat"), self.events)
+        self.assertNotIn(("listen", "Patrol"), self.events)
+        self.assertEqual(self.events.count("ran"), 2)
+
+    def test_a_run_is_asked_again_before_its_microphone_is_opened(self):
+        # Console._open_ear asks the run's own locks: here they are handed to
+        # the console for the run, and taken back when it has ended.
+        gates = []
+
+        class Agent(self.Agent):
+            def run(agent):
+                gates.append(self.console_of_the_run.ear_gate)
+                return super().run()
+
+        real = main.Console
+
+        def console(**options):
+            self.console_of_the_run = real(**options)
+            return self.console_of_the_run
+
+        with self.lock(), mock.patch.object(main, "Console", console), \
+                mock.patch("robot.agent.Agent", Agent):
+            self.assertEqual(self.run_main("-l", "JustChat", "--headless", env=self.ENV)[0], 0)
+        self.assertEqual(len(gates), 1)
+        self.assertTrue(callable(gates[0]))
+        self.assertIsNone(self.console_of_the_run.ear_gate)
+
     def test_another_instruction_and_a_typed_chat_lock_nothing(self):
         taken = []
         real = main.single.take

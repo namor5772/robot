@@ -67,6 +67,24 @@ interface").
   gets a `Held` that locks nothing and starts as it always did. Not
   built: a message box in place of the line. START clears the output of
   the run before, as for any start.
+- Only one conversation listens at a time, since later that day, at the
+  owner's word ("refuse a second listening conversation too"). The same
+  place asks for the second lock where the run is a conversation and the
+  Hands-free box is ticked as it starts (`single.begin(datadir, name,
+  listens)`): refused, the run ends at once with `error: 'JustChat' is
+  already listening (process ..., since ...), and only one conversation
+  listens at a time: this one was not started. ... Without Hands-free it
+  can start: it is then typed.` A single task starts whatever the box
+  says.
+- The box ticked while a run goes: `Runner` hands the run's locks to the
+  console for the run (`console.ear_gate = held.listen`), and
+  `Console._open_ear` asks them before the microphone is opened for a
+  wait. While another conversation listens no ear is opened, and the
+  output pane says once `warning: Hands-free is not listening: 'JustChat'
+  is listening already (process ...), and only one conversation listens
+  at a time. Type instead.`; the box stays ticked, and the next wait
+  after that one has ended listens. A run that takes the lock this way
+  keeps it to its end, also where the box is cleared again.
 
 ## The screen and the keys
 
@@ -335,7 +353,9 @@ interface").
   alone. Since 2026-12-27 it also asks whether a run of the watch's
   conversation instruction is under way (`single.taken`): then the reason
   is the one line above, and no interface is made that would only close
-  again. `ui.sh` calls `.venv/bin/python` for it, about a second on the
+  again. And, for a conversation asked for with `--hands-free`, whether
+  another conversation listens (`single.listener`; `headless_check` is
+  given the option for that). `ui.sh` calls `.venv/bin/python` for it, about a second on the
   Pi.
 - An instruction with Convo on is started, with a note: after each reply
   it waits for a message until somebody joins. That is MyAgent's

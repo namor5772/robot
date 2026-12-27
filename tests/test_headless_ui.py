@@ -124,6 +124,35 @@ class CanItStart(unittest.TestCase):
             self.check("Empty")
         self.assertEqual(asked, ["Talk", "Task"])
 
+    def test_a_conversation_that_would_listen_cannot_while_another_one_does(self):
+        # Only one conversation listens at a time (robot.single). Asked for
+        # with --hands-free, as the watch asks for its own.
+        holder = {"instruction": "JustChat", "pid": 4321, "since": "2026-12-27 10:48:46"}
+        with mock.patch.object(tui_app.single, "listener", lambda datadir: dict(holder)):
+            problem, note = tui_app.headless_check(self.datadir, "", "Talk", hands_free=True)
+            self.assertTrue(problem.startswith("'JustChat' is already listening (process 4321, "
+                                               "since 2026-12-27 10:48:46), and only one "
+                                               "conversation listens at a time: this one was "
+                                               "not started."), problem)
+            self.assertEqual(note, "")
+            # Typed it can, and so can a single task, which is no conversation.
+            self.assertEqual(self.check("Talk")[0], "")
+            self.assertEqual(tui_app.headless_check(self.datadir, "", "Task", hands_free=True),
+                             ("", ""))
+
+            def run(*words):
+                said_here = io.StringIO()
+                with mock.patch.dict(os.environ, {"ROBOT_DATA_DIR": str(self.datadir.root)}), \
+                        contextlib.redirect_stderr(said_here):
+                    return tui_app.main(list(words)), said_here.getvalue()
+
+            code, words = run("--headless", "--can-start", "-l", "Talk", "--hands-free")
+            self.assertEqual(code, 2)
+            self.assertIn("is already listening", words)
+            self.assertEqual(run("--headless", "--can-start", "-l", "Talk")[0], 0)
+        # With nobody listening it can.
+        self.assertEqual(tui_app.headless_check(self.datadir, "", "Talk", hands_free=True)[0], "")
+
     def test_the_program_says_so_before_it_needs_a_terminal(self):
         def run(*words):
             said_here = io.StringIO()

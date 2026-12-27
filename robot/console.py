@@ -178,6 +178,10 @@ class Console:
         self.input_wait_secs = 0.0  # time spent waiting on the person, not working
         # Hands-free: while waiting for a message, listen for a spoken one too.
         self.hands_free = False
+        # Asked before the microphone is opened for a message, where a run has
+        # set it: '' when this run may listen, else what keeps it from that in
+        # a few words. Only one conversation listens at a time (robot.single).
+        self.ear_gate = None
         self.last_reply_heard = False  # the reply ask() gave last was spoken, not typed
         self._ear_note = ""  # the last trouble with it that was shown
         self._startup_input_dropped = False
@@ -396,6 +400,12 @@ class Console:
         """An ear that is listening, or None: hands-free is off or cannot work."""
         if not self.hands_free:
             return None
+        if self.ear_gate is not None:
+            refused = self.ear_gate()
+            if refused:
+                # Another conversation listens, and this one may not beside it.
+                self._ear_trouble(f"Hands-free is not listening: {refused}. Type instead.")
+                return None
         ear = handsfree.Ear()
         if ear.start():
             return ear

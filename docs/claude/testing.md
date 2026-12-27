@@ -168,6 +168,10 @@ Moved here from `CLAUDE.md`, "Running and testing", on 2026-12-11.
   with whoever comes into view"). With `XAI_API_KEY` set to nothing for the
   check, such a run neither opens the microphone nor speaks, and still says
   that it listens: that is how the record was tried on the Pi that day.
+  Since later that day it also holds the lock of the one conversation that
+  listens (`robot/single.py`), so in the owner's data folder it would keep
+  the owner's own conversations, the watch's `JustChat` among them, from
+  starting at all. The locks are per data folder, like the records.
 - To check that two runs share the prompt cache, start them within five
   minutes of each other: the second one's first `call 1:` line should show a
   large `cache_read` and a small `cache_write`.

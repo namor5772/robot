@@ -332,17 +332,25 @@ def main(argv=None) -> int:
         write_failed_result(args.result_file, args.load or "", str(error))
         return EXIT_CANNOT_START
 
-    # The conversation the watch starts runs one at a time, whoever starts it
-    # (robot.single): a second run of it does not begin. A dry run is no run.
-    held = single.Held() if args.dry_run else single.take(datadir, settings.name)
-    if held is None:
-        refused = single.refusal(datadir, settings.name)
+    # One at a time (robot.single): the conversation the watch starts,
+    # whoever starts it, and any conversation that listens. A second one does
+    # not begin. A dry run is no run.
+    if args.dry_run:
+        held, refused = single.Run(datadir), ""
+    else:
+        held, refused = single.begin(
+            datadir, settings.name,
+            listens=bool(settings.conversational and console.hands_free))
+    if refused:
         console.error(refused)
         write_failed_result(args.result_file, args.load or "", refused)
         return EXIT_CANNOT_START
+    # A run that did not begin listening is asked again at each wait: its
+    # microphone opens only while no other conversation listens.
+    console.ear_gate = held.listen
     try:
-        if held.note:
-            console.warn(held.note)
+        for note in held.notes:
+            console.warn(note)
         if not loader.is_ready():
             console.activity("Starting up...")
         from robot.agent import Agent  # waits here if the SDK is still loading
@@ -353,6 +361,7 @@ def main(argv=None) -> int:
             dry_run=args.dry_run)
         status = agent.run()
     finally:
+        console.ear_gate = None
         held.release()
     return EXIT_RUN_ERROR if status == "error" else EXIT_OK
 

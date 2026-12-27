@@ -1398,8 +1398,10 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   - What it does not do, and the owner was told:
     - The other way round. With the watch's `JustChat` running, a
       listening run of another instruction that somebody starts (or
-      autostart brings up) still starts: the request was for the watch
-      to hold back, and a second `JustChat` is all the lock refuses.
+      autostart brings up) still started: the request was for the watch
+      to hold back, and a second `JustChat` was all the lock refused.
+      The owner had that closed within the hour: the point after this
+      one.
     - The watch's sentences. Where the watch owes "I see nobody so I'll
       stop listening" (it has ended a conversation of its own) it still
       says it at the first look that finds the sound free, whoever
@@ -1461,6 +1463,76 @@ YOLOE's, some arithmetic, and `robot/head.py`.
       listening conversation in the owner's data folder. Nobody was in
       view, and a session does not start a listening conversation there
       (the point above).
+- Only one conversation listens at a time, since about noon on
+  2026-12-27. Told that the watch's holding back left the other way
+  round open (a listening conversation started beside the watch's
+  `JustChat`), the owner wrote: "refuse a second listening conversation
+  too".
+  - A second lock in `robot/single.py`, `locks/listening.lock`, the
+    same kind as `JustChat`'s (the point on one at a time, above, for
+    why a lock). A conversation that listens (Convo on, and Hands-free
+    on as it starts) takes it at its start and holds it to its end, the
+    goodbye and the remembering included. A second one finds it held and
+    does not start, whatever the two instructions and whoever started
+    them: the watch, START, `--start`, a headless run, the chat.
+  - `single.begin(datadir, name, listens)` is what a run's start asks
+    now (`robot.main`, the interface's `Runner`): the instruction's lock
+    first (`take`), then the one for listening (`take_listening`). It
+    gives a `Run` that holds both, or the reason. A run refused for
+    listening gives its instruction's lock up again, so a `JustChat`
+    that may not listen does not keep a typed one from starting.
+  - Refused: `'JustChat' is already listening (process 19979, since
+    2026-12-27 10:48:46), and only one conversation listens at a time:
+    this one was not started. It is the watch's conversation: `watch.sh
+    show` joins it. Without Hands-free it can start: it is then typed.`
+    The holder writes its instruction's name into the lock file with
+    its process and the time (`listener`), which is where the name
+    comes from.
+  - Typed, any conversation starts beside one that listens, and so does
+    a single task whatever its Hands-free box says: neither is a
+    conversation that listens.
+  - The Hands-free box ticked while a run goes. A run's `Run` is handed
+    to its console for the run (`console.ear_gate = held.listen`), and
+    `Console._open_ear` asks it before the microphone is opened for a
+    wait: a run that has the lock listens; one that has not tries for it
+    once (one try, so that a wait is not held up) and has it from then
+    to its end; while another conversation has it, no ear is opened and
+    the person is told once: `Hands-free is not listening: 'JustChat' is
+    listening already (process 19979), and only one conversation listens
+    at a time. Type instead.` The next wait asks again. So a single task
+    that asks something with the box ticked takes the lock for the rest
+    of its run as well.
+  - `--can-start` asks too (`headless_check(..., hands_free)`), for a
+    conversation asked for with `--hands-free`: that is how the watch's
+    own start is refused before an interface is made, should its look
+    not have held back already.
+  - The watch asks the lock first and the records after
+    (`watch.listening_now`): whoever has the lock and is not one of its
+    own conversations keeps it back, with the line of the point above;
+    the records are for a conversation that holds no lock (one begun
+    before this was deployed, or where a lock could not be had).
+  - What follows for the owner, and they were told. While the watch's
+    `JustChat` listens, another conversation that listens is refused:
+    "stop" to `JustChat` first (or `watch.sh show`, which joins it), or
+    start the other one typed. With autostart on, whichever of the
+    watch's conversation and the interface's comes first is the one
+    that listens; the other does not start.
+  - What it does not do. A box cleared while a run goes leaves that run
+    the lock to its end. The watch's own sentence ("I see nobody so
+    I'll stop listening") is not held back by it (the point above). A
+    conversation that was running when this was deployed holds no lock.
+    And where there is no such lock (Windows, or a file that cannot be
+    made) nothing is refused.
+  - For a session's checks: a conversation with Hands-free on in the
+    owner's data folder now also keeps the owner's own conversations
+    from starting while it runs. A data folder of its own, as above.
+  - Tests: `tests/test_single.py` 36 in all (17 more; 7 of the new ones
+    with the real lock, two programs in either order and a `kill -9`
+    among them); 4 more in `tests/test_main.py` and 5 in
+    `tests/test_tui_app.py` (`OneAtATime`), 1 in
+    `tests/test_headless_ui.py`, 2 in `tests/test_handsfree.py`
+    (`AtTheChatsPrompt`: the console's question before the microphone
+    is opened), 3 in `TheConversation` here.
 - The watch ends the chat when the looks have seen nobody for 180
   seconds (60 with YOLOE since 2026-12-10, see "Every ten seconds";
   `END_CHAT_AFTER`; the time of the first such look is in

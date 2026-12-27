@@ -357,17 +357,25 @@ class Runner:
             return "error", None
         for warning in warnings:
             console.warn(warning)
-        # The conversation the watch starts runs one at a time, whoever
-        # starts it (robot.single): START, --start and a headless run alike.
-        held = single.take(datadir, settings.name)
-        if held is None:
-            console.error(single.refusal(datadir, settings.name))
+        # One at a time (robot.single): the conversation the watch starts,
+        # whoever starts it, and any conversation that listens. START,
+        # --start and a headless run alike: a second one does not begin.
+        held, refused = single.begin(
+            datadir, settings.name,
+            listens=bool(settings.conversational and console.hands_free))
+        if refused:
+            console.error(refused)
             return "error", None
+        # A run that did not begin listening is asked again at each wait: with
+        # the Hands-free box ticked later, its microphone opens only while no
+        # other conversation listens.
+        console.ear_gate = held.listen
         try:
-            if held.note:
-                console.warn(held.note)
+            for note in held.notes:
+                console.warn(note)
             return self._run_settings(settings, options)
         finally:
+            console.ear_gate = None
             held.release()
 
     def _run_settings(self, settings, options):
@@ -1191,12 +1199,14 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def headless_check(datadir, session, load):
+def headless_check(datadir, session, load, hands_free=False):
     """Whether a headless run could start: (why not, something worth knowing).
 
     Asked before the windows are up, because afterwards nobody may be looking:
     an instruction that is not there, or has no task, would leave the interface
-    waiting for a person for ever.
+    waiting for a person for ever. `hands_free` says that the run is asked
+    for with --hands-free: a conversation would then listen, and only one
+    does at a time.
     """
     name = load or load_store(datadir.root / state_file_name(session)).get("instruction")
     if not name:
@@ -1216,6 +1226,9 @@ def headless_check(datadir, session, load):
         # The conversation the watch starts, and one is under way: said here,
         # before an interface is made that would only close again.
         return single.refusal(datadir, name), ""
+    if hands_free and entry.get("conversational") and single.listener(datadir):
+        # It would be a second conversation that listens.
+        return single.listening_refusal(datadir), ""
     note = ""
     if entry.get("conversational"):
         note = (f"'{name}' has Convo on: after each reply the run waits for a message, "
@@ -1274,7 +1287,8 @@ def main(argv=None) -> int:
         print(f"Cannot use the data folder {datadir.root}: {error}", file=sys.stderr)
         return command_line.EXIT_CANNOT_START
     if args.headless:
-        problem, note = headless_check(datadir, args.session or "", args.load)
+        problem, note = headless_check(datadir, args.session or "", args.load,
+                                       args.hands_free)
         if problem:
             print(problem, file=sys.stderr)
             return command_line.EXIT_CANNOT_START

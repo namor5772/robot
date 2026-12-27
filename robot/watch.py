@@ -29,7 +29,7 @@ the API's looks, END_CHAT_AFTER), and nobody heard either: a person whom
 the conversation has heard speak within that time is there, whatever the
 camera saw. One at a time: it starts none while a run of that instruction is
 under way, its own or one that somebody else started (robot/single.py), and
-none beside any other conversation that listens (listening_elsewhere). A
+none beside any other conversation that listens (listening_now). A
 spoken "bye" or "shut down" in it powers the Pi off, as in any conversation.
 The photos of the looks that missed somebody while a conversation ran are
 kept beside the photo (KEPT_FOLDER), so that a miss can be looked at
@@ -934,11 +934,25 @@ def listening_elsewhere(runs_dir=None, proc="/proc", *, alive=None) -> dict:
     return {}
 
 
+def listening_now(datadir) -> dict:
+    """A conversation that listens and is not the watch's own, as
+    listening_elsewhere gives it. Asked two ways: of the lock that the one
+    conversation that listens holds from its start (robot.single: a second
+    one is refused, since later on 2026-12-27), and of the records, for a
+    conversation that holds no lock (one begun before that was deployed, or
+    where a lock could not be had)."""
+    who = single.listener(datadir)
+    if who and who.get("pid") not in chat_programs():
+        return {"instruction": who.get("instruction", ""), "pid": who.get("pid")}
+    return listening_elsewhere(datadir.runs_dir)
+
+
 def _listener(other: dict) -> str:
     """A listening conversation in a few words, for a look's line and the
     status: "'Zero state chat' is listening (process 1234)"."""
     name = f"'{other['instruction']}'" if other.get("instruction") else "a conversation"
-    return f"{name} is listening (process {other['pid']})"
+    which = f" (process {other['pid']})" if other.get("pid") is not None else ""
+    return f"{name} is listening{which}"
 
 
 def keep_miss(work: Path, picture: Path, now: datetime, aside: str) -> None:
@@ -1151,7 +1165,7 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
         # beside a chat of the watch's own, and does not hang on which look
         # happens to find the sound free. So no conversation starts either
         # when that one has ended and the person is still there.
-        other = listening_elsewhere(datadir.runs_dir)
+        other = listening_now(datadir)
         if other:
             write_state(datadir, seen, now)
             return True, f"{seen}: no chat: {_listener(other)}{more}"
@@ -1244,7 +1258,7 @@ def _chat_line(datadir, chat: str) -> str:
     if chat_running():
         how = "(running now: watch.sh show joins it)."
     else:
-        other = listening_elsewhere(datadir.runs_dir)
+        other = listening_now(datadir)
         if other:
             how = (f"started for them, but not now: {_listener(other)}, and the watch starts "
                    "none beside a conversation that listens.")

@@ -1108,3 +1108,18 @@ Read from the Pi that morning, and from the code.
   in use, and with it ended the look would have started a conversation.
   See "The watch", "The conversation with whoever comes into view"
   (beside any conversation that listens).
+- 2026-12-27, about noon, on the desktop: "refuse a second listening
+  conversation too". The other way round, which the hour before had left
+  open: with the watch's `JustChat` listening, a conversation of another
+  instruction that listens could still be started. Now only one
+  conversation listens at a time. A second lock in `robot/single.py`
+  (`locks/listening.lock`), taken at its start by a conversation with
+  Convo and Hands-free on and held to its end; a second one does not
+  begin (START, `--start`, a headless run with `--hands-free`, the chat),
+  and is told who has the microphone and that typed it can start. A run
+  whose Hands-free box is ticked while it goes is asked before its
+  microphone is opened (`Console.ear_gate`, `Run.listen`) and types while
+  another conversation listens. The watch asks the lock before the
+  records. See "The watch", "The conversation with whoever comes into
+  view" (only one conversation listens), and "The windowed interface",
+  "A run and the screen".
