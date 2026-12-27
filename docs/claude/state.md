@@ -1212,4 +1212,9 @@ Read from the Pi that morning, and from the code.
   each, with the desktop's own network up (at 16:07 it had answered,
   with a run of the owner's in progress). Nothing of the program
   changed, so all that is owed on the Pi is the pull, which the next
-  deploy brings.
+  deploy brings. It came on 2026-12-28 at about 08:33, at the owner's
+  word ("the pi is back on, deploy it"): the Pi 4's checkout is clean at
+  `8dc7a53`, and the file has its 566 lines and 32,407 characters there
+  too. A run of the owner's was in progress and was left alone: no code
+  changed, so nothing there needs a restart, and the Pi's suite was not
+  run then either.
