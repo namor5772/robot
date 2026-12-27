@@ -40,7 +40,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   leaves `tools` out of a request that has none. The reply must hold
   `<memory>...</memory>` and may hold `<diary>...</diary>`; anything else,
   a reply cut off, or a stop is `MemoryFailed`: a warning, the old memory
-  stays, and the run stays in `pending`.
+  stays, and the run stays in `pending`. (Since 2026-12-17 the reply gives
+  changes, and since 2026-12-27 an empty `<memory>` beside a diary entry is
+  taken as "nothing to keep": see the last points.)
 - The keeper's prompt (`memory._KEEPER`) carries the prompt's first
   paragraph (`prompts.character()`), so it follows a change of name. It
   asks for the first person, five headings, full dates, under 6,000
@@ -94,10 +96,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     skipped, 94 s), with no run in progress. The owner's
     interface was open and had started before the change (17:45): it has
     the earlier budgets until its next start. No session restarted it.
-- The model is `claude-sonnet-5-5` (`memory.DEFAULT_MODEL`), or
-  `ROBOT_MEMORY_MODEL`, or `model` in `settings.json`. The owner asked
-  whether a stronger model than the conversation's Haiku would be better
-  and took the recommendation.
+- The model is `claude-sonnet-5-6` (`memory.DEFAULT_MODEL`) since
+  2026-12-27 and was `claude-sonnet-5-5` until then (see "The remembering
+  model is Sonnet 5.6" below), or `ROBOT_MEMORY_MODEL`, or `model` in
+  `settings.json`. The owner asked whether a stronger model than the
+  conversation's Haiku would be better and took the recommendation.
 - A run is noted in `pending` when its chat files are started
   (`Store.begin`: transcript, pid, boot id, start time) and taken out
   when it has been remembered (`Store.settle`). `Agent._remember_unfinished`
@@ -400,9 +403,168 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     conversation, and one of the two adds said so: a replay, not a fair
     test of what it adds. No real conversation had been remembered the
     new way yet.
-- `tests/test_memory.py` (126 tests since 2026-12-17, on every machine):
-  the files and the two budgets, the noted runs, the block, a diary with
-  second headings, the texts, the changes and how they are made, the
-  call on the fake client and what it may write, the fallback and the
-  shortening, the named memories, the tool, and the agent from waking to
-  falling asleep.
+- The remembering model is Sonnet 5.6, and a reply with nothing to keep is
+  taken (2026-12-27, at the owner's word: "change the remembering model to
+  sonnet-5.6 and fix the reader analagously as suggested om the myAgent
+  repo"). `memory.DEFAULT_MODEL` is `claude-sonnet-5-6`; it had been
+  `claude-sonnet-5-5` from the start. A token costs the same on both ($2
+  in and $10 out a million, $2.50 written to the cache, $0.10 read). The
+  call is shaped as it was: no tools, adaptive thinking at `low` (Sonnet
+  5.6 has no off switch, and thinks at `medium` where no level is named),
+  the model's own output maximum. The Pi had no `ROBOT_MEMORY_MODEL` and
+  no `settings.json`: the constant decides there.
+  - What MyAgent had found that morning (its commit `bcb42f2`, its
+    `docs/remembering-model-sonnet-5-6-2026-12-27.md`). Its port of this
+    module asks for the memory whole, in this module's earlier wording,
+    whose last rule is "If nothing in the conversation is worth keeping,
+    return the old memory unchanged". For a memory that is still empty,
+    Sonnet 5.6 keeps that to the letter and returns an EMPTY `<memory>`,
+    7 times of 8 there; Sonnet 5.5 always wrote something (0 of 8).
+    `parse_reply` took an empty `<memory>` for a failed call, so such a
+    conversation stayed noted and was asked for again, and paid for, at
+    every later start with that memory. Its notes said of this repo: the
+    twin "has the same reader and needs this before its remembering model
+    is moved".
+  - How far that reached here. Since 2026-12-17 the keeper gives changes,
+    and "nothing changes" is an empty `<changes>`, which was always read.
+    The reader that fails is reached two ways only: a change that cannot
+    be made (the memory is then asked for whole, with `_KEEPER_WHOLE`),
+    and a reply with no `<changes>` in it. Neither had happened in use:
+    the Pi's saved chats hold 55 conversations remembered since
+    2026-12-17, with no "Written whole" and no failure (177 in all, and
+    five failures, all on 2026-12-15 and 2026-12-16). So nothing was
+    broken yet. It would have been the first quiet conversation in which
+    a change of Sonnet 5.6's could not be made, on a memory still empty.
+  - The fix, in three places. No word that a model is told changed.
+    - `parse_reply`: an empty `<memory>` beside a diary entry is "nothing
+      to keep" and comes back as ''. So does one that holds only the
+      words the request shows in place of an empty memory
+      (`EMPTY_MEMORY`), which must never become a memory's text. Still a
+      failure: no `<memory>` at all, and neither a memory nor an entry.
+    - `Store.write` writes the text only where it changed
+      (`Store.would_change`) and says whether it did. An empty text is
+      never written, whatever the memory holds: nothing can be emptied
+      from there, and a new memory gets no empty `memory.md` (the code
+      before made one). The same text again was left alone before; it is
+      now compared the way the file reads back, so a text past the cut is
+      not written a second time either.
+    - `remember` takes '' as "leave the memory as it is", also where
+      changes would take out everything the memory holds. The call whose
+      reply left the text as it was is named `unchanged`, a fourth kind
+      beside `changes`, `whole` and `shortened`, and the run's line for
+      it is "Remembered, by claude-sonnet-5-6, nothing new for the
+      memory: $...". The conversation is settled, its diary entry
+      written and its cost on the run's line, like any other. `try`
+      says "(nothing to keep: the memory stays as it is)". With nothing
+      new the file is not touched at all: the text the run read at its
+      start is not written back, so what another run added to the same
+      memory while the call was being made stays. (A run that does
+      change the memory still writes over such an addition: two runs on
+      one memory at a time are as little looked into as before.)
+  - Measured on the Pi that day, in a scratch copy, before the push: 29
+    calls from a script fed over stdin, $0.44, in no cost log. The
+    conversations were made up and in a data folder of the check's own,
+    except the replays and the shortening, which read the owner's own
+    files without changing them and printed numbers only.
+    - Changes asked for, a thin talk (the time asked, a goodbye). On a
+      memory still empty: no marks and a diary entry of 48 to 61 words,
+      6 of 6, in 1.6 to 2.5 s. On a memory of 271 words: the same, 3 of
+      3.
+    - The memory asked for whole, the same talk, a memory still empty.
+      Sonnet 5.6: an empty `<memory>` 3 times of 4, and 34 words once.
+      Sonnet 5.5: never, 0 of 3 (68, 81 and 102 words, among them how
+      the time is looked up, which the keeper is told not to keep). On
+      the memory of 271 words, Sonnet 5.6 gave the old text back to the
+      letter, 2 of 2.
+    - A talk with something in it, memory still empty: two `<add>`
+      marks, 3 of 3. A talk that corrects the memory: one `<replace>`,
+      two `<remove>` and one `<add>`, 3 of 3, every `<old>` copied
+      letter for letter.
+    - Three of the owner's `JustChat` conversations of that morning,
+      remembered again by `remember` with `keep` false, each from the
+      memory as it stood then (its earlier state of that minute, 5,726
+      to 5,958 words) and the diary up to then. The first request was
+      the morning's to the token: 15,107 written to the cache both
+      times. Every mark was made at the first call (three `<replace>`,
+      then one `<add>`, then one `<add>`), in about 5 s, for $0.042 to
+      $0.045. Sonnet 5.5 had cost $0.043 to $0.045 on the same three.
+      Tokens out: 588 to 739, against 446 to 533 (thinking is in that
+      count); in the first two the memory grew by 43 and 134 words where
+      Sonnet 5.5 had added 40 and 192. The third is under "The
+      shortening", below.
+    - The real program, three typed conversations on Haiku with every
+      tool blocked and one new memory between them, in a data folder of
+      the check's own; done twice, the second time with the code as it
+      was pushed ($0.0132 and $0.0123, the six lines added to the
+      owner's cost log). Run 1, thin: "Remembered, by
+      claude-sonnet-5-6", a memory of 43 words (31 the second time).
+      Run 2, told that a neighbour keeps bees and what his dog is
+      called: 64 words (51), one earlier state. Run 3, asked for the
+      dog's name: answered from memory, then "Remembered, by
+      claude-sonnet-5-6, nothing new for the memory: $0.0039 ..."
+      ($0.0032), the text and its one earlier state as they were, three
+      diary entries, nothing left noted. Each line of the cost log
+      names both models.
+    - The way that failed, with real replies: `remember` on a made-up
+      thin talk and a memory still empty, the reading of the changes
+      made to fail by the script, so that the memory was asked for
+      whole. Six tries beside the two sets of runs (about $0.03, in no
+      log): an empty `<memory>` twice, which until that day left the run
+      noted for the next start, and now settled it (calls `changes` and
+      `unchanged`, no `memory.md`, one diary entry, nothing noted); a
+      memory of 24 to 58 words four times, written. With the four calls
+      above that is an empty memory 5 times of 10: what tips Sonnet 5.6
+      one way or the other was not found out, here or in MyAgent.
+  - The shortening is what the new model changes most. Sonnet 5.5 had
+    stopped doing what `_SHORTEN` asks ("Write it again at about 3500
+    words"). From 2026-12-25 to 2026-12-27 the `JustChat` memory was
+    shortened six times. One call was stopped. The other five wrote
+    some 12,000 tokens each, for $0.150 to $0.158, and took 95 to 416
+    words off: 6,052 to 6,293 words became 5,853 to 6,066, once still
+    past the budget. So the memory stayed at the edge, and the next
+    conversation or the one after paid for the same again. (A seventh
+    since the keeper gives changes was on 2026-12-18: 6,111 words, 9,756
+    tokens out, $0.131; what it left is no longer among the earlier
+    states.)
+    - Sonnet 5.6, in the third replay above: 6,092 words after its one
+      `<add>`, shortened to 3,370 in 42 s for $0.108 (7,578 tokens
+      out). And a real earlier state of 6,066 words by itself: 3,304
+      words, 41 s, $0.108. Both times all six headings were there,
+      "Asked to remember" was word for word (566 and 486 words), and
+      `checked_shortening` took the reply.
+    - What follows from it: the `JustChat` memory stood at 5,871 words
+      that afternoon, so one of its next conversations has it shortened
+      by about 2,500 words at once. That is what the wording of
+      2026-12-17 asks for, and it had not happened since the condensing
+      of that day. The text as it was is then among the earlier states
+      (Roll back, in the Memories window) until 30 further changes have
+      pushed it out. After that the shortening is due again only when
+      the memory has grown by some 2,600 words.
+  - Not changed, none having been asked for: the wording of the three
+    requests, the two budgets and `SHORTEN_TO`, `ROBOT_MEMORY_MODEL` and
+    `settings.json`. Seen and left: the remembering call marks its
+    request for the cache like every call (`cache_system`,
+    `cache_messages`), and in use hardly anything reads that cache again
+    before it lapses (the next conversation's remembering sends another
+    memory and another transcript). So the 15,000 tokens of a `JustChat`
+    remembering are billed at $2.50 a million and not at $2, about
+    $0.0075 of each call's $0.043.
+  - MyAgent's files still say that the robot's twin does not have this
+    (its `myagent/memory.py`, its write-up of that day). That repository
+    was only read: its newer commits were fetched on the desktop, not
+    merged.
+- `tests/test_memory.py` (146 tests since 2026-12-27, 126 from
+  2026-12-17, on every machine): the files and the two budgets, the
+  noted runs, the block, a diary with second headings, the texts, the
+  changes and how they are made, the call on the fake client and what it
+  may write, the fallback and the shortening, the named memories, the
+  tool, and the agent from waking to falling asleep. The 20 of
+  2026-12-27: what `Store.write` writes and answers (an empty text, the
+  same text, a text past the cut), the reader's two answers and what
+  still fails, the model and the level the call asks of it, nothing to
+  keep by each of the ways it can come (no marks, an empty memory in
+  place of the changes, the memory asked for whole, the old text given
+  back, changes that would empty the memory), what another run wrote
+  meanwhile, a memory past its budget that nothing was added to, `try`,
+  and a run whose next start asks for nothing again. 19 of them fail on
+  the code before, and four older tests were changed with them.

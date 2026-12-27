@@ -1044,13 +1044,17 @@ class Agent:
         return True
 
     _MEMORY_CALLS = {"changes": "Remembered", "whole": "Written whole",
-                     "shortened": "Shortened"}
+                     "shortened": "Shortened", "unchanged": "Remembered"}
+    # A call whose reply left the memory's text as it was says so: the
+    # conversation is remembered (the diary has its entry), with nothing new.
+    _MEMORY_NOTES = {"unchanged": ", nothing new for the memory"}
 
     def _count_memory_calls(self, calls, model):
         """The remembering's calls join this run's cost, one line each."""
         for what, usage in calls:
             update, _ = self.run_cost.add_call(usage, model)
-            self.console.activity(f"{self._MEMORY_CALLS.get(what, what)}, by {model}: "
+            self.console.activity(f"{self._MEMORY_CALLS.get(what, what)}, by {model}"
+                                  f"{self._MEMORY_NOTES.get(what, '')}: "
                                   f"{costs.cost_line(update).strip()}")
 
     def _remember_unfinished(self):

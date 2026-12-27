@@ -7,6 +7,8 @@ instruction, three things change that:
   says what changes in the memory file (the program makes the changes), and
   writes a few lines for a diary. This is the robot "falling asleep". A
   memory that has grown past its budget is then shortened by a second call.
+  A conversation that brings nothing new is remembered too: the diary gets
+  its entry, and the memory file is left as it was.
 - When the next such run starts, the memory, the newest diary entries and the
   time that has passed are put into its system prompt. This is "waking up".
 - A run that was cut off before it could remember (the power went, the
@@ -42,8 +44,13 @@ from robot import prompts
 from robot.datastore import atomic_write_text, load_store, save_store
 
 # The model that does the remembering. It is not the run's model: judging what
-# matters is worth a stronger one, and it runs once, after the talking.
-DEFAULT_MODEL = "claude-sonnet-5-5"
+# matters is worth a stronger one, and it runs once, after the talking. Sonnet
+# 5.6 since 2026-12-27, at the owner's word; Sonnet 5.5 from the start until
+# then. A token costs the same on both. Sonnet 5.6 keeps to the letter what
+# Sonnet 5.5 did not: asked for the memory whole while nothing is remembered
+# yet and nothing is worth keeping, it returns an empty one (`parse_reply`),
+# and asked to shorten a memory to about 3,500 words, it does.
+DEFAULT_MODEL = "claude-sonnet-5-6"
 MODEL_ENV = "ROBOT_MEMORY_MODEL"
 
 # The two budgets of a memory's text. The owner has doubled them twice: they
@@ -305,14 +312,28 @@ class Store:
 
     # -- writing --------------------------------------------------------------
 
-    def write(self, memory, diary_entry, started, ended):
-        """Put a remembered conversation into the files. The memory file as
-        it was is kept beside them first: a mistake made here would otherwise
+    def would_change(self, text) -> bool:
+        """Whether writing `text` would change the memory: it holds something,
+        and it is not what the file holds now."""
+        kept = _as_kept(text)
+        return bool(kept) and kept != self.memory()
+
+    def write(self, memory, diary_entry, started, ended) -> bool:
+        """Put a remembered conversation into the files, and say whether the
+        memory's text changed.
+
+        The text is written only where the conversation changed it. An empty
+        text is the model's "nothing to keep" for a memory that holds nothing
+        yet (`parse_reply`), and the same text again is its "nothing new":
+        both leave the file as it is (2026-12-27). So nothing can be emptied
+        from here, and no earlier state is kept for nothing, which would push
+        out a real one. Where the text is written, the file as it was is kept
+        beside it first (`set_memory`): a mistake made here would otherwise
         be carried into every later version. The diary entry goes under one
         heading, written here; a heading of the model's own is left out
-        (`diary_body`). A memory that has not changed is not written again:
-        an earlier state would be kept for nothing, and push out a real one."""
-        if memory.strip() != self.memory() or not self.memory_file.exists():
+        (`diary_body`)."""
+        changed = self.would_change(memory)
+        if changed:
             self.set_memory(memory)
         body = diary_body(diary_entry)
         if body:
@@ -320,7 +341,7 @@ class Store:
             earlier = _read(self.diary_file).rstrip()
             text = (earlier + "\n\n" if earlier else "") + heading + "\n" + body
             atomic_write_text(self.diary_file, text + "\n")
-
+        return changed
 
     def set_memory(self, text):
         """Replace the memory's text, keeping the text it had."""
@@ -516,6 +537,11 @@ the whole new memory
 the diary entry
 </diary>"""
 
+# What the request shows where there is no memory yet. A model that returns
+# "the old memory unchanged" may return these words: `parse_reply` reads them
+# as the empty memory they stand for, so they never become a memory's text.
+EMPTY_MEMORY = "(empty: the robot remembers nothing yet)"
+
 _MATERIAL = """\
 The memory as it stands:
 <old_memory>
@@ -571,19 +597,47 @@ def request_texts(store, transcript, started, ended, character=None, whole=False
     system = keeper.format(character=character or prompts.character(), words=MAX_WORDS)
     diary = "\n\n".join(store.diary()[-DIARY_SHOWN:])
     user = _MATERIAL.format(
-        memory=store.memory() or "(empty: the robot remembers nothing yet)",
+        memory=store.memory() or EMPTY_MEMORY,
         diary=diary or "(none yet)", started=_spoken(started), ended=_spoken(ended),
         transcript=transcript)
     return system, user
 
 
 def parse_reply(text) -> tuple:
-    """(memory, diary entry) out of the model's reply."""
+    """(memory, diary entry) out of a reply that gives the memory whole.
+
+    The memory comes back '' where the reply's <memory> is empty, or holds
+    only the words the request shows in place of an empty memory, and a
+    diary entry stands beside it. That is the whole keeper's last rule kept
+    ("If nothing in the conversation is worth keeping, return the old memory
+    unchanged and say so briefly in the diary entry") by a model that has no
+    old memory to return. '' means: leave the memory as it is. It never
+    means: make it empty (`remember`, `Store.write`).
+
+    Until 2026-12-27 an empty <memory> was a failure, so such a conversation
+    stayed noted and was asked for again, and paid for, at every later start
+    with that memory. Sonnet 5.5 never answered that way: it always wrote
+    something. Sonnet 5.6, the remembering model since that day, does.
+
+    Still a failure: no <memory> at all, and a reply with neither a memory
+    nor a diary entry, in which there is nothing to write."""
     memory = re.search(r"<memory>(.*?)</memory>", text or "", re.DOTALL)
     diary = re.search(r"<diary>(.*?)</diary>", text or "", re.DOTALL)
-    if memory is None or not memory.group(1).strip():
+    kept = memory.group(1).strip() if memory else ""
+    entry = diary.group(1).strip() if diary else ""
+    if kept == EMPTY_MEMORY:
+        kept = ""
+    if memory is None or not (kept or diary_body(entry)):
         raise MemoryFailed("the model's reply held no memory")
-    return memory.group(1).strip(), (diary.group(1).strip() if diary else "")
+    return kept, entry
+
+
+def _whole_reply(text, calls, model) -> tuple:
+    """`parse_reply`, with the calls made so far on the failure it raises."""
+    try:
+        return parse_reply(text)
+    except MemoryFailed as error:
+        raise MemoryFailed(str(error), calls, model) from None
 
 
 # ---- the changes -------------------------------------------------------------
@@ -873,12 +927,18 @@ def remember(store, entry, client, console, interrupts, *, ended=None, learned=N
     the earlier way, so that the conversation is not lost. A memory past
     MAX_WORDS after that is shortened by one more call.
 
+    A conversation that leaves the memory's text as it was is remembered all
+    the same: the diary gets its entry and the run is settled. That is so
+    for no changes, for the old text given back, and for an empty memory,
+    which is the model's "nothing to keep" and is never written.
+
     Returns (calls, model): `calls` is a list of (what, usage), one for each
-    call made, what being "changes", "whole" or "shortened"; empty when no
-    call was needed. Raises MemoryFailed when it could not be done; the run
-    then stays noted, and the next start tries again. With `keep` false
-    nothing is written and (memory, diary entry, changes as `try` shows
-    them) is returned as a third item.
+    call made, what being "changes", "whole" or "shortened", or "unchanged"
+    for the call whose reply left the text as it was; empty when no call
+    was needed. Raises MemoryFailed when it could not be done; the run then
+    stays noted, and the next start tries again. With `keep` false nothing
+    is written and (memory, diary entry, changes as `try` shows them) is
+    returned as a third item.
     """
     path = Path(entry.get("transcript") or "")
     started = _parse(entry.get("started")) or datetime.datetime.now()
@@ -905,11 +965,9 @@ def remember(store, entry, client, console, interrupts, *, ended=None, learned=N
         if changes is None:
             # No changes at all: a reply that holds the whole memory anyway
             # is taken as it is, and one that holds neither will not do.
-            try:
-                memory, diary_entry = parse_reply(result.text)
-            except MemoryFailed as error:
-                raise MemoryFailed(str(error), calls, model) from None
-            shown = "(the memory was written whole)"
+            memory, diary_entry = _whole_reply(result.text, calls, model)
+            shown = ("(the memory was written whole)" if memory
+                     else "(the reply's memory was empty)")
         else:
             memory = apply_changes(old, changes)
             shown = describe_changes(changes)
@@ -917,18 +975,29 @@ def remember(store, entry, client, console, interrupts, *, ended=None, learned=N
         console.activity(f"A change could not be made ({why}): writing the memory whole...")
         system, user = request_texts(store, transcript, started, ended, character, whole=True)
         result = ask("whole", system, user)
-        try:
-            memory, diary_entry = parse_reply(result.text)
-        except MemoryFailed as error:
-            raise MemoryFailed(str(error), calls, model) from None
-        shown = f"(a change could not be made, {why}: the memory was written whole)"
+        memory, diary_entry = _whole_reply(result.text, calls, model)
+        shown = (f"(a change could not be made, {why}: "
+                 + ("the memory was written whole)" if memory
+                    else "asked for whole, the reply's memory was empty)"))
+    if _as_kept(memory) in ("", old):
+        # The conversation leaves the text as it was given. It is remembered
+        # all the same: the call was made, the diary gets its entry and the
+        # run is settled. An empty text means "nothing to keep", never "make
+        # the memory empty": what the memory holds stays.
+        if not memory.strip():
+            shown += "\n(nothing to keep: the memory stays as it is)"
+        memory = old
+        if calls and calls[-1][0] in ("changes", "whole"):
+            calls[-1] = ("unchanged", calls[-1][1])
     if len(memory.split()) > MAX_WORDS:
         memory = _shortened(memory, ask, console, character)
     # As it would be written, so that a trial shows what the diary would get.
     diary_entry = diary_body(diary_entry)
     if not keep:
         return calls, model, (memory, diary_entry, shown)
-    store.write(memory, diary_entry, started, ended)
+    # With nothing new the file is not touched at all: not even where another
+    # run has written to this memory while the call was being made.
+    store.write(memory if memory != old else "", diary_entry, started, ended)
     store.settle(entry, ended)
     return calls, model
 
@@ -1116,6 +1185,12 @@ def _read(path) -> str:
         return Path(path).read_text(encoding="utf-8", errors="replace")
     except OSError:
         return ""
+
+
+def _as_kept(text) -> str:
+    """A memory's text as the file takes it and `Store.memory` reads it back:
+    cut where `Store.set_memory` cuts, with no space around it."""
+    return (text or "").strip()[:MAX_MEMORY_CHARS].strip()
 
 
 def _text(moment) -> str:

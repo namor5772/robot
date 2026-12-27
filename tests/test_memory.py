@@ -70,6 +70,42 @@ class FilesTest(StoreCase):
         self.assertEqual(len(kept), 1)
         self.assertEqual(kept[0].read_text(encoding="utf-8").strip(), "one")
 
+    def test_write_says_whether_the_text_changed(self):
+        self.assertIs(self.store.write("one", "", NOON, NOON), True)
+        self.assertIs(self.store.write("two", "", NOON, NOON), True)
+        self.assertIs(self.store.write("two", "", NOON, NOON), False)
+
+    def test_an_empty_text_is_never_written(self):
+        # "Nothing to keep" for a memory that holds nothing yet: no file is
+        # made, and the diary gets its entry all the same.
+        self.assertIs(self.store.write("", "Nothing new.", NOON, NOON), False)
+        self.assertFalse(self.store.memory_file.exists())
+        self.assertEqual(len(self.store.diary()), 1)
+        # And nothing can be emptied from here.
+        self.store.write("one", "", NOON, NOON)
+        for text in ("", "  \n ", None):
+            with self.subTest(text=text):
+                self.assertIs(self.store.write(text, "", NOON, NOON), False)
+        self.assertEqual(self.store.memory(), "one")
+        self.assertEqual(self.store.versions(), [])
+
+    def test_the_same_text_again_keeps_no_earlier_state(self):
+        # A conversation that brings nothing new gives the old text back.
+        # Kept each time, thirty quiet conversations would leave thirty copies
+        # of one text among the earlier states and no earlier state at all.
+        self.store.write("one", "", NOON, NOON)
+        for text in ("one", "  one\n\n"):
+            with self.subTest(text=text):
+                self.assertIs(self.store.write(text, "We met again.", NOON, NOON), False)
+        self.assertEqual(self.store.versions(), [])
+        self.assertEqual(len(self.store.diary()), 2)
+
+    def test_a_text_past_the_cut_is_not_written_a_second_time(self):
+        long = "x" * (memory.MAX_MEMORY_CHARS + 500)
+        self.assertIs(self.store.write(long, "", NOON, NOON), True)
+        self.assertIs(self.store.write(long, "", NOON, NOON), False)
+        self.assertEqual(self.store.versions(), [])
+
     def test_an_empty_diary_entry_adds_nothing(self):
         self.store.write("one", "  ", NOON, NOON)
         self.assertEqual(self.store.diary(), [])
@@ -139,6 +175,14 @@ class FilesTest(StoreCase):
             self.assertEqual(self.store.model(), "claude-haiku-5-5")
             env[memory.MODEL_ENV] = "claude-opus-5-5"
             self.assertEqual(self.store.model(), "claude-opus-5-5")
+
+    def test_the_remembering_model_is_sonnet_5_6(self):
+        # Sonnet 5.5 until 2026-12-27. The model that remembers needs a price
+        # row of its own, or its calls would be on no line of the cost log,
+        # and it must take the thinking level the call asks for.
+        self.assertEqual(memory.DEFAULT_MODEL, "claude-sonnet-5-6")
+        self.assertIn(memory.DEFAULT_MODEL, models.PRICING)
+        self.assertEqual(models.coerce_mode(memory.DEFAULT_MODEL, "low"), "low")
 
 
 class NotedRunsTest(StoreCase):
@@ -301,9 +345,30 @@ class TextsTest(StoreCase):
                          ("The people I know\nRoman likes tea.", "Roman told me he likes tea."))
 
     def test_a_reply_without_a_memory_fails(self):
-        for text in ("", "I cannot do that.", "<memory>  </memory><diary>x</diary>"):
-            with self.assertRaises(memory.MemoryFailed):
+        for text in ("", "I cannot do that.", "<diary>x</diary>",    # no memory at all
+                     "<memory>  </memory>",                          # nothing in either
+                     "<memory></memory><diary>## 2026-11-25 12:00</diary>",
+                     f"<memory>{memory.EMPTY_MEMORY}</memory>"):
+            with self.subTest(text=text), self.assertRaises(memory.MemoryFailed):
                 memory.parse_reply(text)
+
+    def test_an_empty_memory_beside_a_diary_entry_is_nothing_to_keep(self):
+        # The whole keeper's last rule ("return the old memory unchanged"),
+        # kept by a model that has no old memory to return. It was a failure
+        # until 2026-12-27; Sonnet 5.6 answers this way.
+        for block in ("", "\n", "  \n  ", memory.EMPTY_MEMORY, f"\n{memory.EMPTY_MEMORY}\n"):
+            with self.subTest(block=block):
+                self.assertEqual(
+                    memory.parse_reply(
+                        f"<memory>{block}</memory>\n<diary>\nNothing new.\n</diary>"),
+                    ("", "Nothing new."))
+
+    def test_the_words_for_an_empty_memory_are_what_the_request_shows(self):
+        self.assertEqual(memory.EMPTY_MEMORY, "(empty: the robot remembers nothing yet)")
+        for whole in (False, True):
+            _system, user = memory.request_texts(self.store, "you> hello", NOON, LATER,
+                                                 whole=whole)
+            self.assertIn(f"<old_memory>\n{memory.EMPTY_MEMORY}\n</old_memory>", user)
 
     def test_a_reply_without_a_diary_entry_is_taken(self):
         self.assertEqual(memory.parse_reply("<memory>m</memory>"), ("m", ""))
@@ -486,7 +551,7 @@ class RememberTest(StoreCase):
     def test_a_conversation_is_put_into_memory(self):
         entry = self.store.begin(self.transcript(), 1, now=NOON)
         made, model = self.remember(
-            [reply(text_block(REMEMBERED), model="claude-sonnet-5-5")], entry, ended=LATER)
+            [reply(text_block(REMEMBERED), model="claude-sonnet-5-6")], entry, ended=LATER)
         self.assertEqual(model, memory.DEFAULT_MODEL)
         self.assertEqual([what for what, _usage in made], ["changes"])
         self.assertEqual(made[0][1]["input_tokens"], 100)
@@ -522,6 +587,16 @@ class RememberTest(StoreCase):
         self.assertNotIn("tools", sent)
         self.assertEqual(len(sent["messages"]), 1)
         self.assertNotIn("Roman likes tea", self.out.getvalue())
+
+    def test_the_call_asks_sonnet_5_6_to_think_a_little(self):
+        # Sonnet 5.6 has no off switch and thinks at "medium" when no level
+        # is named: the call names "low", as it did for Sonnet 5.5.
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        self.remember([reply(text_block(REMEMBERED))], entry, ended=LATER)
+        sent = self.client.requests[0]
+        self.assertEqual(sent["model"], "claude-sonnet-5-6")
+        self.assertEqual(sent["thinking"]["type"], "adaptive")
+        self.assertEqual(sent["output_config"], {"effort": "low"})
 
     def test_a_run_nobody_replied_to_costs_no_call_and_is_settled(self):
         entry = self.store.begin(self.transcript("you> Hi Otto\nrobot> Hello.\n"), 1, now=NOON)
@@ -584,10 +659,117 @@ class RememberTest(StoreCase):
     def test_no_change_writes_the_diary_and_keeps_no_earlier_state(self):
         self.store.write(MEMORY, "", NOON, NOON)
         entry = self.store.begin(self.transcript(), 1, now=NOON)
-        self.remember([reply(text_block(changed(diary="Nothing new.")))], entry, ended=LATER)
+        calls, _model = self.remember([reply(text_block(changed(diary="Nothing new.")))],
+                                      entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["unchanged"])
         self.assertEqual(self.store.memory(), MEMORY)
         self.assertEqual(self.store.versions(), [])
         self.assertIn("Nothing new.", self.store.diary()[-1])
+
+    def test_nothing_new_leaves_what_another_run_wrote_meanwhile(self):
+        # Two runs can use one memory. With nothing new, the text this run
+        # read at its start is not written back over what the other added.
+        self.store.write(MEMORY, "", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        added = MEMORY + "\n- 2 December 2026: The dog is Rex."
+
+        def meanwhile(_request):
+            self.store.set_memory(added)    # the other run, while the call is made
+            return reply(text_block(changed(diary="Nothing new.")))
+
+        calls, _model = self.remember([meanwhile], entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["unchanged"])
+        self.assertEqual(self.store.memory(), added)
+        self.assertEqual(len(self.store.versions()), 1)     # the other run's, and no more
+
+    # What a model sends that has nothing to keep and no old memory to return.
+    NOTHING = "<memory>\n</memory>\n<diary>\nRoman asked the time. Nothing new.\n</diary>"
+
+    def test_nothing_to_keep_for_a_memory_still_empty_is_remembered(self):
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        calls, _model = self.remember([reply(text_block(changed(diary="Nothing new.")))],
+                                      entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["unchanged"])
+        self.assertFalse(self.store.memory_file.exists())   # no empty file is made
+        self.assertIn("Nothing new.", self.store.diary()[-1])
+        self.assertEqual(self.store.unfinished(lambda pid: False), [])
+        self.assertEqual(self.store.last_awake(), "2026-11-26T09:12:00")
+
+    def test_an_empty_memory_written_whole_is_nothing_to_keep(self):
+        # The way that failed until 2026-12-27: a change that cannot be made,
+        # the memory asked for whole, and nothing in the conversation to keep.
+        # The run stayed noted, and every later start paid for the same calls.
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        calls, _model = self.remember([reply(text_block(changed("nothing"))),
+                                       reply(text_block(self.NOTHING))], entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["changes", "unchanged"])
+        self.assertFalse(self.store.memory_file.exists())
+        self.assertIn("Roman asked the time.", self.store.diary()[-1])
+        self.assertEqual(self.store.unfinished(lambda pid: False), [])
+
+    def test_an_empty_memory_in_place_of_the_changes_is_nothing_to_keep(self):
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        calls, _model = self.remember([reply(text_block(self.NOTHING))], entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["unchanged"])
+        self.assertFalse(self.store.memory_file.exists())
+        self.assertEqual(len(self.store.diary()), 1)
+        self.assertEqual(self.store.unfinished(lambda pid: False), [])
+
+    def test_an_empty_memory_leaves_one_that_holds_something_as_it_is(self):
+        self.store.write(MEMORY, "", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        calls, _model = self.remember([reply(text_block(self.NOTHING))], entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["unchanged"])
+        self.assertEqual(self.store.memory(), MEMORY)
+        self.assertEqual(self.store.versions(), [])
+        self.assertEqual(len(self.store.diary()), 1)
+        self.assertEqual(self.store.unfinished(lambda pid: False), [])
+
+    def test_the_old_memory_given_back_whole_is_not_written_again(self):
+        self.store.write(MEMORY, "", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        back = f"<memory>\n{MEMORY}\n</memory>\n<diary>\nNothing new.\n</diary>"
+        calls, _model = self.remember([reply(text_block(back))], entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["unchanged"])
+        self.assertEqual(self.store.memory(), MEMORY)
+        self.assertEqual(self.store.versions(), [])
+
+    def test_changes_that_would_empty_the_memory_leave_it(self):
+        text = "About me\nI am a small robot."
+        self.store.write(text, "", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        calls, _model = self.remember([reply(text_block(changed(
+            f"<remove>{text}</remove>")))], entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["unchanged"])
+        self.assertEqual(self.store.memory(), text)
+        self.assertEqual(self.store.versions(), [])
+
+    def test_a_reply_with_neither_a_memory_nor_an_entry_still_fails(self):
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        for text in ("<memory>\n</memory>", "<memory></memory><diary>## 2026-11-25 12:00</diary>"):
+            with self.subTest(text=text), self.assertRaises(memory.MemoryFailed):
+                self.remember([reply(text_block(text))], entry, ended=LATER)
+        self.assertEqual(self.store.unfinished(lambda pid: False), [entry])
+        self.assertEqual(self.store.diary(), [])
+
+    def test_nothing_new_for_a_memory_past_its_budget_still_shortens_it(self):
+        long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * 6000)
+        self.store.write(long, "", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        calls, _model = self.remember([
+            reply(text_block(changed(diary="Nothing new."))),
+            reply(text_block(f"<memory>\n{MEMORY}\n</memory>"))], entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["unchanged", "shortened"])
+        self.assertEqual(self.store.memory(), MEMORY)
+
+    def test_a_trial_of_nothing_to_keep_shows_the_memory_as_it_stays(self):
+        self.store.write(MEMORY, "", NOON, NOON)
+        entry = {"transcript": str(self.transcript()), "started": ""}
+        calls, _model, texts = self.remember([reply(text_block(self.NOTHING))], entry,
+                                             keep=False)
+        self.assertEqual([what for what, _usage in calls], ["unchanged"])
+        self.assertEqual(texts[0], MEMORY)
+        self.assertIn("nothing to keep: the memory stays as it is", texts[2])
 
     def test_a_change_that_cannot_be_made_has_the_memory_written_whole(self):
         self.store.write(MEMORY, "", NOON, NOON)
@@ -1071,7 +1253,7 @@ class AgentTest(StoreCase):
 
     def test_the_conversation_is_remembered_when_the_run_ends(self):
         agent = self.make([reply(text_block("Hello.")), reply(text_block("Noted.")),
-                           reply(text_block(REMEMBERED), model="claude-sonnet-5-5")],
+                           reply(text_block(REMEMBERED), model="claude-sonnet-5-6")],
                           lines="I like tea\n")
         self.assertEqual(agent.run(), "completed")
         self.assertEqual(self.client.remaining, 0)
@@ -1080,7 +1262,8 @@ class AgentTest(StoreCase):
         self.assertEqual(load_store(self.store.state_file)["pending"], [])
         shown = self.out.getvalue()
         self.assertIn("Remembering this conversation...", shown)
-        self.assertIn("Remembered, by claude-sonnet-5-5", shown)
+        self.assertIn("Remembered, by claude-sonnet-5-6: ", shown)
+        self.assertNotIn("nothing new for the memory", shown)
         # The call that remembers is sent what was said, and no tools.
         sent = self.client.requests[-1]
         self.assertEqual(sent["model"], memory.DEFAULT_MODEL)
@@ -1090,29 +1273,70 @@ class AgentTest(StoreCase):
     def test_its_cost_is_on_the_runs_own_line_of_the_cost_log(self):
         agent = self.make([reply(text_block("Hello."), model="claude-haiku-5-5"),
                            reply(text_block("Noted."), model="claude-haiku-5-5"),
-                           reply(text_block(REMEMBERED), model="claude-sonnet-5-5",
+                           reply(text_block(REMEMBERED), model="claude-sonnet-5-6",
                                  usage_=usage(input_tokens=1000, output_tokens=500))],
                           lines="I like tea\n", model="claude-haiku-5-5")
         agent.run()
-        self.assertIn("claude-sonnet-5-5", agent.run_cost.per_model)
+        self.assertIn("claude-sonnet-5-6", agent.run_cost.per_model)
         self.assertIn("claude-haiku-5-5", agent.run_cost.per_model)
         lines = self.datadir.costlog_file.read_text(encoding="utf-8").splitlines()
         self.assertEqual(len(lines), 1)
-        self.assertIn("claude-sonnet-5-5", lines[0])
+        self.assertIn("claude-sonnet-5-6", lines[0])
 
     def test_each_call_of_the_remembering_has_its_line_and_its_cost(self):
         self.store.write(MEMORY, "", NOON, NOON)
         agent = self.make([reply(text_block("Hello."), model="claude-haiku-5-5"),
                            reply(text_block("Noted."), model="claude-haiku-5-5"),
                            reply(text_block(changed("<remove>milk</remove>")),
-                                 model="claude-sonnet-5-5"),
-                           reply(text_block(REMEMBERED), model="claude-sonnet-5-5")],
+                                 model="claude-sonnet-5-6"),
+                           reply(text_block(REMEMBERED), model="claude-sonnet-5-6")],
                           lines="I like tea\n", model="claude-haiku-5-5")
         agent.run()
         shown = self.out.getvalue()
-        self.assertIn("Remembered, by claude-sonnet-5-5", shown)
-        self.assertIn("Written whole, by claude-sonnet-5-5", shown)
-        self.assertEqual(agent.run_cost.per_model["claude-sonnet-5-5"][1], 200)
+        self.assertIn("Remembered, by claude-sonnet-5-6", shown)
+        self.assertIn("Written whole, by claude-sonnet-5-6", shown)
+        self.assertEqual(agent.run_cost.per_model["claude-sonnet-5-6"][1], 200)
+
+    def test_a_conversation_that_brings_nothing_new_says_so(self):
+        agent = self.make([reply(text_block("Hello."), model="claude-haiku-5-5"),
+                           reply(text_block("It is noon."), model="claude-haiku-5-5"),
+                           reply(text_block(changed(diary="Roman asked the time.")),
+                                 model="claude-sonnet-5-6")],
+                          lines="What time is it\n", model="claude-haiku-5-5")
+        self.assertEqual(agent.run(), "completed")
+        shown = self.out.getvalue()
+        self.assertIn("Remembered, by claude-sonnet-5-6, nothing new for the memory: ", shown)
+        self.assertNotIn("was not put into memory", shown)
+        self.assertFalse(self.store.memory_file.exists())
+        self.assertEqual(len(self.store.diary()), 1)
+        self.assertEqual(load_store(self.store.state_file)["pending"], [])
+        # The call was made: it is on the run's line of the cost log.
+        lines = self.datadir.costlog_file.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(lines), 1)
+        self.assertIn("claude-sonnet-5-6", lines[0])
+
+    def test_nothing_to_keep_is_not_asked_for_again_at_the_next_start(self):
+        # Until 2026-12-27 an empty memory in the reply was a failure: the run
+        # stayed noted, and every later start with that memory made, and paid
+        # for, the same calls again.
+        nothing = "<memory>\n</memory>\n<diary>\nRoman asked the time.\n</diary>"
+        agent = self.make([reply(text_block("Hello.")), reply(text_block("It is noon.")),
+                           reply(text_block(changed("nothing"))), reply(text_block(nothing))],
+                          lines="What time is it\n")
+        agent.run()
+        self.assertEqual(self.client.remaining, 0)
+        shown = self.out.getvalue()
+        self.assertIn("nothing new for the memory", shown)
+        self.assertNotIn("was not put into memory", shown)
+        self.assertEqual(load_store(self.store.state_file)["pending"], [])
+        again = self.make([reply(text_block("Hello."))])
+        again.run()
+        self.assertEqual(len(self.client.requests), 1)
+        self.assertNotIn("Remembering an earlier conversation", self.out.getvalue())
+        # What the next run is told: the diary, and no memory to speak of.
+        told = self.system_text(self.client.requests[0])
+        self.assertIn("Roman asked the time.", told)
+        self.assertNotIn("--- What you remember ---", told)
 
     def test_a_run_nobody_replied_to_is_not_sent_anywhere(self):
         agent = self.make([reply(text_block("Hello."))])

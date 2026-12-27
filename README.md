@@ -1859,11 +1859,25 @@ do. The top row of the interface then says `memory`, or `memory: NAME`.
   is (`saved_chats`), so that it can look up a detail it no longer remembers.
 - **Falling asleep.** When the run ends, however it ends, the program says
   `Remembering this conversation...` and makes one more call, to a model of
-  its own (Sonnet 5.5): it reads the conversation and the memory as it was,
-  and writes the memory anew and a few lines for the diary. That takes 5 to
-  15 seconds and costs about a cent for a short conversation; the cost is on
-  the run's line in the cost log. After a spoken "bye" or "shut down" the Pi
-  powers off only when this is done.
+  its own (Sonnet 5.6): it reads the conversation and the memory as it was,
+  and says what changes in the memory and a few lines for the diary. The
+  program makes the changes. A line then says what came of it, with the
+  call's cost:
+  - `Remembered, by claude-sonnet-5-6: ...`: the memory was changed.
+  - `Remembered, by claude-sonnet-5-6, nothing new for the memory: ...`:
+    the conversation is in the diary, and the memory's text is as it was.
+  - `Written whole, by ...`: a change could not be made as it was given,
+    and a second call wrote the memory out whole.
+  - `Shortened, by ...`: the memory had grown past 6,000 words, and one more
+    call wrote it again at about 3,500. That takes about 40 seconds and 11
+    cents, and the text as it was is among the earlier states (see "The
+    Memories window").
+
+  The remembering takes about 5 seconds. It costs half a cent while the
+  memory is small and about 4 cents with a memory of 6,000 words, because
+  the whole memory is sent each time; the cost is on the run's line in the
+  cost log. After a spoken "bye" or "shut down" the Pi powers off only when
+  this is done.
 - **Cut off.** If the power goes or the program is closed before that, nothing
   is lost: the next run with Memory on does the remembering first
   (`Remembering an earlier conversation first...`), from the record on disk.
@@ -1945,7 +1959,8 @@ entries: leave them as they are when you correct an entry by hand.
 .venv/bin/python -m robot.memory try CHAT.txt --model claude-haiku-5-5
 ```
 
-The model that does the remembering is Sonnet 5.5. Another one is set with
+The model that does the remembering is Sonnet 5.6 (Sonnet 5.5 until
+2026-12-27: the same price a token). Another one is set with
 `ROBOT_MEMORY_MODEL=...` in `.env`, or with `{"model": "..."}` in
 `~/robot-data/memory/settings.json` (one setting for every memory); `try` is
 for comparing them on a chat you know.
@@ -2005,8 +2020,9 @@ A long run costs more with every call, because the whole conversation is
 sent again each time (read from the cache, where it can be).
 
 **Remembering.** A run with Memory on makes one more call when it ends, to
-Sonnet 5.5: about a cent for a short conversation. It is on the run's line
-in the cost log.
+Sonnet 5.6: half a cent with a small memory, about 4 cents with one of
+6,000 words, and about 11 cents more on the rare run after which the memory
+is shortened. It is on the run's line in the cost log.
 
 **Child runs.** Every child is a run of its own with a first call of its
 own, and a line of its own in the cost log.
@@ -2095,7 +2111,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ANTHROPIC_API_KEY` | The key for the model. Without it no run starts. |
 | `XAI_API_KEY` | The key for hearing and speaking. Without it `microphone_listen`, `speak`, `voice_settings` and hands-free are not there. |
 | `ROBOT_DATA_DIR` | Another data folder in place of `~/robot-data`: its own instructions, skills, memory, chats and cost log. |
-| `ROBOT_MEMORY_MODEL` | The model that does the remembering, in place of Sonnet 5.5. |
+| `ROBOT_MEMORY_MODEL` | The model that does the remembering, in place of Sonnet 5.6. |
 | `ROBOT_VOICE` | The voice `speak` uses while none has been saved. |
 | `ROBOT_MIC_DEVICE`, `ROBOT_SPEAKER_DEVICE` | A sound device by its ALSA name, in place of the first one found. |
 | `ROBOT_SOCKET`, `ROBOT_SESSION` | Another tmux and session for `chat.sh` and `ui.sh`, so that a trial never joins a chat or interface in use. `ROBOT_TMUX_DETACHED=1` starts it without putting it on the screen. |

@@ -1130,3 +1130,27 @@ Read from the Pi that morning, and from the code.
   first was then the one refused. See "The watch", "The conversation
   with whoever comes into view" (only one conversation listens), and
   "The windowed interface", "A run and the screen".
+- 2026-12-27, afternoon, on the desktop: "change the remembering model to
+  sonnet-5.6 and fix the reader analagously as suggested om the myAgent
+  repo". `memory.DEFAULT_MODEL` is `claude-sonnet-5-6` (Sonnet 5.5 from
+  the start until then; a token costs the same). MyAgent had moved its
+  own that morning and found that Sonnet 5.6, asked for the memory whole
+  after a conversation with nothing in it, returns an empty `<memory>`,
+  which the reader took for a failed call, so that the conversation was
+  asked for again at every start. Here that reader stands behind the
+  changes (it is reached when a change cannot be made) and had not failed
+  in use. It is put right the same way: an empty memory beside a diary
+  entry is "nothing to keep", a text is written only where it changed
+  and an empty one never, and the run says "Remembered, by
+  claude-sonnet-5-6, nothing new for the memory". 20 tests more: 2,518
+  on the desktop (192 skipped), 2,554 on the Pi in a scratch copy (4
+  skipped). Measured there before the push with the robot's own
+  requests: 29 calls ($0.44, in no cost log) and, twice, three real
+  typed conversations on Haiku ($0.026, and $0.03 for twelve calls
+  beside them). Sonnet 5.6 gave changes that could all be made, on
+  made-up talks and on three of that morning's real ones remembered
+  again; asked for the memory whole on an empty one it gave an empty
+  one 5 times of 10, Sonnet 5.5 never (0 of 3). And it shortens as
+  asked: 6,092 words to 3,370, where Sonnet 5.5 had lately taken 95 to
+  416 words off for $0.15 a time. See "Memory" (the remembering model is
+  Sonnet 5.6).

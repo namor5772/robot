@@ -469,7 +469,8 @@ server browser").
     from the code, not seen on the Pi.
   - Not moved, none having been asked for: `DEFAULT_MODEL` (Opus 5.5), the
     upgrade's default (Fable 5.2 at Max) and the memory keeper's model
-    (Sonnet 5.5). A run upgraded from Opus 5.6 or Sonnet 5.6 to Fable 5.2
+    (Sonnet 5.5; the owner had that one moved to Sonnet 5.6 on 2026-12-27,
+    see "Memory"). A run upgraded from Opus 5.6 or Sonnet 5.6 to Fable 5.2
     goes on without its earlier reasoning (Anthropic's table of which model
     reads which; the API drops the blocks, unbilled, and says so), and one
     moved from Sonnet 5.6 to Opus 5.6 keeps it.
