@@ -1100,5 +1100,11 @@ Read from the Pi that morning, and from the code.
   the watch's `JustChat` still starts). 19 tests more: 2,466 on the
   desktop (183 skipped). Tried on the Pi in a scratch copy before the
   push, against the real process list: 2,502 tests there (4 skipped).
+  Deployed at 11:18. A silent paid check on Haiku with the deployed code
+  (a conversation with Hands-free on in a data folder of its own, no
+  microphone and no speech, $0.0001): its record said `listening` with
+  no call made yet, the watch's look beside it said `person: no chat:
+  'ZZ Listen' is listening (process 26768)` whether or not the sound was
+  in use, and with it ended the look would have started a conversation.
   See "The watch", "The conversation with whoever comes into view"
   (beside any conversation that listens).

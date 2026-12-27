@@ -1429,6 +1429,38 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     once its program had been killed, nor a record under the number of
     a program that is not the robot. The whole suite there: 2,502 tests
     (4 skipped).
+  - Deployed at 11:18 (the Pi's suite: 2,502 tests, 4 skipped), nobody
+    in view. Then a paid check on Haiku with the deployed code: a
+    conversation of the check's own, `ZZ Listen`, started as the watch
+    starts its own (`ui.sh -l "ZZ Listen" --headless --session zz2
+    --hands-free`), in a tmux and a DATA FOLDER of the check's own, so
+    that the owner's watch could not see it, and with `XAI_API_KEY` set
+    to nothing, so that it neither opened the microphone nor spoke (no
+    recorder and no player ran on the Pi).
+    - Its record as soon as it was there: `calls 0, cost 0.0, listening
+      True`; after its reply: `calls 1, listening True`.
+    - `watch.listening_elsewhere()`: `{'instruction': 'ZZ Listen',
+      'pid': 26768}`.
+    - `watch.look` itself, in that data folder, with a stand-in for the
+      photo and for the detector's answer, `ROBOT_WATCH_FOLLOW=no` (the
+      head left alone), `ROBOT_CAMERA_TURN_FILE=none` and the start of a
+      conversation only named: `person: no chat: 'ZZ Listen' is
+      listening (process 26768) (YOLOE 0.90)`, with the sound free and
+      with the microphone said to be in use alike.
+    - The conversation ended with SIGTERM: no record left, `{}`, and the
+      same two looks again: `person: (the check stops here: it would
+      start 'JustChat')` with the sound free, and `person, no chat yet:
+      the microphone in use` with it in use. The wait for a sound that
+      is nobody's conversation is as it was.
+    - The check ran twice: the first time its own look could not import
+      the program (a script file in `/tmp` does not have the checkout on
+      its path; fed over stdin it has). Both runs' cost-log lines were
+      appended to the owner's log, which is the ledger of what was spent
+      ($0.0001 and less than that); nothing else of the check is left.
+    - NOT seen live: a look of the owner's own watch held back by a
+      listening conversation in the owner's data folder. Nobody was in
+      view, and a session does not start a listening conversation there
+      (the point above).
 - The watch ends the chat when the looks have seen nobody for 180
   seconds (60 with YOLOE since 2026-12-10, see "Every ten seconds";
   `END_CHAT_AFTER`; the time of the first such look is in
