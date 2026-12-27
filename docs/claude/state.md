@@ -1173,5 +1173,12 @@ Read from the Pi that morning, and from the code.
   before. 4 tests more: 2,522 on the desktop (192 skipped), 2,558 on the
   Pi in a scratch copy (4 skipped), where a remembering of that morning's
   size came back as "(in:15,111  out:699)" for $0.0372, against $0.0452
-  with the marks. See "Memory" (the remembering call asks for no cache)
-  and "How the agent works", "The request".
+  with the marks. Deployed at 15:19 (the Pi's suite: 2,558 tests, 4
+  skipped) and tried with the deployed code (three typed conversations
+  on Haiku, $0.016). At 15:27 the first conversation of the owner's was
+  remembered by Sonnet 5.6, at the start of the `JustChat` after it, by
+  this code: two calls, 33,731 tokens in and none written to the cache,
+  $0.18, the memory shortened from 5,871 words to 4,024 (its text
+  before is among the earlier states), and about a minute before the
+  robot first spoke. See "Memory" (the remembering call asks for no
+  cache) and "How the agent works", "The request".

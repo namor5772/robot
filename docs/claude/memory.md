@@ -573,7 +573,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     remembered by Sonnet 5.6, and the first real shortening. Both show
     in the chat's own last lines ("Remembered, by ...", "The memory is
     N words, past 6000: shortening it...", "Shortened, by ...") and in
-    `python -m robot.memory list`.
+    `python -m robot.memory list`. (Both came at 15:27 the same day:
+    the last part of the next point.)
   - MyAgent's files still say that the robot's twin does not have this
     (its `myagent/memory.py`, its write-up of that day). That repository
     was only read: its newer commits were fetched on the desktop, not
@@ -625,6 +626,53 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     `tests/test_memory.py` (1 more, and one made stricter: none of the
     three kinds of call asks for the cache, while the run's own calls
     still do). All four fail on the code before.
+  - On the Pi after the deploy (15:19, the checkout at `7538309`): all
+    2,558 tests pass (4 skipped), run beside a `JustChat` conversation
+    of the owner's that had started on the code before and kept it. Then
+    the three typed conversations with the deployed code ($0.016, their
+    lines in the owner's cost log): "Remembered, by claude-sonnet-5-6:
+    $0.0060 this call ... (in:1,448  out:314)", "(in:1,573  out:164)",
+    and for the third "nothing new for the memory: $0.0047 ... (in:1,724
+    out:130)"; the cost log's parts read
+    `claude-sonnet-5-6,0.006036,1448,314,0,0` and the like. The checks
+    of this change came to about $0.12, of it $0.029 in six lines of the
+    cost log, and nothing of them is left on the Pi.
+  - Seen once in that check, in the six calls beside the runs: asked for
+    the memory whole on an empty one, Sonnet 5.6 returned as its
+    `<memory>` the six words the request shows in place of an empty
+    memory: the old memory unchanged, to the letter. The reader took
+    them for the empty memory they stand for (`EMPTY_MEMORY`). The code
+    before that day would have written those words as the memory's
+    text. MyAgent's port guards against this without having seen it. (Of
+    the six such replies in this change's two checks, three were empty,
+    one was this, and two held a small memory.)
+  - The first conversation of the owner's that Sonnet 5.6 remembered,
+    at 15:27 the same day, by the code of this change. A `JustChat`
+    conversation of 197 lines had been ended by the watch at 15:22
+    ("ended the chat: nobody for 1 min" in its log). The watch closes
+    the program, and a program that is being closed sends nothing, so
+    the chat ended "This conversation will be remembered at the next
+    start". The owner came back into view at 15:27:45. The new
+    `JustChat` remembered the earlier one first and shortened the
+    memory, and its own first call came at 15:28:53: about a minute
+    before the robot first spoke. From its record while it ran: Sonnet
+    5.6, two calls, 33,731 tokens in and 11,523 out, none written to
+    the cache, $0.1827 (with the marks, $0.1996). The memory went from
+    5,871 words to 4,024, with all six headings. The text as it was is
+    the earlier state `memory_20261227_152853.md`, which is also what
+    the copy in `~/robot-memory-backup-20261227` holds.
+    - One line under "Asked to remember" was reworded on the way (three
+      words out, four in: something that had been so, put into the
+      past). That is the changes' doing, which the keeper may:
+      `checked_shortening` puts the section back as the shortening was
+      given it, and only the shortening is asked to keep it word for
+      word.
+    - The lines "Remembered, by ..." and "Shortened, by ..." of a
+      conversation that is made up for at a start are on the screen
+      only. The new chat's file is started after them: it began at
+      15:28:53 with the run's own first call, and the remembering's
+      cost is in that run's total and in the part of its cost-log line
+      that names the model.
 - `tests/test_memory.py` (147 tests since 2026-12-27, 126 from
   2026-12-17, on every machine): the files and the two budgets, the
   noted runs, the block, a diary with second headings, the texts, the
