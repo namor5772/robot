@@ -1207,4 +1207,9 @@ Read from the Pi that morning, and from the code.
   wording had weakened a sentence or a reference pointed at a section
   that had moved (in five of these files), it was put right. No code
   changed: 2,522 tests on the desktop (192 skipped), as before, and the
-  Pi's suite was not run.
+  Pi's suite was not run. Pushed, and not deployed: from 20:40 to 20:44
+  the Pi answered neither at its address nor by its name, three tries
+  each, with the desktop's own network up (at 16:07 it had answered,
+  with a run of the owner's in progress). Nothing of the program
+  changed, so all that is owed on the Pi is the pull, which the next
+  deploy brings.
