@@ -1533,6 +1533,45 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     `tests/test_headless_ui.py`, 2 in `tests/test_handsfree.py`
     (`AtTheChatsPrompt`: the console's question before the microphone
     is opened), 3 in `TheConversation` here.
+  - Tried on the Pi before it was pushed, in a scratch copy with a data
+    folder, instructions and a tmux of the check's own, no start among
+    them that could have run. With another program holding the lock as
+    a run of `ZZ First` would: `--can-start -l "ZZ Second" --hands-free`
+    said the line and exit 2, `ui.sh --headless --hands-free` the same
+    and made no session, and the chat at a terminal of its own
+    (`robot.main -l "ZZ Second" --hands-free` in a tmux) ended with the
+    error and exit 2. Typed, and a single task with `--hands-free`, were
+    not held back. `watch.listening_now` named the holder. The holder
+    killed with `kill -9`: nobody listened, and the start was free. The
+    whole suite there: 2,534 tests (4 skipped).
+  - Deployed at 11:50 (the Pi's suite: 2,534 tests, 4 skipped; 2,498 on
+    the desktop, 192 skipped), nobody in view. Then a paid check on
+    Haiku with the deployed code, silent and deaf like the one of the
+    point above (a data folder and a tmux of its own, `XAI_API_KEY` set
+    to nothing; two runs, $0.0001 and less, their lines appended to the
+    owner's cost log):
+    - `ZZ First` started listening (`ui.sh -l "ZZ First" --headless
+      --session zz3 --hands-free`): `listening.lock` held `{"pid":
+      33276, "since": "2026-12-27 11:54:12", "instruction": "ZZ
+      First"}`.
+    - `ZZ Second` started the same way: `'ZZ First' is already listening
+      (process 33276, since 2026-12-27 11:54:12), and only one
+      conversation listens at a time: this one was not started. ...`,
+      exit 2, and no interface made.
+    - `ZZ Second` started typed: it ran beside the first (process
+      33323). Its Hands-free box ticked while it waited (`tmux send-keys
+      M-h` into the check's own interface): its screen showed `[x]
+      Hands-free` and `warning: Hands-free is not listening: 'ZZ First'
+      is listening already (process ...`, and the lock stayed the
+      first's.
+    - `ZZ First` ended with SIGTERM: nobody listened. The box of `ZZ
+      Second` cleared and ticked again: the lock was its own
+      (`'instruction': 'ZZ Second', 'pid': 33323`), and `ZZ First`,
+      asked for listening again, was the one refused.
+    - Both ended: nobody listening, no record left.
+    - NOT seen live: START refused in an interface on the owner's own
+      screen, and the owner's own conversations in either order. The
+      first is what the headless starts did through the same program.
 - The watch ends the chat when the looks have seen nobody for 180
   seconds (60 with YOLOE since 2026-12-10, see "Every ten seconds";
   `END_CHAT_AFTER`; the time of the first such look is in

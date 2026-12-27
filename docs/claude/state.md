@@ -1120,6 +1120,13 @@ Read from the Pi that morning, and from the code.
   whose Hands-free box is ticked while it goes is asked before its
   microphone is opened (`Console.ear_gate`, `Run.listen`) and types while
   another conversation listens. The watch asks the lock before the
-  records. See "The watch", "The conversation with whoever comes into
-  view" (only one conversation listens), and "The windowed interface",
-  "A run and the screen".
+  records. 32 tests more: 2,498 on the desktop (192 skipped), 2,534 on
+  the Pi (4 skipped), where it was tried in a scratch copy before the
+  push. Deployed at 11:50, and tried with the deployed code in a silent
+  paid check on Haiku (two conversations in a data folder of their own,
+  $0.0001): the second, started listening, was refused; started typed it
+  ran, and with its Hands-free box ticked it was told to type; the first
+  ended, the box ticked again made it the one that listens, and the
+  first was then the one refused. See "The watch", "The conversation
+  with whoever comes into view" (only one conversation listens), and
+  "The windowed interface", "A run and the screen".
