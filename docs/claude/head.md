@@ -1946,5 +1946,5 @@ anything is bought.
   (above); then the sensor wired and read by hand with nothing moving;
   then where its beam falls in the picture; then the centring.
 - When it is built: as for the head, this becomes what was done and
-  measured, and the sensor is named in `CLAUDE.md` ("Conventions") and
-  `README.md`.
+  measured, and the sensor is named in `CLAUDE.md` ("Target device",
+  "What is attached") and `README.md`.

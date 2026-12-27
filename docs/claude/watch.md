@@ -396,9 +396,10 @@ first.
 - A recording that starts while a photo is being taken: the
   conversation's ear starts `arecord` at every wait for the person, and a
   photo now takes 2 to 3 s of every 10. On the 3 A+ such a start once
-  failed ("Unable to install hw params", see `CLAUDE.md`). Until later
-  that day a failed recorder left a headless conversation deaf for the
-  rest of the wait, which nobody ends by typing. Since then, at the
+  failed ("Unable to install hw params", see "Behind the rules" in
+  `docs/claude/testing.md`). Until later that day a failed recorder left
+  a headless conversation deaf for the rest of the wait, which nobody
+  ends by typing. Since then, at the
   owner's word, the ear starts it again after 3 s, up to five times in a
   row (see "A recorder that ends by itself" in `docs/claude/handsfree.md`).
   Tried on the Pi 4 the same day: five recorders started in the middle of
@@ -1037,8 +1038,9 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   three choices and chose this one ("Do 1"). Autostart is as it was
   before the watch: the Pi comes up with the interface AND the watch.
 - The camera and the microphone are one USB device (see the collision of
-  2026-11-22 in `CLAUDE.md`). Tried on the Pi 4 before the change, with
-  nothing else running: a photo in the middle of a recording, and a
+  2026-11-22 in `docs/claude/testing.md`, "Behind the rules"). Tried on
+  the Pi 4 before the change, with nothing else running: a photo in the
+  middle of a recording, and a
   recording begun in the middle of a photo, three times each. All twelve
   files were whole and the kernel said nothing. A look's photo takes two
   seconds; should one ever collide with a run's own photo, the look fails
@@ -1773,8 +1775,7 @@ before the owner the same morning; nothing was changed.
   at least, and a cached photo is never read again). That would save
   about half of what a look costs, 7 cents a day, if the request has no
   cache marker (a third with the marker this program sets). Images in a
-  first message are not in the program (see "Where it comes from" in
-  `CLAUDE.md`).
+  first message are not in the program (see "Pictures").
 - Conversations: 27 runs of `JustChat` from 15:58 on the 8th to 20:57 on
   the 9th, $3.39 (8 runs for 84 cents on the 8th, 19 for $2.55 on the
   9th): 91 % of what the watch cost. Nearly all began 13 to 25 seconds

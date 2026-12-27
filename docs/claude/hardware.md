@@ -179,8 +179,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     `speech_*.wav` files from 09:34 to 09:36 in `~/robot-sound`.
   - The webcam is `/dev/video0` as before (`uvcvideo`, "Brio 100", YUYV
     and MJPG up to 1920 x 1080). Tried that morning at the owner's word,
-    with no run going: the `v4l2-ctl` command of "Conventions" in
-    `CLAUDE.md`, writing to `/tmp`, ended with 0 and gave a JPEG of
+    with no run going: the `v4l2-ctl` command of "The webcam" (in
+    `pictures.md`), writing to `/tmp`, ended with 0 and gave a JPEG of
     1920 x 1080 and 215 KB. Looked at on the laptop: a sharp picture in
     true colours, rightly exposed. The file was then deleted on both
     machines; it never was in `~/robot-photos`.
@@ -366,14 +366,15 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     32 GB or more.
   - The Pi keeps no log across restarts (the journal is in memory), so the
     messages of an earlier start cannot be read afterwards.
-- The Pi also has a keyboard and screen attached. The screen is a text
+- The Pi can have a keyboard and a screen attached. The screen is a text
   console (tty1) of 240 columns by 67 rows on 1920 x 1080, in UTF-8, with the
   kernel's own font and no mouse service. The screen is the same on the
   3 A+; the keyboard's receiver shares that board's one USB port with the
   webcam (see above). In everyday use on the 3 A+ the port had the webcam,
   so there was no keyboard at the Pi, and it ran with no screen as well
-  (see "Starting by itself"). On the Pi 4 both are attached again (seen
-  on 2026-12-08).
+  (see "Starting by itself"). On the Pi 4 both were attached again (seen
+  on 2026-12-08), the keyboard until 2026-12-17; on 2026-12-24 that board
+  had neither (the point of that day, above).
 - The `[exited]` screen (2026-12-08). The owner sat at the Pi 4 with its
   keyboard, saw `[exited]` on the screen and could not get to a prompt.
   The autostart had put the interface on console 8 (08:42 that day), the

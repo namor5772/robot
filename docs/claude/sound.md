@@ -9,7 +9,7 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   picture. So a run can say that it made a recording and where the file
   is, and nothing about what is on it. What it can do since 2026-11-23 is
   hear speech in the room as it is spoken (see "Hearing").
-- The microphone is the webcam's (see "Conventions"). The Pi has it as sound
+- The microphone is the webcam's (see "The webcam"). The Pi has it as sound
   card `B100`, with `arecord` installed and the user in the `audio` group,
   so recording needs nothing installed. It gives mono, 16 bit, at 16,000 to
   48,000 samples a second (`arecord -D hw:CARD=B100 --dump-hw-params`), and
@@ -485,7 +485,7 @@ time), the dated points hold.
     probably less loud. How strong it is at the microphone is to be
     measured again as above (the pattern of beeps), and the notes on the
     speakers' strength and on the left and right channel will not hold.
-- Built: the speaker is named anew in `CLAUDE.md` ("Target device",
-  "Conventions"), `README.md` ("Hardware", "Sound", "Speaking"),
-  `TOOLS_REFERENCE.txt`, "Speaking" and "Target device" in full, all on
-  2026-12-15.
+- Built: the speaker is named anew in `CLAUDE.md` ("Target device", and
+  "Conventions" until 2026-12-27), `README.md` ("Hardware", "Sound",
+  "Speaking"), `TOOLS_REFERENCE.txt`, "Speaking" and "Target device" in
+  full, all on 2026-12-15.

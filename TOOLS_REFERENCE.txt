@@ -162,9 +162,9 @@ Cost        : None of its own. Every image looked at stays in the
 Limits      : JPEG, PNG, GIF and WebP, told by the file's first bytes and
               not by its name. At most 3,500,000 bytes. A missing, empty,
               too large or unrecognised file is an error.
-Notes       : Nothing in the program takes photos. The robot takes one with
-              the shell tool, told how by its take-photo skill, and then
-              looks at the file with this tool.
+Notes       : No tool takes photos. The robot takes one with the shell
+              tool, told how by its take-photo skill, and then looks at
+              the file with this tool.
 
 --------------------------------------------------------------------------------
 2.4  edit_image

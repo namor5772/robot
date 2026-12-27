@@ -2316,8 +2316,9 @@ pi`. See `CLAUDE.md` ("Reaching the Pi").
 
 A PC needs three things for this: a key of its own that the Pi accepts, the
 `pi` alias, and a `.venv` in its checkout for the tests. Both PCs have them.
-`CLAUDE.md` ("The two PCs") says how they were set up and where the two
-differ: the desktop has PowerShell only, the laptop also Git Bash.
+`CLAUDE.md` ("The two PCs") says where the two differ: the desktop has
+PowerShell only, the laptop also Git Bash. How they were set up is in
+`docs/claude/pcs.md`.
 
 ## Files
 

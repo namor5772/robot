@@ -65,9 +65,12 @@ Moved here from `CLAUDE.md`, "Conventions", on 2026-12-11.
   kernel's `uvcvideo` driver takes it as `/dev/video0` (`/dev/video1` is its
   metadata; the `/dev/video10` and up are the Pi's own codecs, not cameras),
   and its microphone as a USB sound card. It offers YUYV and MJPG up to
-  1920 x 1080. Nothing in the repo takes photos: the robot does that with
-  the shell tool, told how by its `take-photo` skill, and looks at the file
-  with the `view_image` tool. A photo needs nothing
+  1920 x 1080. A run has no tool that takes photos: the robot does that
+  with the shell tool, told how by its `take-photo` skill, and looks at
+  the file with the `view_image` tool. (Until 2026-12-27 this said that
+  nothing in the repo takes photos. The watch has taken its own since
+  2026-12-08, and the head's measuring program does too, both with
+  `v4l2-ctl`.) A photo needs nothing
   installed, since an MJPG frame is a JPEG file as it comes:
   `v4l2-ctl -d /dev/video0
   --set-fmt-video=width=1920,height=1080,pixelformat=MJPG --stream-mmap

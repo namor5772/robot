@@ -834,7 +834,7 @@ decision until the owner says so.
   (suggested: steady first); whether `microphone_listen` lights it too;
   the wording of the bottom line's new state.
 - Built (the code, 2026-12-15): the light is named in `CLAUDE.md`
-  ("Conventions", "Running and testing", the standing rules),
+  ("Target device", "Running and testing", the standing rules),
   `docs/claude/layout.md` and `README.md` ("Starting a chat",
   "Hands-free", "Settings in the environment", "Files", "Setup on the
   Pi"). Of the four points not decided: the bottom line's wording is the

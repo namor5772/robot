@@ -39,7 +39,7 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     clock does not slow down until about 60.
 - A fourth skill since 2026-11-20, `take-photo` (on demand), made the same
   way at the owner's request: one shell command that takes a 1920 x 1080
-  photo with the webcam (see "Conventions") and saves it as
+  photo with the webcam (see "The webcam") and saves it as
   `~/robot-photos/photo_<date>_<time>.jpg` on the Pi, printing "saved PATH"
   or "no photo". Its second step is the `view_image` tool (see "Pictures"),
   with the path the command printed: that is how the robot sees. The skill
@@ -174,8 +174,9 @@ Read from the Pi that morning, and from the code.
   `test_system_prompts`. Checked live on the Pi; no prompt of the owner's
   exists yet, and no `agent_prompts` folder.
 - The Pi could not be reached on the evening of 2026-11-27 (see "Reaching
-  the Pi") and answered again the next morning at its old address. Why is
-  not known: nothing was looked at before it was back.
+  the Pi", and `docs/claude/pcs.md`) and answered again the next morning
+  at its old address. Why is not known: nothing was looked at before it
+  was back.
 - 2026-12-06: a diary entry has one heading ("Memory",
   `docs/claude/memory.md`). The keeper's own heading is kept out of its
   entry, a diary that already holds such lines reads as one entry per
@@ -1182,3 +1183,28 @@ Read from the Pi that morning, and from the code.
   before is among the earlier states), and about a minute before the
   robot first spoke. See "Memory" (the remembering call asks for no
   cache) and "How the agent works", "The request".
+- 2026-12-27, evening, on the desktop: "could you simplify CLAUDE.md
+  while trying not no make it less efficient". `CLAUDE.md` is cut down to
+  the rules themselves: 32,407 characters in 566 lines, from 39,212 in
+  629 (counted with LF line ends). No rule, command, variable or path
+  went out of it. "Running and testing" has five parts now ("The unit
+  tests", "Paid checks", "The owner uses the Pi while work goes on",
+  "Servos, the power-off, heat and the network", "Tools and their
+  pitfalls"), and the hardware one place, "What is attached" under
+  "Target device" (it was spread over the opening paragraph, "Target
+  device" and "Conventions"). What happened behind the rules, and when,
+  went to "Behind the rules" in `docs/claude/testing.md` and to "How the
+  two PCs were set up, and how they reach the Pi" in `docs/claude/pcs.md`;
+  the rest of the history was in the topics' files already. Put right on
+  the way: the file said that nothing in the repo takes photos and that
+  no camera is wired into the code, which the watch and the head's
+  measuring program had made untrue (so too in "The webcam" and in
+  `TOOLS_REFERENCE.txt`), and that Claude's memory folder is kept per PC,
+  which no longer held. One rule came up from `testing.md`: a check of a
+  conversation with Hands-free on always gets a data folder of its own.
+  An agent that had no part in the rewriting then compared the old file
+  with the new, line by line: nothing was lost, and where the new
+  wording had weakened a sentence or a reference pointed at a section
+  that had moved (in five of these files), it was put right. No code
+  changed: 2,522 tests on the desktop (192 skipped), as before, and the
+  Pi's suite was not run.

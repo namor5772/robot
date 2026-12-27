@@ -25,7 +25,7 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   PowerShell tool does its job. What was tried there on 2026-11-22, with
   PowerShell 7.7:
   - The unit tests, `ssh pi "..."` and the deploy are typed as they stand in
-    this file.
+    `CLAUDE.md`.
   - PowerShell has no `<`. A script is fed to the Pi with `Get-Content -Raw
     script.sh | ssh pi "tr -d '\r' | bash -s"`, a Python one with `... | ssh
     pi "cd ~/robot && tr -d '\r' | .venv/bin/python -"`. The `tr` takes the
@@ -66,8 +66,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     stand-in (`LauncherCase`) for `ui.sh --start` and `ui.sh --headless`;
     the stand-in answers every `has-session` alike, so "which name is
     free" cannot be told apart there and is tried on the Pi.
-  - By hand on the Pi, in a tmux of the check's own (see above: never the
-    owner's `robot-ui`). `ui.sh` takes another socket from the environment:
+  - By hand on the Pi, in a tmux of the check's own (see "The owner uses
+    the Pi while work goes on" in `CLAUDE.md`: never the owner's
+    `robot-ui`). `ui.sh` takes another socket from the environment:
     `ROBOT_SOCKET=zz-ui ROBOT_TMUX_DETACHED=1 bash scripts/ui.sh`. The
     session in it is still called `robot-ui`. Then `tmux -L zz-ui send-keys
     -t robot-ui F4` (keys by name: `F2`, `Enter`, `Escape`, `M-s` for Alt+S,
@@ -175,3 +176,63 @@ Moved here from `CLAUDE.md`, "Running and testing", on 2026-12-11.
 - To check that two runs share the prompt cache, start them within five
   minutes of each other: the second one's first `call 1:` line should show a
   large `cache_read` and a small `cache_write`.
+
+## Behind the rules
+
+Moved here from `CLAUDE.md`, "Running and testing", on 2026-12-27, when
+that file was cut down to the rules themselves. What happened, and when,
+behind each of them. The rules are there; nothing here is a rule.
+
+- What a paid check costs: a whole chat on `claude-haiku-5-5` is well
+  under a cent. The default Opus chat costs about 7 cents to start (about
+  14,000 tokens written to the cache with Meta on, measured on
+  2026-11-28, see "State on 2026-11-28"; `web_fetch` added about 500 on
+  2026-12-12).
+- The tools a check's instruction blocks: on 2026-11-28 a check's child,
+  told to "count aloud", spoke through the speakers unplanned (see "Meta
+  tools and child runs"). `move_head` is on the list since 2026-12-25,
+  the day from which every run is offered it.
+- Code that Windows cannot run, tried on the Pi before the push: the
+  first `show_window` went out untried on 2026-11-27, the Pi not being
+  reachable, and failed on the Pi's tmux the next morning (see "Meta
+  tools and child runs").
+- The power-off: the real `sudo poweroff` ends the session's own access
+  to the Pi, and the Pi stays off until the owner gives it power again.
+  Then `ssh pi` times out, and so does a deploy: what was pushed
+  meanwhile reaches the Pi with the next deploy after it is back (as on
+  2026-11-25, when a docs commit waited that way).
+- The owner's two tmux sockets: on 2026-11-18 a check that used
+  `robot-ui` was running when the owner opened the interface: they were
+  joined to the check's session, and it closed under them four seconds
+  later. Eight seconds earlier, the check's `kill-server` would have
+  ended a session of theirs.
+- The webcam as one device: on 2026-11-22 a test's recording started in
+  the second in which a run of the owner's was taking a photo: `arecord`
+  said "Unable to install hw params" and the kernel `usb_set_interface
+  failed (-71)`. The run's photo was unharmed, the kernel reset the
+  webcam at its next use, and 24 further tries with nothing else going on
+  all worked.
+- The watch and the head: a look of YOLOE's turns the head since
+  2026-12-25, and the home it goes back to, pan 0 and tilt 25 up, is the
+  owner's word of 2026-12-27 (see "The watch", "The head follows").
+- A limp servo's first move: on 2026-12-26 a burst of three pulses was a
+  whole move at full speed (see "The head", "Fixed to the base, and tuned
+  again, 2026-12-26").
+- Heat: four of the owner's looks crashed during a check on 2026-12-10,
+  one of them with two cores busy at 75 degrees (see "Target device").
+- A race: one of the tests that start real processes (`test_spawn`,
+  `test_costs`) was timing-dependent on a busy Pi and was fixed on
+  2026-11-16. Running the suite with all four cores loaded brought that
+  one out.
+- Heredocs: on the laptop, long heredocs with quotes passed to the Bash
+  tool have broken several times, and backslashes in them are rewritten
+  (a `\x11` in a heredoc reached the file as the control character
+  itself). It broke again on 2026-11-28, on a Python heredoc with quotes
+  in it.
+- A commit message with double quotes in it, given to `git commit -m` in
+  PowerShell 5.1 on the laptop (2026-11-26): the quotes are dropped on
+  the way to git, which then takes the words for file names ("pathspec
+  ... did not match") and commits nothing.
+- An edit in the Pi's checkout, which a deploy's pull refuses: the robot
+  can make one with its shell, and `JustChat` did, at the owner's word,
+  on 2026-12-10 (see "The watch", "Every ten seconds").
