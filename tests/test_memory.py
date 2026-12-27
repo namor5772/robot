@@ -804,8 +804,27 @@ class RememberTest(StoreCase):
         self.assertEqual(self.store.memory(), MEMORY)
         shorten = self.client.requests[1]
         self.assertIn("Write it again at about 3500 words.", shorten["system"][0]["text"])
-        self.assertIn("I like jokes.", shorten["messages"][0]["content"][0]["text"])
+        self.assertIn("I like jokes.", shorten["messages"][0]["content"])
         self.assertIn("past 6000: shortening it...", self.out.getvalue())
+
+    def test_none_of_its_calls_asks_for_the_cache(self):
+        # A cache marker makes every token of a request a quarter dearer, and
+        # pays only where a later call reads the same text back. Each of
+        # these calls carries another memory and another conversation: the
+        # changes, the memory asked for whole, and the shortening alike.
+        long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * 6000)
+        self.store.write(long, "", NOON, NOON)
+        entry = self.store.begin(self.transcript(), 1, now=NOON)
+        calls, _model = self.remember([
+            reply(text_block(changed("<remove>Roman likes milk.</remove>"))),
+            reply(text_block(f"<memory>\n{long}\nI like jokes.\n</memory>\n<diary>\nx\n</diary>")),
+            reply(text_block(f"<memory>\n{MEMORY}\n</memory>"))], entry, ended=LATER)
+        self.assertEqual([what for what, _usage in calls], ["changes", "whole", "shortened"])
+        self.assertEqual(len(self.client.requests), 3)
+        for sent in self.client.requests:
+            self.assertNotIn("cache_control", repr(sent))
+            self.assertEqual(list(sent["system"][0]), ["type", "text"])
+            self.assertIsInstance(sent["messages"][0]["content"], str)
 
     def test_a_shortening_that_will_not_do_keeps_the_long_memory(self):
         long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * 6000)
@@ -1212,7 +1231,7 @@ class AgentTest(StoreCase):
         self.assertIn("The door was shut.", told)
         self.assertNotIn("Roman likes tea.", told)
         self.assertIn("<old_memory>\nThe door was shut.",
-                      self.client.requests[-1]["messages"][0]["content"][0]["text"])
+                      self.client.requests[-1]["messages"][0]["content"])
         self.assertIn("The people I know", named.memory())
         self.assertEqual(self.store.memory(), "Roman likes tea.")
         self.assertEqual(self.store.diary(), [])
@@ -1225,7 +1244,7 @@ class AgentTest(StoreCase):
                           lines="Thank you\n", meta=True)
         agent.run()
         self.assertEqual(self.client.remaining, 0)
-        material = self.client.requests[-1]["messages"][0]["content"][0]["text"]
+        material = self.client.requests[-1]["messages"][0]["content"]
         self.assertIn("<old_memory>\n" + memory.ASKED_HEADING, material)
         self.assertIn("The cat is Miso.", material.split("</old_memory>")[0])
         self.assertIn("[tool: manage_memories:", material.split("<transcript>")[1])
@@ -1268,7 +1287,13 @@ class AgentTest(StoreCase):
         sent = self.client.requests[-1]
         self.assertEqual(sent["model"], memory.DEFAULT_MODEL)
         self.assertNotIn("tools", sent)
-        self.assertIn("you> I like tea", sent["messages"][0]["content"][0]["text"])
+        self.assertIn("you> I like tea", sent["messages"][0]["content"])
+        # It asks for no cache, which nothing would read back. The run's own
+        # calls do: each reads the one before it.
+        self.assertNotIn("cache_control", repr(sent))
+        for own in self.client.requests[:-1]:
+            self.assertIn("cache_control", repr(own["system"]))
+            self.assertIn("cache_control", repr(own["messages"]))
 
     def test_its_cost_is_on_the_runs_own_line_of_the_cost_log(self):
         agent = self.make([reply(text_block("Hello."), model="claude-haiku-5-5"),

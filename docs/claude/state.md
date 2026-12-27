@@ -1163,3 +1163,15 @@ Read from the Pi that morning, and from the code.
   nothing new for the memory". About $0.52 in all. Not seen yet: a
   conversation of the owner's remembered by the new model. See "Memory"
   (the remembering model is Sonnet 5.6).
+- 2026-12-27, later that afternoon, on the desktop: "remove the
+  cache-write surcharge from the remembering call". The memory's calls
+  are sent with no cache marker (`cache=False`, through `api.call_model`
+  to `api.build_request`), so their tokens are billed as plain input and
+  not at a quarter more as cache writes that nothing read back: by the
+  cost lines of the Pi's saved chats the marks had cost $0.44 on 62 such
+  calls since 2026-12-17 and saved $0.012. Every other call is marked as
+  before. 4 tests more: 2,522 on the desktop (192 skipped), 2,558 on the
+  Pi in a scratch copy (4 skipped), where a remembering of that morning's
+  size came back as "(in:15,111  out:699)" for $0.0372, against $0.0452
+  with the marks. See "Memory" (the remembering call asks for no cache)
+  and "How the agent works", "The request".

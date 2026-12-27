@@ -1869,7 +1869,7 @@ do. The top row of the interface then says `memory`, or `memory: NAME`.
   - `Written whole, by ...`: a change could not be made as it was given,
     and a second call wrote the memory out whole.
   - `Shortened, by ...`: the memory had grown past 6,000 words, and one more
-    call wrote it again at about 3,500. That takes about 40 seconds and 11
+    call wrote it again at about 3,500. That takes about 40 seconds and 10
     cents, and the text as it was is among the earlier states (see "The
     Memories window").
 
@@ -2021,7 +2021,7 @@ sent again each time (read from the cache, where it can be).
 
 **Remembering.** A run with Memory on makes one more call when it ends, to
 Sonnet 5.6: half a cent with a small memory, about 4 cents with one of
-6,000 words, and about 11 cents more on the rare run after which the memory
+6,000 words, and about 10 cents more on the rare run after which the memory
 is shortened. It is on the run's line in the cost log.
 
 **Child runs.** Every child is a run of its own with a first call of its

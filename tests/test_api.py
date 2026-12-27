@@ -74,6 +74,38 @@ class CacheMarkers(unittest.TestCase):
         self.assertEqual(wire[1]["content"], "")
         self.assertIs(wire[2], messages[2])
 
+    def test_without_caching_the_system_prompt_has_the_same_shape_and_no_marker(self):
+        self.assertEqual(cache_system("be brief", cache=False),
+                         [{"type": "text", "text": "be brief"}])
+        self.assertEqual(cache_system("be brief", "About this run: a chat.", cache=False), [
+            {"type": "text", "text": "be brief"},
+            {"type": "text", "text": "About this run: a chat."}])
+        self.assertEqual(cache_system("", cache=False), "")
+
+    def test_a_request_carries_markers_unless_it_is_asked_for_without(self):
+        # A marker has what stands before it written to the cache, at a
+        # quarter more than the price of input. Every call of a run reads
+        # the one before it back; a call that nothing repeats would only pay.
+        messages = [{"role": "user", "content": "one"},
+                    {"role": "assistant", "content": [text_block("a")]},
+                    {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t",
+                                                  "content": "r"}]}]
+        marked, betas, info = build(messages=messages, run_facts="About this run: a chat.")
+        self.assertEqual(repr(marked).count("cache_control"), 3)    # the prompt, two turns
+        plain, plain_betas, plain_info = build(messages=messages, cache=False,
+                                               run_facts="About this run: a chat.")
+        self.assertNotIn("cache_control", repr(plain))
+        self.assertEqual(plain["system"], [{"type": "text", "text": "You are a robot."},
+                                           {"type": "text", "text": "About this run: a chat."}])
+        self.assertEqual(plain["messages"], messages)
+        self.assertIsNot(plain["messages"], messages)
+        # Nothing else about the request differs.
+        for name in marked:
+            if name not in ("system", "messages"):
+                self.assertEqual(plain[name], marked[name], name)
+        self.assertEqual(set(plain), set(marked))
+        self.assertEqual((plain_betas, plain_info), (betas, info))
+
 
 class RequestShape(unittest.TestCase):
     def test_an_always_on_model_at_a_level(self):
@@ -284,6 +316,18 @@ class Ladder(unittest.TestCase):
         self.assertEqual(self.interrupts.waits, [10, 10])
         self.assertIn("API overloaded - retrying in 10s", self.shown())
         self.assertIn("Connection error. - retrying in 10s", self.shown())
+
+    def test_a_call_asked_for_without_caching_sends_no_marker_on_any_attempt(self):
+        # The request is built anew for every attempt: the second must be as
+        # the first was.
+        result = self.call([status_error(529, "Overloaded"), reply(text_block("ok"))],
+                           cache=False)
+        self.assertEqual(result.text, "ok")
+        self.assertEqual(len(self.client.requests), 2)
+        for sent in self.client.requests:
+            self.assertNotIn("cache_control", repr(sent))
+        self.call([reply(text_block("ok"))])
+        self.assertIn("cache_control", repr(self.client.requests[0]))
 
     def test_other_server_errors_are_not_retried(self):
         with self.assertRaises(Exception):

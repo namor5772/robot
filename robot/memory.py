@@ -895,13 +895,21 @@ class _Quiet:
 
 
 def ask_model(client, console, interrupts, model, system, user, learned=None):
-    """One call with no tools. Returns the api module's CallResult."""
+    """One call with no tools. Returns the api module's CallResult.
+
+    It is sent without cache markers (2026-12-27, at the owner's word). Each
+    of these calls carries another memory and another conversation, so
+    nothing reads back what a marker would have the API keep, and the marker
+    made every token of the request a quarter dearer: about $0.0075 of the
+    $0.045 that remembering a conversation cost with a memory of 6,000 words.
+    """
     from robot import api, models  # loads the SDK: only when a call is made
 
     return api.call_model(
         client, _Quiet(console), interrupts, model=model, system_prompt=system,
         messages=[{"role": "user", "content": user}], client_tools=[], web_search=False,
-        web_fetch=False, thinking_mode=models.coerce_mode(model, "low"), learned=learned)
+        web_fetch=False, thinking_mode=models.coerce_mode(model, "low"), learned=learned,
+        cache=False)
 
 
 def _ask(calls, what, client, console, interrupts, model, system, user, learned):

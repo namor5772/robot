@@ -365,6 +365,13 @@ server browser").
   drop_block}`, `output_config.effort` from the thinking level, `fallbacks
   "default"`, `speed "fast"` when fast mode applies, and the matching betas.
   No temperature anywhere.
+- `cache=False` (`build_request`, `call_model`; 2026-12-27) sends a request
+  with no cache marker in it: the same system block and the messages as
+  they are. A marker has the API write what stands before it to the prompt
+  cache at a quarter more than the price of input, which pays where a later
+  call reads it back (every call of a run reads the one before it). The
+  memory's calls are the one kind that nothing repeats, and the only ones
+  sent this way (see "Memory", the remembering call asks for no cache).
 - A finished reply is kept in the history whole (thinking and search results
   included); a reply that was cut off, refused or interrupted is kept as text.
   MyAgent keeps text only in every case.

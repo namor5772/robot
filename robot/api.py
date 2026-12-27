@@ -56,7 +56,7 @@ def connection_error_backoff(attempt: int) -> int:
     return min(2 ** attempt * 5, 60)
 
 
-def cache_system(system_text, run_facts=""):
+def cache_system(system_text, run_facts="", cache=True):
     """The system prompt as a cached block, plus the run's own facts after it.
 
     The cache prefix is built tools, then system, then messages, and a marker
@@ -64,10 +64,16 @@ def cache_system(system_text, run_facts=""):
     `run_facts` (which instruction, which model) differs between runs, so it
     goes in a second block with no marker: runs of different instructions can
     then still share the cached part in front of it.
+
+    With `cache` false the block carries no marker: the same shape, and
+    nothing of it is written to the cache (see `build_request`).
     """
     if not system_text:
         return run_facts or system_text
-    blocks = [{"type": "text", "text": system_text, "cache_control": dict(_CACHE_CONTROL)}]
+    block = {"type": "text", "text": system_text}
+    if cache:
+        block["cache_control"] = dict(_CACHE_CONTROL)
+    blocks = [block]
     if run_facts:
         blocks.append({"type": "text", "text": run_facts})
     return blocks
@@ -107,11 +113,18 @@ def cache_messages(messages, max_breakpoints=2):
 def build_request(*, model, system_prompt, messages, client_tools, web_search=True,
                   web_fetch=True, thinking_mode="adaptive",
                   thinking_budget=models.DEFAULT_THINKING_BUDGET, fast_mode=False,
-                  learned=None, standard_speed=False, run_facts=""):
+                  learned=None, standard_speed=False, run_facts="", cache=True):
     """Everything one call sends: (kwargs, betas, info).
 
     The live call, --debug and --dry-run all use this one function, so what
     is displayed cannot differ from what is sent.
+
+    `cache` false sends the request with no cache marker in it. A marker has
+    the API write what stands before it to the prompt cache, at a quarter
+    more than the price of input, which pays when a later call reads it back
+    at a fraction of that price. A call that no later call repeats (the
+    memory's: another memory and another conversation every time) would pay
+    the quarter for nothing, so it asks for none.
     """
     learned = learned or Learned()
     tools = list(client_tools)
@@ -121,8 +134,8 @@ def build_request(*, model, system_prompt, messages, client_tools, web_search=Tr
 
     kwargs = {
         "model": model,
-        "system": cache_system(system_prompt, run_facts),
-        "messages": cache_messages(messages),
+        "system": cache_system(system_prompt, run_facts, cache=cache),
+        "messages": cache_messages(messages) if cache else list(messages),
         "tools": tools,
         # The model's own ceiling: nothing else bounds adaptive thinking, and a
         # smaller figure can cut off a long reasoning phase that is then lost.
@@ -334,11 +347,13 @@ def _stream_once(client, console, interrupts, kwargs, betas):
 def call_model(client, console, interrupts, *, model, system_prompt, messages, client_tools,
                web_search=True, web_fetch=True, thinking_mode="adaptive",
                thinking_budget=models.DEFAULT_THINKING_BUDGET, fast_mode=False,
-               learned=None, max_retries=MAX_RETRIES, run_facts="") -> CallResult:
+               learned=None, max_retries=MAX_RETRIES, run_facts="",
+               cache=True) -> CallResult:
     """One call to the model, with the retry ladder.
 
     `messages` is trimmed in place if the context overflows. Raises when the
-    call cannot be made to succeed.
+    call cannot be made to succeed. `cache` false sends it with no cache
+    marker, for a call that nothing repeats (see `build_request`).
     """
     learned = learned if learned is not None else Learned()
     stripped_thinking = False
@@ -349,7 +364,7 @@ def call_model(client, console, interrupts, *, model, system_prompt, messages, c
             model=model, system_prompt=system_prompt, messages=messages,
             client_tools=client_tools, web_search=web_search, web_fetch=web_fetch,
             thinking_mode=thinking_mode, thinking_budget=thinking_budget, fast_mode=fast_mode,
-            learned=learned, standard_speed=standard_speed, run_facts=run_facts)
+            learned=learned, standard_speed=standard_speed, run_facts=run_facts, cache=cache)
 
     def interrupted_result(text="", usage=None, fast=False):
         content = [{"type": "text", "text": text}] if text else []

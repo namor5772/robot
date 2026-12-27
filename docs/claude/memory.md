@@ -544,13 +544,14 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
       the memory has grown by some 2,600 words.
   - Not changed, none having been asked for: the wording of the three
     requests, the two budgets and `SHORTEN_TO`, `ROBOT_MEMORY_MODEL` and
-    `settings.json`. Seen and left: the remembering call marks its
-    request for the cache like every call (`cache_system`,
-    `cache_messages`), and in use hardly anything reads that cache again
-    before it lapses (the next conversation's remembering sends another
+    `settings.json`. Seen and left at first: the remembering call marked
+    its request for the cache like every call (`cache_system`,
+    `cache_messages`), and in use hardly anything read that cache again
+    before it lapsed (the next conversation's remembering sends another
     memory and another transcript). So the 15,000 tokens of a `JustChat`
-    remembering are billed at $2.50 a million and not at $2, about
-    $0.0075 of each call's $0.043.
+    remembering were billed at $2.50 a million and not at $2, about
+    $0.0075 of each call's $0.043. The owner had it taken out the same
+    afternoon: the next point.
   - On the Pi after the deploy (14:43, the checkout at `1097a4c`): all
     2,554 tests pass there (4 skipped, 89 s), with no run in progress
     and no program of the robot running, so no interface was left on
@@ -577,7 +578,54 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     (its `myagent/memory.py`, its write-up of that day). That repository
     was only read: its newer commits were fetched on the desktop, not
     merged.
-- `tests/test_memory.py` (146 tests since 2026-12-27, 126 from
+- The remembering call asks for no cache (2026-12-27, later, at the
+  owner's word: "remove the cache-write surcharge from the remembering
+  call"). `memory.ask_model` passes `cache=False` to `api.call_model`,
+  which hands it to `api.build_request` at every attempt: the system
+  prompt goes as the same one block with no marker, and the message as it
+  is. So the three kinds of call (the changes, the memory whole, the
+  shortening) are billed as plain input, $2 a million on Sonnet 5.6, and
+  not as cache writes at $2.50. Every other call of the program is marked
+  as before.
+  - Why the marks only cost here. A marker pays where a later call reads
+    the same text back, at a twentieth of the price of input on this
+    model. These calls carry another memory and another conversation
+    every time, so the most a later one could read back was the keeper's
+    own text in front, 1,049 tokens, and that only when two conversations
+    ended within five minutes of each other. From the cost lines of the
+    Pi's saved chats, 2026-12-17 to that day: 62 remembering calls had
+    882,157 tokens written to the cache, a surcharge of $0.44; 6 of them
+    read 1,049 tokens back, which saved $0.012.
+  - What is given up, beside those six: a call that is sent again after
+    an overload or a broken connection would have read its first try's
+    text back, where that try had got far enough to write it; it now pays
+    plain input twice. And a check that sends the same request several
+    times in a minute is dearer than it was (the six calls beside the
+    runs: $0.024, against $0.015 to $0.017).
+  - On the Pi, in a scratch copy before the push: all 2,558 tests (4
+    skipped), then the three typed conversations on Haiku again ($0.013,
+    their lines added to the owner's cost log). Their remembering lines
+    read "(in:1,404  out:85)", "(in:1,551  out:158)" and "(in:1,644
+    out:100)", with no cache write, and the cost log's part for the model
+    is the plain price to the last place
+    (`claude-sonnet-5-6,0.003658,1404,85,0,0`). The first of them, a thin
+    talk on a memory still empty, also showed the no-marks way with the
+    real program: "nothing new for the memory", a diary entry, and no
+    `memory.md` made.
+  - And at the size that matters: the morning's `JustChat` conversation
+    of 08:47 remembered again from the memory as it then stood (nothing
+    written). The request, which had been 15,107 tokens written to the
+    cache and 4 in, came back as "(in:15,111  out:699)" for $0.0372. The
+    same call had cost $0.0452 an hour before with the marks, and $0.0430
+    from Sonnet 5.5 that morning. The marks were $0.0076 of it. The
+    shortening was not sent again: by the same sum it is $0.0065 less on
+    its $0.108.
+  - `tests/test_api.py` (3 more: the system block without a marker, a
+    request with and without, every attempt of a call) and
+    `tests/test_memory.py` (1 more, and one made stricter: none of the
+    three kinds of call asks for the cache, while the run's own calls
+    still do). All four fail on the code before.
+- `tests/test_memory.py` (147 tests since 2026-12-27, 126 from
   2026-12-17, on every machine): the files and the two budgets, the
   noted runs, the block, a diary with second headings, the texts, the
   changes and how they are made, the call on the fake client and what it
@@ -591,4 +639,5 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   back, changes that would empty the memory), what another run wrote
   meanwhile, a memory past its budget that nothing was added to, `try`,
   and a run whose next start asks for nothing again. 19 of them fail on
-  the code before, and four older tests were changed with them.
+  the code before, and four older tests were changed with them. The
+  twenty-first, later that day: none of its calls asks for the cache.
