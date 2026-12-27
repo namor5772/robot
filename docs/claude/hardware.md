@@ -762,8 +762,8 @@ pins and one speaker").
     22 AWG or thicker, short and soldered (20 cm of it loses about 0.04 V
     at 2 A), both 5V pins and two GND pins when it goes through the
     header, and no thin push-on jumper leads for power (one can lose 0.1
-    to 0.2 V at 2 A). How exact the Pololu's 5 V is was not looked up:
-    measure it once.
+    to 0.2 V at 2 A). Pololu's page gives its 5 V "with 4% accuracy"
+    (4.8 to 5.2 V; read on 2026-12-28): measure it once.
   - The two supplies must share a ground, or the three I2S wires between
     the Pi and the amplifier have nothing in common to be measured
     against. On one battery they do; a GND wire from the Pi to the
@@ -824,6 +824,37 @@ pins and one speaker").
     watch the display the first time).
   - The fuse stays in on the bench: the wiring that is tested is then
     the wiring that will run.
+- The owner's question of 2026-12-28, with nothing of this built: "Can I
+  use the Pololu 5V, 5A Step-Down Voltage Regulator D24V50F5 between my
+  Benchtop power supply and the robot, even though the benchtop supplies
+  5.1V (will that be a problem for the Pi?)". Told: not with the supply
+  at 5.1 V, and yes with it turned up.
+  - Pololu's page, read that day: 6 to 38 V in. The module needs more at
+    its input than it gives, "from around 700 mV to around 1.5 V", more
+    as the load rises. It switches off when its input is too low, at a
+    voltage the page does not give, and takes 0.7 mA with no load.
+  - So with 5.1 V in it gives about 4.4 V at the most, or nothing. That
+    is under the Pi's warning (about 4.63 V): no harm to the Pi, and no
+    use. The same was said of the owner's adjustable module and the
+    servos (see "The head", "The servos' power, from the bench supply").
+  - With the supply at about 13 V (the point above) it does what it is
+    for, and a slip of the supply's knob then no longer reaches the Pi.
+    Before the supply is turned up, EVERYTHING that is on its 5.1 V
+    moves to the module's output: the Pi's two leads (pins 2 and 9) and
+    the servo board's own pair, which goes to the supply's terminals.
+    The amplifier follows the Pi, by pin 4. A lead left on the supply
+    then has 13 V, which destroys the Pi (its header has no protection)
+    or the servos (6 V at the most).
+  - One module carries all of it: about 4 A at the very worst, 1 to
+    1.5 A as a rule. The servo board keeps a pair of wires of its own,
+    now from the module's output. The other way is the one of "What
+    goes where": the owner's adjustable module for the servos and the
+    amplifier, set to 5.1 V first.
+  - The supply's display then shows less current than the robot takes:
+    at 13 V a little under half of the current at 5 V (the power is the
+    same, less what the module loses). A limit of 2 A there covers the
+    4 A.
+  - Whether the owner has the module is not in these notes.
 - What a battery changes for the robot:
   - A switch in the battery's lead is needed. A spoken "bye" or "shut
     down" powers the Pi off, and it stays off until its power is taken

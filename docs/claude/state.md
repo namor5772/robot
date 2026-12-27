@@ -1218,3 +1218,11 @@ Read from the Pi that morning, and from the code.
   too. A run of the owner's was in progress and was left alone: no code
   changed, so nothing there needs a restart, and the Pi's suite was not
   run then either.
+- 2026-12-28, morning, on the desktop: the owner asked whether Pololu's
+  5 V module of the battery plan can go between the bench supply and the
+  robot with the supply at 5.1 V. Told: no, it needs 6 V at its input;
+  yes with the supply turned up, and then everything that is on the
+  5.1 V today goes behind the module first. The question in the owner's
+  words, what Pololu's page says and what was told are in "Planned:
+  running from a battery" (`docs/claude/hardware.md`). Nothing was
+  built or changed on the robot, and no code.
