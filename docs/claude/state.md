@@ -1150,7 +1150,16 @@ Read from the Pi that morning, and from the code.
   beside them). Sonnet 5.6 gave changes that could all be made, on
   made-up talks and on three of that morning's real ones remembered
   again; asked for the memory whole on an empty one it gave an empty
-  one 5 times of 10, Sonnet 5.5 never (0 of 3). And it shortens as
-  asked: 6,092 words to 3,370, where Sonnet 5.5 had lately taken 95 to
-  416 words off for $0.15 a time. See "Memory" (the remembering model is
-  Sonnet 5.6).
+  one 7 times of 13 (the deployed code's check counted in), Sonnet 5.5
+  never (0 of 3). And it shortens as asked: 6,092 words to 3,370, where
+  Sonnet 5.5 had lately taken 95 to 416 words off for $0.15 a time, so
+  the `JustChat` memory (5,871 words) loses about 2,500 words at one of
+  its next conversations; a copy of it as it stood is in
+  `~/robot-memory-backup-20261227` on the Pi. Deployed at 14:43 (the
+  Pi's suite: 2,554 tests, 4 skipped), and tried with the deployed code:
+  three typed conversations on Haiku that share a new memory, in a data
+  folder of their own ($0.011): told a thing in the second, the robot
+  knew it in the third, which ended "Remembered, by claude-sonnet-5-6,
+  nothing new for the memory". About $0.52 in all. Not seen yet: a
+  conversation of the owner's remembered by the new model. See "Memory"
+  (the remembering model is Sonnet 5.6).

@@ -494,27 +494,29 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
       shortening", below.
     - The real program, three typed conversations on Haiku with every
       tool blocked and one new memory between them, in a data folder of
-      the check's own; done twice, the second time with the code as it
-      was pushed ($0.0132 and $0.0123, the six lines added to the
-      owner's cost log). Run 1, thin: "Remembered, by
-      claude-sonnet-5-6", a memory of 43 words (31 the second time).
-      Run 2, told that a neighbour keeps bees and what his dog is
-      called: 64 words (51), one earlier state. Run 3, asked for the
-      dog's name: answered from memory, then "Remembered, by
+      the check's own. Done three times: twice in the scratch copy (the
+      second time with the code as it was pushed) and once with the
+      deployed code ($0.0132, $0.0123 and $0.0112, the nine lines added
+      to the owner's cost log). Run 1, thin: "Remembered, by
+      claude-sonnet-5-6", a memory of 43 words (31 and 24 the other
+      times). Run 2, told that a neighbour keeps bees and what his dog
+      is called: 64 words (51, 44), one earlier state. Run 3, asked for
+      the dog's name: answered from memory, then "Remembered, by
       claude-sonnet-5-6, nothing new for the memory: $0.0039 ..."
-      ($0.0032), the text and its one earlier state as they were, three
-      diary entries, nothing left noted. Each line of the cost log
-      names both models.
+      ($0.0032, $0.0029), the text and its one earlier state as they
+      were, three diary entries, nothing left noted. Each line of the
+      cost log names both models.
     - The way that failed, with real replies: `remember` on a made-up
       thin talk and a memory still empty, the reading of the changes
       made to fail by the script, so that the memory was asked for
-      whole. Six tries beside the two sets of runs (about $0.03, in no
-      log): an empty `<memory>` twice, which until that day left the run
-      noted for the next start, and now settled it (calls `changes` and
-      `unchanged`, no `memory.md`, one diary entry, nothing noted); a
-      memory of 24 to 58 words four times, written. With the four calls
-      above that is an empty memory 5 times of 10: what tips Sonnet 5.6
-      one way or the other was not found out, here or in MyAgent.
+      whole. Nine tries beside the three sets of runs (about $0.05, in
+      no log): an empty `<memory>` four times, which until that day left
+      the run noted for the next start, and now settled it (calls
+      `changes` and `unchanged`, no `memory.md`, one diary entry,
+      nothing noted); a memory of 24 to 58 words five times, written.
+      With the four calls above that is an empty memory 7 times of 13:
+      what tips Sonnet 5.6 one way or the other was not found out, here
+      or in MyAgent.
   - The shortening is what the new model changes most. Sonnet 5.5 had
     stopped doing what `_SHORTEN` asks ("Write it again at about 3500
     words"). From 2026-12-25 to 2026-12-27 the `JustChat` memory was
@@ -549,6 +551,28 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     memory and another transcript). So the 15,000 tokens of a `JustChat`
     remembering are billed at $2.50 a million and not at $2, about
     $0.0075 of each call's $0.043.
+  - On the Pi after the deploy (14:43, the checkout at `1097a4c`): all
+    2,554 tests pass there (4 skipped, 89 s), with no run in progress
+    and no program of the robot running, so no interface was left on
+    the code before; the next `JustChat` the watch starts has the new
+    one. Then the third set of runs above, with the deployed code.
+    Nothing of the checks is left: their folders in `/tmp` are gone,
+    and no instruction, chat or memory of theirs is in the owner's data
+    folder, only the nine lines in the cost log. In all the day's calls
+    for this came to about $0.52: $0.44 for the 29, $0.047 for the 18
+    beside the runs (in no cost log; the first six of them by the
+    measure of the other twelve), and $0.037 in the cost log.
+  - A copy of the `JustChat` memory's text as it stood at the deploy
+    (5,871 words, as written at 10:32 that day) is on the Pi in
+    `~/robot-memory-backup-20261227/JustChat/memory.md`. The session
+    made it, unasked, because of the first shortening to come: the
+    earlier states keep the text only until 30 further changes. It is
+    the owner's to keep or to delete; nothing reads it.
+  - Not seen yet when this was written: a conversation of the owner's
+    remembered by Sonnet 5.6, and the first real shortening. Both show
+    in the chat's own last lines ("Remembered, by ...", "The memory is
+    N words, past 6000: shortening it...", "Shortened, by ...") and in
+    `python -m robot.memory list`.
   - MyAgent's files still say that the robot's twin does not have this
     (its `myagent/memory.py`, its write-up of that day). That repository
     was only read: its newer commits were fetched on the desktop, not
