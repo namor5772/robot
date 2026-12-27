@@ -980,6 +980,13 @@ class ProgressRecordTests(TempDir):
         self.assertIsNone(self._write(RunCost(), heard="2026-12-16 11:45:30"))
         self.assertEqual(self._record()["heard"], "2026-12-16 11:45:30")
 
+    def test_the_record_says_when_the_run_is_a_conversation_that_listens(self):
+        # Read by the watch (watch.listening_elsewhere); left out, it does not.
+        self.assertIsNone(self._write(RunCost()))
+        self.assertIs(self._record()["listening"], False)
+        self.assertIsNone(self._write(RunCost(), listening=True))
+        self.assertIs(self._record()["listening"], True)
+
     def test_the_path_is_named_by_the_pid(self):
         self.assertEqual(progress_path(self.runs, 4242), self.runs / "agent_run_4242.json")
         self.assertEqual(progress_path(str(self.runs), 7), self.runs / "agent_run_7.json")

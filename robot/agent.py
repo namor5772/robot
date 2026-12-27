@@ -458,6 +458,10 @@ class Agent:
                 console.note(self.describe_request())
                 return self.status
             self._start_chat_files()
+            # The record is there from the run's first moment, before any
+            # call: the watch reads in it that a conversation listens, and
+            # the first reply of one is seconds away.
+            self._write_progress()
             self._startup_warnings()
             self._client = self.get_client()
             self._loop()
@@ -916,14 +920,23 @@ class Agent:
 
     def _write_progress(self):
         """Save the in-progress record: what the cost-log line would say if
-        the run ended now, and whether it is ending."""
+        the run ended now, whether it is ending, and whether it listens."""
         warning = costs.progress_write(
             self.datadir.runs_dir, os.getpid(), self.run_cost, model=self.model,
             params=self._params(), seconds=self._working_seconds(),
             instruction=self.settings.name, chat=self.chat_stem,
-            boot_id=costs.current_boot_id(), ending=self.ending, heard=self.heard_at)
+            boot_id=costs.current_boot_id(), ending=self.ending, heard=self.heard_at,
+            listening=self._listens())
         if warning:
             self.console.warn(warning)
+
+    def _listens(self) -> bool:
+        """Whether this is a conversation that listens: Convo on, and
+        Hands-free on as its box stands now. Between two of its waits its
+        microphone is closed, and it is still one: the watch starts no
+        conversation of its own beside it (watch.listening_elsewhere)."""
+        return bool(self.settings.conversational
+                    and getattr(self.console, "hands_free", False))
 
     def _heard_now(self):
         """The person has just been heard saying a message: say so in the

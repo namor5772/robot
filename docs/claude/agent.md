@@ -514,6 +514,14 @@ server browser").
   written at once, before the goodbye and the remembering), which the watch
   reads so as not to announce that it will stop listening to a conversation
   that is only finishing (see "Every ten seconds" in `docs/claude/watch.md`).
+  Since 2026-12-27 it is written at the run's first moment as well, before
+  any call (`Agent.run`, once the chat files are made), and says whether the
+  run is a conversation that listens (`listening`: Convo on and Hands-free
+  on, as the box stands at each write): beside one the watch starts no
+  conversation of its own (see "The conversation with whoever comes into
+  view" there). A record that cost nothing leaves no line when its run dies,
+  so the earlier write changes nothing in the cost log; `runs/` is no longer
+  empty in a run's first seconds.
 - Each rewrite goes into a temp file beside the record
   (`agent_run_<pid>.json.<random>.tmp`) that is then renamed over it. A run
   killed between the two (a pulled plug, a SIGKILL) leaves the temp file. Since

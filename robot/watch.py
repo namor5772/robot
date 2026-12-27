@@ -28,7 +28,8 @@ ends that conversation when nobody has been seen for a minute (three with
 the API's looks, END_CHAT_AFTER), and nobody heard either: a person whom
 the conversation has heard speak within that time is there, whatever the
 camera saw. One at a time: it starts none while a run of that instruction is
-under way, its own or one that somebody else started (robot/single.py). A
+under way, its own or one that somebody else started (robot/single.py), and
+none beside any other conversation that listens (listening_elsewhere). A
 spoken "bye" or "shut down" in it powers the Pi off, as in any conversation.
 The photos of the looks that missed somebody while a conversation ran are
 kept beside the photo (KEPT_FOLDER), so that a miss can be looked at
@@ -883,6 +884,63 @@ def chat_heard(proc="/proc", runs_dir=None):
     return latest
 
 
+_RUN_RECORD = re.compile(r"agent_run_(\d+)\.json")
+
+
+def listening_elsewhere(runs_dir=None, proc="/proc", *, alive=None) -> dict:
+    """A conversation that listens and is not the watch's own: {"instruction":
+    its name, "pid": its program} of the first one found, {} where there is
+    none. Beside one the watch starts no conversation (the owner's word,
+    2026-12-27: "make the watch hold back beside any listening conversation
+    too"): the microphone is one, and so is the person.
+
+    A run says that it listens in its in-progress record (agent.Agent: a
+    conversation with Hands-free on), from its first moment to its end, the
+    goodbye and the remembering included. So it counts in the seconds in
+    which its microphone is closed as well, while it works on a reply: that
+    is when a look used to find the sound free and start a conversation
+    beside it. A record whose program is gone, or that was written before
+    this start of the Pi, is nobody's."""
+    from robot import costs
+
+    folder = Path(runs_dir or DataDir().runs_dir)
+    alive = alive or costs.process_is_robot
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError:
+        return {}
+    own = set(chat_programs(proc))
+    boot = costs.current_boot_id()
+    for name in names:
+        found = _RUN_RECORD.fullmatch(name)
+        if not found or int(found.group(1)) in own:
+            continue
+        pid = int(found.group(1))
+        try:
+            record = json.loads((folder / name).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(record, dict) or record.get("listening") is not True:
+            continue
+        if boot and record.get("boot_id") and record.get("boot_id") != boot:
+            continue
+        try:
+            if not alive(pid):
+                continue
+        except Exception:
+            continue  # it cannot be told: not held against anybody
+        return {"instruction": " ".join(str(record.get("instruction") or "").split()),
+                "pid": pid}
+    return {}
+
+
+def _listener(other: dict) -> str:
+    """A listening conversation in a few words, for a look's line and the
+    status: "'Zero state chat' is listening (process 1234)"."""
+    name = f"'{other['instruction']}'" if other.get("instruction") else "a conversation"
+    return f"{name} is listening (process {other['pid']})"
+
+
 def keep_miss(work: Path, picture: Path, now: datetime, aside: str) -> None:
     """Keep the photo of a look that saw nobody while a conversation ran, and
     remove the oldest beyond KEEP_MISSES. Named by its time and the score
@@ -1085,6 +1143,18 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
         # owner's word, 2026-12-10: stay quiet then too).
         write_state(datadir, seen, now)
         return True, f"{seen}: nothing said, the conversation was ending{more}"
+    if silent:
+        # Beside a conversation that listens and is not the watch's own, none
+        # is started, whatever its instruction and whether or not its
+        # microphone is open at this moment (the owner's word, 2026-12-27).
+        # Asked before the sound: the arrival is used up at once, as it is
+        # beside a chat of the watch's own, and does not hang on which look
+        # happens to find the sound free. So no conversation starts either
+        # when that one has ended and the person is still there.
+        other = listening_elsewhere(datadir.runs_dir)
+        if other:
+            write_state(datadir, seen, now)
+            return True, f"{seen}: no chat: {_listener(other)}{more}"
     used = in_use()
     if used:
         # Not written down: the first look that finds the sound free says
@@ -1164,15 +1234,26 @@ def status(datadir, *, timer=systemctl) -> list:
                      "taken, and there is no look while somebody is speaking.")
     chat = chat_instruction()
     if chat:
-        if chat_running():
-            how = "(running now: watch.sh show joins it)."
+        lines.append(_chat_line(datadir, chat))
+    return lines
+
+
+def _chat_line(datadir, chat: str) -> str:
+    """What the status says of the conversation the watch starts: that it
+    runs, or what keeps the watch from starting one just now."""
+    if chat_running():
+        how = "(running now: watch.sh show joins it)."
+    else:
+        other = listening_elsewhere(datadir.runs_dir)
+        if other:
+            how = (f"started for them, but not now: {_listener(other)}, and the watch starts "
+                   "none beside a conversation that listens.")
         elif single.taken(datadir, chat):
             how = ("started for them, but not now: one is running that somebody else started, "
                    "and only one runs at a time.")
         else:
             how = "started for them."
-        lines.append(f"Somebody who comes into view has the chat '{chat}' {how}")
-    return lines
+    return f"Somebody who comes into view has the chat '{chat}' {how}"
 
 
 def detector_lines() -> list:

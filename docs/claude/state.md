@@ -1084,3 +1084,21 @@ Read from the Pi that morning, and from the code.
   was refused three ways. See "The watch", "The conversation with whoever
   comes into view" (one at a time), and "The windowed interface", "A run
   and the screen".
+- 2026-12-27, towards noon, on the desktop: "make the watch hold back
+  beside any listening conversation too". Until then the watch knew of
+  somebody else's conversation only by the sound being in use at the
+  moment of its look, and started `JustChat` beside it in the seconds in
+  which its microphone was closed. Now a conversation that listens (Convo
+  and Hands-free on) says so in its run's in-progress record
+  (`"listening": true`), which is written at the run's first moment since
+  that day and no longer only after its first call; and
+  `watch.listening_elsewhere` reads the records before a conversation
+  would be started: `person: no chat: 'Zero state chat' is listening
+  (process 1234)`, the arrival used up as beside the watch's own. Asked
+  before the sound, so that it does not hang on which look it is. Not
+  done, and told: the other way round (a listening run started beside
+  the watch's `JustChat` still starts). 19 tests more: 2,466 on the
+  desktop (183 skipped). Tried on the Pi in a scratch copy before the
+  push, against the real process list: 2,502 tests there (4 skipped).
+  See "The watch", "The conversation with whoever comes into view"
+  (beside any conversation that listens).

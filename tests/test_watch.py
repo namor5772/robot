@@ -597,6 +597,94 @@ class TheConversation(WatchCase):
             worked, line = self.look("PERSON", second=40)
         self.assertEqual(line, "person: the chat is still running")
 
+    ZERO = {"instruction": "Zero state chat", "pid": 1234}
+
+    def listening(self, found=None, asked=None):
+        """A stand-in for the records of the runs in progress: one conversation
+        that listens and is not the watch's own."""
+        found = self.ZERO if found is None else found
+
+        def elsewhere(*where, **how):
+            if asked is not None:
+                asked.append(where)
+            return dict(found)
+
+        return mock.patch.object(watch, "listening_elsewhere", elsewhere)
+
+    def test_no_chat_beside_a_conversation_that_listens(self):
+        # The owner's word, 2026-12-27: "make the watch hold back beside any
+        # listening conversation too". Whatever its instruction, and in the
+        # seconds in which its microphone is closed as well.
+        asked = []
+        with self.listening(asked=asked):
+            worked, line = self.look("PERSON")
+            self.assertEqual((worked, line), (True, "person: no chat: 'Zero state chat' is "
+                                                    "listening (process 1234)"))
+            self.assertEqual(asked, [(self.datadir.runs_dir,)])
+            self.assertEqual(self.chats, [])
+            self.assertEqual(self.said, [])
+            # The arrival is used up, as it is beside a chat of the watch's own.
+            self.assertEqual(watch.read_state(self.datadir)["seen"], "person")
+            self.assertEqual(self.look("PERSON", second=20), (True, "person, as before"))
+        # That conversation has ended and they are still there: nothing starts.
+        self.assertEqual(self.look("PERSON", second=40), (True, "person, as before"))
+        self.assertEqual(self.chats, [])
+        # Gone and back: a chat of the watch's own, as ever.
+        self.look("NOBODY", minute=1)
+        self.look("PERSON", minute=2)
+        self.assertEqual(self.chats, [("start", "JustChat")])
+
+    def test_it_is_asked_before_the_sound_so_it_does_not_hang_on_which_look_it_is(self):
+        # Most looks find that conversation's microphone open. Were the sound
+        # asked first, the arrival would wait, and a conversation would start
+        # the moment the other one had ended, for somebody who has just ended
+        # one.
+        with self.listening():
+            worked, line = self.look("PERSON", in_use=lambda: "the microphone")
+        self.assertEqual(line, "person: no chat: 'Zero state chat' is listening (process 1234)")
+        self.assertEqual(watch.read_state(self.datadir)["seen"], "person")
+        self.assertEqual(self.look("PERSON", second=20), (True, "person, as before"))
+        self.assertEqual(self.chats, [])
+
+    def test_a_conversation_that_has_no_name_is_said_so(self):
+        with self.listening({"instruction": "", "pid": 77}):
+            worked, line = self.look("PERSON (YOLOE 0.91)")
+        self.assertEqual(line, "person: no chat: a conversation is listening (process 77) "
+                               "(YOLOE 0.91)")
+
+    def test_beside_none_that_listens_a_chat_starts_as_ever(self):
+        asked = []
+        with self.listening({}, asked):
+            worked, line = self.look("PERSON")
+        self.assertEqual(line, "person: started the chat 'JustChat'")
+        self.assertEqual(asked, [(self.datadir.runs_dir,)])
+
+    def test_nothing_is_asked_where_no_conversation_would_start(self):
+        asked = []
+        with self.listening(asked=asked):
+            self.look("NOBODY")                     # nobody there
+            self.look("PERSON", minute=1)           # held back, and written down
+            self.look("PERSON", minute=2)           # as before
+            del asked[:]
+            self.look("PERSON", minute=3)
+            self.look("NOBODY", minute=4)
+            self.assertEqual(asked, [])
+            with mock.patch.dict(os.environ, {watch.CHAT_ENV: ""}):  # no chat to start
+                self.look("PERSON", minute=5)
+            self.assertEqual(asked, [])
+        self.assertEqual(self.said, ["Let us have a chat"])
+
+    def test_the_status_says_which_conversation_keeps_the_watch_from_starting_one(self):
+        with self.listening():
+            told = watch.status(self.datadir, timer=self.timer)
+            self.assertIn("Somebody who comes into view has the chat 'JustChat' started for "
+                          "them, but not now: 'Zero state chat' is listening (process 1234), "
+                          "and the watch starts none beside a conversation that listens.", told)
+            # Its own conversation running is said as ever.
+            self.chat_is_running = True
+            told = watch.status(self.datadir, timer=self.timer)
+        self.assertTrue(any("running now: watch.sh show joins it" in line for line in told))
+
     def test_the_status_says_when_somebody_elses_run_keeps_the_watch_from_starting_one(self):
         with mock.patch.object(watch.single, "taken", lambda datadir, name: True):
             told = watch.status(self.datadir, timer=self.timer)
@@ -821,6 +909,97 @@ class StartingAndEndingIt(unittest.TestCase):
         (runs / "agent_run_300.json").write_text("{half a rec", encoding="utf-8")
         self.assertFalse(watch.chat_ending(proc, runs))
         self.assertFalse(watch.chat_ending(self.proc(), runs))  # no conversation at all
+
+    def runs(self, **records):
+        """A folder of in-progress records: r300={...} is process 300's."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for number, record in records.items():
+            text = record if isinstance(record, str) else json.dumps(record)
+            (Path(folder.name) / f"agent_run_{number[1:]}.json").write_text(text, encoding="utf-8")
+        return Path(folder.name)
+
+    def test_a_conversation_that_listens_and_is_not_the_watchs_is_known_by_its_record(self):
+        python = ".venv/bin/python"
+        proc = self.proc(
+            p300=[python, "-m", "robot.tui", "--session", "watch-171745", "--headless", "-l",
+                  "JustChat", "--hands-free"],                      # the watch's own
+            p301=[python, "-m", "robot.tui"],                       # the owner's interface
+            p302=[python, "-m", "robot.main", "-l", "Typed chat"])  # and their chat
+        everybody = lambda pid: True
+        own = {"pid": 300, "instruction": "JustChat", "listening": True}
+        typed = {"pid": 302, "instruction": "Typed chat", "listening": False}
+        zero = {"pid": 301, "instruction": "Zero  state\nchat", "listening": True}
+        # Its own conversation is not another, and one that is typed does not listen.
+        self.assertEqual(watch.listening_elsewhere(self.runs(r300=own, r302=typed), proc,
+                                                   alive=everybody), {})
+        runs = self.runs(r300=own, r301=zero, r302=typed)
+        self.assertEqual(watch.listening_elsewhere(runs, proc, alive=everybody),
+                         {"instruction": "Zero state chat", "pid": 301})
+        # Ending or not, it is under way until its record is gone.
+        ending = dict(zero, ending="the person's word 'stop'")
+        self.assertEqual(watch.listening_elsewhere(self.runs(r301=ending), proc,
+                                                   alive=everybody)["pid"], 301)
+        # A run whose program is gone left its record behind: nobody's.
+        self.assertEqual(watch.listening_elsewhere(runs, proc, alive=lambda pid: pid != 301), {})
+
+        def cannot_tell(pid):
+            raise OSError("no /proc")
+
+        self.assertEqual(watch.listening_elsewhere(runs, proc, alive=cannot_tell), {})
+
+    def test_only_a_record_that_says_so_plainly_counts(self):
+        proc = self.proc()
+        everybody = lambda pid: True
+        for record in ({"pid": 5, "instruction": "A"}, {"pid": 5, "listening": "yes"},
+                       {"pid": 5, "listening": 1}, {"pid": 5, "listening": None},
+                       "{half a rec", "[true]", ""):
+            self.assertEqual(watch.listening_elsewhere(self.runs(r5=record), proc,
+                                                       alive=everybody), {}, record)
+        runs = self.runs(r5={"listening": True})
+        self.assertEqual(watch.listening_elsewhere(runs, proc, alive=everybody),
+                         {"instruction": "", "pid": 5})
+        # What is no record is not read: a file a run was writing, a lock, a folder.
+        runs = self.runs()
+        for name in ("agent_run_5.json.abc.tmp", "agent_run_x.json", "notes.json"):
+            (runs / name).write_text(json.dumps({"listening": True}), encoding="utf-8")
+        (runs / "agent_run_6.json").mkdir()
+        self.assertEqual(watch.listening_elsewhere(runs, proc, alive=everybody), {})
+        self.assertEqual(watch.listening_elsewhere(runs / "not there", proc, alive=everybody), {})
+
+    def test_a_record_from_before_this_start_of_the_pi_is_nobodys(self):
+        from robot import costs
+
+        proc = self.proc()
+        everybody = lambda pid: True
+        runs = self.runs(r5={"listening": True, "boot_id": "boot-a", "instruction": "Old"},
+                         r9={"listening": True, "boot_id": "boot-b", "instruction": "New"})
+        with mock.patch.object(costs, "current_boot_id", lambda: "boot-b"):
+            self.assertEqual(watch.listening_elsewhere(runs, proc, alive=everybody),
+                             {"instruction": "New", "pid": 9})
+        with mock.patch.object(costs, "current_boot_id", lambda: "boot-c"):
+            self.assertEqual(watch.listening_elsewhere(runs, proc, alive=everybody), {})
+        # Where a start has no name of its own (a PC), or a record has none,
+        # the program being there is what counts.
+        with mock.patch.object(costs, "current_boot_id", lambda: ""):
+            self.assertEqual(watch.listening_elsewhere(runs, proc, alive=everybody)["pid"], 5)
+        runs = self.runs(r5={"listening": True})
+        with mock.patch.object(costs, "current_boot_id", lambda: "boot-b"):
+            self.assertEqual(watch.listening_elsewhere(runs, proc, alive=everybody)["pid"], 5)
+
+    def test_whether_a_records_program_is_there_is_asked_as_for_the_cost_log(self):
+        from robot import costs
+
+        asked = []
+
+        def is_robot(pid):
+            asked.append(pid)
+            return False
+
+        runs = self.runs(r5={"listening": True}, r6={"listening": False})
+        with mock.patch.object(costs, "process_is_robot", is_robot):
+            self.assertEqual(watch.listening_elsewhere(runs, self.proc()), {})
+        self.assertEqual(asked, [5])  # only of a run that says it listens
 
     def test_when_a_conversation_last_heard_the_person_is_read_from_its_runs_record(self):
         python = ".venv/bin/python"

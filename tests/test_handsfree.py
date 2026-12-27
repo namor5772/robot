@@ -728,6 +728,81 @@ class TheProgramSaysTheReplies(LoopCase):
         self.assertEqual([call.args[0] for call in said.call_args_list], ["Hi.", "See you."])
 
 
+class AConversationThatListensSaysSo(LoopCase):
+    """In its run's record, which the watch reads: beside a conversation that
+    listens it starts none of its own (watch.listening_elsewhere; the owner's
+    word, 2026-12-27). It says so from before its first call to its end, and
+    so in the seconds between two waits as well, when its microphone is
+    closed."""
+
+    def writes(self, hands_free, script=None, replies=("stop",), **settings):
+        """(whether the record said that the run listens, the calls made so
+        far) at each write of the record, through a run ended by a typed
+        word."""
+        found = []
+        real = costs.progress_write
+
+        def write(runs_dir, pid, run, **values):
+            found.append((values.get("listening"), len(self.client.requests)))
+            return real(runs_dir, pid, run, **values)
+
+        console = HeardConsole(list(replies))
+        console.hands_free = hands_free
+        made = self.make(script or [reply(text_block("Hi."))], console=console, **settings)
+        with mock.patch.object(costs, "progress_write", write), \
+                mock.patch.object(speaking, "available", return_value=False):
+            self.assertEqual(made.run(), "completed")
+        return found
+
+    def test_a_conversation_with_hands_free_on_says_so_before_its_first_call(self):
+        found = self.writes(True, conversational=True)
+        self.assertEqual(found[0], (True, 0))
+        self.assertEqual({listens for listens, _ in found}, {True})
+        self.assertGreater(len(found), 2)  # and to its end: the word that ended it too
+
+    def test_a_typed_conversation_does_not(self):
+        found = self.writes(False, conversational=True)
+        self.assertEqual({listens for listens, _ in found}, {False})
+
+    def test_a_single_task_does_not_whatever_the_box_says(self):
+        # It opens the microphone only if it asks something, and then for that
+        # one answer: the sound in use is what the watch goes by there.
+        found = self.writes(True, replies=(), conversational=False)
+        self.assertEqual({listens for listens, _ in found}, {False})
+
+    def test_the_box_ticked_while_it_runs_shows_at_the_next_write(self):
+        def answer(request):
+            self.console.hands_free = True  # ticked while the model was answering
+            return reply(text_block("Hi."))
+
+        found = self.writes(False, [answer], conversational=True)
+        self.assertEqual(found[0], (False, 0))
+        self.assertEqual([listens for listens, _ in found[1:]], [True] * (len(found) - 1))
+
+    def test_and_cleared_it_no_longer_says_so(self):
+        def answer(request):
+            self.console.hands_free = False
+            return reply(text_block("Hi."))
+
+        found = self.writes(True, [answer], conversational=True)
+        self.assertEqual(found[0], (True, 0))
+        self.assertEqual({listens for listens, _ in found[1:]}, {False})
+
+    def test_the_record_on_the_card_says_it_while_the_run_waits_for_its_first_reply(self):
+        on_the_card = []
+
+        def answer(request):
+            on_the_card.extend(json.loads(path.read_text(encoding="utf-8"))
+                               for path in self.datadir.runs_dir.glob("agent_run_*.json"))
+            return reply(text_block("Hi."))
+
+        self.writes(True, [answer], conversational=True, name="Zero state chat")
+        self.assertEqual(len(on_the_card), 1)
+        self.assertEqual((on_the_card[0]["listening"], on_the_card[0]["instruction"],
+                          on_the_card[0]["calls"]), (True, "Zero state chat", 0))
+        self.assertEqual(list(self.datadir.runs_dir.glob("*.json")), [])
+
+
 class TheGoodbye(LoopCase):
     WORDS = "I am ending this conversation now. Goodbye, till we meet again."
     POWER_OFF_WORDS = (
@@ -788,8 +863,9 @@ class TheGoodbye(LoopCase):
     def test_the_run_says_it_is_ending_before_its_goodbye(self):
         # The watch reads it: a conversation the person has ended only says
         # goodbye and is remembered, and is no cause for "I'll stop listening".
+        # (The first write is the run's own first moment, before any call.)
         self.assertEqual(self.endings(["Stop."], spoken=("Stop.",)),
-                         [("", 1), ("the person's word 'stop'", 1),
+                         [("", 0), ("", 1), ("the person's word 'stop'", 1),
                           ("the person's word 'stop'", 2)])
 
     def test_a_heard_message_is_noted_in_the_record_at_once_and_a_typed_one_is_not(self):
@@ -810,12 +886,13 @@ class TheGoodbye(LoopCase):
                 mock.patch.object(speaking, "available", return_value=False):
             self.assertEqual(made.run(), "completed")
         heard = [stamp for stamp, _ in writes]
-        self.assertEqual(heard[:2], ["", ""])  # the first reply, then the typed message
+        # The run's first moment, the first reply, then the typed message.
+        self.assertEqual(heard[:3], ["", "", ""])
         # Written as it was heard, before the call that answers it.
-        self.assertEqual(writes[2][1], 2)
-        self.assertRegex(heard[2], r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$")
-        self.assertEqual(set(heard[2:]), {heard[2]})
-        self.assertEqual(made.heard_at, heard[2])
+        self.assertEqual(writes[3][1], 2)
+        self.assertRegex(heard[3], r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$")
+        self.assertEqual(set(heard[3:]), {heard[3]})
+        self.assertEqual(made.heard_at, heard[3])
 
     def test_a_typed_end_word_and_the_empty_reply_say_so_too_but_nobody_answering_does_not(self):
         for replies, ending in ((["quit"], "the person's word 'quit'"),

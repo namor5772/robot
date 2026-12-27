@@ -347,17 +347,21 @@ def _write_json_atomic(path: Path, data: dict) -> None:
 
 def progress_write(runs_dir, pid: int, run: RunCost, *, model: str, params: str,
                    seconds: float, instruction: str = "", chat: str = "",
-                   boot_id: str = "", ending: str = "", heard: str = "") -> str | None:
+                   boot_id: str = "", ending: str = "", heard: str = "",
+                   listening: bool = False) -> str | None:
     """Save what the run's cost-log line would say if the run ended now.
 
-    Call it after each call's accounting. It must never interrupt a run, so
-    it does not raise: the first failure in a run returns a warning to show,
-    and everything else returns None. `ending` says why the run is ending,
-    once the person has ended its conversation: it then only says goodbye
-    and is remembered, and the watch reads that (see watch.chat_ending).
-    `heard` is when the conversation last heard the person speak a message
-    ("%Y-%m-%d %H:%M:%S", local time): to the watch, somebody who is heard
-    is there, whatever the camera sees (see watch.chat_heard).
+    Call it at the run's start and after each call's accounting. It must
+    never interrupt a run, so it does not raise: the first failure in a run
+    returns a warning to show, and everything else returns None. `ending`
+    says why the run is ending, once the person has ended its conversation:
+    it then only says goodbye and is remembered, and the watch reads that
+    (see watch.chat_ending). `heard` is when the conversation last heard the
+    person speak a message ("%Y-%m-%d %H:%M:%S", local time): to the watch,
+    somebody who is heard is there, whatever the camera sees (see
+    watch.chat_heard). `listening` says that the run is a conversation that
+    listens through the microphone: the watch starts none of its own beside
+    one (see watch.listening_elsewhere).
     """
     path = None
     try:
@@ -380,6 +384,7 @@ def progress_write(runs_dir, pid: int, run: RunCost, *, model: str, params: str,
             "boot_id": boot_id or "",
             "ending": ending or "",
             "heard": heard or "",
+            "listening": bool(listening),
         }
         path.parent.mkdir(parents=True, exist_ok=True)
         _write_json_atomic(path, record)

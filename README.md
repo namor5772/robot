@@ -358,12 +358,12 @@ bash ~/robot/scripts/watch.sh show     # join the conversation it has started
   waits while the microphone or the speakers are in use: the sentence is
   held back, and no conversation is started, until the first look that
   finds them free. So a robot that listens (Hands-free) never hears the
-  watch, and beside one the watch does nothing for as long as that robot
-  waits for you to speak.
+  watch. Beside a conversation that listens the watch starts none at all
+  (see "Only one at a time" below).
 - Autostart is not changed by it: with both on, the Pi comes up with the
-  interface and the watch, and while that interface listens the watch
-  starts no conversation of its own. With autostart off, the watch is the
-  only thing that starts with the Pi.
+  interface and the watch, and while that interface's conversation
+  listens the watch starts none of its own. With autostart off, the watch
+  is the only thing that starts with the Pi.
 - Only one `JustChat` runs at a time, whoever starts it (since
   2026-12-27). Every run of it holds a lock from its start until it has
   ended: the watch asks before it starts one, and a second one that you
@@ -431,10 +431,21 @@ Only one at a time:
 - A conversation you have just ended with "stop" still has the lock while
   it says goodbye and is being remembered, a few seconds: a start in that
   moment is told `It is ending: try again in a moment.`
-- It is about `JustChat` only (or the instruction `ROBOT_WATCH_CHAT`
-  names). Any other instruction starts as often as you like, and beside a
-  listening run of another instruction the watch still starts `JustChat`
-  at the first look that finds the microphone and the speaker free.
+- The lock is about `JustChat` only (or the instruction
+  `ROBOT_WATCH_CHAT` names). Any other instruction starts as often as you
+  like.
+- The watch also starts no conversation beside ANY conversation that
+  listens (Convo and Hands-free on), whatever its instruction and whoever
+  started it. Such a conversation says that it listens for as long as it
+  runs, so the watch knows it in the moments when its microphone is
+  closed as well, while the robot works on a reply. The look's line then
+  reads `person: no chat: 'Zero state chat' is listening (process 1234)`,
+  and as beside its own conversation the watch starts none until you have
+  been out of view and are back, even once that conversation has ended.
+- That holds the watch back, not you: with the watch's `JustChat` running
+  you can still start a listening conversation of another instruction
+  yourself (and so can the start with the Pi, where the watch's first look
+  comes before it), and then two listen.
 - Before it was there, two had been under way at once twice in 253
   conversations: for 13 seconds on 2026-12-15 and for 51 on 2026-12-25.
 

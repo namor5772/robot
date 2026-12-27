@@ -511,8 +511,9 @@ topic's file.
 - Only one run of the watch's conversation instruction (`JustChat`) is
   under way at a time, whoever starts it: the owner's word of
   2026-12-27. Each holds a lock from start to end (`robot/single.py`), a
-  second one does not begin, and the watch asks first. Do not take that
-  out unasked (see "The watch").
+  second one does not begin, and the watch asks first; nor does the
+  watch start one beside any other conversation that listens. Do not
+  take that out unasked (see "The watch").
 - Not built, and not to be built unasked: a key that dictates a reply
   (MyAgent's Mike button), and a mouse at the Pi's own screen.
 - In the windowed interface the focus is never left on START: a stray

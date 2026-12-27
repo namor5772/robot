@@ -160,6 +160,14 @@ Moved here from `CLAUDE.md`, "Running and testing", on 2026-12-11.
   cost are recorded as for any run. Only the `~` of the shell tool leads
   elsewhere: `~/robot-sound` and `~/robot-photos` are then the scratch
   folder's. Done on 2026-11-23 for the `play-sound` skill (see "Sound").
+- A check that runs a conversation with Hands-free on gets a data folder of
+  its own (`ROBOT_DATA_DIR`). Since 2026-12-27 such a run says in its
+  in-progress record that it listens, and the watch, which reads the records
+  of the owner's data folder, then starts no conversation for whoever comes
+  into view and uses their arrival up (see "The watch", "The conversation
+  with whoever comes into view"). With `XAI_API_KEY` set to nothing for the
+  check, such a run neither opens the microphone nor speaks, and still says
+  that it listens: that is how the record was tried on the Pi that day.
 - To check that two runs share the prompt cache, start them within five
   minutes of each other: the second one's first `call 1:` line should show a
   large `cache_read` and a small `cache_write`.

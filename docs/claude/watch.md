@@ -28,7 +28,8 @@ is. The owner approved the plan below before it was built.
   starts the conversation, with no speech of its own; its line reads
   `person: started the chat 'JustChat'` (or `person: no chat: ...`,
   `person: the chat is still running`, and since 2026-12-27 `person: no
-  chat: 'JustChat' is already running, started by somebody else`). While another run has the
+  chat: 'JustChat' is already running, started by somebody else` and
+  `person: no chat: 'Zero state chat' is listening (process 1234)`). While another run has the
   microphone or the speakers it still holds back: `person, no chat yet:
   the microphone in use`, and the first look that finds them free
   starts it. "Let us have a chat" is said only when there is no
@@ -1284,8 +1285,9 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     until it has ended (the watch still knows its own by their
     programs). And it is about this ONE instruction: beside a listening
     run of another instruction (`Zero state chat`, hands-free) the watch
-    still starts `JustChat` at the first look that finds the sound free.
-    The owner was told.
+    still started `JustChat` at the first look that found the sound
+    free. The owner was told, and had that closed the same day: the next
+    point.
   - The lock is not handed on to what a run starts (recorders, players,
     shell commands, child runs): Python opens files so, and a test holds
     it to that, since a program that outlived its run with the lock in
@@ -1338,6 +1340,95 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     exit 2; otherwise a note about Convo and exit 0. `cat
     ~/robot-data/locks/JustChat_*.lock` names the program that took the
     lock last, which holds it only while it runs.
+- Beside any conversation that listens, since later on 2026-12-27. Told
+  that the lock is about `JustChat` alone and that beside a listening
+  run of another instruction the watch could still start one, the owner
+  wrote: "make the watch hold back beside any listening conversation
+  too".
+  - What was wrong: all the watch knew of somebody else's conversation
+    was the sound in use at the moment of its look (`sound_in_use`: a
+    recorder or a player among the processes). A conversation that
+    listens has its microphone closed while the robot works on a reply,
+    some seconds at every turn, and a look that fell there started
+    `JustChat` beside it.
+  - A conversation that listens now says so itself, in the record every
+    run keeps while it runs (`runs/agent_run_<pid>.json`, which the
+    watch already reads for `ending` and `heard`): `"listening": true`
+    (`costs.progress_write`, `agent.Agent._listens`). That is Convo on
+    and Hands-free on, as the box stands at each write. A single task
+    does not count whatever the box says: it opens the microphone only
+    if it asks something, and then the sound in use is what the watch
+    goes by.
+  - The record is there from the run's FIRST MOMENT since that day
+    (`Agent.run` writes it once its chat files are made, before any
+    call), where it used to be written first when the first call had
+    been paid for. A conversation's first reply is seconds away, and
+    those are seconds in which no recorder runs either. A record that
+    cost nothing leaves no line when its run dies (`_unfinished_line`),
+    so nothing changes in the cost log.
+  - `watch.listening_elsewhere(runs_dir)`: the first record that says
+    `listening`, whose program is not one of the watch's own
+    conversations (`chat_programs`), is there (`costs.process_is_robot`,
+    which reads `/proc`), and was written in this start of the Pi (the
+    boot id, where both are known). `{"instruction": ..., "pid": ...}`,
+    or `{}`. Ending or not, such a conversation is under way until its
+    record is gone, the goodbye and the remembering included.
+  - `look` asks it at a change to person, where a conversation would be
+    started, BEFORE it asks whether the sound is in use: `person: no
+    chat: 'Zero state chat' is listening (process 1234)`. The state is
+    written: the arrival is used up, as it is beside a chat of the
+    watch's own, and the next conversation is for whoever comes after a
+    look has seen nobody.
+  - Why before the sound, and why used up. Most looks find that
+    conversation's microphone open. Had the sound been asked first, the
+    arrival would have waited (`no chat yet: the microphone in use`,
+    nothing written), been used up only by a look that happened to fall
+    while the robot was busy with a reply, and otherwise started
+    `JustChat` the moment the other conversation had ended, for somebody
+    who had just ended one. With the watch's own conversation a "stop"
+    while the person stays means quiet until they have been away
+    (2026-12-09); this is the same.
+  - It is asked for a run of `JustChat` that somebody else started as
+    well, where that one listens: its line is then this one. The line of
+    the lock (`'JustChat' is already running, started by somebody else`)
+    is what a typed `JustChat` of somebody else's gets.
+  - `watch.sh status`: `... started for them, but not now: 'Zero state
+    chat' is listening (process 1234), and the watch starts none beside
+    a conversation that listens.`
+  - What it does not do, and the owner was told:
+    - The other way round. With the watch's `JustChat` running, a
+      listening run of another instruction that somebody starts (or
+      autostart brings up) still starts: the request was for the watch
+      to hold back, and a second `JustChat` is all the lock refuses.
+    - The watch's sentences. Where the watch owes "I see nobody so I'll
+      stop listening" (it has ended a conversation of its own) it still
+      says it at the first look that finds the sound free, whoever
+      listens then. Not seen on the Pi's settings, where a conversation
+      takes the place of the greeting.
+    - The Hands-free box ticked or cleared while a run goes shows in
+      the record at its next write (after the next call, or the next
+      message heard), not at once. In between, the sound in use is what
+      the watch goes by, as it always did.
+  - For a session's checks: a conversation with Hands-free on, run in
+    the owner's own data folder, keeps the watch from starting the
+    owner's conversation while it runs, and uses up the arrival of
+    whoever comes into view meanwhile. Give such a check a data folder
+    of its own (`ROBOT_DATA_DIR`), which is another `runs` folder.
+  - Tests: 6 in `TheConversation` and 4 in `StartingAndEndingIt` here, 6
+    in `tests/test_handsfree.py` (`AConversationThatListensSaysSo`), 2
+    in `tests/test_agent.py` (the record at a run's first moment, and
+    none left by a run that cannot begin), 1 in `tests/test_costs.py`.
+    Two older tests that count a run's writes of its record have one
+    write more, the first.
+  - Tried on the Pi before it was pushed, in a scratch copy with a data
+    folder of its own, against the real `/proc` and the real boot id: a
+    record that says it listens, under the number of a program whose
+    command line names `robot.main`, was found (`{'instruction': 'ZZ
+    Listen', 'pid': 21752}`); the same record saying that it does not
+    listen, or carrying another start's boot id, was not; nor was it
+    once its program had been killed, nor a record under the number of
+    a program that is not the robot. The whole suite there: 2,502 tests
+    (4 skipped).
 - The watch ends the chat when the looks have seen nobody for 180
   seconds (60 with YOLOE since 2026-12-10, see "Every ten seconds";
   `END_CHAT_AFTER`; the time of the first such look is in

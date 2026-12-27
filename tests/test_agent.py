@@ -456,6 +456,36 @@ class RunRecords(LoopCase):
         self.assertIn("you> do the task", transcript)
         self.assertIn("robot> Done.", transcript)
 
+    def test_the_progress_record_is_there_from_the_runs_first_moment(self):
+        # Before any call has been paid for: the watch reads in it that a
+        # conversation listens, and a run's first reply is seconds away.
+        found = []
+
+        def answer(request):
+            found.extend(json.loads(path.read_text(encoding="utf-8"))
+                         for path in self.datadir.runs_dir.glob("agent_run_*.json"))
+            return reply(text_block("Done."))
+
+        made = self.make([answer], name="Morning check")
+        made.run()
+        self.assertEqual(len(found), 1)
+        record = found[0]
+        self.assertEqual((record["instruction"], record["calls"], record["total_cost"]),
+                         ("Morning check", 0, 0))
+        self.assertEqual(record["chat"], made.chat_stem)
+        self.assertIs(record["listening"], False)  # a single task, and nobody's microphone
+        self.assertEqual(list(self.datadir.runs_dir.glob("*.json")), [])
+
+    def test_a_run_that_cannot_begin_leaves_no_record_either(self):
+        def no_client():
+            raise RuntimeError("the API library could not be loaded")
+
+        made = self.make([], name="Morning check")
+        made.get_client = no_client
+        self.assertEqual(made.run(), "error")
+        self.assertEqual(list(self.datadir.runs_dir.glob("*.json")), [])
+        self.assertFalse(self.datadir.costlog_file.exists())
+
     def test_each_call_prints_its_cost_with_activity_on(self):
         made = self.make([reply(tool_use("echo", {}, "e")), reply(text_block("ok"))],
                          tools={"echo": self.recorder("echo")})
