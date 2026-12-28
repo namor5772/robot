@@ -1374,3 +1374,10 @@ Read from the Pi that morning, and from the code.
   turning to and fro between two pans, look after look (see "The
   watch", "The head follows", the point of that day). Read there too:
   the Pi's `.env` names a home of its own for the head, 20 degrees up.
+  Deployed at 08:15 (`b9e0535`): the checkout is clean, the picture's
+  ten tests pass in it, and pin 22 is a full disc there. A conversation
+  the watch had started was in progress and was left alone (its red
+  light was on at that moment, the green one out); nothing of the
+  program changed, so nothing needs a restart, and the Pi's whole suite
+  was not run. Nothing of the checks is left on the Pi: they were fed
+  over stdin and wrote no file.
