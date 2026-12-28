@@ -30,7 +30,7 @@ What it can do, in short:
   head its camera sits on, and tools with which it manages its own
   instructions, skills and memories.
 - **Hands-free.** It listens whenever it waits for you, answers aloud if told
-  to, and switches itself off at a spoken "bye" or "shut down".
+  to, and switches itself off at a spoken "bye", "shut down" or "power off".
 - **Memory.** An instruction with Memory on wakes up knowing what the robot
   remembers of earlier conversations.
 - **Starting by itself.** Switched on, the Pi can come up running an
@@ -87,7 +87,7 @@ bash ~/robot/scripts/chat.sh
 
 You get a `you>` prompt straight away. What you type first is the task, and
 after every reply you are asked for the next message. `quit`, `stop`, `exit`,
-`bye`, `shut down` or Ctrl-D end the chat, and so does Enter on an empty line, as in
+`bye`, `shut down`, `power off` or Ctrl-D end the chat, and so does Enter on an empty line, as in
 MyAgent: nothing sent means you are done. (When the robot has asked you a
 question, an empty line stops the run.) Ctrl-C stops the reply or command in
 progress and returns to the prompt.
@@ -102,8 +102,8 @@ Whenever the robot waits for you it then listens through its microphone.
 Speak, pause for a second and a half, and what you said is sent as your
 message, shown as `you> (heard) ...`. Typing still works at the same prompt.
 Say "bye" or "stop" on its own to end the conversation; the robot then says
-goodbye, and after "bye" or "shut down" it also switches the Pi off (see
-"Hands-free" further down). In the windowed
+goodbye, and after "bye", "shut down" or "power off" it also switches the
+Pi off (see "Hands-free" further down). In the windowed
 interface the same thing is the Hands-free box in the bottom row (Alt+H),
 which can be ticked and cleared at any time; the bottom line shows
 "Opening the microphone...", "Listening", "Hearing you..." and "Working out
@@ -318,7 +318,7 @@ The Pi needs no screen for any of this, and no keyboard: with none attached,
 the SSH command above is how you see the interface. It takes your terminal's
 size once you join.
 
-Saying "bye" (or "shut down") is different: it ends the conversation and
+Saying "bye" (or "shut down", or "power off") is different: it ends the conversation and
 switches the Pi off (see "Hands-free" under "Tools"). So with autostart on, the robot's day is:
 give it power, it comes up and listens, you talk, you say "bye", it switches
 itself off, and you can take its power away.
@@ -401,9 +401,9 @@ The conversation it starts:
   ended the conversation yourself, the watch says nothing, even while the
   robot is still saying goodbye or remembering the conversation: there is
   no listening left to stop.
-- A spoken "bye" or "shut down" ends it AND switches the Pi off, as in every
-  conversation that listens: the Pi then stays off until its power is taken away and
-  given back.
+- A spoken "bye", "shut down" or "power off" ends it AND switches the Pi off,
+  as in every conversation that listens: the Pi then stays off until its
+  power is taken away and given back.
 - A look that fails to make you out counts as your leaving. With no
   conversation running, the watch notes it without a word and starts a new
   conversation at the next look that sees you.
@@ -495,8 +495,9 @@ see "Turning the head"):
 - The look's line says what was done, in `journalctl -u robot-watch` and
   `watch.sh status`: `person, as before (YOLOE 0.87); the head turned to
   pan +18, tilt +0`.
-- After a spoken "bye" or "shut down" it follows nobody: the conversation
-  has taken the head to its home for the power-off (see "Hands-free"), and
+- After a spoken "bye", "shut down" or "power off" it follows nobody: the
+  conversation has taken the head to its home for the power-off (see
+  "Hands-free"), and
   a look's line then ends `the head stays: it is at rest before a
   power-off`.
 - A line `ROBOT_WATCH_FOLLOW=no` in `~/robot/.env` leaves the head alone.
@@ -849,18 +850,19 @@ anything:
 - **Convo off**: the run does its task and ends. It can still ask you
   something through its `user_prompt` tool.
 - **Convo on**: after every reply it waits for your next message. `quit`,
-  `stop`, `exit`, `bye` or `shut down` on its own, or an empty reply, ends it.
+  `stop`, `exit`, `bye`, `shut down` or `power off` on its own, or an empty
+  reply, ends it.
 
 ### Stopping and ending
 
 - Ctrl-C in the chat, or STOP (F3) in the interface, stops the reply or the
   command in progress. In the interface, STOP while the robot waits for your
   message ends the run.
-- An end word (`quit`, `stop`, `exit`, `bye`, `shut down`) or an empty reply
-  ends a conversation. An empty reply to a question the robot asked stops the
-  run.
-- A SPOKEN "bye" or "shut down" in a hands-free run ends the conversation and
-  powers the Pi off. Typed, either only ends the run.
+- An end word (`quit`, `stop`, `exit`, `bye`, `shut down`, `power off`) or an
+  empty reply ends a conversation. An empty reply to a question the robot
+  asked stops the run.
+- A SPOKEN "bye", "shut down" or "power off" in a hands-free run ends the
+  conversation and powers the Pi off. Typed, each only ends the run.
 - Stopping a run that is waiting for a child stops the child as well.
 - Quit (F10) in the interface asks first when a run is going, then stops it
   and waits until its cost is logged and its chat saved.
@@ -1769,7 +1771,7 @@ speaking, so it does not hear itself.
     Hands-free box was ticked after it started do not use it.
   - `ROBOT_BUSY_LIGHT_PIN` names another GPIO, or `none`. The LED is on
     the header's pin 22 since 2026-12-29: "Setup on the Pi" has the wiring.
-- "Bye", "stop", "quit", "exit" or "shut down" said alone ends a
+- "Bye", "stop", "quit", "exit", "shut down" or "power off" said alone ends a
   conversation, as when typed. When it was said, the robot first says goodbye out loud, in words it
   chooses itself: it is asked, with one more call to the model, to say that
   it is ending the conversation now, and goodbye till you meet again. So the
@@ -1777,10 +1779,12 @@ speaking, so it does not hear itself.
   If that call fails, or the reply is not a plain sentence, it says the fixed
   "I am ending this conversation now. Goodbye, till we meet again." A typed
   end word ends the conversation without a goodbye.
-- **A spoken "bye" or "shut down" also powers the Pi off.** Only those, and
-  only when said, not typed. "Shut down" counts however the speech-to-text
-  writes it ("Shut down.", "Shutdown!"), but not inside a sentence ("shut
-  down the music" is an ordinary message). Its goodbye is its own: the robot is asked to say
+- **A spoken "bye", "shut down" or "power off" also powers the Pi off.** Only
+  those three ("power off" since 2026-12-29), and
+  only when said, not typed. "Shut down" and "power off" count however the
+  speech-to-text writes them ("Shut down.", "Shutdown!", "Power off",
+  "Power-off."), but not inside a sentence ("shut down the music" and "power
+  off the lights" are ordinary messages). Its goodbye is its own: the robot is asked to say
   that it is powering itself off now, and goodbye till you meet again (the
   fixed sentence behind it is "I am powering myself off now. Goodbye, till
   we meet again."). It is told that its reply must have the words
@@ -1791,7 +1795,8 @@ speaking, so it does not hear itself.
   its place: you always hear that the Pi is going off, and not only that
   the conversation is over. The screen and the chat's record then get the
   line "The program is about to power the Pi off: you said bye." (or "shut
-  down"), so a saved chat shows that the Pi was powered off after it, and
+  down", or "power off"), so a saved chat shows that the Pi was powered off
+  after it, and
   the robot's memory, which is written from that record, does not take the
   goodbye for a slip. Then, once the run's cost is logged and its
   chat saved, the Pi runs `sudo poweroff`, without asking. The chat's
@@ -1799,13 +1804,15 @@ speaking, so it does not hear itself.
   command fail, "warning: The Pi could not be powered off: ..." stands
   under it with the reason, on the screen and in the record. To use it again, take its
   power away and give it back; with autostart on it then comes up running
-  and listening. "Stop", "quit" and "exit", spoken or typed, a typed "bye"
-  or "shut down", STOP, Quit and an empty message all leave the Pi on. So do
-  the two spoken in an interface that was started with `--no-power-off`:
+  and listening. "Stop", "quit" and "exit", spoken or typed, a typed "bye",
+  "shut down" or "power off", STOP, Quit and an empty message all leave the
+  Pi on. So do
+  the three spoken in an interface that was started with `--no-power-off`:
   there they end the conversation and nothing more. The conversation the
   watch starts is not started that way, so they switch the Pi off there too.
 - **Before that goodbye the head turns to its home, and stays there.** As
-  soon as a "bye" or "shut down" that powers the Pi off has been heard, the
+  soon as a "bye", "shut down" or "power off" that powers the Pi off has
+  been heard, the
   head goes to where it waits when nobody is in view (`ROBOT_HEAD_HOME`, see
   "Turning the head"), and from then on the watch's looks leave it alone: it
   does not turn to you again while the robot says goodbye, remembers the
@@ -1813,7 +1820,7 @@ speaking, so it does not hear itself.
   it. Right before the power goes the program takes the head there once
   more, in case something turned it meanwhile. So the Pi is off with the
   head at its home, which is also where the head is known to stand when the
-  Pi next starts. "Stop", "quit" and "exit", a typed "bye" or "shut down",
+  Pi next starts. "Stop", "quit" and "exit", one of the three typed,
   and an interface started with `--no-power-off` leave the head as it is,
   following you. Should the power-off not come after all (its command
   failed), the watch turns the head again two minutes later.
@@ -1925,8 +1932,8 @@ do. The top row of the interface then says `memory`, or `memory: NAME`.
   The remembering takes about 5 seconds. It costs half a cent while the
   memory is small and about 4 cents with a memory of 6,000 words, because
   the whole memory is sent each time; the cost is on the run's line in the
-  cost log. After a spoken "bye" or "shut down" the Pi powers off only when
-  this is done.
+  cost log. After a spoken "bye", "shut down" or "power off" the Pi powers
+  off only when this is done.
 - **Cut off.** If the power goes or the program is closed before that, nothing
   is lost: the next run with Memory on does the remembering first
   (`Remembering an earlier conversation first...`), from the record on disk.
@@ -2170,7 +2177,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_HEAD_BUS`, `ROBOT_HEAD_ADDRESS` | The I2C bus the head's servo board is on, in place of 1 (`none` for no head), and the board's address, in place of 0x40. In `.env`. |
 | `ROBOT_HEAD_HOME` | The head's home: where the watch takes it back to once nobody is in view, and where `head.sh home` sends it. Pan and tilt in degrees, as `0,15`; without the line it is `0,25`, straight ahead and 25 degrees up. An angle past a servo's limit is held to the limit. In `.env`, which every look reads. |
 | `ROBOT_HEAD_REST_FILE` | The file that says the head was taken home before a power-off and is to be left there, in place of `robot-head-at-rest` in `/tmp`; `none` for no such file. It counts for two minutes, and is gone with the power. |
-| `ROBOT_POWEROFF_COMMAND` | What is run in place of `sudo poweroff` after a spoken "bye" or "shut down": set it to something harmless to try that out without the Pi going off. |
+| `ROBOT_POWEROFF_COMMAND` | What is run in place of `sudo poweroff` after a spoken "bye", "shut down" or "power off": set it to something harmless to try that out without the Pi going off. |
 | `ROBOT_WATCH_SIZE` | The size of the watch's photo, as `1280x720`, in place of 640 x 360. In `.env`, which every look reads. A larger one helps the API's looks only: YOLOE scales every photo to 640 x 360. |
 | `ROBOT_WATCH_TURNS` | `yes`: the watch asks a listening robot to close the microphone for each photo; `no`: it never does. Not set: it does on a board whose USB cannot do both at once (a Pi 3 or a Zero without `dwc_otg.fiq_fsm_mask=0x3` on its boot line). In `.env`. |
 | `ROBOT_CAMERA_TURN_FILE` | The file through which the watch asks for the camera, in place of `robot-camera-wanted` in the temp folder; `none` for no turns. |
@@ -2361,7 +2368,7 @@ cd ~/robot && .venv/bin/python -m unittest discover -s tests -t .
 address. That address comes from the router, so it changes when the Pi moves
 to another network, and each PC's alias has to be put right separately. If
 `ssh pi` times out, the address has changed (or the Pi is off, as after a
-spoken "bye" or "shut down"). `ssh pi-local` reaches the same Pi by its name, `robot.local`,
+spoken "bye", "shut down" or "power off"). `ssh pi-local` reaches the same Pi by its name, `robot.local`,
 from PowerShell; `hostname -I` there prints the address to put under `Host
 pi`. See `CLAUDE.md` ("Reaching the Pi").
 

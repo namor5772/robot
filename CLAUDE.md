@@ -226,7 +226,8 @@ program lists, unless the `.env` names one (on the Pi,
   update `HostName` under `Host pi` in that PC's `~/.ssh/config`. The
   addresses are not written down in the repo.
 - When `ssh pi` times out AND `pi-local` says "Could not resolve hostname"
-  twice over, the Pi is off (a spoken "bye" or "shut down" does that) or
+  twice over, the Pi is off (a spoken "bye", "shut down" or "power off"
+  does that) or
   on a network the PC is not on. Nothing a session does brings it back:
   say so, finish what needs no Pi, and name what is still owed there.
 
@@ -404,12 +405,12 @@ The details, and what happened behind these rules, are in
   pulses do it. The head is measured through its own webcam with
   `scripts/head_measure.py` (see "The measuring program"): of its
   commands `burst`, `hold`, `step`, `walk`, `to` and `tour` move a servo.
-- A conversation ended by a SPOKEN "bye" or "shut down" powers the Pi
-  off, and a Pi that is off stays off until somebody takes its power away
-  and gives it back: `ssh pi` then times out, and so does a deploy, and
-  what was pushed meanwhile reaches the Pi with the next deploy after it
-  is back. So a check on the Pi in which anything says "bye" or "shut
-  down" to a hands-free run (the speakers included) exports
+- A conversation ended by a SPOKEN "bye", "shut down" or "power off"
+  powers the Pi off, and a Pi that is off stays off until somebody takes
+  its power away and gives it back: `ssh pi` then times out, and so does a
+  deploy, and what was pushed meanwhile reaches the Pi with the next
+  deploy after it is back. So a check on the Pi in which anything says one
+  of the three to a hands-free run (the speakers included) exports
   `ROBOT_POWEROFF_COMMAND` with a harmless command BEFORE it starts the
   program or its tmux server, for example `touch /tmp/zz-poweroff-asked`.
   The real `sudo poweroff` is not for a session to try.
@@ -491,9 +492,10 @@ topic's file.
   add any unasked.
 - An empty reply is an answer everywhere: it ends a conversation. Do not
   bring back the skipping of empty lines unasked.
-- A conversation ended by a SPOKEN "bye" or "shut down", and only those,
-  powers the Pi off, with no question asked, at the owner's request (see
-  "Hands-free"). Hands-free hears whoever speaks. The one exception, also
+- A conversation ended by a SPOKEN "bye", "shut down" or "power off"
+  (`agent.POWER_OFF_WORDS`), and only those, powers the Pi off, with no
+  question asked, at the owner's request (see "Hands-free"). Hands-free
+  hears whoever speaks. The one exception, also
   the owner's: an interface started with `--no-power-off`. The watch does
   not start its conversation that way, at the owner's word: a spoken
   "bye" there powers the Pi off too. Before its goodbye the head goes to

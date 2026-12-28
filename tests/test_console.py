@@ -33,6 +33,26 @@ class EndWords(unittest.TestCase):
                      "shut. down.", "Shut down, please."):
             self.assertIsNone(convo_end_word(text), text)
 
+    def test_power_off_is_one_end_word_however_it_is_written(self):
+        # The owner's third phrase for it (2026-12-29). The speech service
+        # wrote every way of saying it as "Power off", with no full stop.
+        for text in ("power off", "Power off", "Power off.", "POWER OFF!", "  power   off  ",
+                     "Poweroff.", "poweroff", "Power-off!"):
+            self.assertEqual(convo_end_word(text), "power off", text)
+
+    def test_power_off_inside_a_sentence_is_an_ordinary_reply(self):
+        # The last two are as the speech service wrote them.
+        for text in ("power off the lights", "Please power off.", "power", "off",
+                     "power. off.", "Power off, please.", "Power off the lights.",
+                     "power of", "powered off", "power on"):
+            self.assertIsNone(convo_end_word(text), text)
+
+    def test_the_end_words_are_these_six(self):
+        from robot import console
+
+        self.assertEqual(console.CONVO_END_WORDS,
+                         ("quit", "exit", "stop", "bye", "shut down", "power off"))
+
 
 class Output(unittest.TestCase):
     def test_each_stretch_of_reply_text_gets_one_label(self):

@@ -1020,9 +1020,10 @@ class TheBusyLight(LoopCase):
 
 
 class TheHeadBeforeAPowerOff(LoopCase):
-    """A spoken "bye" or "shut down" takes the head to its home before the
-    goodbye, and has it stay there until the Pi is off (the owner's word,
-    2026-12-29). No servo is moved: robot.head's two functions are stand-ins."""
+    """A spoken "bye", "shut down" or "power off" takes the head to its home
+    before the goodbye, and has it stay there until the Pi is off (the owner's
+    word, 2026-12-29). No servo is moved: robot.head's two functions are
+    stand-ins."""
 
     GOODBYE = "Powering off now. Goodbye."
     AT_HOME = ("  The head is at its home (pan 0, tilt 20 up) and stays there: the Pi is "
@@ -1074,7 +1075,8 @@ class TheHeadBeforeAPowerOff(LoopCase):
 
     def test_a_spoken_bye_takes_it_home_before_the_goodbye_and_once_more_before_the_power_goes(
             self):
-        for word, plain in (("Bye.", "bye"), ("Shut down!", "shut down")):
+        for word, plain in (("Bye.", "bye"), ("Shut down!", "shut down"),
+                            ("Power off", "power off")):
             with self.subTest(word=word):
                 self.events.clear()
                 self.end_with([word], spoken=(word,))
@@ -1114,10 +1116,13 @@ class TheHeadBeforeAPowerOff(LoopCase):
 
     def test_so_does_a_conversation_that_may_not_power_the_pi_off(self):
         # An interface started with --no-power-off: the word only ends it.
-        shown = self.end_with(["Bye."], spoken=("Bye.",), may_power_off=False)
-        self.assertEqual(self.events, [("say", "Hi."), ("say", self.GOODBYE)])
-        self.assertFalse(self.made.power_off)
-        self.assertNotIn("The head", shown)
+        for word in ("Bye.", "Shut down.", "Power off"):
+            with self.subTest(word=word):
+                self.events.clear()
+                shown = self.end_with([word], spoken=(word,), may_power_off=False)
+                self.assertEqual(self.events, [("say", "Hi."), ("say", self.GOODBYE)])
+                self.assertFalse(self.made.power_off)
+                self.assertNotIn("The head", shown)
 
     def test_without_a_head_nothing_is_moved_and_nothing_is_said_of_one(self):
         self.there = False
@@ -1405,7 +1410,7 @@ class TheGoodbye(LoopCase):
     def test_a_goodbye_before_a_power_off_that_leaves_it_out_gets_the_owners_sentence(self):
         # The person must hear that the Pi is going off, not only that the
         # conversation is over (the owner's word, 2026-12-28).
-        for word in ("Bye.", "Shut down."):
+        for word in ("Bye.", "Shut down.", "Power off"):
             with self.subTest(word=word):
                 shown = self.end_with([word], spoken=(word,))
                 self.said.assert_called_once_with(f"{self.OWN} {self.ADDED}")
@@ -1512,6 +1517,20 @@ class TheGoodbye(LoopCase):
                 self.assertTrue(self.made.power_off)
                 self.assertEqual(self.made.power_off_word, "shut down")
 
+    def test_so_is_a_spoken_power_off(self):
+        # The third phrase (the owner's word, 2026-12-29), as the speech
+        # service writes it and as it might.
+        for word in ("Power off", "Power off.", "Poweroff!"):
+            with self.subTest(word=word):
+                self.end_with([word], spoken=(word,), goodbye=reply(text_block(self.OWN_OFF)))
+                self.said.assert_called_once_with(self.OWN_OFF)
+                asked = self.asked()
+                self.assertEqual(
+                    asked, agent_module.FAREWELL_REQUEST_POWER_OFF.format(word="power off"))
+                self.assertIn('has just said "power off" out loud', asked)
+                self.assertTrue(self.made.power_off)
+                self.assertEqual(self.made.power_off_word, "power off")
+
     def test_the_call_for_the_goodbye_is_sent_and_counted_like_any_other(self):
         self.end_with(["Stop."], spoken=("Stop.",))
         first, second = self.client.requests
@@ -1554,6 +1573,25 @@ class TheGoodbye(LoopCase):
         self.assertEqual(said(self.client.requests[1]["messages"][-1]),
                          agent_module.FAREWELL_REQUEST.format(word="bye"))
         self.assertIn("Conversation ended.", console.out.getvalue())
+
+    def test_nor_do_the_other_two_phrases_power_it_off_there(self):
+        for word, plain in (("Shut down.", "shut down"), ("Power off", "power off")):
+            with self.subTest(word=word):
+                console = HeardConsole([word])
+                console.spoken = (word,)
+                made = self.make([reply(text_block("Hi.")), reply(text_block(self.OWN))],
+                                 console=console, conversational=True)
+                made.may_power_off = False
+                with mock.patch.object(speaking, "available", return_value=True), \
+                        mock.patch.object(speaking, "say") as spoken, \
+                        mock.patch.object(agent_module.power, "power_off") as off:
+                    self.assertEqual(made.run(), "completed")
+                off.assert_not_called()
+                self.assertFalse(made.power_off)
+                self.assertEqual(made.power_off_word, "")
+                spoken.assert_called_once_with(self.OWN)
+                self.assertEqual(said(self.client.requests[1]["messages"][-1]),
+                                 agent_module.FAREWELL_REQUEST.format(word=plain))
 
     def test_a_call_that_fails_gets_the_fixed_sentence_and_a_warning(self):
         shown = self.fixed_instead(RuntimeError("no network"))

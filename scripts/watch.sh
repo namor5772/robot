@@ -5,7 +5,7 @@
 # has been seen for a minute (three with the API) it ends that conversation
 # and says "I see nobody so I'll stop listening"; somebody who ended the
 # conversation themselves hears nothing when they leave. In the conversation
-# a spoken "bye" or "shut down" powers the Pi off.
+# a spoken "bye", "shut down" or "power off" powers the Pi off.
 #
 #   bash ~/robot/scripts/watch.sh on       from now on, and after every restart
 #   bash ~/robot/scripts/watch.sh off      not any more

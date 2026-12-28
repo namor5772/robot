@@ -1,9 +1,10 @@
 """Switching the Pi off, when the person has said goodbye to it.
 
 A conversation that is ended by the spoken word "bye", or the spoken words
-"shut down" (see robot.handsfree and agent.POWER_OFF_WORDS), ends with the Pi
-powering itself off: no question is asked first, at the owner's word. Typed,
-the words do not do it, and neither do the other end words, spoken or typed.
+"shut down" or "power off" (see robot.handsfree and agent.POWER_OFF_WORDS),
+ends with the Pi powering itself off: no question is asked first, at the
+owner's word. Typed, the words do not do it, and neither do the other end
+words, spoken or typed.
 The run is over by then, its cost logged and its chat saved, and the system's
 own shutdown does the rest in order: it stops what is running, writes what is
 unwritten and unmounts the card.

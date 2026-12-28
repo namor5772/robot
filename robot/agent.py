@@ -89,10 +89,10 @@ def says_power_off(words: str) -> bool:
     return power_off_said(words) == SAID
 
 # The end words that, when they are spoken, also switch the Pi off after the
-# conversation has ended: "bye" since 2026-11-25 and "shut down" since
-# 2026-12-10, both at the owner's word. The other end words only end the
-# conversation.
-POWER_OFF_WORDS = ("bye", "shut down")
+# conversation has ended: "bye" since 2026-11-25, "shut down" since
+# 2026-12-10 and "power off" since 2026-12-29, each at the owner's word. The
+# other end words only end the conversation.
+POWER_OFF_WORDS = ("bye", "shut down", "power off")
 
 # What the chat's record says before a power-off, at the owner's word
 # (2026-12-28). The program's own line for it (robot.power) comes when the run
@@ -245,9 +245,9 @@ class Agent:
         self.heard_at = ""
         self._transcript = None
         self._stop_run = False  # set when a reply to user_prompt ends the run
-        # Set when the person ended the conversation by saying "bye" or "shut
-        # down" out loud: the Pi is then powered off once the run has been
-        # wound down. The word is kept for the line that says so.
+        # Set when the person ended the conversation by saying "bye", "shut
+        # down" or "power off" out loud: the Pi is then powered off once the
+        # run has been wound down. The word is kept for the line that says so.
         self.power_off = False
         self.power_off_word = ""
         # False for a conversation that must never do that (an interface

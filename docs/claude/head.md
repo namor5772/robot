@@ -1557,9 +1557,10 @@ program over the plan's first suggestion, a skill with `i2cset`.
   tilt +20 deg when I say the "bye" or "power off"? commands are given
   (and also not keep following me), and of course before the Pi loses
   power?"
-  - How it was read. The spoken words that power the Pi off are "bye"
-    and "shut down" (`agent.POWER_OFF_WORDS`); "power off" is no word of
-    the program's, and none was added: the owner was told. The base
+  - How it was read. The spoken words that power the Pi off were "bye"
+    and "shut down" (`agent.POWER_OFF_WORDS`); "power off" was no word of
+    the program's, and none was added with this: the owner was told, and
+    had it made the third later that morning (see "Hands-free"). The base
     position is the head's home, which the Pi's `.env` names as `0,20`
     (see "The watch", "The head follows"): the head goes to
     `home_asked()`, whatever that is then, and the program's own
@@ -1611,7 +1612,8 @@ program over the plan's first suggestion, a skill with `i2cset`.
     power-off` for a look that would have turned the head, to a person
     or back to its home, and asks no robot for its microphone (see "The
     watch", "The head follows").
-  - Only before a power-off: a spoken "bye" or "shut down" where the Pi
+  - Only before a power-off: a spoken "bye" or "shut down" (and "power
+    off", since later that day) where the Pi
     may be powered off. A spoken "stop", "quit" or "exit", a typed end
     word and an interface started with `--no-power-off` leave the head
     following.
@@ -1624,8 +1626,8 @@ program over the plan's first suggestion, a skill with `i2cset`.
     record gets a line at all.
   - Not done: a line in `head.sh check` or `watch.sh status` that says
     the head is at rest (a look's line does); ending the rest when the
-    power-off command fails (it ends by itself); a third spoken word.
-    By hand the rest is ended with `rm /tmp/robot-head-at-rest`.
+    power-off command fails (it ends by itself). By hand the rest is
+    ended with `rm /tmp/robot-head-at-rest`.
   - Not known: whether the servos are still held once the Pi has halted
     (the chip keeps sending its last pulses for as long as it has its
     3.3 V, and the servos have the bench supply's 5 V either way).

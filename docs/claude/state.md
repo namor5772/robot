@@ -1413,3 +1413,23 @@ Read from the Pi that morning, and from the code.
   hand had put it, 12 degrees off; with the rest ended, the next looks
   took it home and then turned it to a person. Not tried, and not a
   session's to try: a real spoken "bye" with the real power-off.
+- 2026-12-29, towards 11, on the desktop: "power off" is the third
+  phrase that powers the Pi off. The owner, told that it was no word of
+  the program's: "add "power off" as a third power-off phrase". It is a
+  sixth end word (`console.CONVO_END_WORDS`) and the third of
+  `agent.POWER_OFF_WORDS`: spoken, it gets the goodbye of a power-off,
+  the head taken home and the Pi powered off, as "bye" and "shut down"
+  do; typed, it ends the conversation and no more. What the speech
+  service writes was asked first, into memory alone: every way of
+  saying it came back as "Power off", and "Power off, please." as a
+  sentence. No word of a prompt changed. The whole of it is in
+  "Hands-free", the point of that day under the goodbye. 2,609 tests on
+  the desktop (193 skipped), 738 of the changed parts in a scratch copy
+  on the Pi 4; ten faults put in on purpose, of which one was noticed
+  only after two tests had been made to say all three phrases. Tried
+  from that copy without sound, on a copy of the owner's `JustChat`:
+  three of three goodbyes said that the Pi was powering off, and the
+  record reads "you said power off". $0.0060 at Anthropic and $0.0015
+  at xAI. The robot's own memory names two words for the program's
+  power-off and tells it, for "power off", to get a "yes" and then run
+  `sudo poweroff` itself: it was left as it is, and the owner was told.

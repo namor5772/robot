@@ -24,18 +24,22 @@ ASK_LABEL = "robot asks> "
 INTERRUPTED = object()
 
 # A reply that is exactly one of these words ends a conversation.
-CONVO_END_WORDS = ("quit", "exit", "stop", "bye", "shut down")
+CONVO_END_WORDS = ("quit", "exit", "stop", "bye", "shut down", "power off")
 _END_PUNCTUATION = ".!?…,;:"
 # Other spellings of an end word. Speech-to-text writes "shut down" as one
-# word as often as two, and the person said the same thing either way.
-_END_WORD_SPELLINGS = {"shutdown": "shut down", "shut-down": "shut down"}
+# word as often as two, and the person said the same thing either way. It
+# wrote every "power off" it was given as two words (2026-12-29); the other
+# two spellings are taken as well, for a service that writes it otherwise.
+_END_WORD_SPELLINGS = {"shutdown": "shut down", "shut-down": "shut down",
+                       "poweroff": "power off", "power-off": "power off"}
 
 
 def convo_end_word(text):
     """The end word a reply consists of, or None.
 
     Case, closing punctuation and the spaces between words are ignored:
-    "Stop." and "Shut down!" count, "stop the motor" is an ordinary reply.
+    "Stop.", "Shut down!" and "Power off" count, "stop the motor" and "power
+    off the lights" are ordinary replies.
     """
     word = " ".join((text or "").strip().rstrip(_END_PUNCTUATION).split()).lower()
     word = _END_WORD_SPELLINGS.get(word, word)

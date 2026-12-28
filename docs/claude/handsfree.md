@@ -627,8 +627,94 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
       does once the word is heard. The second comes after the light has
       been put out, right before the power: 0.3 s in which nothing
       moves, unless a look had turned the head again meanwhile.
-    - "Power off" is not a word that ends a conversation: the two that
-      power the Pi off are "bye" and "shut down", as before.
+    - "Power off" was not a word that ends a conversation then: the two
+      that powered the Pi off were "bye" and "shut down". The owner had
+      it made the third the same morning: the next point.
+  - Since 2026-12-29 "power off" does the same as "bye" and "shut down",
+    at the owner's word ("add "power off" as a third power-off phrase"),
+    after they had named it with a question mark in the request for the
+    head and been told that it was no word of the program's.
+    - `agent.POWER_OFF_WORDS` is ("bye", "shut down", "power off"), and
+      "power off" is a sixth end word (`console.CONVO_END_WORDS`): typed,
+      it ends a conversation and nothing more, as the other two do.
+      `convo_end_word` takes "poweroff" and "power-off" for it
+      (`_END_WORD_SPELLINGS`); "power off the lights" and "Power off,
+      please." stay ordinary messages, as does "power of".
+    - Everything that hangs on the two hangs on the three, with no line
+      changed for it: the request for the goodbye names the words ('has
+      just said "power off" out loud'), the sentence the program adds or
+      puts in its place, the head taken home, the line in the record
+      ("The program is about to power the Pi off: you said power off.")
+      and the program's last line. No word of a prompt changed: the
+      request takes the word as it takes the other two.
+    - What the speech service writes, tried on the Pi first, into memory
+      alone (no sound played, no microphone; $0.0015 at xAI): xAI's voice
+      said "Power off.", "Power off!", "power off", "Poweroff." and
+      "Power-off.", and xAI's speech-to-text wrote each of them "Power
+      off", with no full stop. "Power off, please." and "Power off the
+      lights." came back as they were said. The owner's own voice was
+      not tried.
+    - The interface's Help names the three (its paragraph on Hands-free
+      was reworded to keep its four lines: a test pages through that
+      text and looks for a heading where it used to be), and so do
+      `--no-power-off`'s help and the README.
+    - The robot's own `JustChat` memory, read that morning by a search
+      for the words (one line, its paragraph "Ending and power"): 'A
+      spoken "bye" or "shut down" makes the program power the Pi off
+      right after my goodbye ...', and at its end 'If someone says
+      "power off", get a clear "yes" before sudo poweroff. I don't run
+      shutdown commands unasked.' So until this day a spoken "power
+      off" was a message to the robot, which by that sentence asks and
+      then powers the Pi off itself, with its shell: outside the
+      program's way, with no winding down of the run and no goodbye of
+      the program's. A bare "power off" no longer reaches the model. A
+      sentence with the words in it ("Power off, please.")
+      still does, and the memory still tells the robot to ask and then
+      run the command itself. The memory is the owner's and was NOT
+      changed: the request for the goodbye and the line in the record
+      tell the robot what happens each time, whatever it remembers (the
+      three goodbyes of the trial below were made with a copy of this
+      memory). The owner was told of the sentence.
+    - Tests: eight more. Three in `EndWords` (`tests/test_console.py`:
+      however it is written; not inside a sentence, with what the
+      speech service wrote; the six end words), three in
+      `AfterASpokenGoodbye` (`tests/test_power.py`: it powers the Pi
+      off as the two do; inside a sentence it is answered as a message;
+      the last line names it), two in `TheGoodbye`
+      (`tests/test_handsfree.py`: the request names it; in a
+      conversation that may not power the Pi off, "shut down" and
+      "power off" only end it, as "bye" does). And the phrase stands
+      beside the other two in six tests more (a typed one, a reply cut
+      off before it, the sentence added to a goodbye that leaves the
+      power-off out, the note in the record, the head taken home, and
+      the head left alone where the Pi stays on).
+    - Ten faults put in on purpose, one at a time. Nine were noticed at
+      once. The tenth was not: "power off" powering the Pi off in a
+      conversation that may not (`--no-power-off`). The tests of that
+      said "bye" and nothing else; one was added and one made to say
+      all three, and the fault is noticed. 2,609 tests on the desktop
+      (193 skipped).
+      On the Pi 4 the 738 tests of the files this touches pass in a
+      scratch copy (1 skipped); the whole suite was not run there, a
+      conversation of the owner's being in progress.
+    - Tried on the Pi from that copy, without sound, as the checks of
+      2026-12-28 were (the point "How the checks were made" above): a
+      data folder of its own with copies of the owner's instructions,
+      skills, system prompts and the `JustChat` memory, the messages
+      handed over as heard, the memory's two steps doing nothing, a
+      command that writes the time down for the power-off, and no
+      calibration of the head, so nothing moved. Three conversations on
+      `JustChat` as it is (Haiku), each one ordinary message and then
+      "Power off" (once "Power off."): three of three goodbyes said it
+      in the robot's own words ("... I'm powering off, and I'll see you
+      next time.", "Right then, I'm powering off now, so goodbye till
+      we meet again ...", "I'm powering off now ..."), the record had
+      "The program is about to power the Pi off: you said power off."
+      and "Powering the Pi off now: you said power off.", and the
+      stand-in was run once each time. $0.0060 in all, in the check's
+      own cost log, which went with its folder.
+    - Not tried: the phrase through the real microphone, in the
+      owner's voice or anybody's.
   - Tried on the Pi with a stand-in for the command (`date +%T.%N >
     /tmp/zz-poweroff-asked`, exported before the check's tmux server
     started; `tmux show-environment -g` confirmed it): a paid hands-free

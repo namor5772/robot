@@ -29,8 +29,9 @@ the API's looks, END_CHAT_AFTER), and nobody heard either: a person whom
 the conversation has heard speak within that time is there, whatever the
 camera saw. One at a time: it starts none while a run of that instruction is
 under way, its own or one that somebody else started (robot/single.py), and
-none beside any other conversation that listens (listening_now). A
-spoken "bye" or "shut down" in it powers the Pi off, as in any conversation.
+none beside any other conversation that listens (listening_now). A spoken
+"bye", "shut down" or "power off" in it powers the Pi off, as in any
+conversation.
 The photos of the looks that missed somebody while a conversation ran are
 kept beside the photo (KEPT_FOLDER), so that a miss can be looked at
 afterwards.
@@ -45,9 +46,9 @@ to the middle of the photo (ROBOT_WATCH_AIM=middle: the middle of them), and
 when nobody has been seen for as long as ends a conversation it goes back to
 its home: straight ahead and 25 degrees up, unless ROBOT_HEAD_HOME names
 another place (robot/head.py). ROBOT_WATCH_FOLLOW=no leaves the head alone.
-So does a spoken "bye" or "shut down": the conversation takes the head home
-before the Pi is powered off, and the looks that are still made until then
-leave it there (head.at_rest).
+So does a spoken word that powers the Pi off: the conversation takes the head
+home first, and the looks that are still made until the power is gone leave
+it there (head.at_rest).
 """
 
 import argparse
@@ -624,8 +625,8 @@ def follow(answer: str, seen: str, gone_for: float, *, turn=None) -> str:
     next look.
 
     A head that is at rest is left where it is: a conversation that was
-    ended with a spoken "bye" or "shut down" has taken it home, and the Pi
-    is about to be powered off (head.rest)."""
+    ended with a spoken word that powers the Pi off has taken it home, and
+    the Pi is about to go off (head.rest)."""
     try:
         if not following() or detector() != YOLOE:
             return ""
@@ -806,8 +807,8 @@ def _system_lang() -> str:
 
 def start_chat(name: str, now=None) -> str:
     """Start the conversation: a headless interface of its own that listens.
-    A spoken "bye" or "shut down" in it powers the Pi off, as in any
-    conversation that listens (the owner's word; at first this one was
+    A spoken "bye", "shut down" or "power off" in it powers the Pi off, as in
+    any conversation that listens (the owner's word; at first this one was
     started with --no-power-off). Returns what to say of it in the look's
     line. The interface's name has the time in it: ui.sh refuses a name
     that is in use, and this one nobody has used before."""

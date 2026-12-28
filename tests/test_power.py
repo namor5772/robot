@@ -114,6 +114,17 @@ class AfterASpokenGoodbye(LoopCase):
                 self.assertEqual(self.status, "completed")
                 self.assertEqual(self.order, ["goodbye", "run wound down", "power off"])
 
+    def test_so_does_a_spoken_power_off(self):
+        # The third phrase, at the owner's word (2026-12-29). "Power off" is
+        # how the speech service wrote it, however it was said.
+        for word in ("Power off", "Power off.", "power off", "POWEROFF!", "Power-off"):
+            with self.subTest(word=word):
+                off = self.end_with([word], spoken=(word,))
+                off.assert_called_once()
+                self.assertEqual(off.call_args.args[1], "power off")
+                self.assertEqual(self.status, "completed")
+                self.assertEqual(self.order, ["goodbye", "run wound down", "power off"])
+
     def cut_off(self):
         """The robot's reply before the word, cut off at the output limit."""
         return reply(text_block("Hi, and"), stop_reason="max_tokens")
@@ -121,7 +132,8 @@ class AfterASpokenGoodbye(LoopCase):
     def test_a_reply_cut_off_before_the_word_does_not_keep_the_pi_on(self):
         # The owner's word, 2026-12-28. Until then such a run ended as an
         # error and the Pi stayed on, after a goodbye that said it was going off.
-        for word, said in (("Bye.", "bye"), ("Shut down.", "shut down")):
+        for word, said in (("Bye.", "bye"), ("Shut down.", "shut down"),
+                           ("Power off", "power off")):
             with self.subTest(word=word):
                 off = self.end_with([word], spoken=(word,),
                                     script=[self.cut_off(), reply(text_block("So long!"))])
@@ -147,7 +159,7 @@ class AfterASpokenGoodbye(LoopCase):
                 self.assertEqual(self.status, "error")
 
     def test_the_other_end_words_spoken_end_the_conversation_and_leave_the_pi_on(self):
-        self.assertEqual(agent_module.POWER_OFF_WORDS, ("bye", "shut down"))
+        self.assertEqual(agent_module.POWER_OFF_WORDS, ("bye", "shut down", "power off"))
         for word in ("Stop.", "quit", "Exit!"):
             with self.subTest(word=word):
                 off = self.end_with([word], spoken=(word,))
@@ -155,16 +167,29 @@ class AfterASpokenGoodbye(LoopCase):
                 self.assertEqual(self.order, ["goodbye", "run wound down"])
 
     def test_a_typed_end_word_leaves_the_pi_on(self):
-        for word in ("bye", "stop", "shut down"):
+        for word in ("bye", "stop", "shut down", "power off", "Power off."):
             with self.subTest(word=word):
                 self.end_with([word], spoken=()).assert_not_called()
                 self.assertEqual(self.status, "completed")
+                # It ends the conversation all the same: no second call.
+                self.assertEqual(len(self.client.requests), 1)
 
     def test_shut_down_inside_a_sentence_leaves_it_on(self):
         off = self.end_with(["Shut down the music, please.", None],
                             spoken=("Shut down the music, please.",),
                             script=[reply(text_block("Hi.")), reply(text_block("Done."))])
         off.assert_not_called()
+
+    def test_so_does_power_off_inside_a_sentence(self):
+        # As the speech service wrote them: ordinary messages, answered as such.
+        for said in ("Power off the lights.", "Power off, please."):
+            with self.subTest(said=said):
+                off = self.end_with([said, None], spoken=(said,),
+                                    script=[reply(text_block("Hi.")),
+                                            reply(text_block("Done."))])
+                off.assert_not_called()
+                self.assertEqual(len(self.client.requests), 2)
+                self.assertEqual(self.order, ["run wound down"])  # no goodbye, no power-off
 
     def test_an_empty_reply_and_nobody_there_leave_it_on(self):
         for replies in ([""], [None]):
@@ -199,6 +224,18 @@ class AfterASpokenGoodbye(LoopCase):
         said = ("Powering the Pi off now: you said shut down." if os.name == "posix"
                 else "nothing is powered off")
         self.assertIn(said, console.out.getvalue())
+
+    def test_after_power_off_the_line_says_so(self):
+        console = HeardConsole(["Power off"])
+        console.spoken = ("Power off",)
+        made = self.make([reply(text_block("Hi."))], console=console, conversational=True)
+        with mock.patch.object(speaking, "available", return_value=False):
+            made.run()
+        said = ("Powering the Pi off now: you said power off." if os.name == "posix"
+                else "nothing is powered off")
+        self.assertIn(said, console.out.getvalue())
+        self.assertTrue(made.power_off)
+        self.assertEqual(made.power_off_word, "power off")
 
 
 class TheRecordOfAPowerOff(LoopCase):
@@ -250,6 +287,11 @@ class TheRecordOfAPowerOff(LoopCase):
         self.assertIn(said + "\n", shown)
         self.assertIn(said + "\n", self.record())
         self.assertNotIn("you said bye", shown)
+        # And the third phrase, as the speech service writes it.
+        shown = self.end_with(["Power off"], spoken=("Power off",))
+        said = "  The program is about to power the Pi off: you said power off."
+        self.assertIn(said + "\n", shown)
+        self.assertIn(said + "\n", self.record())
 
     def test_the_programs_last_line_is_in_the_record_as_well(self):
         # The record is closed last (until 2026-12-28 it was closed before
