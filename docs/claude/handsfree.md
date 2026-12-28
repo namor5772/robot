@@ -715,6 +715,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
       own cost log, which went with its folder.
     - Not tried: the phrase through the real microphone, in the
       owner's voice or anybody's.
+    - Deployed at 10:43 (`79422ec`); the 564 tests of the end words,
+      the power-off, hands-free, the head and the watch pass in the
+      checkout. A conversation the watch had started at 10:20 was in
+      progress: it keeps the code it started with, in which the phrase
+      is still a message to the robot, until it ends.
   - Tried on the Pi with a stand-in for the command (`date +%T.%N >
     /tmp/zz-poweroff-asked`, exported before the check's tmux server
     started; `tmux show-environment -g` confirmed it): a paid hands-free

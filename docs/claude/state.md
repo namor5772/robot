@@ -1433,3 +1433,9 @@ Read from the Pi that morning, and from the code.
   at xAI. The robot's own memory names two words for the program's
   power-off and tells it, for "power off", to get a "yes" and then run
   `sudo poweroff` itself: it was left as it is, and the owner was told.
+  Deployed at 10:43 (`79422ec`): the 564 tests of the end words, the
+  power-off, hands-free, the head and the watch pass in the checkout (1
+  skipped), and the scratch copy is gone. A `JustChat` the watch had
+  started at 10:20 was in progress and was left alone: it has the code
+  of 09:35 until it ends, in which "power off" is still a message to the
+  robot, and the next conversation has this.
