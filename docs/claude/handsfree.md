@@ -422,20 +422,94 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
       - What it cost: 26 conversations on Haiku, 2.5 cents (in the
         check's own cost log, gone with its folder), and the four
         remembering calls, 12.6 cents (in no log).
-      - What this rests on: the keeper learns that the Pi is powered off
-        from this paragraph of the memory and from nowhere else (see
-        "Why" above). A shortening may reword the paragraph: only "Asked
-        to remember" is kept word for word. Not built, none having been
-        asked for: a line in the chat's file, before the remembering,
-        that says the Pi is about to be powered off. The request and the
-        program's own part hold whatever the memory says.
-      - Not seen when this was written: a real spoken "bye" with the
-        final code. None of the four conversations between the deploy of
-        12:24 and 17:00 ended with a spoken end word (13:52, 15:31,
-        15:40 and 16:45, each closed with "This conversation will be
-        remembered at the next start"; the last, of 16:45 to 16:49, is
-        the one that was in progress during the trial, and nobody spoke
-        in it).
+      - What this rested on: the keeper learned that the Pi is powered
+        off from this paragraph of the memory and from nowhere else (see
+        "Why" above), and a shortening may reword the paragraph: only
+        "Asked to remember" is kept word for word. The owner was told,
+        and had the chat's file say it too: the next point. The request
+        and the program's own part hold whatever the memory says.
+      - The first real spoken "bye" with the final code and the
+        corrected memory was the owner's, at 17:35 that day: "Goodbye
+        for now, eh. I'm powering off now, so catch you next time you say
+        hi.", and by what followed the Pi went off. The program's last
+        line is in no file, so that had to be read from the next chat:
+        it is named 39 seconds after this one was saved, which is a
+        shutdown, the 28.6 s after which the watch's first look of a
+        start comes, and the interface's own start (see "Getting back on
+        the Wi-Fi", the Pi's clock: it goes on from where it stopped).
+        And the watch starts no second chat for somebody who has stayed
+        in view. The four conversations before it, from the deploy of
+        12:24 on, had each been closed with "This conversation will be
+        remembered at the next start".
+    - The chat's record says it as well, since the evening of
+      2026-12-28, at the owner's word: "add the power-off line to the
+      chat's record". Before a power-off the program writes "  The
+      program is about to power the Pi off: you said bye." (or "shut
+      down"; `agent.POWER_OFF_NOTE`) on the screen and into the chat's
+      `.txt`, after "Conversation ended." and before "Remembering this
+      conversation...".
+      - Why a line of its own. The program's line "Powering the Pi off
+        now: you said bye." (`power.power_off`) comes when the run is
+        wound down, and the chat's file is closed by then: it never was
+        in a record. So nothing the keeper reads showed the power going,
+        and the saved chat of a conversation did not tell whether the Pi
+        had been powered off either.
+      - How. `Agent._note_power_off` is the first step of `_end_run`,
+        ahead of the remembering, which reads the file. It writes the
+        line where `Agent._powers_off()` says so, and the power-off
+        itself asks the same question after the winding down: a spoken
+        "bye" or "shut down" where a power-off is allowed, and a run
+        that ended well. A note, not an activity line, so it is there
+        with Activity off; and indented by two spaces, which is how the
+        keeper's prompt tells that model to know "the program's own
+        notes". The wording is the session's and was shown to the owner
+        in the reply of that day; no word of a prompt changed.
+      - Not written: after a spoken "stop", "quit" or "exit", a typed end
+        word, an empty reply, and a "bye" in an interface started with
+        `--no-power-off`. And not where the run ends as an error. Seen
+        while reading, and left as it is: when the robot's last reply
+        before the word was cut off at the output limit, the run ends as
+        an error and the Pi is NOT powered off, though the goodbye has
+        said so by then.
+      - Still on the screen only: the program's last line, and the
+        warning when the power-off command fails ("The Pi could not be
+        powered off: ..."). A record with the new line and a Pi that
+        stayed on means that command failed.
+      - Tests: `TheRecordOfAPowerOff` in `tests/test_power.py`, seven
+        (the line once, indented, on the screen and in the file, after
+        the goodbye and before the cost; the words that were said; the
+        program's last line in no file; the keeper's request holds it;
+        there with Activity off; none where the Pi stays on; none for a
+        run that ends as an error), and three lines more in
+        `InTheInterface`. Nine faults put in on purpose were each
+        noticed. 2,561 tests on the desktop (192 skipped) and 2,597 in a
+        scratch copy on the Pi (4 skipped, 90 s).
+      - Tried on the Pi from that scratch copy, without sound, as above,
+        but with the memory ON in the check's own data folder, so that
+        the program wound the run down itself: after a heard "Bye." the
+        screen and the chat's file read "robot> Cheers for the chat, eh.
+        I'm powering off now, goodbye till we meet again!", "Conversation
+        ended.", the new line, "Remembering this conversation...",
+        "Remembered, by claude-sonnet-5-6, nothing new for the memory",
+        the cost; the screen then had "Powering the Pi off now: you said
+        bye." (`true` stood in for the command) and the file did not.
+      - And what the line does by itself: that chat's record remembered
+        again with `keep` false from the memory AS IT WAS, the resolve
+        still in it. With the line, twice of two, the keeper called
+        nothing a slip and put the memory right unasked: 'A spoken "bye"
+        can make the program power the Pi off (it announced this after a
+        heard "Bye" ...)', and "so a spoken "bye" does power me off".
+        With the line taken out of the same record, once: "I said
+        goodbye but also said I was powering off, a phrase I am meant to
+        stop using". So the keeper no longer depends on the corrected
+        paragraph alone. (One of the two changes also wrote down where
+        the check's cost log was: the record of a finished chat holds
+        the lines that came after the remembering, which the keeper of a
+        real conversation never sees.)
+      - What it cost: two conversations on Haiku with their remembering
+        (the first try of the check stopped on a fault of its own after
+        the run), about 6 cents, and three trial calls, 10 cents;
+        nothing of it is in the owner's cost log.
   - Tried on the Pi with a stand-in for the command (`date +%T.%N >
     /tmp/zz-poweroff-asked`, exported before the check's tmux server
     started; `tmux show-environment -g` confirmed it): a paid hands-free

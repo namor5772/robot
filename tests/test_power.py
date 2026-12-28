@@ -169,5 +169,109 @@ class AfterASpokenGoodbye(LoopCase):
         self.assertIn(said, console.out.getvalue())
 
 
+class TheRecordOfAPowerOff(LoopCase):
+    """Before a power-off the chat's record says that the program is about to
+    power the Pi off. The model that keeps the robot's memory reads that
+    record, and the program's last line comes when the file is closed."""
+
+    NOTE = "  The program is about to power the Pi off: you said bye."
+    SCRIPT = [reply(text_block("Hi.")), reply(text_block("So long!"))]
+    KEPT = "<changes>\n</changes>\n<diary>\nWe said hello and goodbye.\n</diary>"
+
+    def end_with(self, replies, spoken=("Bye.",), script=None, may_power_off=True,
+                 patched=True, flags=None, **settings):
+        console = HeardConsole(replies, **(flags or {}))
+        console.spoken = spoken
+        made = self.made = self.make(script or list(self.SCRIPT), console=console,
+                                     conversational=True, **settings)
+        made.may_power_off = may_power_off
+        with mock.patch.object(speaking, "available", return_value=False):
+            if patched:
+                with mock.patch.object(agent_module.power, "power_off") as off:
+                    self.status = made.run()
+                self.off = off
+            else:
+                self.status = made.run()
+        return console.out.getvalue()
+
+    def record(self):
+        return (self.datadir.chats_dir / f"{self.made.chat_stem}.txt").read_text(
+            encoding="utf-8")
+
+    def test_the_record_says_that_the_pi_is_about_to_be_powered_off(self):
+        shown = self.end_with(["Bye."])
+        self.off.assert_called_once()
+        # A line of its own, indented as the program's notes are, and once.
+        self.assertEqual(shown.splitlines().count(self.NOTE), 1)
+        self.assertEqual(self.record().splitlines().count(self.NOTE), 1)
+        # After the goodbye and the conversation's end, before the cost is logged.
+        self.assertLess(shown.index("So long!"), shown.index(self.NOTE))
+        self.assertLess(shown.index("Conversation ended."), shown.index(self.NOTE))
+        self.assertLess(shown.index(self.NOTE), shown.index("Logged API cost"))
+
+    def test_it_names_the_words_that_were_said(self):
+        shown = self.end_with(["Shut down."], spoken=("Shut down.",))
+        said = "  The program is about to power the Pi off: you said shut down."
+        self.assertEqual(agent_module.POWER_OFF_NOTE.format(word="shut down"), said)
+        self.assertIn(said + "\n", shown)
+        self.assertIn(said + "\n", self.record())
+        self.assertNotIn("you said bye", shown)
+
+    def test_the_programs_last_line_never_reaches_the_record(self):
+        # Which is why the note is there: the file is closed by then. Nothing
+        # is patched here but the voice, so the command of the tests runs.
+        shown = self.end_with(["Bye."], patched=False)
+        last = ("Powering the Pi off now: you said bye." if os.name == "posix"
+                else "nothing is powered off")
+        self.assertIn(last, shown)
+        self.assertLess(shown.index(self.NOTE), shown.index(last))
+        self.assertNotIn(last, self.record())
+        self.assertIn(self.NOTE, self.record())
+
+    def test_the_remembering_is_sent_it(self):
+        shown = self.end_with(
+            ["How are you?", "Bye."], memory=True,
+            script=[reply(text_block("Hi.")), reply(text_block("Fine.")),
+                    reply(text_block("So long!")), reply(text_block(self.KEPT))])
+        self.assertEqual(self.client.remaining, 0)
+        self.off.assert_called_once()
+        material = self.client.requests[-1]["messages"][0]["content"]
+        transcript = material.split("<transcript>")[1]
+        self.assertIn("robot> So long!\n", transcript)
+        self.assertIn(self.NOTE + "\n", transcript)
+        self.assertLess(shown.index(self.NOTE), shown.index("Remembering this conversation"))
+
+    def test_it_is_there_with_activity_off(self):
+        shown = self.end_with(["Bye."], flags={"activity": False})
+        self.assertNotIn("Conversation ended.", shown)
+        self.assertIn(self.NOTE + "\n", shown)
+        self.assertIn(self.NOTE + "\n", self.record())
+
+    def test_no_such_line_where_the_pi_stays_on(self):
+        for what, replies, spoken, may in (
+                ("a spoken stop", ["Stop."], ("Stop.",), True),
+                ("a typed bye", ["bye"], (), True),
+                ("an empty reply", [""], (), True),
+                ("a spoken bye where no power-off is allowed", ["Bye."], ("Bye.",), False)):
+            with self.subTest(what=what):
+                shown = self.end_with(replies, spoken=spoken, may_power_off=may)
+                self.off.assert_not_called()
+                self.assertEqual(self.status, "completed")
+                self.assertNotIn("about to power", shown)
+                self.assertNotIn("about to power", self.record())
+
+    def test_a_run_that_does_not_end_well_says_nothing_of_a_power_off(self):
+        # The last reply before the word was cut off: the run ends as an
+        # error, and such a run does not power the Pi off.
+        shown = self.end_with(["Bye."], script=[
+            reply(text_block("Hi, and"), stop_reason="max_tokens"),
+            reply(text_block("So long!"))])
+        self.assertEqual(self.status, "error")
+        self.assertTrue(self.made.power_off)
+        self.off.assert_not_called()
+        self.assertNotIn("about to power", shown)
+        self.assertNotIn("about to power", self.record())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -121,7 +121,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   "Bye." costs nothing.
 - After a spoken "bye" (or "shut down", since 2026-12-10) the order is:
   the goodbye, "Remembering this conversation...", the cost line, the chat
-  saved, power off. Since 2026-12-10 the run's in-progress record says
+  saved, power off. Since 2026-12-28 a line stands in front of the
+  remembering, "The program is about to power the Pi off: you said bye.":
+  the keeper reads the chat's file, and that file showed the power going
+  nowhere (see "Hands-free", the goodbye, and the point of that day below).
+  Since 2026-12-10 the run's in-progress record says
   `ending` from the moment the word is heard, before the goodbye (see
   "Cost, chats, records" in `docs/claude/agent.md`), so the watch knows
   the conversation no longer listens while it is being remembered.
@@ -705,7 +709,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     the chat's file alone, and holds the robot to what the memory says
     it resolved. So a resolve that is wrong is kept up at every
     conversation's end and grows ("I slipped again"): a memory can teach
-    itself a mistake, and only a correction of the text ends that.
+    itself a mistake, and only a correction of the text ends that. What
+    the file does not show, the keeper cannot know: the same evening the
+    program began to write the coming power-off into it, and with that
+    line the keeper put the old text right by itself, twice of two.
   - A look at a memory prints the lines that are needed and no others:
     the text is the owner's, and personal. Its headings are plain lines
     with no `#` in front (`memory.HEADINGS`, and "Asked to remember"),

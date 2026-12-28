@@ -103,6 +103,21 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   the monitor and the journal wrote in between carries the old date. `sudo
   journalctl -b | grep timesyncd` shows when the clock was set, and `uptime
   -s` when the Pi really started.
+  - With the network there it is the same for the first half minute, and
+    that misleads when times are compared across a restart. Read from the
+    journal of the start of 2026-12-28, 17:40 (the Pi 4; `journalctl -b 0
+    -o short-monotonic` gives the seconds since the start): the first line
+    is stamped 17:39:44, the second at which the Pi had been shut down;
+    the watch's first look came 28.6 s after the start; and the time
+    server answered at 38.7 s, when the clock jumped on by 55 s, the time
+    the Pi had been off. So whatever is written before that is named and
+    dated as if the Pi had never been off. That afternoon a chat of the
+    watch's was named 17:35:56, 39 seconds after the chat before it had
+    ended with a spoken "bye" at 17:35:17: it looked as if the Pi had
+    stayed on, and it was the first look after a restart (shut down at
+    17:35:19 or so, plus the 28.6 s, plus the interface's start). The Pi
+    keeps no record of its starts either (`last` and `wtmpdb last` show
+    nothing), so only such a pattern tells that there was one.
 - The Wi-Fi monitor the robot made (`~/wifimon`, see "State on 2026-11-18")
   is separate and only writes down changes: it pings the gateway, so its log
   also shows short losses during which the Pi never left the network.

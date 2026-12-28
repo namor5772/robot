@@ -65,8 +65,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   in one turn).
   The shell, `speak` and `microphone_listen` are not, on purpose (see
   "Sound" and "Speaking").
-- At the end (`_end_run`, every step best-effort): cost-log line, in-progress
-  record removed, result file, chat saved.
+- At the end (`_end_run`, every step best-effort): before a power-off the
+  line that says one is coming (`_note_power_off`, since 2026-12-28: see
+  "Hands-free", the goodbye), the remembering where memory is on, cost-log
+  line, in-progress record removed, result file, chat saved. The chat's
+  `.txt` is closed after these, and only then is the Pi powered off
+  (`Agent._powers_off` decides both the line and the power-off): what the
+  program says after that is on the screen and in no file.
 
 ## The system prompt
 

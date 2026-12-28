@@ -1562,6 +1562,7 @@ class InTheInterface(MainCase):
             client = self.run_with("Talk", self.PARTING, "alt+h", "f2", self.asked(), *keys,
                                    self.ended(), self.shows("Conversation ended."))
         self.requests = client.requests
+        self.noted = self.screen.find("The program is about to power the Pi off: you said bye.")
         return say, self.screen.find("robot> Powering off now. Until next time!")
 
     def test_a_spoken_bye_gets_the_goodbye_the_robot_chose(self):
@@ -1573,6 +1574,9 @@ class InTheInterface(MainCase):
         self.assertIsNotNone(shown)
         self.assertEqual(said(self.requests[1]["messages"][-1]),
                          agent_module.FAREWELL_REQUEST_POWER_OFF.format(word="bye"))
+        # And the screen says what the program is about to do, under the goodbye.
+        self.assertIsNotNone(self.noted, self.screen.text())
+        self.assertLess(shown[0], self.noted[0])
 
     def test_started_with_no_power_off_a_spoken_bye_is_an_ordinary_end(self):
         fake_ears(self, "Bye.")
@@ -1584,6 +1588,7 @@ class InTheInterface(MainCase):
         off.assert_not_called()
         self.assertEqual(said(client.requests[1]["messages"][-1]),
                          agent_module.FAREWELL_REQUEST.format(word="bye"))
+        self.assertIsNone(self.screen.find("about to power the Pi off"))
 
     def test_the_two_options_of_the_command_line(self):
         from robot.tui import app as tui_app
@@ -1610,6 +1615,7 @@ class InTheInterface(MainCase):
         say, shown = self.bye(typed_it=True)
         say.assert_called_once_with("Hello.")  # the reply; no goodbye is said
         self.assertIsNone(shown)
+        self.assertIsNone(self.noted)  # and the Pi stays on
 
     def test_the_bottom_line_says_that_it_listens(self):
         fake_ears(self)

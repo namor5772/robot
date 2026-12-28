@@ -132,8 +132,10 @@ Everything that was measured, and the history of the boards, is in
 - `/tmp` is a RAM disk. Importing the Anthropic SDK takes about 4 s (10
   on the 3 A+) and one process uses about 77 MB.
 - The Pi keeps no log across restarts (the journal is in memory), and it
-  has no clock of its own: started with no network, it carries an old
-  date until a network gives it the time.
+  has no clock of its own: after a start it goes on from the time it went
+  down until a network gives it the time (half a minute where the network
+  is there, as long as it takes where not). What is written until then is
+  dated as if the Pi had never been off (`docs/claude/wifi.md`).
 - Power: the owner's bench supply at 5.1 V feeds the Pi through the
   header, plus on pin 2 and minus on pin 9; the Pi's own power socket is
   empty. What comes in there passes none of the Pi's input protection.

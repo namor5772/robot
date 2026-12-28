@@ -94,6 +94,16 @@ def says_power_off(words: str) -> bool:
 # conversation.
 POWER_OFF_WORDS = ("bye", "shut down")
 
+# What the chat's record says before a power-off, at the owner's word
+# (2026-12-28). The program's own line for it (robot.power) comes when the run
+# is wound down and its chat's file is closed, so the record never showed the
+# power going. The model that keeps the memory reads that record: it found the
+# robot's "I am powering myself off" there with nothing behind it, took it for
+# untrue, and had the robot resolve never to say it. This line is written
+# before the remembering. A note, so that it is there with Activity off too;
+# and indented, which is how that model is told to know the program's notes.
+POWER_OFF_NOTE = "  The program is about to power the Pi off: you said {word}."
+
 # Typed in answer to a user_prompt question, this word ends the whole run.
 EXIT_WORD = "exit"
 
@@ -539,10 +549,15 @@ class Agent:
                 # powered off: nothing puts a light out after that.
                 self._busy(False)
                 console.shows_busy = False
-            if not self.dry_run and self.power_off and self.status == "completed":
+            if self._powers_off():
                 # After the cost is logged and the chat saved, never before.
                 power.power_off(console, self.power_off_word)
         return self.status
+
+    def _powers_off(self) -> bool:
+        """Whether this run ends with the Pi powered off: the person ended its
+        conversation with a spoken word for that, and it ended well."""
+        return not self.dry_run and self.power_off and self.status == "completed"
 
     def _busy(self, on):
         """Switch the busy light, in a run that shows one. A light that cannot
@@ -1203,8 +1218,10 @@ class Agent:
         if self.status == "completed" and self._truncated_note:
             self.status = "error"
             self.error = self._truncated_note
-        # Remembering comes first: what it costs belongs on the run's line.
-        steps = (self._fall_asleep, self._log_cost, self._clear_progress,
+        # The note of a power-off comes before the remembering, which reads the
+        # chat's file. Remembering comes before the cost: what it costs belongs
+        # on the run's line.
+        steps = (self._note_power_off, self._fall_asleep, self._log_cost, self._clear_progress,
                  self._restore_upgrade, self._write_result_file, self._save_chat)
         for step in steps:
             try:
@@ -1217,6 +1234,12 @@ class Agent:
         if self._transcript is not None:
             console.set_transcript(None)
             self._transcript.close()
+
+    def _note_power_off(self):
+        """Say in the chat's record that the Pi is about to be powered off,
+        while the record is still open (see POWER_OFF_NOTE)."""
+        if self._powers_off():
+            self.console.note(POWER_OFF_NOTE.format(word=self.power_off_word))
 
     def _log_cost(self):
         written, note = costs.log_run(

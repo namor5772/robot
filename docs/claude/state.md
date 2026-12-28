@@ -1287,3 +1287,24 @@ Read from the Pi that morning, and from the code.
   code changed, so no test was run: the notes only. All of it is in
   "Hands-free", under the goodbye; what holds for the next such
   correction is in "Memory".
+- 2026-12-28, evening, on the desktop: the power-off line in the chat's
+  record. The owner, told that the model that keeps the memory learns of
+  the power-off from the corrected paragraph alone: "add the power-off
+  line to the chat's record". Before a power-off the program now writes
+  "The program is about to power the Pi off: you said bye." (or "shut
+  down") on the screen and into the chat's file, ahead of the
+  remembering (`Agent._note_power_off`, `agent.POWER_OFF_NOTE`); its own
+  last line, "Powering the Pi off now", comes when the file is closed
+  and never was in a record. 2,561 tests on the desktop (192 skipped),
+  2,597 in a scratch copy on the Pi 4 (4 skipped); nine faults put in on
+  purpose were each noticed. Tried from that copy without sound: the
+  line stands in the file where it should, and with it the keeper,
+  given the memory as it was before the afternoon's correction, called
+  the goodbye no slip and put the memory right by itself, twice of two
+  (without the line: a slip again). About 16 cents. Read on the Pi
+  meanwhile: the owner's first real spoken "bye" with the final code, at
+  17:35, got "I'm powering off now" and the Pi went off; that took the
+  journal to see, because a chat that begins in the first half minute
+  after a restart is named as if the Pi had never been off (see "Getting
+  back on the Wi-Fi", the Pi's clock). That start (17:40) reads
+  `throttled=0x50000`: under-voltage and throttling seen since it began.
