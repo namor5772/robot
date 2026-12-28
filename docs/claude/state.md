@@ -1308,3 +1308,7 @@ Read from the Pi that morning, and from the code.
   after a restart is named as if the Pi had never been off (see "Getting
   back on the Wi-Fi", the Pi's clock). That start (17:40) reads
   `throttled=0x50000`: under-voltage and throttling seen since it began.
+  Deployed at 18:19 (`16d5c0d`), with no run in progress and no program
+  of the robot running, so the next conversation has the new code: the
+  167 tests of the power-off, hands-free and the lights pass in the
+  checkout, and nothing of the checks is left on the Pi.
