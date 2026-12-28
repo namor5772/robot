@@ -1344,4 +1344,8 @@ Read from the Pi that morning, and from the code.
   that copy without sound, with a command in place of the power-off that
   fails as sudo would, and with one that succeeds: the two files ended
   as they should. A third of a cent. The details are in "Hands-free",
-  under the goodbye.
+  under the goodbye. Deployed at 19:08 (`ff3c35d`), with no run in
+  progress and no program of the robot running: the 175 tests of the
+  power-off, hands-free and the lights pass in the checkout, the one
+  with a command that really fails among them, and nothing of the day's
+  checks is left on the Pi.
