@@ -71,7 +71,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   line, in-progress record removed, result file, chat saved. The chat's
   `.txt` is closed after these, and only then is the Pi powered off
   (`Agent._powers_off` decides both the line and the power-off): what the
-  program says after that is on the screen and in no file.
+  program says after that is on the screen and in no file. A run whose
+  last reply was cut off is made an error as the winding down begins;
+  whether it came to its end is noted just before (`_ran_to_its_end`),
+  so a spoken "bye" after such a reply still powers the Pi off.
 
 ## The system prompt
 

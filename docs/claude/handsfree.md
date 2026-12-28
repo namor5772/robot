@@ -466,24 +466,26 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
         in the reply of that day; no word of a prompt changed.
       - Not written: after a spoken "stop", "quit" or "exit", a typed end
         word, an empty reply, and a "bye" in an interface started with
-        `--no-power-off`. And not where the run ends as an error. Seen
-        while reading, and left as it is: when the robot's last reply
-        before the word was cut off at the output limit, the run ends as
-        an error and the Pi is NOT powered off, though the goodbye has
-        said so by then.
+        `--no-power-off`. And not for a run that was stopped or failed.
+        Seen while reading, and left at first: when the robot's last
+        reply before the word was cut off at the output limit, the run
+        ended as an error and the Pi was NOT powered off, though the
+        goodbye had said so by then. The owner had that put right the
+        same evening: the point after this one.
       - Still on the screen only: the program's last line, and the
         warning when the power-off command fails ("The Pi could not be
         powered off: ..."). A record with the new line and a Pi that
         stayed on means that command failed.
-      - Tests: `TheRecordOfAPowerOff` in `tests/test_power.py`, seven
-        (the line once, indented, on the screen and in the file, after
-        the goodbye and before the cost; the words that were said; the
-        program's last line in no file; the keeper's request holds it;
-        there with Activity off; none where the Pi stays on; none for a
-        run that ends as an error), and three lines more in
-        `InTheInterface`. Nine faults put in on purpose were each
-        noticed. 2,561 tests on the desktop (192 skipped) and 2,597 in a
-        scratch copy on the Pi (4 skipped, 90 s).
+      - Tests: `TheRecordOfAPowerOff` in `tests/test_power.py`, seven at
+        first (the line once, indented, on the screen and in the file,
+        after the goodbye and before the cost; the words that were said;
+        the program's last line in no file; the keeper's request holds
+        it; there with Activity off; none where the Pi stays on; none for
+        a run that ends as an error: that last one was turned round with
+        the next point), and three lines more in `InTheInterface`. Nine
+        faults put in on purpose were each noticed. 2,561 tests on the
+        desktop (192 skipped) and 2,597 in a scratch copy on the Pi (4
+        skipped, 90 s).
       - Tried on the Pi from that scratch copy, without sound, as above,
         but with the memory ON in the check's own data folder, so that
         the program wound the run down itself: after a heard "Bye." the
@@ -510,6 +512,51 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
         (the first try of the check stopped on a fault of its own after
         the run), about 6 cents, and three trial calls, 10 cents;
         nothing of it is in the owner's cost log.
+    - A reply that was cut off before the word no longer keeps the Pi
+      on, since later that evening, at the owner's word: "fix the rare
+      gap so bye still powers the Pi off".
+      - What the gap was. A reply cut off at the output limit
+        (`max_tokens`, or the model's context window) is noted
+        (`_truncated_note`), and the next reply in the loop takes the
+        note away. The goodbye is not a reply of the loop. So when the
+        word came straight after such a reply, the note was still there
+        as the run was wound down, `_end_run` made the run an error, and
+        the power-off wanted a run that had "completed": the robot said
+        that it was powering off, and the Pi stayed on. Nothing else
+        makes a run end otherwise once the word has been said: the
+        goodbye's own failures and STOP are all caught.
+      - What it is now. `_end_run` notes whether the run came to its end
+        (`_ran_to_its_end`: its status was "completed") BEFORE the
+        cut-off reply turns it into an error, and `_powers_off()` asks
+        that, for the line in the record and for the power-off alike.
+        The run is still an error for whoever reads its result (the
+        status, the result file): only the power-off no longer hangs on
+        it. A run that was stopped or failed is not powered off, as
+        before, and before the winding down the answer is no.
+      - Tests, in `tests/test_power.py`: three more in
+        `AfterASpokenGoodbye` (cut off and then "Bye." or "Shut down.":
+        the goodbye, the winding down, the power-off, in that order, and
+        the status still "error"; the same where the call for the
+        goodbye fails too; cut off and then a spoken "Stop." or a typed
+        "bye": the Pi stays on), and in `TheRecordOfAPowerOff` the test
+        of a run that ends as an error turned round (the line is
+        written, once, and the power-off run) with one beside it that
+        puts the question to a run made to end stopped or failed. Seven
+        faults put in on purpose were each noticed. 2,565 tests on the
+        desktop (192 skipped) and 2,601 in a scratch copy on the Pi (4
+        skipped).
+      - Tried on the Pi from that copy, without sound, with a reply that
+        was really cut off: the check set the output limit to 300 tokens
+        for one reply (`learned.output_caps`, which the request reads)
+        and asked for a story of a thousand words. Then a heard "Bye.":
+        the robot's own goodbye ("... so I'm powering off now. Goodbye
+        till we meet again, eh!"), "Conversation ended.", the line, the
+        cost, "Powering the Pi off now: you said bye.", and the command
+        was run (`true` stood in for it); the run's status was "error".
+        Then the same with "Shut down." and a limit of 1 token for the
+        goodbye, so that none was to be had: the fixed goodbye, the line
+        with "you said shut down", the command run. And with "Stop.":
+        no line, nothing run. Three conversations on Haiku, half a cent.
   - Tried on the Pi with a stand-in for the command (`date +%T.%N >
     /tmp/zz-poweroff-asked`, exported before the check's tmux server
     started; `tmux show-environment -g` confirmed it): a paid hands-free

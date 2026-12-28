@@ -246,6 +246,10 @@ class Agent:
         # False for a conversation that must never do that (an interface
         # started with --no-power-off): such a word then only ends it.
         self.may_power_off = bool(may_power_off)
+        # Whether the run came to its end by itself, neither stopped nor
+        # failed. Noted as the winding down begins (_end_run), before a reply
+        # that was cut off turns the run into an error: see _powers_off.
+        self._ran_to_its_end = False
         # Whether the program says this run's replies itself (a conversation
         # that started with Hands-free on, see _freeze_run), and whether the
         # model has spoken with its tool since the person's last message.
@@ -556,8 +560,14 @@ class Agent:
 
     def _powers_off(self) -> bool:
         """Whether this run ends with the Pi powered off: the person ended its
-        conversation with a spoken word for that, and it ended well."""
-        return not self.dry_run and self.power_off and self.status == "completed"
+        conversation with a spoken word for that, and the run came to its end
+        (it was not stopped and did not fail).
+
+        A reply that was cut off before the word makes the run an error, for
+        whoever reads its result. It does not keep the Pi on (the owner's
+        word, 2026-12-28): the person said the word, and the goodbye has told
+        them by then that the Pi is going off."""
+        return not self.dry_run and self.power_off and self._ran_to_its_end
 
     def _busy(self, on):
         """Switch the busy light, in a run that shows one. A light that cannot
@@ -1215,6 +1225,9 @@ class Agent:
         """Wind the run down. Every step is best-effort: none may stop the rest."""
         console = self.console
         console.end_line()
+        # Asked before the next lines: a run whose last reply was cut off is
+        # an error from here on, and it still came to its end.
+        self._ran_to_its_end = self.status == "completed"
         if self.status == "completed" and self._truncated_note:
             self.status = "error"
             self.error = self._truncated_note

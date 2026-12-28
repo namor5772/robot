@@ -114,6 +114,38 @@ class AfterASpokenGoodbye(LoopCase):
                 self.assertEqual(self.status, "completed")
                 self.assertEqual(self.order, ["goodbye", "run wound down", "power off"])
 
+    def cut_off(self):
+        """The robot's reply before the word, cut off at the output limit."""
+        return reply(text_block("Hi, and"), stop_reason="max_tokens")
+
+    def test_a_reply_cut_off_before_the_word_does_not_keep_the_pi_on(self):
+        # The owner's word, 2026-12-28. Until then such a run ended as an
+        # error and the Pi stayed on, after a goodbye that said it was going off.
+        for word, said in (("Bye.", "bye"), ("Shut down.", "shut down")):
+            with self.subTest(word=word):
+                off = self.end_with([word], spoken=(word,),
+                                    script=[self.cut_off(), reply(text_block("So long!"))])
+                off.assert_called_once()
+                self.assertEqual(off.call_args.args[1], said)
+                self.assertEqual(self.order, ["goodbye", "run wound down", "power off"])
+                # Still an error, for whoever reads the run's result.
+                self.assertEqual(self.status, "error")
+
+    def test_nor_does_a_goodbye_that_could_not_be_had_after_it(self):
+        # The call for the goodbye fails too: the fixed one is said, and the Pi goes off.
+        off = self.end_with(["Bye."], spoken=("Bye.",), script=[self.cut_off()])
+        off.assert_called_once()
+        self.assertEqual(self.order, ["goodbye", "run wound down", "power off"])
+        self.assertEqual(self.status, "error")
+
+    def test_a_cut_off_reply_does_not_power_it_off_where_the_word_would_not(self):
+        for word, spoken in (("Stop.", ("Stop.",)), ("bye", ())):
+            with self.subTest(word=word, spoken=bool(spoken)):
+                off = self.end_with([word], spoken=spoken,
+                                    script=[self.cut_off(), reply(text_block("So long!"))])
+                off.assert_not_called()
+                self.assertEqual(self.status, "error")
+
     def test_the_other_end_words_spoken_end_the_conversation_and_leave_the_pi_on(self):
         self.assertEqual(agent_module.POWER_OFF_WORDS, ("bye", "shut down"))
         for word in ("Stop.", "quit", "Exit!"):
@@ -260,17 +292,38 @@ class TheRecordOfAPowerOff(LoopCase):
                 self.assertNotIn("about to power", shown)
                 self.assertNotIn("about to power", self.record())
 
-    def test_a_run_that_does_not_end_well_says_nothing_of_a_power_off(self):
-        # The last reply before the word was cut off: the run ends as an
-        # error, and such a run does not power the Pi off.
+    def test_a_reply_cut_off_before_the_word_keeps_the_line_and_the_power_off(self):
+        # Such a run is an error for whoever reads its result. The person
+        # said the word all the same, and the goodbye said that the Pi goes off.
         shown = self.end_with(["Bye."], script=[
             reply(text_block("Hi, and"), stop_reason="max_tokens"),
             reply(text_block("So long!"))])
         self.assertEqual(self.status, "error")
-        self.assertTrue(self.made.power_off)
-        self.off.assert_not_called()
-        self.assertNotIn("about to power", shown)
-        self.assertNotIn("about to power", self.record())
+        self.assertIn("reply was cut off", self.made.error)
+        self.off.assert_called_once()
+        self.assertEqual(self.off.call_args.args[1], "bye")
+        self.assertEqual(shown.splitlines().count(self.NOTE), 1)
+        self.assertEqual(self.record().splitlines().count(self.NOTE), 1)
+        self.assertLess(shown.index("So long!"), shown.index(self.NOTE))
+
+    def test_a_run_that_was_stopped_or_failed_says_nothing_of_a_power_off(self):
+        # Nothing ends a run so once the word has been said, as the program
+        # stands: the question is put to a run that is made to end that way.
+        for status in ("stopped", "error"):
+            with self.subTest(status=status):
+                console = HeardConsole([])
+                made = self.make([], console=console, conversational=True)
+                made.power_off, made.power_off_word, made.status = True, "bye", status
+                made._end_run()
+                self.assertFalse(made._powers_off())
+                self.assertNotIn("about to power", console.out.getvalue())
+        made = self.make([], console=HeardConsole([]), conversational=True)
+        made.power_off, made.power_off_word = True, "bye"
+        self.assertFalse(made._powers_off())  # not before the run is wound down
+        made._end_run()
+        self.assertTrue(made._powers_off())
+        made.power_off = False
+        self.assertFalse(made._powers_off())
 
 
 if __name__ == "__main__":

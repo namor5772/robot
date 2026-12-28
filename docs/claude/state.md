@@ -1312,3 +1312,19 @@ Read from the Pi that morning, and from the code.
   of the robot running, so the next conversation has the new code: the
   167 tests of the power-off, hands-free and the lights pass in the
   checkout, and nothing of the checks is left on the Pi.
+- 2026-12-28, later that evening, on the desktop: a reply cut off before
+  the word no longer keeps the Pi on. Reading the code for the line
+  above had shown a gap: when the robot's last reply before a spoken
+  "bye" had been cut off at the output limit, the run ended as an error
+  and the Pi stayed on, after a goodbye that said it was going off. The
+  owner: "fix the rare gap so bye still powers the Pi off". The program
+  now notes whether a run came to its end before the cut-off reply makes
+  it an error, and the power-off asks that (`Agent._ran_to_its_end`,
+  `_powers_off`); the run is still an error for whoever reads its
+  result. 2,565 tests on the desktop (192 skipped), 2,601 in a scratch
+  copy on the Pi 4 (4 skipped); seven faults put in on purpose were each
+  noticed. Tried from that copy without sound, with a reply really cut
+  off (an output limit of 300 tokens for that one reply): "Bye." and
+  "Shut down." each got the goodbye, the line in the record and the
+  power-off (a stand-in for the command), "Stop." left the Pi on. Half a
+  cent. The details are in "Hands-free", under the goodbye.
