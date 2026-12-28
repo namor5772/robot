@@ -673,6 +673,47 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
       15:28:53 with the run's own first call, and the remembering's
       cost is in that run's total and in the part of its cost-log line
       that names the model.
+- A sentence of a memory corrected by a session (2026-12-28, at the
+  owner's word: "Correct the memory"). The `JustChat` memory held a
+  resolve that worked against what the owner wanted, never to say "I'm
+  powering myself off". What it was, where it came from, the sentences
+  that took its place and what was tried are in "Hands-free", under the
+  goodbye, in the point of that day. What holds for the next such
+  correction:
+  - It is written with `Store.set_memory`, by a script fed over stdin,
+    as the Memories window's Edit writes: the text as it was is then
+    among the earlier states, and Roll back undoes the correction. The
+    sentence to go must be in the text exactly once, nothing else is
+    written, and the diary stays as it is: it is a record. There were 30
+    earlier states already, so the oldest (of 2026-12-25) went, as with
+    any change.
+  - Only while no run is in progress (`runs` empty, and no `robot.main`
+    or `robot.tui` among the processes), which is when the window
+    refuses: a run has the old text in its prompt for as long as it
+    lasts, and a change written while its remembering call is under way
+    is written over. With the watch on, a conversation can begin at any
+    moment, so the script looks, writes and reads back in one go.
+  - The wording is tried first on a copy, in a data folder of the
+    check's own: for what the robot then says, and for what the keeper
+    then writes (`remember` with `keep` false and the `character` of
+    the instruction's named prompt, as `Agent._remember` passes it).
+    The chat for that needs its heard messages in its file, as `you>
+    (heard)` lines (`Console._after_heard`): a check's console that
+    hands messages over without writing them leaves a file that
+    `worth_remembering` turns down, and no call is made.
+  - What it showed about the keeper: it judges what the robot said by
+    the chat's file alone, and holds the robot to what the memory says
+    it resolved. So a resolve that is wrong is kept up at every
+    conversation's end and grows ("I slipped again"): a memory can teach
+    itself a mistake, and only a correction of the text ends that.
+  - A look at a memory prints the lines that are needed and no others:
+    the text is the owner's, and personal. Its headings are plain lines
+    with no `#` in front (`memory.HEADINGS`, and "Asked to remember"),
+    and a part such as "Ending and power:" is one long line under
+    "About me". A script of that day that was to print "the part up to
+    the next heading" looked for `#` and so printed the whole text: into
+    a file in the session's scratch folder, which was deleted, and into
+    the session's own record on that PC. The owner was told.
 - `tests/test_memory.py` (147 tests since 2026-12-27, 126 from
   2026-12-17, on every machine): the files and the two budgets, the
   noted runs, the block, a diary with second headings, the texts, the

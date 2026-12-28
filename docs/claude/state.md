@@ -1269,3 +1269,21 @@ Read from the Pi that morning, and from the code.
   thirteen faults put in on purpose were each noticed; 65 short
   conversations on Haiku without sound, 6.7 cents. The memory's line is
   the owner's and was left as it is: the owner was told.
+- 2026-12-28, afternoon, on the desktop: the memory's sentence. The
+  owner, told of the line at noon: "Correct the memory". Done at 16:51
+  with no run in progress. In the `JustChat` memory the resolve never to
+  say "I'm powering myself off" was replaced by what is so: a spoken
+  "bye" or "shut down" does power the Pi off, the program does it, the
+  owner wants to hear it said, and after "stop", "quit" or "exit" the Pi
+  stays on and it is not said. Written with the program's own
+  `Store.set_memory`, so the text as it was is among the memory's
+  earlier states, and nothing else in the text changed. The wording was
+  tried first on a copy, without sound: with it 10 goodbyes in 10 said
+  it even with the request as it was until that day (3 in 10 before),
+  none of 6 claimed a power-off after a word that leaves the Pi on, and
+  the model that keeps the memory wrote the goodbye down as it was,
+  where from the old text it wrote "I wrongly said I was powering off".
+  26 conversations on Haiku and four remembering calls, 15 cents. No
+  code changed, so no test was run: the notes only. All of it is in
+  "Hands-free", under the goodbye; what holds for the next such
+  correction is in "Memory".

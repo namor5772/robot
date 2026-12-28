@@ -265,16 +265,26 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
       "Bye", "Bye for now, eh! It's been a pleasure, and I'll say goodbye
       till we meet again."; on 2026-12-27 "I'm signing off"; on
       2026-12-26 "I'm switching myself off now".
-    - Why. The robot's own `JustChat` memory holds, under "Ending and
+    - Why. The robot's own `JustChat` memory held, under "Ending and
       power": 'I must stop saying "I'm powering myself off", "switching
       off" or "heading off to sleep"', and its diary of 2026-12-18 has "I
       wrongly said I was powering myself off, which I had resolved to
-      stop saying". Where that resolve came from is not known. So the
-      robot left it out on purpose, against the request, which had asked
-      for it all along ("express this: you are powering yourself off
-      now"). The memory is the owner's and was NOT changed: the owner was
-      told of the line that day. Only those lines of the memory were
-      read, by a search for the words.
+      stop saying". So the robot left it out on purpose, against the
+      request, which had asked for it all along ("express this: you are
+      powering yourself off now"). Where the resolve came from is in the
+      diary too, read that afternoon: on 2026-12-13, 'When he said "Bye"
+      I wrongly said I was powering myself off, which I am not', and
+      twice in the days after, "which was only a figure of speech". The
+      model that keeps the memory judges a goodbye by the chat's file,
+      and that file never shows the power going: the request for the
+      goodbye is not written into it, and the program's line "Powering
+      the Pi off now" comes after the remembering. So the keeper took the
+      sentence for a slip: six diary entries from 2026-12-13 to
+      2026-12-26 call it a mistake, and three more record a goodbye
+      "without claiming to power off". The memory is the owner's and was
+      not changed that noon: the owner was told of the line, and had it
+      corrected the same afternoon (the last point here). At noon only
+      the lines about this were read, by a search for the words.
     - The request (`FAREWELL_REQUEST_POWER_OFF`) is therefore firmer in
       three ways. It says "the program powers the Pi off right after it,
       by itself: you are going off, whatever you do" (it was "and you are
@@ -352,6 +362,80 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
       from a scratch copy, before the push: ten with the request as it
       is (all ten said it), four with the old one (two left it out, and
       were spoken with the sentence added).
+    - The memory's sentence was corrected the same afternoon, at 16:51,
+      at the owner's word: "Correct the memory". In the paragraph "Ending
+      and power" of the `JustChat` memory the resolve quoted above, one
+      sentence, was replaced by four: 'A spoken "bye" or "shut down"
+      really does power the Pi off: the program does it by itself right
+      after my goodbye, and tells me so when it asks me for that goodbye.
+      I never see it happen, because I am asleep by then; that is why I
+      once took it for untrue and resolved to stop saying "I'm powering
+      myself off", which was a mistake. On 28 December 2026 Roman asked
+      that my goodbye then says plainly that I am powering off (or
+      shutting down), not only that the chat is over, so I say it. When
+      the program says only that the conversation ends, as after a spoken
+      "stop", "quit" or "exit", the Pi stays on and I do not say that I
+      am powering off.' The wording is the session's, shown to the owner
+      in the reply of that day. Nothing else in the text changed (one
+      line of its 127 differs, 4,888 words became 5,001). The diary is a
+      record and was left as it is: its older entries still call the
+      sentence a mistake, and none of them is among the newest 7 that a
+      run and the keeper are shown.
+      - How it was written: by a script fed over stdin that used the
+        program's own `Store.set_memory`, so the text as it was is among
+        the memory's earlier states (`memory_20261228_165121.md`; Roll
+        back in the Memories window undoes the correction). The script
+        stops unless `runs` is empty, no `robot.main` or `robot.tui` is
+        running, and the old sentence is in the text exactly once. The
+        watch was on, so a conversation could start at any moment: one
+        of the owner's was in progress while the wording was being
+        tried, and was over before the write.
+      - The wording was tried BEFORE that, on a copy of the memory with
+        the sentence replaced, without sound, as the requests had been
+        (the script of the point above):
+
+        | What was said to the robot | What its goodbye did |
+        |---|---|
+        | "Bye." or "Shut down.", the request as it was until that day | said it, 10 of 10 (3 of 10 with the memory as it was) |
+        | the same, the request as it is | said it, 6 of 6 |
+        | "Stop.", "Quit." or "Exit.", which leave the Pi on | claimed no power-off, 6 of 6 ("I'm ending this conversation now") |
+
+        Asked "If I say bye out loud to you right now, what happens to
+        you and to the Pi?" and "And if I say stop instead?", it
+        answered rightly both times of two: "bye" powers the Pi off and
+        it says so, "stop" ends the chat and the Pi stays on.
+      - And what the keeper makes of such a goodbye, which is where the
+        resolve had come from. One conversation ended by a heard "Bye."
+        ("I'm powering off now, and I'll see you next time you say hi"),
+        with its `you> (heard)` lines in the chat's file as the real
+        console writes them, was remembered four times with `keep` false
+        (Sonnet 5.6, 3 cents a call, nothing written). From the memory
+        as corrected, twice: no change to the memory, and a diary entry
+        with 'The voice then said "Bye", so I said goodbye and that I
+        was powering off'. From the memory as it was, twice: a diary
+        entry with "I wrongly said I was powering off, which I am meant
+        to avoid" (the second time "a phrase I'm meant to stop using"),
+        and once a change that put "I slipped again on 28 December 2026"
+        behind the resolve. So with the firmer request and the old
+        memory, every spoken "bye" from that day on would have been
+        written down as a slip.
+      - What it cost: 26 conversations on Haiku, 2.5 cents (in the
+        check's own cost log, gone with its folder), and the four
+        remembering calls, 12.6 cents (in no log).
+      - What this rests on: the keeper learns that the Pi is powered off
+        from this paragraph of the memory and from nowhere else (see
+        "Why" above). A shortening may reword the paragraph: only "Asked
+        to remember" is kept word for word. Not built, none having been
+        asked for: a line in the chat's file, before the remembering,
+        that says the Pi is about to be powered off. The request and the
+        program's own part hold whatever the memory says.
+      - Not seen when this was written: a real spoken "bye" with the
+        final code. None of the four conversations between the deploy of
+        12:24 and 17:00 ended with a spoken end word (13:52, 15:31,
+        15:40 and 16:45, each closed with "This conversation will be
+        remembered at the next start"; the last, of 16:45 to 16:49, is
+        the one that was in progress during the trial, and nobody spoke
+        in it).
   - Tried on the Pi with a stand-in for the command (`date +%T.%N >
     /tmp/zz-poweroff-asked`, exported before the check's tmux server
     started; `tmux show-environment -g` confirmed it): a paid hands-free
