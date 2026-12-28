@@ -1055,6 +1055,13 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     is gone with the power, so after the next start, or where the
     power-off did not come, the looks turn the head again.
   - 5 tests more in `TheHeadFollows` (25).
+  - Seen in the journal that morning, in a trial with a stand-in for the
+    power-off: `nobody, as before (YOLOE 0.13); the head stays: it is at
+    rest before a power-off`, then `person: started the chat 'JustChat'
+    (YOLOE 0.23); the head stays: it is at rest before a power-off`,
+    and, the rest ended, `...; the head back to pan +0, tilt +20` and
+    `...; the head turned to pan -1, tilt +25` (the whole of it is in
+    "The head", the same point).
 - What follows from it for a session: with the watch on, the head moves
   by itself whenever somebody is in view. A check that moves the head, or
   measures through the camera, has it turned under it every twenty

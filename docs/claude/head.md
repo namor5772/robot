@@ -1668,6 +1668,40 @@ program over the plan's first suggestion, a skill with `i2cset`.
     degrees to the right: `; the head stays: it is at rest before a
     power-off`, and the head had not moved. The rest was ended and the
     script's folder removed.
+  - Deployed at 09:35 (`1dc4889`), and tried once more from the
+    checkout at 09:42, against the REAL watch (its timer, its own
+    process), nobody being in view. The conversation went as before
+    (0.56 s to its home at the word, 0.31 s at the second call, the
+    stand-in run at 09:42:35). Then the script turned the head 12
+    degrees to the right by hand, which is not held back, left the rest
+    standing for 65 s and ended it. The watch's lines:
+    - 09:42:43 `nobody, as before (YOLOE 0.13); the head stays: it is at
+      rest before a power-off`: a minute of nobody and a head that is
+      not at home, which it would have taken back.
+    - 09:43:04 `person: started the chat 'JustChat' (YOLOE 0.23); the
+      head stays: it is at rest before a power-off`: somebody seen, the
+      conversation started as ever, the head not turned to them.
+    - The head still pointed "pan 12 right, tilt 20 up" at 09:43:41,
+      when the rest was ended.
+    - 09:44:27 `nobody: said 'I see nobody so I'll stop listening'
+      (YOLOE 0.01); the head back to pan +0, tilt +20; ended the chat:
+      nobody for 1 min`, and 09:44:45 `person: started the chat
+      'JustChat' (YOLOE 0.24); the head turned to pan -1, tilt +25`: the
+      looks turn the head again once the rest is over.
+    - So a look still starts its conversation while the head is at
+      rest. In a real power-off that needs somebody to come into view in
+      the seconds in which the system stops, and the conversation then
+      goes down with it. Not changed: it was not asked for.
+    - Whether the "person" of 09:43:04 was somebody passing or
+      something the camera sees 12 degrees to the right of its home is
+      not known: the photo of a look that sees somebody is not kept. The
+      look of 09:44:45 saw the same from the home itself, at 0.24.
+    - The trial waited for that: its first try, at about 09:37, stopped
+      itself, because the watch had started `JustChat` for the owner
+      half a minute after the deploy (the first conversation with the
+      new code). It was waited out, reading only, until the watch ended
+      it at 09:41. Two conversations on Haiku in all, $0.0022, in the
+      trials' own cost logs, which went with their folders.
 - Tests: `tests/test_head.py`, 177 since the head's rest (2026-12-29),
   162 since the head's home (2026-12-27),
   151 since the second figure for a degree

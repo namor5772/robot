@@ -1401,4 +1401,15 @@ Read from the Pi that morning, and from the code.
   to its home in 0.56 s at the heard "Bye.", before the goodbye, stood
   there at the second call, and a look of the new code's turned
   nothing. "Power off" is not a spoken word of the program's and was
-  not made one: the owner was told.
+  not made one: the owner was told. Deployed at 09:35 (`1dc4889`), with
+  no run in progress and no program of the robot running: the 525 tests
+  of the head, the watch, hands-free and the power-off pass in the
+  checkout (1 skipped), and the scratch copy is gone. The first
+  conversation with the new code was one the watch started for the
+  owner half a minute later, at 09:36. When the watch had ended it, the
+  trial was made once more from the checkout, against the real watch:
+  with the head at rest, two looks that would have turned it said `the
+  head stays: it is at rest before a power-off` and it stayed where a
+  hand had put it, 12 degrees off; with the rest ended, the next looks
+  took it home and then turned it to a person. Not tried, and not a
+  session's to try: a real spoken "bye" with the real power-off.
