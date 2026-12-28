@@ -1552,7 +1552,124 @@ program over the plan's first suggestion, a skill with `i2cset`.
   - After the power was off they go on from where a servo was last sent,
     as every move does: a head turned by hand meanwhile goes back there
     first (see "Tuning a servo").
-- Tests: `tests/test_head.py`, 162 since the head's home (2026-12-27),
+- At rest before a power-off, since 2026-12-29, at the owner's word:
+  "Could you make the head return to the base position of rotate 0 and
+  tilt +20 deg when I say the "bye" or "power off"? commands are given
+  (and also not keep following me), and of course before the Pi loses
+  power?"
+  - How it was read. The spoken words that power the Pi off are "bye"
+    and "shut down" (`agent.POWER_OFF_WORDS`); "power off" is no word of
+    the program's, and none was added: the owner was told. The base
+    position is the head's home, which the Pi's `.env` names as `0,20`
+    (see "The watch", "The head follows"): the head goes to
+    `home_asked()`, whatever that is then, and the program's own
+    `DEFAULT_HOME` is still 0 and 25.
+  - What happens, as the person sees it: they say "bye"; the head turns
+    to its home at once; the robot says its goodbye, remembers the
+    conversation and logs its cost, with the head still; the Pi powers
+    off. No look of the watch's turns the head again in between.
+  - `head.rest(speed, wait)`: it writes a file that says the head is at
+    rest, then goes home as `look_home` does (each tuned servo whose
+    place is known, through `move()`). `at_rest()` says whether the file
+    is there and new; `end_rest()` removes it; `rest_file()` is where it
+    is.
+  - The file: `robot-head-at-rest` in the temp folder, which on the Pi is
+    a disk in memory, so it is gone with the power and the head follows
+    again after the next start. It counts for `REST_SECONDS`, 120, from
+    when it was last written, like the file of the camera's turn
+    (`robot/turns.py`): where the power-off does not come (its command
+    failed), the looks turn the head again two minutes later. A file
+    from a time yet to come does not count either (the Pi's clock was
+    set meanwhile). `ROBOT_HEAD_REST_FILE` names another file, or `none`
+    for no file at all, which `tests/__init__.py` sets: on the Pi the
+    real file is the real watch's too.
+  - `look_towards` turns nothing while the head is at rest, and returns
+    `{}`. It asks with the bus in hand, not before: the bus is one
+    program's at a time, so a `rest()` that was waiting for a look's move
+    has written its file by then, and one that comes after the question
+    waits for the turn to end and then takes the head home. No turn can
+    come after the move home. `look_home`, the two tools and the command
+    line are not held back.
+  - The run asks twice (`Agent._rest_head`). First as the word is taken,
+    before the call for the goodbye: from there the head no longer
+    follows. And once more when the run has been wound down, right
+    before `power.power_off`: the file is new again for the seconds the
+    system takes to stop, and a head that was turned meanwhile (the
+    remembering took more than two minutes) comes back. At home already,
+    the second is one pulse for each servo and 0.3 s. It waits 5 s for
+    the bus (`agent.HEAD_REST_WAIT`: a look's move is some three at the
+    most) and not the 30 of a move by hand, so that a bus that is not
+    given up does not hold the goodbye back.
+  - Whatever goes wrong stops nothing. No head (`head.available()`:
+    asked each time): nothing is done and nothing said. A head that
+    cannot be moved: "warning: The head could not be taken to its home:
+    ..." and the goodbye and the power-off go on. On success the record
+    gets one line, an activity line like "Conversation ended.": "The
+    head is at its home (pan 0, tilt 20 up) and stays there: the Pi is
+    about to be powered off."
+  - The watch: `follow` returns `; the head stays: it is at rest before a
+    power-off` for a look that would have turned the head, to a person
+    or back to its home, and asks no robot for its microphone (see "The
+    watch", "The head follows").
+  - Only before a power-off: a spoken "bye" or "shut down" where the Pi
+    may be powered off. A spoken "stop", "quit" or "exit", a typed end
+    word and an interface started with `--no-power-off` leave the head
+    following.
+  - Decided by the session, and the owner's to overrule (told in the
+    reply of that day): the head goes home BEFORE the goodbye is said,
+    which the owner's "when I say" was taken to mean, so the goodbye
+    starts later by the length of the move (half a second for 15
+    degrees, under two for the whole of pan); at the usual 60 degrees a
+    second, not the watch's 30; two minutes for the file; and that the
+    record gets a line at all.
+  - Not done: a line in `head.sh check` or `watch.sh status` that says
+    the head is at rest (a look's line does); ending the rest when the
+    power-off command fails (it ends by itself); a third spoken word.
+    By hand the rest is ended with `rm /tmp/robot-head-at-rest`.
+  - Not known: whether the servos are still held once the Pi has halted
+    (the chip keeps sending its last pulses for as long as it has its
+    3.3 V, and the servos have the bench supply's 5 V either way).
+    Nothing was tried with the real power-off, which is not a session's
+    to run.
+  - For a check: a conversation in a data folder of its own has no
+    calibration of the head, so `head.available()` is false there and a
+    heard "bye" moves nothing and writes no file. One that is to try
+    this copies `head_calibration.json` and `head_position.json` into
+    its folder, ends the rest when it is done (`head.end_rest()`), and
+    writes where the head then stands into the owner's
+    `head_position.json` (`head.remember`, with the pulses the chip
+    has): its own moves were noted in its own folder, and after a
+    power-off the owner's file is all there is to go by.
+  - Tests: 15 in `tests/test_head.py` (`AtRest`, on the stand-in chip),
+    5 more in `TheHeadFollows` (`tests/test_watch.py`), 12 in
+    `tests/test_handsfree.py` (`TheHeadBeforeAPowerOff`, with stand-ins
+    for `head.available` and `head.rest`: the order of the two moves,
+    the goodbye and the power-off; the other end words; no head; a head
+    that fails). 23 faults put into a scratch copy on purpose, one at a
+    time, were each noticed. 2,601 tests on the desktop (193 skipped)
+    and 2,637 in a scratch copy on the Pi 4 (4 skipped, 90 s).
+  - Tried on the Pi 4 from that scratch copy before the push, with the
+    real head and NO sound, no run of the owner's in progress: a script
+    fed over stdin, one conversation on Haiku ($0.0011, two calls), the
+    word handed over as heard by a console of the script's own (no ear,
+    no microphone), `speaking.say` a stand-in, a command that writes the
+    time down for the power-off, the lights without a pin, and a data
+    folder of its own with copies of the head's two files. The head
+    stood at its home, so the script turned it 15 degrees to the right
+    as the word was handed over, for there to be something to take
+    home. Then, by the script's clock: "Bye." at 2.00 s; `head.rest`
+    from "pan 15 right, tilt 20 up" to "pan 0, tilt 20 up" in 0.56 s,
+    the file there; the line in the record; the goodbye ("... I am
+    powering off now ...") handed to the stand-in at 3.26 s;
+    "Conversation ended.", "The program is about to power the Pi off:
+    you said bye.", the cost; `head.rest` again, from home to home in
+    0.32 s; "Powering the Pi off now: you said bye."; the stand-in run
+    at 3.6 s. Then `watch.follow` of that code, given a person 17
+    degrees to the right: `; the head stays: it is at rest before a
+    power-off`, and the head had not moved. The rest was ended and the
+    script's folder removed.
+- Tests: `tests/test_head.py`, 177 since the head's rest (2026-12-29),
+  162 since the head's home (2026-12-27),
   151 since the second figure for a degree
   (2026-12-26), 140 since the following was added on
   2026-12-25 (128 that morning, 125 before), with a

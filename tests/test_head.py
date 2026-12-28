@@ -1527,6 +1527,154 @@ class ForAProgramThatLooks(HeadCase):
         self.assertFalse(self.bus.open)
 
 
+class AtRest(HeadCase):
+    """rest, at_rest and end_rest: a run that is about to power the Pi off
+    takes the head home and has it stay there, and a program that turns the
+    head by what its camera sees leaves it alone meanwhile."""
+
+    def setUp(self):
+        super().setUp()
+        self.file = self.data / "at-rest"
+        patch = mock.patch.dict(os.environ, {head.REST_ENV: str(self.file)})
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.tune_both()
+        self.run_main("to", "pan", "30")
+        self.run_main("to", "tilt", "-20")
+        self.chip.writes.clear()
+
+    def at_home(self):
+        return (self.chip.count(0), self.chip.count(1)) == (counts(1480), counts(1720))
+
+    def aged(self, seconds):
+        """The file as it would be `seconds` after it was written."""
+        written = self.file.stat().st_mtime
+        os.utime(self.file, (written - seconds, written - seconds))
+
+    def test_the_head_goes_home_and_is_at_rest(self):
+        self.assertFalse(head.at_rest())
+        self.assertEqual(head.rest(speed=30), {"pan": 0.0, "tilt": 25.0})
+        self.assertTrue(self.at_home())
+        self.assertTrue(head.at_rest())
+        self.assertFalse(self.bus.open)
+        # In steps, like every move: tilt has 45 degrees to go, at thirty a second.
+        self.assertGreater(len(self.chip.sent(1)), 50)
+
+    def test_to_a_home_of_the_owners_own(self):
+        with mock.patch.dict(os.environ, {head.HOME_ENV: "0,20"}):
+            self.assertEqual(head.rest(), {"pan": 0.0, "tilt": 20.0})
+        self.assertEqual(self.chip.count(1), counts(1680))
+
+    def test_the_file_is_written_before_the_head_moves(self):
+        seen = []
+        with mock.patch.object(head, "look_home",
+                               lambda speed, wait: seen.append((head.at_rest(), wait)) or {}):
+            self.assertEqual(head.rest(wait=5), {})
+        self.assertEqual(seen, [(True, 5)])
+
+    def test_at_rest_a_program_that_looks_turns_nothing(self):
+        head.rest()
+        self.chip.writes.clear()
+        opened = self.bus.opened
+        self.assertEqual(head.look_towards(10, 5), {})
+        self.assertEqual((self.chip.sent(0), self.chip.sent(1)), ([], []))
+        self.assertTrue(self.at_home())
+        # It asked with the bus in hand, and gave the bus back.
+        self.assertEqual((self.bus.opened, self.bus.open), (opened + 1, False))
+
+    def test_whether_it_is_at_rest_is_asked_with_the_bus_in_hand(self):
+        # Not before: a rest() that waited for this program's last move has
+        # written its file by then.
+        had = []
+        with mock.patch.object(head, "at_rest", lambda: had.append(self.bus.open) or False):
+            went = head.look_towards(10, 0)
+        self.assertEqual(had, [True])
+        self.assertGreater(went["pan"], 39)  # and, not at rest, it turned: from 30
+
+    def test_going_home_is_not_held_back(self):
+        # It is where the head is, and a rest asked again goes by it.
+        head.rest()
+        self.run_main("to", "pan", "30")
+        self.assertEqual(head.look_home(), {"pan": 0.0, "tilt": 25.0})
+        self.assertTrue(self.at_home())
+
+    def test_asked_again_it_brings_back_a_head_that_was_turned_meanwhile(self):
+        head.rest()
+        self.aged(head.REST_SECONDS + 1)
+        self.assertFalse(head.at_rest())
+        self.assertGreater(head.look_towards(10, 0)["pan"], 9)
+        self.assertFalse(self.at_home())
+        self.assertEqual(head.rest(), {"pan": 0.0, "tilt": 25.0})
+        self.assertTrue(self.at_home())
+        self.assertTrue(head.at_rest())
+
+    def test_asked_again_at_home_it_sends_nothing_new_and_counts_from_now(self):
+        head.rest()
+        self.aged(head.REST_SECONDS - 10)
+        self.chip.writes.clear()
+        self.assertEqual(head.rest(), {"pan": 0.0, "tilt": 25.0})
+        self.assertEqual((self.chip.sent(0), self.chip.sent(1)), ([counts(1480)], [counts(1720)]))
+        self.aged(head.REST_SECONDS - 10)
+        self.assertTrue(head.at_rest())
+
+    def test_it_ends_by_itself_where_the_power_off_did_not_come(self):
+        head.rest()
+        written = self.file.stat().st_mtime
+        self.assertTrue(head.at_rest(now=written + head.REST_SECONDS - 1))
+        self.assertFalse(head.at_rest(now=written + head.REST_SECONDS + 1))
+        # A file from a time that is yet to come: the Pi's clock was set since.
+        self.assertTrue(head.at_rest(now=written - head.REST_SECONDS + 1))
+        self.assertFalse(head.at_rest(now=written - head.REST_SECONDS - 1))
+        self.assertEqual(head.REST_SECONDS, 120)
+
+    def test_it_can_be_ended(self):
+        head.rest()
+        head.end_rest()
+        self.assertFalse(head.at_rest())
+        self.assertFalse(self.file.exists())
+        self.assertGreater(head.look_towards(10, 0)["pan"], 9)
+        self.assertFalse(self.at_home())
+        head.end_rest()  # twice is as good as once
+
+    def test_the_tools_and_the_command_line_move_it_all_the_same(self):
+        head.rest()
+        self.assertEqual(self.run_main("to", "pan", "10")[0], 0)
+        self.assertEqual(self.chip.count(0), counts(1380))
+        self.assertIn("The head has moved.", head.move_head({"tilt": 5}))
+
+    def test_by_itself_the_file_is_in_the_temp_folder(self):
+        with mock.patch.dict(os.environ, {head.REST_ENV: ""}):
+            self.assertEqual(head.rest_file(), Path(tempfile.gettempdir()) / "robot-head-at-rest")
+        self.assertEqual(head.rest_file(), self.file)
+
+    def test_with_no_file_the_head_goes_home_and_nothing_says_that_it_rests(self):
+        for word in ("none", " NONE ", "off", "no", "-"):
+            with self.subTest(word=word), mock.patch.dict(os.environ, {head.REST_ENV: word}):
+                self.run_main("to", "pan", "30")
+                self.assertIsNone(head.rest_file())
+                self.assertEqual(head.rest(), {"pan": 0.0, "tilt": 25.0})
+                self.assertFalse(head.at_rest())
+                head.end_rest()
+        self.assertFalse(self.file.exists())
+
+    def test_a_file_that_cannot_be_written_does_not_keep_the_head_from_its_home(self):
+        blocked = self.data / "a-file"
+        blocked.write_text("in the way", encoding="ascii")
+        with mock.patch.dict(os.environ, {head.REST_ENV: str(blocked / "at-rest")}):
+            self.assertEqual(head.rest(), {"pan": 0.0, "tilt": 25.0})
+            self.assertFalse(head.at_rest())
+            head.end_rest()
+        self.assertTrue(self.at_home())
+
+    def test_the_tests_themselves_never_say_it(self):
+        # tests/__init__.py: on the Pi the real watch reads the real file.
+        import tests
+
+        self.assertEqual(tests.os.environ.get(head.REST_ENV), str(self.file))
+        with open(tests.__file__, encoding="utf-8") as source:
+            self.assertIn('os.environ["ROBOT_HEAD_REST_FILE"] = "none"', source.read())
+
+
 class AsTheModelIsOfferedThem(unittest.TestCase):
     def tool(self, name):
         return next(tool for tool in tools.ALL_TOOLS if tool.definition["name"] == name)

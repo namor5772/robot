@@ -1031,7 +1031,30 @@ YOLOE's, some arithmetic, and `robot/head.py`.
 - Read on the Pi the same morning: `ROBOT_HEAD_HOME=0,20` is in its
   `.env`, so the home there is 20 degrees up, not the 25 of 2026-12-27
   (`watch.sh status` says `pan 0, tilt 20 up`, and the looks `the head
-  back to pan +0, tilt +20`). No session put it there.
+  back to pan +0, tilt +20`). No session put it there. The owner calls
+  it "the base position of rotate 0 and tilt +20 deg".
+- A head at rest is left alone, since 2026-12-29, at the owner's word
+  (see "The head", "The code", "At rest before a power-off"). A
+  conversation that was ended with a spoken "bye" or "shut down" takes
+  the head to its home before its goodbye, and the looks go on until the
+  system stops them: some fifteen seconds of goodbye, remembering and
+  shutting down, in which a look or two would have turned the head to
+  the person again.
+  - `follow` asks `head.at_rest()` once it knows that it would turn the
+    head (a person 3 degrees or more from the middle, or a minute of
+    nobody with the head away from home), and then does nothing and
+    says `; the head stays: it is at rest before a power-off` at the end
+    of the look's line. It asks no robot for its microphone for that. A
+    look that had nothing to turn says nothing of it.
+  - The head itself refuses the turn as well (`head.look_towards`, with
+    the bus in hand): a look that had asked before the file was there,
+    and was waiting for the microphone or the bus, turns nothing either,
+    and says the same.
+  - Everything else of a look is as it was: the photo, the sentence, the
+    conversation it starts or ends. The file counts for two minutes and
+    is gone with the power, so after the next start, or where the
+    power-off did not come, the looks turn the head again.
+  - 5 tests more in `TheHeadFollows` (25).
 - What follows from it for a session: with the watch on, the head moves
   by itself whenever somebody is in view. A check that moves the head, or
   measures through the camera, has it turned under it every twenty

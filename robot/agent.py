@@ -16,7 +16,7 @@ import threading
 import time
 
 from robot import (
-    api, chats, costs, hearing, history, light, memory, meta, models, power, prompts,
+    api, chats, costs, head, hearing, history, light, memory, meta, models, power, prompts,
     speaking, system_prompts)
 from robot.console import INTERRUPTED, LABEL, convo_end_word
 from robot.tools import Tool, available_tools
@@ -104,6 +104,12 @@ POWER_OFF_WORDS = ("bye", "shut down")
 # A note, so that it is there with Activity off too; and indented, which is
 # how that model is told to know the program's notes.
 POWER_OFF_NOTE = "  The program is about to power the Pi off: you said {word}."
+
+# Before a power-off the head is taken to its home (Agent._rest_head). A look
+# of the watch's may be turning it at that moment, and has the bus until its
+# move is made, some three seconds at the most: this is how long the run waits
+# for it. Where the bus is not free by then the goodbye is not kept waiting.
+HEAD_REST_WAIT = 5.0
 
 # Typed in answer to a user_prompt question, this word ends the whole run.
 EXIT_WORD = "exit"
@@ -251,6 +257,9 @@ class Agent:
         # failed. Noted as the winding down begins (_end_run), before a reply
         # that was cut off turns the run into an error: see _powers_off.
         self._ran_to_its_end = False
+        # Whether the head has been taken to its home for the power-off, and
+        # that been said (_rest_head): it is said once.
+        self._head_rested = False
         # Whether the program says this run's replies itself (a conversation
         # that started with Hands-free on, see _freeze_run), and whether the
         # model has spoken with its tool since the person's last message.
@@ -557,6 +566,8 @@ class Agent:
                     console.shows_busy = False
                 if self._powers_off():
                     # After the cost is logged and the chat saved, never before.
+                    # The head once more: at its home when the power goes.
+                    self._rest_head()
                     power.power_off(console, self.power_off_word)
             finally:
                 # The chat's record is closed last, so that what the power-off
@@ -575,6 +586,32 @@ class Agent:
         word, 2026-12-28): the person said the word, and the goodbye has told
         them by then that the Pi is going off."""
         return not self.dry_run and self.power_off and self._ran_to_its_end
+
+    def _rest_head(self):
+        """Before a power-off the head goes to its home and stays there (the
+        owner's word, 2026-12-29): the Pi is then off with the head where it
+        waits, and the watch, whose looks go on until the system stops them,
+        does not turn it to the person again (head.rest).
+
+        Asked twice. As soon as the word has been heard, before the goodbye:
+        the head stops following then. And once more when the run has been
+        wound down, right before the power goes: that brings back a head that
+        was turned meanwhile, where the winding down took long, and keeps the
+        looks off it while the system stops. The second move is none where
+        the head is at home already. A head that is not there, or that cannot
+        be moved, stops nothing: not the goodbye and not the power-off."""
+        try:
+            if not head.available():
+                return
+            went = head.rest(wait=HEAD_REST_WAIT)
+        except Exception as error:
+            self.console.warn("The head could not be taken to its home: "
+                              + (" ".join(str(error).split())[:200] or type(error).__name__))
+            return
+        if went and not self._head_rested:
+            self._head_rested = True
+            self.console.activity(f"The head is at its home ({head.in_words(went)}) and "
+                                  "stays there: the Pi is about to be powered off.")
 
     def _busy(self, on):
         """Switch the busy light, in a run that shows one. A light that cannot
@@ -769,6 +806,8 @@ class Agent:
                 if console.last_reply_heard:
                     self.power_off = self.may_power_off and word in POWER_OFF_WORDS
                     self.power_off_word = word if self.power_off else ""
+                    if self.power_off:
+                        self._rest_head()  # home, and no more following, from the word on
                     self._say_farewell(word)
                 break
             if getattr(console, "last_reply_heard", False):

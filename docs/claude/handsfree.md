@@ -607,6 +607,28 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
         it ended at "Powering the Pi off now: you said bye.". Both times
         the file was closed, and a line said on the console after the
         run was in no file.
+  - Since 2026-12-29 the head goes to its home before that goodbye, and
+    stays there until the power is gone, at the owner's word ("make the
+    head return to the base position ... when I say the "bye" or "power
+    off"? commands are given (and also not keep following me), and of
+    course before the Pi loses power"). All of it is in "The head", "The
+    code", the point "At rest before a power-off"
+    (`docs/claude/head.md`). What it is here:
+    - `_next_convo_message` calls `Agent._rest_head` as soon as a heard
+      word has set `power_off`, before `_say_farewell`; `run` calls it
+      once more between the winding down and `power.power_off`.
+    - A run that powers the Pi off now reads, on the screen and in the
+      chat's file: `you> (heard) Bye.`, "The head is at its home (pan 0,
+      tilt 20 up) and stays there: the Pi is about to be powered off."
+      (an activity line, once), the goodbye, "Conversation ended.", "The
+      program is about to power the Pi off: you said bye.", the
+      remembering, the cost, "Powering the Pi off now: you said bye.".
+    - The busy light is on during the first move, as for all the run
+      does once the word is heard. The second comes after the light has
+      been put out, right before the power: 0.3 s in which nothing
+      moves, unless a look had turned the head again meanwhile.
+    - "Power off" is not a word that ends a conversation: the two that
+      power the Pi off are "bye" and "shut down", as before.
   - Tried on the Pi with a stand-in for the command (`date +%T.%N >
     /tmp/zz-poweroff-asked`, exported before the check's tmux server
     started; `tmux show-environment -g` confirmed it): a paid hands-free

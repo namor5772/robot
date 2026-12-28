@@ -1381,3 +1381,24 @@ Read from the Pi that morning, and from the code.
   program changed, so nothing needs a restart, and the Pi's whole suite
   was not run. Nothing of the checks is left on the Pi: they were fed
   over stdin and wrote no file.
+- 2026-12-29, later that morning, on the desktop: the head goes home
+  before a power-off. The owner: "Could you make the head return to the
+  base position of rotate 0 and tilt +20 deg when I say the "bye" or
+  "power off"? commands are given (and also not keep following me), and
+  of course before the Pi loses power?" Since then a spoken "bye" or
+  "shut down" that powers the Pi off takes the head to its home as soon
+  as the word is heard, before the goodbye, and once more right before
+  the power goes (`Agent._rest_head`, `head.rest`); and a file in `/tmp`
+  says that the head is at rest, for which the watch's looks leave it
+  alone until the power is gone, or for two minutes where it does not go
+  (`head.at_rest`, `watch.follow`, and `head.look_towards` itself). The
+  home is the one the Pi's `.env` names, 0 and 20. The whole of it is in
+  "The head", "The code", the point "At rest before a power-off".
+  2,601 tests on the desktop (193 skipped), 2,637 in a scratch copy on
+  the Pi 4 (4 skipped); 23 faults put in on purpose were each noticed.
+  Tried from that copy on the real head, without sound, with one
+  conversation on Haiku ($0.0011): the head went from 15 degrees right
+  to its home in 0.56 s at the heard "Bye.", before the goodbye, stood
+  there at the second call, and a look of the new code's turned
+  nothing. "Power off" is not a spoken word of the program's and was
+  not made one: the owner was told.

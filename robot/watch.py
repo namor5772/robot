@@ -45,6 +45,9 @@ to the middle of the photo (ROBOT_WATCH_AIM=middle: the middle of them), and
 when nobody has been seen for as long as ends a conversation it goes back to
 its home: straight ahead and 25 degrees up, unless ROBOT_HEAD_HOME names
 another place (robot/head.py). ROBOT_WATCH_FOLLOW=no leaves the head alone.
+So does a spoken "bye" or "shut down": the conversation takes the head home
+before the Pi is powered off, and the looks that are still made until then
+leave it there (head.at_rest).
 """
 
 import argparse
@@ -158,6 +161,9 @@ VIEW_ACROSS = 51.6
 FOLLOW_DEAD = 3.0  # degrees: a person nearer the middle than this is in the middle
 FOLLOW_SPEED = 30.0  # degrees a second: half of what a move of the head usually has
 FOLLOW_WAIT = 2.0  # seconds to wait for a head that another program is moving
+# What a look's line says where the head was taken home before a power-off and
+# is to stay there (head.rest): a look turns it to nobody then.
+AT_REST = "; the head stays: it is at rest before a power-off"
 _WHERE = re.compile(r"\bat (\d+),(\d+) to (\d+),(\d+) of (\d+)x(\d+)")
 # What of the person comes to the middle of the photo: their face (the owner's
 # word later that day: "Try Aiming at the face"), or with ROBOT_WATCH_AIM=middle
@@ -615,7 +621,11 @@ def follow(answer: str, seen: str, gone_for: float, *, turn=None) -> str:
     listening is asked for the microphone first, as for a photo where that
     is needed (robot.turns): it closes it for the move, and keeps it while
     somebody is speaking, in which case the head stays where it is until the
-    next look."""
+    next look.
+
+    A head that is at rest is left where it is: a conversation that was
+    ended with a spoken "bye" or "shut down" has taken it home, and the Pi
+    is about to be powered off (head.rest)."""
     try:
         if not following() or detector() != YOLOE:
             return ""
@@ -627,6 +637,8 @@ def follow(answer: str, seen: str, gone_for: float, *, turn=None) -> str:
             return ""
         if not head.available():
             return ""
+        if head.at_rest():
+            return AT_REST
         if home:
             there = head.home()
             now = head.pointing(wait=FOLLOW_WAIT)
@@ -646,8 +658,17 @@ def follow(answer: str, seen: str, gone_for: float, *, turn=None) -> str:
         return f"; the head was not turned: {' '.join(str(error).split())[:120]}"
     places = ", ".join(f"{name} {round(angle) + 0:+d}" for name, angle in went.items())
     if not places:
-        return ""
+        # Nothing was sent: nothing of the head is known, or it came to rest
+        # between the question above and the move (head.look_towards).
+        return AT_REST if _at_rest() else ""
     return f"; the head {'back to' if home else 'turned to'} {places}"
+
+
+def _at_rest() -> bool:
+    try:
+        return head.at_rest()
+    except Exception:
+        return False
 
 
 def quick_looks() -> int:

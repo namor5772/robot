@@ -1470,9 +1470,13 @@ class FakeHead:
         self.trouble = ""  # what is wrong with the setting that names a home
         self.asked = []
         self.fails = None
+        self.resting = False  # taken home before a power-off, to stay there
 
     def available(self):
         return self.there
+
+    def at_rest(self):
+        return self.resting
 
     def home(self):
         return dict(self.home_at)
@@ -1665,6 +1669,59 @@ class TheHeadFollows(WatchCase):
             said = watch.follow(self.RIGHT, watch.PERSON, 0.0, turn=lambda needed: False)
         self.assertEqual(said, "; the head stays: the microphone is in use")
         self.assertEqual((self.moves(), gave_back), ([], [True]))
+
+    AT_REST = "; the head stays: it is at rest before a power-off"
+
+    def test_a_head_at_rest_before_a_power_off_is_turned_to_nobody(self):
+        # A spoken "bye" has taken it home (the owner's word, 2026-12-29):
+        # the looks that are still made until the power goes leave it there.
+        self.on()
+        self.head.resting = True
+        asked = []
+
+        def turn(needed):
+            asked.append("turn")
+            return True
+
+        self.assertEqual(self.look(self.RIGHT),
+                         (True, "person: said 'Let us have a chat' (YOLOE 0.87)" + self.AT_REST))
+        self.assertEqual(watch.follow(self.RIGHT, watch.PERSON, 0.0, turn=turn), self.AT_REST)
+        # Nor is it taken "back": it is at home, whatever the chip says.
+        self.head.at = {"pan": 31.0, "tilt": -6.0}
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 300.0, turn=turn), self.AT_REST)
+        # Nothing was asked of the head, and no robot of its microphone.
+        self.assertEqual((self.head.asked, asked), ([], []))
+
+    def test_at_rest_a_look_that_had_nothing_to_turn_says_nothing_of_it(self):
+        self.on()
+        self.head.resting = True
+        self.assertEqual(self.look(self.MIDDLE),
+                         (True, "person: said 'Let us have a chat' (YOLOE 0.87)"))
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 10.0), "")
+
+    def test_a_head_that_came_to_rest_while_the_look_waited_to_turn_it(self):
+        # The head itself turns nothing then (head.look_towards asks with the
+        # bus in hand), and the look says why.
+        gave_back = []
+
+        def towards(right, up, speed=None, wait=None):
+            self.head.resting = True
+            return {}
+
+        with mock.patch.object(self.head, "look_towards", towards), \
+                mock.patch.object(watch.turns, "done", lambda: gave_back.append(True)):
+            said = watch.follow(self.RIGHT, watch.PERSON, 0.0, turn=lambda needed: True)
+        self.assertEqual((said, gave_back), (self.AT_REST, [True]))
+
+    def test_when_the_rest_is_over_the_head_follows_again(self):
+        self.head.resting = True
+        self.assertEqual(watch.follow(self.RIGHT, watch.PERSON, 0.0), self.AT_REST)
+        self.head.resting = False
+        self.assertEqual(watch.follow(self.RIGHT, watch.PERSON, 0.0), self.TURNED)
+
+    def test_a_head_of_which_nothing_is_known_and_that_is_not_at_rest_gets_no_words(self):
+        with mock.patch.object(self.head, "look_home", lambda speed=None, wait=None: {}):
+            self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 300.0), "")
 
     def test_the_setting_that_leaves_the_head_alone(self):
         self.on()

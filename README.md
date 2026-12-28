@@ -495,6 +495,10 @@ see "Turning the head"):
 - The look's line says what was done, in `journalctl -u robot-watch` and
   `watch.sh status`: `person, as before (YOLOE 0.87); the head turned to
   pan +18, tilt +0`.
+- After a spoken "bye" or "shut down" it follows nobody: the conversation
+  has taken the head to its home for the power-off (see "Hands-free"), and
+  a look's line then ends `the head stays: it is at rest before a
+  power-off`.
 - A line `ROBOT_WATCH_FOLLOW=no` in `~/robot/.env` leaves the head alone.
   Do that, or `watch.sh off`, before you put your hands on the head: with
   the watch on it moves by itself.
@@ -1800,6 +1804,19 @@ speaking, so it does not hear itself.
   the two spoken in an interface that was started with `--no-power-off`:
   there they end the conversation and nothing more. The conversation the
   watch starts is not started that way, so they switch the Pi off there too.
+- **Before that goodbye the head turns to its home, and stays there.** As
+  soon as a "bye" or "shut down" that powers the Pi off has been heard, the
+  head goes to where it waits when nobody is in view (`ROBOT_HEAD_HOME`, see
+  "Turning the head"), and from then on the watch's looks leave it alone: it
+  does not turn to you again while the robot says goodbye, remembers the
+  conversation and powers off. The goodbye starts a second or so later for
+  it. Right before the power goes the program takes the head there once
+  more, in case something turned it meanwhile. So the Pi is off with the
+  head at its home, which is also where the head is known to stand when the
+  Pi next starts. "Stop", "quit" and "exit", a typed "bye" or "shut down",
+  and an interface started with `--no-power-off` leave the head as it is,
+  following you. Should the power-off not come after all (its command
+  failed), the watch turns the head again two minutes later.
 - If the microphone stops by itself while the robot listens (the webcam,
   which is also the microphone, busy taking the watch's photo; a hiccup on
   the USB), or cannot be found as the robot begins to listen, it is tried
@@ -2152,6 +2169,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_BUSY_LIGHT_PIN` | The GPIO number of the busy light, in place of 25; `none` for no light. |
 | `ROBOT_HEAD_BUS`, `ROBOT_HEAD_ADDRESS` | The I2C bus the head's servo board is on, in place of 1 (`none` for no head), and the board's address, in place of 0x40. In `.env`. |
 | `ROBOT_HEAD_HOME` | The head's home: where the watch takes it back to once nobody is in view, and where `head.sh home` sends it. Pan and tilt in degrees, as `0,15`; without the line it is `0,25`, straight ahead and 25 degrees up. An angle past a servo's limit is held to the limit. In `.env`, which every look reads. |
+| `ROBOT_HEAD_REST_FILE` | The file that says the head was taken home before a power-off and is to be left there, in place of `robot-head-at-rest` in `/tmp`; `none` for no such file. It counts for two minutes, and is gone with the power. |
 | `ROBOT_POWEROFF_COMMAND` | What is run in place of `sudo poweroff` after a spoken "bye" or "shut down": set it to something harmless to try that out without the Pi going off. |
 | `ROBOT_WATCH_SIZE` | The size of the watch's photo, as `1280x720`, in place of 640 x 360. In `.env`, which every look reads. A larger one helps the API's looks only: YOLOE scales every photo to 640 x 360. |
 | `ROBOT_WATCH_TURNS` | `yes`: the watch asks a listening robot to close the microphone for each photo; `no`: it never does. Not set: it does on a board whose USB cannot do both at once (a Pi 3 or a Zero without `dwc_otg.fiq_fsm_mask=0x3` on its boot line). In `.env`. |

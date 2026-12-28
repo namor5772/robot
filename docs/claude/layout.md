@@ -41,9 +41,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   the kernel's `/dev/i2c-1`, a servo's figures and the file that keeps
   them, a move, the command line that tries and tunes the servos
   (`scripts/head.sh` calls it), the tools `move_head` and
-  `head_position`, and what the watch turns the head with
+  `head_position`, what the watch turns the head with
   (`look_towards`, and `home` and `look_home` for the way back to where
-  it waits). Standard library only; `fcntl` is
+  it waits), and `rest`, with which a conversation that ends in a
+  power-off takes the head home and has the looks leave it there.
+  Standard library only; `fcntl` is
   imported where the bus is opened, nowhere else. Written on 2026-12-21;
   on the Pi since 2026-12-23, and both servos tuned since 2026-12-25.
 - `robot/memory.py`: what the robot remembers from one run to the next,
@@ -64,7 +66,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   imported only when an edit runs (see "Editing a picture" in
   `pictures.md`).
 - `robot/power.py`: `power_off`, which switches the Pi off after a spoken
-  goodbye (see "Hands-free").
+  goodbye (see "Hands-free"). The head is taken home before it
+  (`Agent._rest_head`, `head.rest`).
 - `robot/speaking.py`: having xAI turn a text into a WAV file, and playing
   it (see "Speaking"). Standard library only.
 - `robot/meta.py`: Meta tool schemas, `manage_instructions`, `meta_tools`.

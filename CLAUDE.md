@@ -290,15 +290,16 @@ The details, and what happened behind these rules, are in
   code on the Pi in a scratch copy BEFORE pushing it (how is in
   `testing.md`). When the Pi cannot be reached, the commit and the notes
   say that it is untried.
-- `tests/__init__.py` sets five variables for every test:
+- `tests/__init__.py` sets six variables for every test:
   `ROBOT_POWEROFF_COMMAND=true` (no test can switch off the machine it
   runs on: leave that line alone), `ROBOT_LISTEN_LIGHT_PIN=none` and
   `ROBOT_BUSY_LIGHT_PIN=none` (no test sets a GPIO pin),
   `ROBOT_CAMERA_TURN_FILE=none` (no ear under test closes its microphone
-  for the real watch's photo) and `ROBOT_HEAD_BUS=none` (no test opens
-  the I2C bus or moves a servo). A script that imports from `tests` gets
-  them too, and one that is to try a light must undo that light's after
-  the import.
+  for the real watch's photo), `ROBOT_HEAD_BUS=none` (no test opens the
+  I2C bus or moves a servo) and `ROBOT_HEAD_REST_FILE=none` (no test has
+  the real watch leave the head alone). A script that imports from
+  `tests` gets them too, and one that is to try a light must undo that
+  light's after the import.
 - Some tests start real processes (`test_spawn`, `test_costs`). If a test
   fails once and then passes, find the race instead of rerunning until
   green. Keep a run's whole output in a file, or the failure cannot be
@@ -412,6 +413,12 @@ The details, and what happened behind these rules, are in
   `ROBOT_POWEROFF_COMMAND` with a harmless command BEFORE it starts the
   program or its tmux server, for example `touch /tmp/zz-poweroff-asked`.
   The real `sudo poweroff` is not for a session to try.
+- That spoken word TURNS THE HEAD as well: the run takes it to its home
+  before the goodbye and leaves `/tmp/robot-head-at-rest`, for which the
+  watch's looks leave the head alone for two minutes (`head.rest`). A
+  check's own data folder has no calibration of the head, so such a check
+  moves nothing unless the head's two files were copied there; one that
+  does removes the file at its end (`head.end_rest()`).
 - Four busy cores take the Pi past 80 degrees in minutes, and under a
   load that lasts programs crash, the owner's among them (one did with
   two cores busy, at 75 degrees). Keep checks that load the processor to
@@ -489,7 +496,9 @@ topic's file.
   "Hands-free"). Hands-free hears whoever speaks. The one exception, also
   the owner's: an interface started with `--no-power-off`. The watch does
   not start its conversation that way, at the owner's word: a spoken
-  "bye" there powers the Pi off too.
+  "bye" there powers the Pi off too. Before its goodbye the head goes to
+  its home, and no look turns it again before the power is gone (the
+  owner's word, 2026-12-29; `Agent._rest_head`).
 - `manage_memories` has no `delete` and no `roll_back`, at the owner's
   word. Do not add the two actions unasked.
 - An instruction's named system prompt replaces the WHOLE built-in prompt,
@@ -540,7 +549,8 @@ topic's file.
   board answers and `pan` or `tilt` has been tuned and saved. The watch
   turns the head by the same rule and the same `move()`
   (`watch.follow`), and asks a listening robot for its microphone first
-  (`robot.turns`).
+  (`robot.turns`). The run of a spoken "bye" takes it home by that rule
+  and that `move()` too (`head.rest`).
 
 ## Where it comes from
 

@@ -16,6 +16,11 @@ os.environ["ROBOT_BUSY_LIGHT_PIN"] = "none"
 # no run under test is offered the head's tools because a real head is there.
 os.environ["ROBOT_HEAD_BUS"] = "none"
 
+# Nor does a test say that the head is at rest (robot.head): on the Pi that
+# file is the real watch's too, whose looks would leave the head alone for it.
+# A test that needs the file names one of its own.
+os.environ["ROBOT_HEAD_REST_FILE"] = "none"
+
 # Nor does a test take part in the turns of the webcam's camera and microphone
 # (robot.turns): on the Pi a real watch asks for the camera several times a
 # minute, and an ear under test must not close its stand-in microphone for it.

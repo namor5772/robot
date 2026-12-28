@@ -39,6 +39,7 @@ import math
 import os
 import re
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -100,6 +101,19 @@ _NAME = re.compile(r"[a-z][a-z0-9_-]{0,19}")
 # from straight ahead and tilt from level: 0 is still level.
 HOME_ENV = "ROBOT_HEAD_HOME"  # "PAN,TILT" in degrees: another home
 DEFAULT_HOME = {PAN: 0.0, TILT: 25.0}
+
+# At rest: at its home, and to stay there. A conversation that ends with the
+# Pi powering off takes the head home first (the owner's word, 2026-12-29:
+# "return to the base position ... and also not keep following me ... before
+# the Pi loses power"). The watch's looks go on until the system stops them,
+# so the run leaves a file that says the head is at rest, and a program that
+# turns the head by what its camera sees leaves it alone while that file is
+# new (rest, at_rest, look_towards). The file is in the temp folder, on the Pi
+# a disk in memory: it is gone with the power. Where the power-off does not
+# come it stops counting after REST_SECONDS, and the head is turned again.
+REST_ENV = "ROBOT_HEAD_REST_FILE"  # another file, or "none" for no such file (the tests)
+REST_NAME = "robot-head-at-rest"
+REST_SECONDS = 120.0  # more than a run takes to wind down and the system to stop
 
 TUNE_MAX_NUDGE = 200  # microseconds in one step of tuning
 TUNE_SPEED = 30.0
@@ -1156,9 +1170,16 @@ def look_towards(right: float, up: float, speed: float = DEFAULT_SPEED,
     (aim_at), as far as the servos' limits let it. A servo that nothing has
     been sent to yet is taken to stand at 0. Returns where the head was sent,
     as pointing() gives it. A move like any other: through move(), every
-    pulse inside the limits."""
+    pulse inside the limits.
+
+    A head that is at rest is not turned, and nothing is returned for it."""
     parts = _head()
     with open_bus(wait) as bus:
+        if at_rest():
+            # Asked with the bus in hand, not before: a rest() that was waiting
+            # for this program's last move has written its file by now, and
+            # one that comes after this cannot be followed by a turn.
+            return {}
         board = ready_board(bus)
         now = {}
         for name in (PAN, TILT):
@@ -1183,6 +1204,67 @@ def look_home(speed: float = DEFAULT_SPEED, wait: float = LOCK_WAIT_SECONDS) -> 
         if targets:
             move(board, targets, speed)
         return {servo.name: servo.degrees_of(us) for servo, us in targets.items()}
+
+
+# ---- At rest: at its home until the Pi is off --------------------------------
+
+def rest_file():
+    """The file that says the head is at rest, or None where there is none."""
+    given = os.environ.get(REST_ENV, "").strip()
+    if given.lower() in NO_BUS:
+        return None
+    return Path(given) if given else Path(tempfile.gettempdir()) / REST_NAME
+
+
+def at_rest(now=None) -> bool:
+    """Whether the head is at rest: taken home before a power-off, and to be
+    left there. A file older than REST_SECONDS (or from a time that is yet to
+    come: the Pi's clock was set meanwhile) says so no longer."""
+    path = rest_file()
+    if path is None:
+        return False
+    try:
+        written = path.stat().st_mtime
+    except OSError:
+        return False
+    return abs((time.time() if now is None else now) - written) < REST_SECONDS
+
+
+def _say_rest() -> bool:
+    """Write the file, or write it anew. False where that cannot be done: the
+    head is taken home all the same, and a look may then turn it again."""
+    path = rest_file()
+    if path is None:
+        return False
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("", encoding="ascii")
+        os.utime(path)  # a file left from before counts from now
+    except OSError:
+        return False
+    return True
+
+
+def end_rest() -> None:
+    """The head is at rest no longer: it may be turned again at once."""
+    path = rest_file()
+    if path is None:
+        return
+    try:
+        path.unlink()
+    except OSError:
+        pass
+
+
+def rest(speed: float = DEFAULT_SPEED, wait: float = LOCK_WAIT_SECONDS) -> dict:
+    """The head to its home, there to stay: for a run that is about to power
+    the Pi off. The file is written first, so that no look turns the head
+    once this move is made (look_towards asks with the bus in hand, and this
+    waits for the bus like every move). Returns where the head was sent, as
+    look_home does. Asked again while the head is at rest, it writes the file
+    anew and brings back a head that was turned meanwhile."""
+    _say_rest()
+    return look_home(speed, wait)
 
 
 def _load_env() -> None:

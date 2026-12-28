@@ -1019,6 +1019,166 @@ class TheBusyLight(LoopCase):
                       "denied). The run goes on without it.", shown)
 
 
+class TheHeadBeforeAPowerOff(LoopCase):
+    """A spoken "bye" or "shut down" takes the head to its home before the
+    goodbye, and has it stay there until the Pi is off (the owner's word,
+    2026-12-29). No servo is moved: robot.head's two functions are stand-ins."""
+
+    GOODBYE = "Powering off now. Goodbye."
+    AT_HOME = ("  The head is at its home (pan 0, tilt 20 up) and stays there: the Pi is "
+               "about to be powered off.")
+    NOT_MOVED = "warning: The head could not be taken to its home: "
+
+    def setUp(self):
+        super().setUp()
+        self.events = []  # what was done, in order
+        self.there = True  # a head that is tuned, and whose board answers
+        self.fails = []    # what head.rest raises, in turn; then it works
+        self.went = {"pan": 0.0, "tilt": 20.0}  # where head.rest says the head was sent
+
+    def end_with(self, replies, spoken=(), may_power_off=True, goodbye=None):
+        """A conversation that listens, of one reply ("Hi."), then `replies`
+        from the person, those in `spoken` said aloud."""
+        console = HeardConsole(list(replies))
+        console.spoken = spoken
+        console.hands_free = True
+        made = self.made = self.make(
+            [reply(text_block("Hi.")), goodbye or reply(text_block(self.GOODBYE))],
+            console=console, conversational=True)
+        made.may_power_off = may_power_off
+
+        def rest(speed=None, wait=None):
+            self.events.append(("rest", wait, len(self.client.requests)))
+            if self.fails:
+                raise self.fails.pop(0)
+            return dict(self.went)
+
+        def available():
+            self.events.append("is there a head")
+            return self.there
+
+        with mock.patch.object(agent_module.head, "available", available), \
+                mock.patch.object(agent_module.head, "rest", rest), \
+                mock.patch.object(speaking, "available", return_value=True), \
+                mock.patch.object(speaking, "say",
+                                  side_effect=lambda text: self.events.append(("say", text))), \
+                mock.patch.object(agent_module.power, "power_off",
+                                  side_effect=lambda console, word: self.events.append(
+                                      ("off", word))):
+            self.assertEqual(made.run(), "completed")
+        return console.out.getvalue()
+
+    def done(self):
+        """The events without the questions whether there is a head."""
+        return [event for event in self.events if event != "is there a head"]
+
+    def test_a_spoken_bye_takes_it_home_before_the_goodbye_and_once_more_before_the_power_goes(
+            self):
+        for word, plain in (("Bye.", "bye"), ("Shut down!", "shut down")):
+            with self.subTest(word=word):
+                self.events.clear()
+                self.end_with([word], spoken=(word,))
+                self.assertEqual(self.done(), [
+                    ("say", "Hi."),
+                    ("rest", 5.0, 1),          # the word was heard: before the call for the goodbye
+                    ("say", self.GOODBYE),
+                    ("rest", 5.0, 2),          # the run is wound down: right before the power goes
+                    ("off", plain)])
+                self.assertTrue(self.made.power_off)
+
+    def test_the_record_says_it_once_before_the_goodbye(self):
+        shown = self.end_with(["Bye."], spoken=("Bye.",))
+        self.assertEqual(shown.count(self.AT_HOME), 1)
+        self.assertLess(shown.index("you> Bye."), shown.index(self.AT_HOME))
+        self.assertLess(shown.index(self.AT_HOME), shown.index("robot> " + self.GOODBYE))
+        self.assertNotIn("warning", shown)
+
+    def test_the_head_is_asked_for_only_where_there_is_one_each_time(self):
+        self.end_with(["Bye."], spoken=("Bye.",))
+        self.assertEqual([event if isinstance(event, str) else event[0] for event in self.events],
+                         ["say", "is there a head", "rest", "say", "is there a head", "rest",
+                          "off"])
+
+    def test_the_other_spoken_end_words_leave_the_head_where_it_is(self):
+        for word in ("Stop.", "quit", "Exit!"):
+            with self.subTest(word=word):
+                self.events.clear()
+                shown = self.end_with([word], spoken=(word,))
+                self.assertEqual(self.events, [("say", "Hi."), ("say", self.GOODBYE)])
+                self.assertNotIn("The head", shown)
+
+    def test_a_typed_bye_leaves_it_too(self):
+        shown = self.end_with(["bye"])
+        self.assertEqual(self.events, [("say", "Hi.")])
+        self.assertNotIn("The head", shown)
+
+    def test_so_does_a_conversation_that_may_not_power_the_pi_off(self):
+        # An interface started with --no-power-off: the word only ends it.
+        shown = self.end_with(["Bye."], spoken=("Bye.",), may_power_off=False)
+        self.assertEqual(self.events, [("say", "Hi."), ("say", self.GOODBYE)])
+        self.assertFalse(self.made.power_off)
+        self.assertNotIn("The head", shown)
+
+    def test_without_a_head_nothing_is_moved_and_nothing_is_said_of_one(self):
+        self.there = False
+        shown = self.end_with(["Bye."], spoken=("Bye.",))
+        self.assertEqual(self.done(), [("say", "Hi."), ("say", self.GOODBYE), ("off", "bye")])
+        self.assertNotIn("The head", shown)
+
+    def test_a_head_that_cannot_be_moved_is_a_warning_and_stops_nothing(self):
+        from robot import head
+
+        self.fails = [head.HeadBusy("another program has the head and is\nstill using it"),
+                      head.HeadError("the servo board does not answer at 0x40")]
+        shown = self.end_with(["Bye."], spoken=("Bye.",))
+        self.assertEqual([event[0] for event in self.done()],
+                         ["say", "rest", "say", "rest", "off"])
+        self.assertIn(self.NOT_MOVED + "another program has the head and is still using it",
+                      shown)
+        self.assertIn(self.NOT_MOVED + "the servo board does not answer at 0x40", shown)
+        self.assertNotIn(self.AT_HOME, shown)
+
+    def test_a_head_that_was_in_use_at_the_word_goes_home_before_the_power_goes(self):
+        from robot import head
+
+        self.fails = [head.HeadBusy("another program has the head and is still using it")]
+        shown = self.end_with(["Bye."], spoken=("Bye.",))
+        self.assertEqual(shown.count(self.NOT_MOVED), 1)
+        self.assertEqual(shown.count(self.AT_HOME), 1)
+        # Said when it was done: after the goodbye and the winding down.
+        self.assertLess(shown.index("Conversation ended."), shown.index(self.AT_HOME))
+        self.assertEqual(self.done()[-2:], [("rest", 5.0, 2), ("off", "bye")])
+
+    def test_whatever_goes_wrong_with_the_head_the_pi_is_powered_off(self):
+        self.fails = [RuntimeError(""), OSError("no such device")]
+        shown = self.end_with(["Bye."], spoken=("Bye.",))
+        self.assertEqual(self.done()[-1], ("off", "bye"))
+        self.assertIn(self.NOT_MOVED + "RuntimeError", shown)
+        self.assertIn(self.NOT_MOVED + "no such device", shown)
+
+    def test_a_head_of_which_nothing_is_known_is_sent_nowhere_and_nothing_is_said(self):
+        self.went = {}
+        shown = self.end_with(["Bye."], spoken=("Bye.",))
+        self.assertEqual(self.done()[-1], ("off", "bye"))
+        self.assertNotIn("The head", shown)
+
+    def test_the_tests_have_no_head_and_a_spoken_bye_asks_the_real_module_for_nothing(self):
+        # tests/__init__.py names no bus: nothing here can turn the Pi's head.
+        from robot import head
+
+        self.assertFalse(head.available())
+        console = HeardConsole(["Bye."])
+        console.spoken = ("Bye.",)
+        made = self.make([reply(text_block("Hi.")), reply(text_block(self.GOODBYE))],
+                         console=console, conversational=True)
+        with mock.patch.object(head, "rest") as rested, \
+                mock.patch.object(speaking, "available", return_value=False), \
+                mock.patch.object(agent_module.power, "power_off") as off:
+            self.assertEqual(made.run(), "completed")
+        rested.assert_not_called()
+        off.assert_called_once()
+
+
 class TheEarOfARunThatShowsItsWork(unittest.TestCase):
     def test_the_console_opens_it_as_the_run_has_said(self):
         fake_ears(self, None, None)
