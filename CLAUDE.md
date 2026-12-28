@@ -64,7 +64,7 @@ which file has it.
   speaker, the silence service, the volume.
 - `handsfree.md`: "Hands-free": the segmenter, the ear (and how it starts
   a recorder again), the spoken goodbye and the power-off, the replies
-  the program says, "The listening light".
+  the program says, "The listening light", "The busy light".
 - `head.md`: "The head": the servos and their board, the wiring and the
   power, `robot/head.py`, `scripts/head.sh`, the tuning of both servos
   through the webcam's own pictures ("Fixed to the base, and tuned
@@ -94,6 +94,11 @@ Keeping it that way:
   that must always be done. What happened, and when, goes into the
   topic's file: a date stands here only where a rule or a decision needs
   it. Keep this file under 40,000 characters.
+- An answer to a question of the owner's (will this part do, how does
+  that work) stays in the conversation: nothing is written here or in a
+  topic's file, committed or deployed for it, unless the owner asks (the
+  owner's word, 2026-12-28: "keep questions like these discussion
+  only"). A change the owner asks for is noted as above.
 - These files are in the public repo like everything else (see "The GitHub
   repo is public").
 
@@ -162,8 +167,13 @@ listed here.
   sounds mix) into which the service `robot-amp-silence` plays silence
   all the time (so no sound starts with a click). A check plays through
   `default` too: `plughw:CARD=MAX98357A` is always busy.
-- The listening light, a green LED on GPIO24 (`pinctrl`, in `light.py`),
-  switched by the hands-free ear alone.
+- Two LEDs (`pinctrl`, in `light.py`). The listening light, green, on
+  GPIO24, is switched by the hands-free ear alone. The busy light, red,
+  on GPIO25 (pin 22), is on while the one conversation that listens
+  works, from its start to its end except while it waits: that run and
+  the ear of its waits switch it, and nothing else may (the owner's word,
+  2026-12-28: "RED ONLY while the Agent (JustChat) is processing a
+  prompt"). It is in the code since that day and NOT wired yet.
 - The head: two servos, pan and tilt, on a PCA9685 board (I2C, address
   0x40), which `head.py` reaches itself through the kernel's
   `/dev/i2c-1`. The board is wired and both servos are tuned, so every
@@ -278,14 +288,15 @@ The details, and what happened behind these rules, are in
   code on the Pi in a scratch copy BEFORE pushing it (how is in
   `testing.md`). When the Pi cannot be reached, the commit and the notes
   say that it is untried.
-- `tests/__init__.py` sets four variables for every test:
+- `tests/__init__.py` sets five variables for every test:
   `ROBOT_POWEROFF_COMMAND=true` (no test can switch off the machine it
-  runs on: leave that line alone), `ROBOT_LISTEN_LIGHT_PIN=none` (no test
-  sets a GPIO pin), `ROBOT_CAMERA_TURN_FILE=none` (no ear under test
-  closes its microphone for the real watch's photo) and
-  `ROBOT_HEAD_BUS=none` (no test opens the I2C bus or moves a servo). A
-  script that imports from `tests` gets them too, and one that is to try
-  the light must undo the light's after the import.
+  runs on: leave that line alone), `ROBOT_LISTEN_LIGHT_PIN=none` and
+  `ROBOT_BUSY_LIGHT_PIN=none` (no test sets a GPIO pin),
+  `ROBOT_CAMERA_TURN_FILE=none` (no ear under test closes its microphone
+  for the real watch's photo) and `ROBOT_HEAD_BUS=none` (no test opens
+  the I2C bus or moves a servo). A script that imports from `tests` gets
+  them too, and one that is to try a light must undo that light's after
+  the import.
 - Some tests start real processes (`test_spawn`, `test_costs`). If a test
   fails once and then passes, find the race instead of rerunning until
   green. Keep a run's whole output in a file, or the failure cannot be
@@ -315,7 +326,9 @@ The details, and what happened behind these rules, are in
   first and put back what was. A check of a conversation with Hands-free
   on always gets a data folder of its own: in the owner's it would hold
   the lock of the one conversation that listens, and keep the owner's
-  conversations from starting.
+  conversations from starting. It also switches the busy light, as every
+  such conversation does: it names `ROBOT_BUSY_LIGHT_PIN=none`, or a free
+  pin, unless the light is what it tries.
 - Paid checks that need saved instructions or skills name them `ZZ ...`
   and `zz-...` and remove them afterwards; their chats and cost-log lines
   stay. How, and the scratch `HOME` for a check whose shell commands must

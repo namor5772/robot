@@ -7,8 +7,9 @@ import os
 # command is replaced, for every test, by one that does nothing.
 os.environ["ROBOT_POWEROFF_COMMAND"] = "true"
 
-# Nor may a test switch the Pi's listening light (robot.light): no pin.
+# Nor may a test switch the Pi's two lights (robot.light): no pin for either.
 os.environ["ROBOT_LISTEN_LIGHT_PIN"] = "none"
+os.environ["ROBOT_BUSY_LIGHT_PIN"] = "none"
 
 # Nor may a test move the head (robot.head): no bus. The tests of the head put
 # a stand-in where the bus is; nothing ever opens the Pi's real /dev/i2c-1, and

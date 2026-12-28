@@ -1225,4 +1225,26 @@ Read from the Pi that morning, and from the code.
   5.1 V today goes behind the module first. The question in the owner's
   words, what Pololu's page says and what was told are in "Planned:
   running from a battery" (`docs/claude/hardware.md`). Nothing was
-  built or changed on the robot, and no code.
+  built or changed on the robot, and no code. Later that morning the
+  owner said: "yes keep questions like these discussion only". So an
+  answer to a question is given in the reply and written nowhere,
+  unless the owner asks; a change the owner asks for is done and noted
+  as ever.
+- 2026-12-28, later, on the desktop: the busy light. The owner asked for
+  "a Red LED" that is "RED ONLY while the Agent (JustChat) is processing
+  a prompt from the user" and goes out "after the AI has replied" (the
+  whole of it, and all that follows from it, is in "Hands-free", "The
+  busy light"). Built that day, the code only: `robot/light.py` has two
+  lights now (`light.LISTENING`, `light.BUSY` on GPIO25, the header's
+  pin 22, `ROBOT_BUSY_LIGHT_PIN`), a conversation that starts with
+  Hands-free on lights the second while it works and puts it out while
+  it waits (`Agent._busy`, `Agent._ask`), and the ear of its waits
+  lights it while it works out what was said. The LED is NOT wired:
+  the picture has pin 22 as a ring, and the README and "The busy light"
+  say how to wire it. 2,546 tests pass on the desktop (192 skipped)
+  and 2,582 in a scratch copy on the Pi 4 (4 skipped); eleven
+  faults put in on purpose were each noticed. Tried on the Pi before
+  the push, without sound and on the real pin, with one real
+  conversation on Haiku ($0.0003): the pin went as the table in "The
+  busy light" says, and was low before the stand-in for the power-off
+  ran.

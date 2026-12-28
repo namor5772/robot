@@ -15,8 +15,8 @@ import threading
 import time
 
 from robot import (
-    api, chats, costs, hearing, history, memory, meta, models, power, prompts, speaking,
-    system_prompts)
+    api, chats, costs, hearing, history, light, memory, meta, models, power, prompts,
+    speaking, system_prompts)
 from robot.console import INTERRUPTED, LABEL, convo_end_word
 from robot.tools import Tool, available_tools
 
@@ -196,6 +196,10 @@ class Agent:
         # model has spoken with its tool since the person's last message.
         self.speaks_replies = False
         self._spoke_this_turn = False
+        # Whether this run shows its work with the busy light (a conversation
+        # that starts with Hands-free on, see run), and whether the light is on.
+        self.shows_busy = False
+        self._busy_on = False
         self._turn_text = ""
         self._truncated_note = ""
         self._drops_noted = None
@@ -447,6 +451,16 @@ class Agent:
         # speech is what is sent from here on.
         self._speech_before = (hearing.spent(), speaking.spent())
         self.messages = [{"role": "user", "content": self.settings.text}]
+        # A conversation that starts with Hands-free on shows its work with
+        # the busy light: lit from here to the run's end, except while it
+        # waits for the person (_ask). Decided once, like what the run is
+        # told: ticking the box later does not bring it on. Such a run is the
+        # one conversation that listens (robot.single), so the light is its
+        # own for as long as it lasts.
+        self.shows_busy = bool(not self.dry_run and self.settings.conversational
+                               and getattr(console, "hands_free", False))
+        console.shows_busy = self.shows_busy
+        self._busy(True)
         try:
             if self.memory is not None and not self.dry_run:
                 # Before the prompt is fixed: what is made up for here is
@@ -472,12 +486,39 @@ class Agent:
             self.error = str(error) or type(error).__name__
             console.error(self.error)
         finally:
-            if not self.dry_run:
-                self._end_run()
-                if self.power_off and self.status == "completed":
-                    # After the cost is logged and the chat saved, never before.
-                    power.power_off(console, self.power_off_word)
+            try:
+                if not self.dry_run:
+                    self._end_run()
+            finally:
+                # Out when the run has been wound down, and before the Pi is
+                # powered off: nothing puts a light out after that.
+                self._busy(False)
+                console.shows_busy = False
+            if not self.dry_run and self.power_off and self.status == "completed":
+                # After the cost is logged and the chat saved, never before.
+                power.power_off(console, self.power_off_word)
         return self.status
+
+    def _busy(self, on):
+        """Switch the busy light, in a run that shows one. A light that cannot
+        be switched is said once and stops nothing."""
+        if not self.shows_busy or on == self._busy_on:
+            return
+        self._busy_on = on
+        problem = light.BUSY.switch(on)
+        if problem:
+            self.console.warn(f"The busy light cannot be switched ({problem}). "
+                              "The run goes on without it.")
+
+    def _ask(self, **how):
+        """Ask the person, as console.ask does. The run waits meanwhile and
+        its busy light is out; it is lit again with whatever comes back, for
+        the work that follows: a reply, or the winding down."""
+        self._busy(False)
+        try:
+            return self.console.ask(**how)
+        finally:
+            self._busy(True)
 
     def _interactive_convo(self) -> bool:
         """A conversation with a person at the keyboard.
@@ -632,7 +673,7 @@ class Agent:
         self._save_chat()
         pressed_ctrl_c = False
         while True:
-            reply = console.ask()
+            reply = self._ask()
             if reply is INTERRUPTED:
                 if pressed_ctrl_c:
                     break
@@ -863,7 +904,7 @@ class Agent:
                 return
             reply = None
             try:
-                reply = console.ask(question=question)
+                reply = self._ask(question=question)
                 if reply is INTERRUPTED:
                     reply = None
             finally:
@@ -883,7 +924,7 @@ class Agent:
         """The user_prompt tool: ask the person and return their reply."""
         console = self.console
         message = str(tool_input.get("message", ""))
-        reply = console.ask(question=message, preface=self._turn_text)
+        reply = self._ask(question=message, preface=self._turn_text)
         if reply is INTERRUPTED:
             reply = None
         if not reply:

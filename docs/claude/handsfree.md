@@ -840,3 +840,155 @@ decision until the owner says so.
   Pi"). Of the four points not decided: the bottom line's wording is the
   suggested one, steady only, `microphone_listen` does not light it; the
   place is the owner's as they wire it.
+
+## The busy light
+
+Asked for by the owner on 2026-12-28, and the code written that day: "I
+would like to add a Red LED to the robot (i guess it would be wired
+analagously to the existing green LED). I want it to be RED ONLY while the
+Agent (JustChat) is processing a prompt from the user, it should turn off
+after the AI has replied, (and then as usual the Green LED will go on to
+indicate listening). This will indicate thet the robot is doing something
+(ie. processing a request - and not just not running etc.)". The LED is
+NOT wired yet: the wiring suggested is at the end of this section.
+
+- What it shows, in a conversation that starts with Hands-free on:
+
+  | The robot | Busy light (red) | Listening light (green) |
+  |---|---|---|
+  | starts its run, thinks, uses a tool, says its reply | ON | off |
+  | waits: opens the microphone and lets it settle, a good second | off | off |
+  | listens, or hears somebody speak | off | ON |
+  | has what was said turned into words | ON | off |
+  | found no words in it, and listens on | off | ON |
+  | has been told to end: says goodbye, remembers, logs its cost | ON | off |
+  | has ended, or no conversation that listens is running | off | off |
+
+- Whose it is. A run that is a conversation (Convo on) with Hands-free on
+  AS IT STARTS (`Agent.shows_busy`, decided at the top of `Agent.run`, as
+  `speaks_replies` is in `_freeze_run`). That is the run that holds the
+  lock of the one conversation that listens (`robot/single.py`), so there
+  is one such run at a time and the light has one owner. A typed
+  conversation, a single task, a dry run, a child run and a run whose box
+  is ticked later never touch it; the box cleared later leaves it on
+  duty.
+- Where it is switched, three places and no more:
+  - `Agent.run`: on before anything else of the run (the memory's waking
+    and the first call take seconds), and off in the `finally`, after
+    `_end_run` and BEFORE `power.power_off`.
+  - `Agent._ask`, through which the run's three waits go
+    (`_next_convo_message`, `_do_user_prompt`, `_serve_pool_requests`):
+    off before `console.ask`, on again with whatever comes back.
+  - The ear of each of those waits (`handsfree.Ear(busy=True)`, which
+    `Console._open_ear` makes when the run has set `console.shows_busy`):
+    on with the state `working`, right after the listening light is put
+    out, and off again when no words were in the piece. Once words have
+    been handed over (`_handed`) it leaves the light on, in `stop()` as
+    well: the run takes the words and puts the light out itself at its
+    next wait. An ear stopped while it works out words that nobody will
+    take (a typed reply or STOP came first) puts it out.
+- `robot/light.py` since then: a class `Light` (its GPIO number, the
+  variable that names another, and why it failed), and two of them,
+  `light.LISTENING` (GPIO24, `ROBOT_LISTEN_LIGHT_PIN`) and `light.BUSY`
+  (GPIO25, `ROBOT_BUSY_LIGHT_PIN`). The module's own `PIN`, `pin()` and
+  `switch()` are gone: the ear calls `light.LISTENING.switch`. A light
+  that cannot be switched is left alone from then on, each by itself; the
+  run says so in a warning ("The busy light cannot be switched (...). The
+  run goes on without it."), or the ear in its note.
+- Decided by the session, and the owner's to overrule (told in the reply
+  of that day):
+  - The name, "the busy light".
+  - GPIO25, the header's pin 22. The plan of 2026-12-04 had kept it "for
+    a second light": it is on the other side of pin 20, a ground, from
+    the listening light's pin 18.
+  - It is lit for the run's own first turn too, before anybody has said
+    anything (the instruction's text is the first prompt), and while the
+    run is wound down after the conversation's end. The owner's words
+    were "RED ONLY while the Agent (JustChat) is processing a prompt from
+    the user": taken as "while the conversation's run works", so that a
+    robot that is starting up, or remembering, is not taken for one that
+    is not running.
+  - On while a reply is said, off when it has been said ("it should turn
+    off after the AI has replied").
+  - Not by the instruction's name: every conversation that starts with
+    Hands-free on shows it, `JustChat` or not.
+- What it does not do. Between the red going out and the green coming on
+  both are dark for a good second: the microphone is settling (see "The
+  listening light"). A program that is killed while it works (`kill -9`,
+  a crash) leaves it on, until the next conversation that listens comes
+  to its first wait or the Pi restarts: the pin keeps its level (see
+  `persist_gpio_outputs` in the plan above). SIGTERM, a hang-up, STOP and
+  Quit end the run in order and put it out.
+- Tests (2026-12-28). `tests/__init__.py` sets `ROBOT_BUSY_LIGHT_PIN=none`
+  beside the listening light's. `tests/test_light.py` (13, were 9): both
+  lights' pins and commands, and that one failing leaves the other.
+  `tests/test_handsfree.py`: `TheBusyLightAtTheEar` (6), one more in
+  `TheListeningLight` (8), `TheBusyLight` (12: the run's side, with the
+  light's switch a stand-in that notes how many calls had been made) and
+  `TheEarOfARunThatShowsItsWork` (1). `tests/test_header_picture.py`
+  holds both lights' pins to the picture. Eleven faults were put into a
+  scratch copy on purpose, one at a time (no off for a wait, no on after
+  it, left on at the end, not lit at the start, a typed conversation
+  lighting it, the ear putting it out after the words, the ear never
+  lighting it, a stopped ear leaving it on, every ear lighting it, the
+  console not telling the ear, both lights on one pin): each was noticed.
+  2,546 tests pass on the desktop (192 skipped), and 2,582 in a
+  scratch copy on the Pi 4 (4 skipped, 89 s).
+- Tried on the Pi 4 that day, in the scratch copy, with no run in
+  progress and NO sound: a script fed over stdin ran one real
+  conversation on Haiku ($0.0003, three calls) with the real `Agent`,
+  the real `Ear` and the real GPIO25, which has nothing on it yet. The
+  ear's sound came from a stand-in recorder at real pace, its words from
+  a stand-in for the service (0.8 s), and a reply was "said" by a
+  stand-in that waits 1.5 s. GPIO23, a free pin, stood in for the
+  listening light, so the owner's LED on GPIO24 was not touched. Both
+  pins were read with `pinctrl get` every 20 ms:
+  - 0.33 s: the run starts, busy on. It stays on through the first call
+    and the 1.5 s of "speech".
+  - 3.25 s: the first wait begins, busy off. 4.30 s: listening on.
+  - 7.73 s: listening off and busy on in the same reading (what was said
+    is taken). The words came at 8.51 s; busy stayed on through the call
+    and the "speech", to 11.01 s, when the next wait began.
+  - In the second wait a piece without words: busy on at 15.51 s, and
+    off, with listening on again, at 16.31 s.
+  - Then "Bye.": busy on from 19.22 s, through the goodbye's call and its
+    "speech", "Conversation ended." and the cost log's line, and off at
+    22.96 s. The stand-in for the power-off (`pinctrl get 25 >` a file,
+    set before anything of the program was imported) ran after that and
+    read the pin low.
+  - Both pins were put back as found (`ip pd`) and the scratch folders
+    removed. Nothing of the owner's was used: a data folder of its own,
+    no memory, every tool blocked, no microphone, speaker, camera or
+    servo. The watch was on throughout.
+  - Not tried: the light itself, which is not wired; the real microphone
+    and speakers with it; the interface (its console makes the ear the
+    same way, in `Console._open_ear`, and its tests pass).
+- For a check: a conversation with Hands-free on switches GPIO25 whatever
+  its data folder, so one that is not about the light names
+  `ROBOT_BUSY_LIGHT_PIN=none` (the rule is in `CLAUDE.md`, "Paid
+  checks").
+- The wiring suggested, as the listening light's (see "The plan
+  (2026-12-04)" above), with a transistor of its own:
+
+  | From | To | What it is |
+  |---|---|---|
+  | the breadboard's + rail (5 V, from the Pi's pin 4) | a 220 Ohm resistor, then the LED's long leg | The LED's power |
+  | the LED's short leg (the flat side of its rim) | the transistor's collector | The transistor opens and shuts the LED's way to ground |
+  | Pi's pin 22 (GPIO25) | a 2.2 kOhm resistor, then the transistor's base | The pin opens the transistor when it is high |
+  | the transistor's emitter | the breadboard's - rail (the Pi's pin 6) | Ground |
+
+  - A red LED needs about 1.8 to 2.0 V (a typical figure, as remembered,
+    not measured): 220 Ohm gives it about 14 mA from 5 V. 150 Ohm, the
+    listening light's, gives about 20 mA, the usual limit: not less than
+    that.
+  - Pin 22 is the 11th pin of the row at the board's edge, counted from
+    the SD card's end: two further along than the listening light's pin
+    18, with pin 20 (a ground, free) between them.
+  - 5 V goes to the LED's resistor and nowhere else, as with the first
+    light: 5 V on a GPIO pin can destroy the pin or the Pi.
+  - By hand at the Pi's prompt, with no conversation running: `pinctrl
+    set 25 op dh` lights it, `pinctrl set 25 op dl` puts it out. Weak or
+    dark: the transistor is the wrong way round, or the LED is.
+  - When it is wired: the picture's ring on pin 22 becomes a disc, and
+    the row in "The header's pins" and the README's words change with it
+    (the rule in `CLAUDE.md`, "Conventions").

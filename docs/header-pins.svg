@@ -3,7 +3,8 @@
   The Pi's 40-pin header and what is on each pin: the picture in README.md
   ("The header's pins"). It is kept by hand. Every pin is one <g class="pin ...">:
 
-    who has it   amp, light, head, feed, held (no wire, but not free), free
+    who has it   amp, light (either of the two lights), head, feed,
+                 held (no wire, but not free), free
     how sure     no word: wired (a full disc)
                  plan: planned, not wired yet (a ring)
                  unsure: not confirmed (a dashed ring)
@@ -24,10 +25,11 @@
 pins on the left, even pins on the right, pin 1 at the top left. Wired: the bench supply,
 which feeds the Pi, with its 5.1 V on pin 2 and its ground on pin 9; pins 4 and 6, which
 take 5 V and ground on to the breadboard's two rails for the amplifier and the listening
-light; the amplifier's three signals on pins 12, 35 and 40; the light's signal on pin 18;
-the head's servo board on pins 1 (3.3 V), 3 (SDA), 5 (SCL) and 14 (ground). No wire, but
-not free: pins 7 and 38, which the sound drivers hold, and pins 27 and 28, which the Pi
-keeps for add-on boards.</desc>
+light; the amplifier's three signals on pins 12, 35 and 40; the listening light's signal
+on pin 18; the head's servo board on pins 1 (3.3 V), 3 (SDA), 5 (SCL) and 14 (ground).
+Planned and not wired yet: the busy light's signal on pin 22. No wire, but not free: pins
+7 and 38, which the sound drivers hold, and pins 27 and 28, which the Pi keeps for add-on
+boards.</desc>
 <style>
   text { font-family: Arial, Helvetica, "Liberation Sans", sans-serif; fill: #191919; }
   .paper { fill: #ffffff; }
@@ -110,7 +112,7 @@ keeps for add-on boards.</desc>
 <circle cx="540" cy="112.0" r="8" fill="#ee7fac"/>
 <text class="say" x="560" y="116.7">Amplifier (MAX98357A) and the breadboard's two rails: wired</text>
 <circle cx="540" cy="133.5" r="8" fill="#008a17"/>
-<text class="say" x="560" y="138.2">Listening light: wired</text>
+<text class="say" x="560" y="138.2">The two lights: listening wired, busy planned (its ring)</text>
 <circle cx="540" cy="155.0" r="8" fill="#6a4ce2"/>
 <text class="say" x="560" y="159.7">The head's servo board (PCA9685): wired</text>
 <circle cx="540" cy="176.5" r="8" fill="#f2a600"/>
@@ -243,7 +245,7 @@ keeps for add-on boards.</desc>
   <circle class="pad" cx="522" cy="0" r="13.5"/>
   <text class="num" x="522" y="4.5">18</text>
   <text class="name" x="550" y="5">GPIO24</text>
-  <text class="use" x="624" y="5">Light: 2.2 kOhm, then the transistor's base</text>
+  <text class="use" x="624" y="5">Listening light: 2.2 kOhm, transistor's base</text>
 </g>
 <g class="pin odd free" transform="translate(0,618)" data-pin="19" data-name="GPIO10">
   <circle class="pad" cx="478" cy="0" r="13.5"/>
@@ -262,10 +264,12 @@ keeps for add-on boards.</desc>
   <text class="name" x="450" y="5">GPIO9</text>
   <text class="use" x="376" y="5">SPI MISO</text>
 </g>
-<g class="pin even free" transform="translate(0,652)" data-pin="22" data-name="GPIO25">
+<g class="pin even light plan" transform="translate(0,652)" data-pin="22" data-name="GPIO25">
+  <rect class="band" x="508" y="-14" width="468" height="28" rx="14"/>
   <circle class="pad" cx="522" cy="0" r="13.5"/>
   <text class="num" x="522" y="4.5">22</text>
   <text class="name" x="550" y="5">GPIO25</text>
+  <text class="use" x="624" y="5">Busy light: 2.2 kOhm, transistor's base</text>
 </g>
 <g class="pin odd free" transform="translate(0,686)" data-pin="23" data-name="GPIO11">
   <circle class="pad" cx="478" cy="0" r="13.5"/>
@@ -382,9 +386,9 @@ keeps for add-on boards.</desc>
 
 <!-- The notes. -->
 <text class="foot" x="28" y="1028">The bench supply (5.1 V) feeds the Pi through the header and not by its power socket: its plus on pin 2, its minus on pin 9.</text>
-<text class="foot" x="28" y="1046">Pins 4 and 6 take 5 V and ground to the breadboard's rails, which feed the amplifier and the light. Pin 20 has no wire in the photo.</text>
+<text class="foot" x="28" y="1046">Pins 4 and 6 take 5 V and ground to the breadboard's rails, which feed the amplifier and the listening light. Pin 20 has no wire in the photo.</text>
 <text class="foot" x="28" y="1064">Pin 38 is the sound driver's: pinctrl get 20 on the Pi says PCM_DIN (read on 23 December 2026). Pin 7: the wire it had (SD) was taken off again.</text>
 <text class="foot" x="28" y="1082">The servos' power is not on the header: the servo board's screw terminal gets a pair of wires of its own from the supply.</text>
 <text class="foot" x="28" y="1100">The servo board answered on the bus on 24 December 2026: that shows its SDA and SCL. Its VCC and GND are as the owner put them on, by the plan.</text>
-<text class="foot" x="28" y="1118">Pin numbers are not GPIO numbers. pinctrl and the code count by GPIO: the listening light is GPIO24, which is pin 18.</text>
+<text class="foot" x="28" y="1118">Pin numbers are not GPIO numbers. pinctrl and the code count by GPIO: the listening light is GPIO24 (pin 18), the busy light GPIO25 (pin 22).</text>
 </svg>

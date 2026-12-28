@@ -415,15 +415,24 @@ point of this section).
 | 12 | GPIO18 | The amplifier, BCLK | Seen in the photo, and heard that day |
 | 14 | GND | The servo board, GND | Wired on the evening of 2026-12-24, by the owner's word; not seen. The plan had pin 9 until that day, and pin 14 was a session's suggestion |
 | 18 | GPIO24 | The listening light: 2.2 kOhm, then the transistor's base | Seen in the photo |
+| 22 | GPIO25 | The busy light: planned, NOT wired. 2.2 kOhm, then its transistor's base | In the code since 2026-12-28 (see "Hands-free", "The busy light"); read on the Pi that day: an input, low, nothing on it |
 | 27, 28 | GPIO0, GPIO1 | No wire. The Pi keeps them for add-on boards (their ID chip) | Always |
 | 35 | GPIO19 | The amplifier, LRC | Seen in the photo, and heard that day |
 | 38 | GPIO20 | No wire. The sound driver's (I2S data in) | Read on 2026-12-23: `PCM_DIN` |
 | 40 | GPIO21 | The amplifier, DIN | Seen in the photo, and heard that day |
 
-- The other 24 have nothing on them: 8, 10, 11, 13, 15, 16, 17, 19 to 26,
-  29 to 34, 36, 37 and 39. Of those, 17 is 3.3 V and 20, 25, 30, 34 and
-  39 are grounds. Until the photo the notes had the light's ground on
-  pin 20 and, "not confirmed", the supply's ground on 14 and 30.
+- The other 23 have nothing on them: 8, 10, 11, 13, 15, 16, 17, 19 to 21,
+  23 to 26, 29 to 34, 36, 37 and 39. Of those, 17 is 3.3 V and 20, 25,
+  30, 34 and 39 are grounds. Until the photo the notes had the light's
+  ground on pin 20 and, "not confirmed", the supply's ground on 14 and 30.
+- Pin 22, since 2026-12-28: the busy light's, a red LED the owner asked
+  for that day (see "Hands-free", "The busy light"). The code drives
+  GPIO25 from that day on; no wire is on the pin yet, so the picture
+  draws it as a ring (planned), the only one. With it, in the same
+  commit: the row above, the picture (pin 22 a ring in the lights'
+  green, the legend's and pin 18's words, the last footnote) and the
+  README's words. Once the code has run there, `pinctrl get 25` says
+  `op`, an output, as it does of the listening light's pin.
 - Seen in the owner's photo on 2026-12-24, taken from above after the
   Pi 4 had taken the 3 A+'s place (see the first point of this file). The
   photo is the owner's and is not in the repo.
@@ -532,8 +541,8 @@ point of this section).
   - `tests/test_header_picture.py` (10 tests, on every machine) holds it
     to all forty pins under Raspberry Pi's names, each in its row and
     column, pin 1 at the top left, one owner a pin, and the pins the code
-    itself uses drawn as theirs: `light.PIN`, and GPIO2 and 3 for the
-    head's bus. Fifteen slips made on purpose in copies (a pin gone, two
+    itself uses drawn as theirs: the two lights' (`light.LISTENING` and,
+    since 2026-12-28, `light.BUSY`), and GPIO2 and 3 for the head's bus. Fifteen slips made on purpose in copies (a pin gone, two
     numbers swapped, a pin in the wrong column, the light's pin drawn
     free) were each noticed. What is wired where it cannot test.
 - A pin that is taken, freed, or wired at last: the picture, the table

@@ -182,6 +182,10 @@ class Console:
         # set it: '' when this run may listen, else what keeps it from that in
         # a few words. Only one conversation listens at a time (robot.single).
         self.ear_gate = None
+        # Set by a run that shows its work with the busy light (Agent.run): the
+        # ear of each of its waits then lights it while it works out what was
+        # said (robot.handsfree).
+        self.shows_busy = False
         self.last_reply_heard = False  # the reply ask() gave last was spoken, not typed
         self._ear_note = ""  # the last trouble with it that was shown
         self._startup_input_dropped = False
@@ -406,7 +410,7 @@ class Console:
                 # Another conversation listens, and this one may not beside it.
                 self._ear_trouble(f"Hands-free is not listening: {refused}. Type instead.")
                 return None
-        ear = handsfree.Ear()
+        ear = handsfree.Ear(busy=self.shows_busy)
         if ear.start():
             return ear
         self._ear_trouble(f"Hands-free is not listening: {ear.problem}. Type instead.")

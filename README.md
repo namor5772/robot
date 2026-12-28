@@ -1746,6 +1746,25 @@ speaking, so it does not hear itself.
   it, and STOP, Quit or a spoken goodbye put it out. Without an LED, or on
   a PC, nothing changes. `ROBOT_LISTEN_LIGHT_PIN` names another GPIO, or
   `none`.
+- **The busy light.** A red LED on GPIO25 says that the robot is at work,
+  and not merely silent or not running. In a conversation (Convo on) that
+  STARTS with hands-free on it is lit from the moment the run starts, goes
+  out while the robot waits for you, and comes on again the moment it has
+  taken what you said: the green light goes out and the red one comes on
+  together. It stays on while the robot thinks, uses a tool and says its
+  reply, and goes out when the reply has been said; the green one follows
+  a good second later, once the microphone has settled. So green is
+  "speak now" and red is "wait, I am working". With both dark for longer
+  than that second, no conversation is listening.
+  - A noise with no words in it lights the red one for the second it takes
+    to find that out, and then the green one is back.
+  - When a conversation ends, the red one stays on while the run is wound
+    down (the goodbye, the remembering, the cost log), and it is out
+    before the Pi powers off.
+  - A typed conversation, a single task (Convo off) and a run whose
+    Hands-free box was ticked after it started do not use it.
+  - `ROBOT_BUSY_LIGHT_PIN` names another GPIO, or `none`. The LED is not
+    wired yet: "Setup on the Pi" has how.
 - "Bye", "stop", "quit", "exit" or "shut down" said alone ends a
   conversation, as when typed. When it was said, the robot first says goodbye out loud, in words it
   chooses itself: it is asked, with one more call to the model, to say that
@@ -2117,6 +2136,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_SOCKET`, `ROBOT_SESSION` | Another tmux and session for `chat.sh` and `ui.sh`, so that a trial never joins a chat or interface in use. `ROBOT_TMUX_DETACHED=1` starts it without putting it on the screen. |
 | `ROBOT_CHILD_SOCKET` | The tmux a child run's window goes to, in place of the one the run is in. |
 | `ROBOT_LISTEN_LIGHT_PIN` | The GPIO number of the listening light, in place of 24; `none` for no light. |
+| `ROBOT_BUSY_LIGHT_PIN` | The GPIO number of the busy light, in place of 25; `none` for no light. |
 | `ROBOT_HEAD_BUS`, `ROBOT_HEAD_ADDRESS` | The I2C bus the head's servo board is on, in place of 1 (`none` for no head), and the board's address, in place of 0x40. In `.env`. |
 | `ROBOT_HEAD_HOME` | The head's home: where the watch takes it back to once nobody is in view, and where `head.sh home` sends it. Pan and tilt in degrees, as `0,15`; without the line it is `0,25`, straight ahead and 25 degrees up. An angle past a servo's limit is held to the limit. In `.env`, which every look reads. |
 | `ROBOT_POWEROFF_COMMAND` | What is run in place of `sudo poweroff` after a spoken "bye" or "shut down": set it to something harmless to try that out without the Pi going off. |
@@ -2325,7 +2345,7 @@ PowerShell only, the laptop also Git Bash. How they were set up is in
 - `robot/main.py`: the command line.
 - `robot/agent.py`: the run loop. `robot/api.py`: the model call and its retries.
 - `robot/console.py`: everything printed and typed, and Ctrl-C handling.
-- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/light.py`: the listening light. `robot/head.py`: the head's two servos on their driver board, the `head.sh` commands, the tools that turn it, and what the watch turns it with. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API), and the head's following of whoever it sees. `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself, which also says where in the photo the person is. `robot/turns.py`: how the watch asks a robot that is listening for the webcam's microphone, for a photo where the board needs that and for a turn of the head. `robot/single.py`: the two locks that let only one `JustChat` conversation run, and only one conversation listen, at a time. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
+- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/light.py`: the two lights, the listening light and the busy light. `robot/head.py`: the head's two servos on their driver board, the `head.sh` commands, the tools that turn it, and what the watch turns it with. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API), and the head's following of whoever it sees. `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself, which also says where in the photo the person is. `robot/turns.py`: how the watch asks a robot that is listening for the webcam's microphone, for a photo where the board needs that and for a turn of the head. `robot/single.py`: the two locks that let only one `JustChat` conversation run, and only one conversation listen, at a time. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
 - `robot/instructions.py`, `robot/skills.py`: the library and the skills.
 - `robot/memory.py`: what the robot remembers from one run to the next, the
   call that does the remembering, and the `python -m robot.memory` commands.
@@ -2352,6 +2372,7 @@ The robot as it stands:
 | Camera and microphone | A Logitech Brio 100 webcam on a USB port, on the head's pan-tilt mount since 2026-12-25: what it sees depends on where the head points. It sees 51.6 degrees from left to right. |
 | Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered through the Pi: Vin and GND from the breadboard's two rails, which pin 4 (5V) and pin 6 (GND) feed, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). SD and GAIN are not connected (SD wired to GPIO4 made speech crackle). `/boot/firmware/config.txt` has `dtoverlay=max98357a`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. Two capacitors (100 uF and 100 nF) across Vin and GND at the amplifier. |
 | Listening light | Wired on 2026-12-21: a green LED switched by an NPN transistor (BC547, BC337, 2N3904 or 2N2222). 5 V from the breadboard's rail (the Pi's pin 4) to a 150 Ohm resistor to the LED's long leg; the LED's short leg to the collector; pin 18 (GPIO24) to a 2.2 kOhm resistor to the base; the emitter to the breadboard's ground rail (the Pi's pin 6). |
+| Busy light | In the program since 2026-12-28 and NOT wired yet. It is wired as the listening light is, with a transistor of its own: a red LED; 5 V from the breadboard's rail to a 220 Ohm resistor to the LED's long leg (about 14 mA; not less than 150 Ohm); the LED's short leg to the collector; pin 22 (GPIO25) to a 2.2 kOhm resistor to the base; the emitter to the breadboard's ground rail. By hand, with no conversation running: `pinctrl set 25 op dh` lights it and `pinctrl set 25 op dl` puts it out. |
 | Power | A bench supply at 5.1 V, through the header: its plus on pin 2 (5V) and its minus on pin 9 (GND), by two leads with hook clips. The Pi's own power socket is empty: never a power adapter in it while the bench supply is on the pins. |
 | Head | Since 2026-12-25: the webcam on a small pan-tilt mount (Adafruit's kit with two micro servos), fixed to the robot's base since 2026-12-26. The servos are on a PCA9685 driver board on I2C (pins 1, 3, 5 and 14), pan in its channel 0 and tilt in channel 1, and are fed by the bench supply through the board's screw terminal. Both are tuned: 86 degrees left to 85 right, 72 down to 75 up: see "Turning the head". |
 | Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi. |
@@ -2400,15 +2421,17 @@ and 2 are the pair nearest the SD card.
   (pins 12, 35 and 40) and the light's one (pin 18). And the four of the
   head's servo board (pins 1, 3, 5 and 14; see "Turning the head"), wired
   on the evening of 2026-12-24.
-- A ring is a pin that is planned and not wired yet. None is at present:
-  the servo board's four were rings until they were wired. Its ground was
+- A ring is a pin that is planned and not wired yet. One is at present:
+  pin 22 (GPIO25), for the busy light's signal (see "Hands-free"). The
+  servo board's four were rings until they were wired; its ground was
   planned on pin 9 and moved to pin 14 when pin 9 turned out to be taken.
 - A grey pin has no wire and is not free all the same. Pins 7 and 38 are
   held by the amplifier's sound drivers (both read on the Pi on
   2026-12-23); pins 27 and 28 are kept by the Pi for add-on boards.
 
 Pin numbers are not GPIO numbers. `pinctrl` and the program count by GPIO,
-so the listening light, on pin 18, is GPIO24. The picture was drawn on
+so the listening light, on pin 18, is GPIO24, and the busy light, on pin
+22, GPIO25. The picture was drawn on
 2026-12-21 from this project's notes, with the pins' names from Raspberry
 Pi's documentation; the Pi itself could not be asked that day. Asked on
 2026-12-23 about eight of the pins (`pinctrl get`), it said what the

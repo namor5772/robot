@@ -16,9 +16,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `robot/handsfree.py`: `Segmenter` (cuts what was said out of the
   microphone's sound) and `Ear` (the thread that listens while the robot
   waits). See "Hands-free". Standard library only.
-- `robot/light.py`: the listening light, a GPIO pin set with the Pi's
-  `pinctrl` (see "Hands-free", "The listening light"). Only the ear
-  switches it. Standard library only.
+- `robot/light.py`: the two lights, each a GPIO pin set with the Pi's
+  `pinctrl` (`light.LISTENING` and `light.BUSY`; see "Hands-free", "The
+  listening light" and "The busy light"). Only the ear switches the
+  first; the second is switched by the one conversation that listens
+  (`Agent._busy`) and by the ear of its waits. Standard library only.
 - `robot/turns.py`: the file through which the watch asks for the
   webcam's camera and the ear gives its microphone up for the photo (see
   "The watch", "The camera's turn"). Standard library only.

@@ -13,6 +13,10 @@ once the microphone has settled and the room's level is known, which is a
 good second after the wait begins: what is said before then is not heard,
 and the light must not invite it. It is off while what was said is turned
 into words, and whenever there is no recorder.
+
+In a conversation that shows its work with the busy light (robot.agent), the
+ear lights that one for as long as what was said is being turned into words:
+the listening light goes out and the busy light comes on in the same moment.
 """
 
 import array
@@ -196,9 +200,11 @@ class Ear:
     what the ear is doing, and `problem` why it is not listening. A recorder
     that ends by itself, or a microphone that cannot be opened when listening
     begins, is tried again (see REOPEN_AFTER); `note` then says so, once.
+    `busy` is for the ear of a run that shows its work with the busy light:
+    such an ear lights it while it turns what was said into words.
     """
 
-    def __init__(self, transcribe=hearing.transcribe):
+    def __init__(self, transcribe=hearing.transcribe, busy=False):
         self._transcribe = transcribe
         self._heard = queue.Queue()
         self._process = None
@@ -213,6 +219,10 @@ class Ear:
         # ear a moment later, and what is said meanwhile is dropped. The light
         # stays out from then on, or it blinks between the two.
         self._handed = False
+        # The busy light, where the run shows one: it is out when a wait
+        # begins (the run puts it out), and this is whether the ear has lit it.
+        self._shows_busy = bool(busy)
+        self._busy_lit = False
         self.state = OPENING
         self.problem = ""   # why listening ended, when it ended by itself
         self.trouble = ""   # the last thing that went wrong without ending it
@@ -263,6 +273,7 @@ class Ear:
         goes out first, while the microphone is still this ear's."""
         self._stopping.set()
         self._light(False)
+        self._busy(False)
         with self._lock:
             process = self._process
         if process is not None:
@@ -279,6 +290,7 @@ class Ear:
     def _set_state(self, state):
         self.state = state
         self._light(state in LIT)
+        self._busy(state == WORKING)
 
     def _light(self, on, first=False):
         """Switch the listening light to `on`, when this ear has the microphone
@@ -293,9 +305,26 @@ class Ear:
             if on == self._lit:
                 return
             self._lit = on
-            problem = light.switch(on)
+            problem = light.LISTENING.switch(on)
         if problem:
             self.note = (f"the listening light cannot be switched ({problem}); "
+                         "listening goes on without it")
+
+    def _busy(self, on):
+        """Switch the busy light to `on`, in a run that shows one: it is on
+        while what was said is turned into words, and goes out again when no
+        words were in it. Once words have been handed over it is left on: the
+        run takes them and goes on working, and puts the light out itself
+        when it next waits. A light that cannot be switched is said once."""
+        if not self._shows_busy:
+            return
+        with self._light_lock:
+            if self._handed or on == self._busy_lit:
+                return
+            self._busy_lit = on
+            problem = light.BUSY.switch(on)
+        if problem:
+            self.note = (f"the busy light cannot be switched ({problem}); "
                          "listening goes on without it")
 
     def _listen(self):
@@ -303,6 +332,7 @@ class Ear:
             self._listen_until_stopped()
         finally:
             self._light(False)
+            self._busy(False)
 
     def _listen_until_stopped(self):
         segmenter = Segmenter()

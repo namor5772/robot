@@ -115,9 +115,11 @@ class TheHeaderPicture(unittest.TestCase):
         self.assertEqual(sorted(pin.number for pin in self.pins if pin.chip), [2, 4])
 
     def test_the_pins_the_code_uses_are_drawn_as_theirs(self):
-        # The listening light: robot.light counts by GPIO number.
-        lit, = self.by_name[f"GPIO{light.PIN}"]
-        self.assertEqual(lit.owner, {"light"})
+        # The two lights: robot.light counts by GPIO number.
+        for which, word in ((light.LISTENING, "Listening light"), (light.BUSY, "Busy light")):
+            lit, = self.by_name[f"GPIO{which.gpio}"]
+            self.assertEqual(lit.owner, {"light"}, word)
+            self.assertIn(word, lit.texts["use"])
         # The head: I2C bus 1 is GPIO2 (SDA) and GPIO3 (SCL) on this header.
         self.assertEqual(head.DEFAULT_BUS, 1)
         for name, word in (("GPIO2", "SDA"), ("GPIO3", "SCL")):

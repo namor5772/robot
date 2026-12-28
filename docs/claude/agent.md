@@ -51,6 +51,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   before the goodbye a spoken end word gets (`_say_farewell`, see
   "Hands-free") and before the remembering; a spoken "bye" or "shut down"
   also sets `power_off` (`agent.POWER_OFF_WORDS`).
+- Every wait of a run goes through `Agent._ask` (since 2026-12-28): the
+  conversation's next message, the answer to `user_prompt`, and a
+  question a tool on a pool thread has queued. It is `console.ask` with
+  the busy light put out before and lit again after, in a run that shows
+  one (see "Hands-free", "The busy light"). A new place that asks the
+  person during a run calls `_ask`, or the light stays on through the
+  wait.
 - Tools marked `parallel_safe` run together on a thread pool first; the rest
   run in order on the main thread. Every call gets a result, run or not.
   The marked ones are four: `get_current_datetime`, `view_image`,

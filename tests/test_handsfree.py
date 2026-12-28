@@ -190,11 +190,12 @@ def until(condition, seconds=10.0):
 
 
 class TheEar(unittest.TestCase):
-    def ear(self, recorder, transcribe, available=True, pause=0.01):
+    def ear(self, recorder, transcribe, available=True, pause=0.01, busy=False):
         """An ear on stand-ins. `recorder` is the recorder, or a list of the
         recorders that each start of one gives in turn. A recorder that ends
-        by itself is started again after `pause` seconds."""
-        ear = Ear(transcribe=transcribe)
+        by itself is started again after `pause` seconds. `busy`: the ear of
+        a run that shows its work with the busy light."""
+        ear = Ear(transcribe=transcribe, busy=busy)
         given = ({"side_effect": list(recorder)} if isinstance(recorder, list)
                  else {"return_value": recorder})
         patches = [
@@ -409,8 +410,15 @@ class TheListeningLight(unittest.TestCase):
             self.switched.append((on, self.fed))
             return self.answers.pop(0) if self.answers else ""
 
+        def busy(on):
+            self.busy_switched.append(on)
+            return ""
+
+        self.busy_switched = []
         for patch in (mock.patch.object(Segmenter, "feed", feed),
-                      mock.patch.object(handsfree.light, "switch", side_effect=switch)):
+                      mock.patch.object(handsfree.light.LISTENING, "switch",
+                                        side_effect=switch),
+                      mock.patch.object(handsfree.light.BUSY, "switch", side_effect=busy)):
             patch.start()
             self.addCleanup(patch.stop)
 
@@ -419,6 +427,14 @@ class TheListeningLight(unittest.TestCase):
 
     def lit(self):
         return bool(self.switched) and self.switched[-1][0]
+
+    def test_an_ear_of_a_run_that_shows_no_work_leaves_the_busy_light_alone(self):
+        recorder = FakeRecorder(SAID)
+        ear = self.ear(recorder, lambda wav: "Hello.")
+        ear.start()
+        self.assertTrue(until(lambda: ear.take() == "Hello."))
+        ear.stop()
+        self.assertEqual(self.busy_switched, [])
 
     def test_it_comes_on_only_once_the_lead_in_is_over(self):
         ear = self.ear(FakeRecorder(stream((5, ROOM))))
@@ -489,6 +505,117 @@ class TheListeningLight(unittest.TestCase):
         self.assertEqual(ear.problem, "")
 
 
+class TheBusyLightAtTheEar(unittest.TestCase):
+    """In a run that shows its work, the ear lights the busy light for as long
+    as it turns what was said into words: the listening light goes out and
+    the busy light comes on together. With words to hand over it stays on,
+    for the run to put out when it next waits."""
+
+    def setUp(self):
+        self.switched = []  # ("listening" or "busy", on), in the order they were switched
+        self.answers = []   # what the busy light's switch() says, in turn; "" after them
+
+        def switch(which):
+            def switched(on):
+                self.switched.append((which, on))
+                return self.answers.pop(0) if which == "busy" and self.answers else ""
+            return switched
+
+        for patch in (mock.patch.object(handsfree.light.LISTENING, "switch",
+                                        side_effect=switch("listening")),
+                      mock.patch.object(handsfree.light.BUSY, "switch",
+                                        side_effect=switch("busy"))):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def ear(self, recorder, transcribe=lambda wav: "", busy=True):
+        return TheEar.ear(self, recorder, transcribe, busy=busy)
+
+    def busy(self):
+        return [on for which, on in self.switched if which == "busy"]
+
+    def lit(self, which):
+        states = [on for name, on in self.switched if name == which]
+        return bool(states) and states[-1]
+
+    def test_it_is_lit_while_the_words_are_worked_out_and_out_again_without_any(self):
+        during = []
+        ear = self.ear(FakeRecorder(SAID),
+                       lambda wav: during.append((self.lit("listening"), self.lit("busy"))) or "")
+        ear.start()
+        self.assertTrue(until(lambda: self.busy() == [True, False]))
+        # While the words were worked out: the listening light out, this one on.
+        self.assertEqual(during, [(False, True)])
+        # No words in it: the listening goes on, and both lights say so.
+        self.assertTrue(until(lambda: self.lit("listening")))
+        self.assertEqual(self.switched, [("listening", False), ("listening", True),
+                                         ("listening", False), ("busy", True),
+                                         ("listening", True), ("busy", False)])
+        self.assertEqual(ear.state, handsfree.LISTENING)
+
+    def test_it_is_not_touched_before_something_was_said(self):
+        ear = self.ear(FakeRecorder(stream((5, ROOM))))
+        ear.start()
+        self.assertTrue(until(lambda: self.lit("listening")))
+        ear.stop()
+        self.assertEqual(self.busy(), [])
+
+    def test_it_stays_lit_once_words_have_been_handed_over(self):
+        # The run takes the words, stops the ear and goes on working: the
+        # light is the run's from here on.
+        recorder = FakeRecorder(SAID)
+        ear = self.ear(recorder, lambda wav: "Hello.")
+        ear.start()
+        self.assertTrue(until(lambda: ear.take() == "Hello."))
+        recorder.give([chunk(ROOM)] * 3)  # the ear is still fed until it is stopped
+        ear.stop()
+        self.assertFalse(ear._thread.is_alive())
+        self.assertEqual(self.busy(), [True])
+        self.assertFalse(self.lit("listening"))
+
+    def test_an_ear_stopped_while_it_works_out_the_words_puts_it_out(self):
+        # A typed reply, or STOP, came first: what was said is dropped.
+        working, go_on = threading.Event(), threading.Event()
+
+        def transcribe(wav):
+            working.set()
+            go_on.wait(10)
+            return "Too late."
+
+        ear = self.ear(FakeRecorder(SAID), transcribe)
+        ear.start()
+        self.assertTrue(working.wait(10))
+        self.assertEqual(self.busy(), [True])
+        stopper = threading.Thread(target=ear.stop)
+        stopper.start()
+        self.assertTrue(until(lambda: self.busy() == [True, False]))
+        go_on.set()
+        stopper.join(10)
+        self.assertFalse(stopper.is_alive())
+        self.assertIsNone(ear.take())
+        self.assertEqual(self.busy(), [True, False])
+
+    def test_a_piece_without_words_and_then_one_with(self):
+        answers = iter(["", "Second try."])
+        recorder = FakeRecorder(SAID)
+        ear = self.ear(recorder, lambda wav: next(answers))
+        ear.start()
+        self.assertTrue(until(lambda: self.busy() == [True, False]))
+        recorder.give([chunk(9000)] * 10 + [chunk(ROOM)] * END_QUIET_CHUNKS)
+        self.assertTrue(until(lambda: ear.take() == "Second try."))
+        ear.stop()
+        self.assertEqual(self.busy(), [True, False, True])
+
+    def test_a_busy_light_that_cannot_be_switched_is_said_and_listening_goes_on(self):
+        self.answers = ["pinctrl: permission denied"]
+        ear = self.ear(FakeRecorder(SAID), lambda wav: "Still heard.")
+        ear.start()
+        self.assertTrue(until(lambda: ear.take() == "Still heard."))
+        self.assertEqual(ear.note, "the busy light cannot be switched (pinctrl: "
+                                   "permission denied); listening goes on without it")
+        self.assertEqual(ear.problem, "")
+
+
 class FakeEar:
     """Stands in for the ear in the console's tests. `script` is shared by all
     the ears a test opens: each entry is what one ear will hear, or None."""
@@ -497,8 +624,9 @@ class FakeEar:
     starts = True
     opened = []
 
-    def __init__(self):
+    def __init__(self, busy=False):
         self.state, self.problem, self.trouble, self.note = handsfree.LISTENING, "", "", ""
+        self.busy = busy
         self.stopped = False
         self.words = FakeEar.script.pop(0) if FakeEar.script else None
         FakeEar.opened.append(self)
@@ -759,6 +887,147 @@ class TheProgramSaysTheReplies(LoopCase):
                 mock.patch.object(speaking, "say") as said:
             self.assertEqual(made.run(), "completed")
         self.assertEqual([call.args[0] for call in said.call_args_list], ["Hi.", "See you."])
+
+
+class TheBusyLight(LoopCase):
+    """A conversation that starts with Hands-free on shows its work: the busy
+    light is lit from the run's start to its end, except while the run waits
+    for the person. No pin is set: the light's switch is a stand-in."""
+
+    def setUp(self):
+        super().setUp()
+        self.switched = []    # (on, the calls made so far, the replies still to come)
+        self.answers = []     # what switch() says, in turn; "" once they run out
+        self.said_while = []  # (what the program said aloud, whether the light was on)
+
+    def lit(self):
+        return bool(self.switched) and self.switched[-1][0]
+
+    def talk(self, script, replies=("stop",), hands_free=True, spoken=(), tty=True,
+             dry_run=False, **settings):
+        console = HeardConsole(list(replies))
+        console.spoken = spoken
+        console.hands_free = hands_free
+        console.tty = tty
+        settings.setdefault("conversational", True)
+        made = self.made = self.make(script, console=console, **settings)
+        made.dry_run = dry_run
+
+        def switch(on):
+            self.switched.append((on, len(self.client.requests), len(console.replies)))
+            return self.answers.pop(0) if self.answers else ""
+
+        with mock.patch.object(agent_module.light.BUSY, "switch", side_effect=switch), \
+                mock.patch.object(speaking, "available", return_value=True), \
+                mock.patch.object(speaking, "say",
+                                  side_effect=lambda text: self.said_while.append(
+                                      (text, self.lit()))):
+            self.status = made.run()
+        return console.out.getvalue()
+
+    def test_it_is_lit_while_the_run_works_and_out_while_it_waits(self):
+        self.talk([reply(text_block("Hi.")), reply(text_block("Fine."))],
+                  replies=("How are you?", "stop"))
+        self.assertEqual(self.status, "completed")
+        self.assertEqual(self.switched, [
+            (True, 0, 2),    # the run starts: lit before its first call
+            (False, 1, 2),   # it has replied, and waits for the person
+            (True, 1, 1),    # a message: it works on its reply
+            (False, 2, 1),   # it has replied, and waits again
+            (True, 2, 0),    # the word that ends it: the run is wound down
+            (False, 2, 0)])  # and it has ended
+
+    def test_it_is_still_lit_while_the_reply_is_said(self):
+        self.talk([reply(text_block("Hi."))])
+        self.assertEqual(self.said_while, [("Hi.", True)])
+
+    def test_it_is_out_while_a_question_of_the_robots_waits_for_its_answer(self):
+        self.talk([reply(tool_use("user_prompt", {"message": "Which one?"})),
+                   reply(text_block("Done."))], replies=("the red one", "stop"))
+        self.assertEqual(self.status, "completed")
+        self.assertEqual([on for on, _, _ in self.switched],
+                         [True, False, True, False, True, False])
+        self.assertEqual(self.switched[1], (False, 1, 2))  # asked in the first call's turn
+        self.assertEqual(self.switched[2], (True, 1, 1))   # answered: the turn goes on
+
+    def test_it_is_out_when_nobody_answers_and_the_run_ends(self):
+        self.talk([reply(text_block("Hi."))], replies=(None,))
+        self.assertEqual(self.status, "completed")
+        self.assertEqual([on for on, _, _ in self.switched], [True, False, True, False])
+
+    def test_a_run_that_fails_puts_it_out_too(self):
+        self.talk([RuntimeError("the service is down")], tty=False)
+        self.assertEqual(self.status, "error")
+        self.assertEqual([on for on, _, _ in self.switched], [True, False])
+
+    def test_it_is_out_before_the_pi_is_powered_off(self):
+        asked = []
+        with mock.patch.object(agent_module.power, "power_off",
+                               side_effect=lambda console, word: asked.append(
+                                   (word, self.lit()))):
+            self.talk([reply(text_block("Hi.")), reply(text_block("Goodbye then."))],
+                      replies=("Bye.",), spoken=("Bye.",))
+        self.assertEqual(self.said_while, [("Hi.", True), ("Goodbye then.", True)])
+        self.assertEqual(asked, [("bye", False)])
+        self.assertEqual(self.switched[-1][0], False)
+
+    def test_a_typed_conversation_never_touches_it(self):
+        self.talk([reply(text_block("Hi."))], hands_free=False)
+        self.assertEqual(self.status, "completed")
+        self.assertEqual(self.switched, [])
+        self.assertFalse(self.made.shows_busy)
+
+    def test_a_single_task_never_touches_it_whatever_the_box_says(self):
+        self.talk([reply(text_block("Done."))], replies=(), conversational=False)
+        self.assertEqual(self.status, "completed")
+        self.assertEqual(self.switched, [])
+
+    def test_a_dry_run_never_touches_it(self):
+        self.talk([], dry_run=True)
+        self.assertEqual(self.switched, [])
+
+    def test_the_box_ticked_while_it_runs_does_not_bring_it_on(self):
+        # Decided as the run starts, like what the run is told: the light is
+        # the one conversation's that began listening.
+        def answer(request):
+            self.console.hands_free = True
+            return reply(text_block("Hi."))
+
+        self.talk([answer], hands_free=False)
+        self.assertEqual(self.switched, [])
+
+    def test_the_ears_of_its_waits_are_told_and_those_of_the_next_run_are_not(self):
+        told = []
+
+        def answer(request):
+            told.append(self.console.shows_busy)
+            return reply(text_block("Hi."))
+
+        self.talk([answer])
+        self.assertEqual(told, [True])
+        self.assertFalse(self.console.shows_busy)  # the interface's console serves the next run
+        self.talk([answer], hands_free=False)
+        self.assertEqual(told, [True, False])
+
+    def test_a_light_that_cannot_be_switched_is_warned_about_and_the_run_goes_on(self):
+        self.answers = ["pinctrl: permission denied"]
+        shown = self.talk([reply(text_block("Hi."))])
+        self.assertEqual(self.status, "completed")
+        self.assertEqual(shown.count("The busy light cannot be switched"), 1)
+        self.assertIn("warning: The busy light cannot be switched (pinctrl: permission "
+                      "denied). The run goes on without it.", shown)
+
+
+class TheEarOfARunThatShowsItsWork(unittest.TestCase):
+    def test_the_console_opens_it_as_the_run_has_said(self):
+        fake_ears(self, None, None)
+        console = Console(stdin=io.StringIO(""), stdout=io.StringIO(),
+                          interrupts=NoWaitInterrupts())
+        console.hands_free = True
+        self.assertFalse(console.shows_busy)
+        self.assertFalse(console._open_ear().busy)
+        console.shows_busy = True
+        self.assertTrue(console._open_ear().busy)
 
 
 class AConversationThatListensSaysSo(LoopCase):
