@@ -1327,4 +1327,8 @@ Read from the Pi that morning, and from the code.
   off (an output limit of 300 tokens for that one reply): "Bye." and
   "Shut down." each got the goodbye, the line in the record and the
   power-off (a stand-in for the command), "Stop." left the Pi on. Half a
-  cent. The details are in "Hands-free", under the goodbye.
+  cent. The details are in "Hands-free", under the goodbye. Deployed at
+  18:44 (`071fac1`): the 171 tests of the power-off, hands-free and the
+  lights pass in the checkout. A conversation the watch had started at
+  18:39 was in progress and was left alone: it has the code of 18:19
+  until it ends, and the next one has this.
