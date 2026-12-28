@@ -259,46 +259,99 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   - Since 2026-12-28 the goodbye before a power-off always SAYS that the
     Pi is going off, at the owner's word: "after I say bye or "shut down"
     (i think) could you mention that you are powering down and not just
-    finishing the conversation!". Two things, both in `robot/agent.py`:
-    - The request (`FAREWELL_REQUEST_POWER_OFF`) has one sentence more,
-      before its last: "Whatever words you choose, say plainly that you
-      are powering off (or shutting down): they must hear that you are
-      going off, not only that the conversation is over." Model-facing
-      text, written by the session and shown to the owner in the reply of
-      that day, as the two requests were on 2026-12-07.
-    - Where the robot's own goodbye still does not say so, the program
-      adds the owner's sentence, `POWER_OFF_SENTENCE`, "I am powering
-      myself off now." (the first of `FAREWELL_POWER_OFF`, which is now
-      built from it): shown as a `robot>` line of its own, and spoken
-      with the goodbye in one piece. What counts as saying so is
-      `agent.says_power_off`: "power" or "shut" with "off" or "down" at
-      most two words behind it, or "shutdown". "Switching off" and
-      "going dark" do not count, so such a goodbye gets the sentence as
-      well: said twice over rather than not at all. The saved chat's
-      messages keep the robot's own words; the transcript has both
-      lines.
+    finishing the conversation!". All of it is in `robot/agent.py`.
+    - What had been said, read from the saved chats once the Pi was back
+      (it was off when the owner asked): at 11:19 that morning, after
+      "Bye", "Bye for now, eh! It's been a pleasure, and I'll say goodbye
+      till we meet again."; on 2026-12-27 "I'm signing off"; on
+      2026-12-26 "I'm switching myself off now".
+    - Why. The robot's own `JustChat` memory holds, under "Ending and
+      power": 'I must stop saying "I'm powering myself off", "switching
+      off" or "heading off to sleep"', and its diary of 2026-12-18 has "I
+      wrongly said I was powering myself off, which I had resolved to
+      stop saying". Where that resolve came from is not known. So the
+      robot left it out on purpose, against the request, which had asked
+      for it all along ("express this: you are powering yourself off
+      now"). The memory is the owner's and was NOT changed: the owner was
+      told of the line that day. Only those lines of the memory were
+      read, by a search for the words.
+    - The request (`FAREWELL_REQUEST_POWER_OFF`) is therefore firmer in
+      three ways. It says "the program powers the Pi off right after it,
+      by itself: you are going off, whatever you do" (it was "and you are
+      powered off right after it"). And it has a sentence more:
+      'Whatever else you say, your reply must contain the words "powering
+      off" or "shutting down", even if you remember resolving not to say
+      such a thing: here it is true, and they must hear that you are
+      going off, not only that the conversation is over.' The owner's own
+      sentence in it is as it was. Model-facing text, written by the
+      session and shown to the owner in the reply of that day, as the two
+      requests were on 2026-12-07.
+    - How the wordings did, on the Pi and without sound, on the owner's
+      `JustChat` as it is (Haiku, its system prompt, its skills and a
+      copy of its memory): one ordinary message, then the end word, and
+      what counts is the robot's OWN goodbye.
+
+      | The request | Said it | Left it out | Said the opposite |
+      |---|---|---|---|
+      | as it was until that day | 3 of 10 | 7 | 0 |
+      | with "say plainly that you are powering off (or shutting down)", deployed from 11:48 to the next deploy | 6 of 9 | 2 | 1 |
+      | with "your reply must contain the words" | 13 of 16 | 3 | 0 |
+      | that, and "the program powers the Pi off ..., by itself" | 9 of 10 | 1 | 0 |
+      | that, and "even if you remember resolving not to": the one kept | 20 of 20 | 0 | 0 |
+
+      The opposite, once: "This chat is ending, but I'm not switching
+      the Pi off, so I'm not powering myself down." One of the three in
+      the third row had the words asked for, about the chat: "I'm
+      shutting down this chat, and I'll be here whenever you say hi."
+      After "Shut down." the robot says "Shutting down now" readily, with
+      any wording; it is after "Bye." that it left it out (with the old
+      request, 7 times in 8).
+    - The program's own part, for a goodbye that still does not say it
+      (`agent.power_off_said`, used in `_say_farewell`):
+      - It leaves the matter out: the program adds the owner's sentence,
+        `POWER_OFF_SENTENCE`, "I am powering myself off now." (the first
+        of `FAREWELL_POWER_OFF`, which is built from it), shown as a
+        `robot>` line of its own and spoken with the goodbye in one
+        piece.
+      - It says that the Pi is NOT going off: the owner's fixed goodbye,
+        `FAREWELL_POWER_OFF`, is shown and spoken in place of the robot's
+        words, which stay on the screen and in the saved chat.
+      - What counts as saying it: "power" or "shut" with "off" or "down"
+        at most two words behind, "switch" or "turn" with "off", or
+        "shutdown"; not when a chat or a conversation is what goes down.
+        A part of the goodbye (up to the next comma or full stop, or
+        "but", "so", "and", "because") that names it together with
+        "not", "never", "without", "cannot" or "n't" denies it. "Going
+        off" and "signing off" do not count, so such a goodbye gets the
+        sentence as well: said twice over rather than not at all.
     - Only before a power-off. A spoken "stop", "quit" or "exit", and a
       "bye" in an interface started with `--no-power-off`, are as they
-      were.
-    - What the robot had said that morning is NOT known. When the owner
-      asked, the Pi was off (it answered neither at its address nor by
-      its name, twice), so its saved chats could not be read. The request
-      had asked for it all along ("express this: you are powering
-      yourself off now"), and an hour before, in the trial of the busy
-      light, Haiku had answered it with "I am powering myself off now";
-      the owner's conversations run on another model, with a system
-      prompt and a memory of their own.
-    - Tests: five more in `TheGoodbye` (the sentence added after "bye"
+      were, and a goodbye there may say that the Pi stays on.
+    - Tests: `TheGoodbye` has eight more (the sentence added after "bye"
       and after "shut down"; a goodbye that says it in its own words left
-      as it is; nothing added where the Pi stays on; shown where there is
-      no voice; what counts as saying so), and the request's new sentence
-      in the test of the request. Six faults put in on purpose were each
-      noticed. 2,551 tests on the desktop (192 skipped).
-    - Owed on the Pi, which was off: the deploy; a read of that morning's
-      goodbyes (the lines after `you> (heard) Bye` in the newest files of
-      `~/robot-data/saved_chats`), to see what was really said; and one
-      conversation without sound on the model the owner's `JustChat`
-      uses, ended with "Bye.", to see what it says now.
+      as it is, the robot's of 2026-12-26 among them; one that denies it
+      replaced; one that shuts the chat down given the sentence; a denial
+      left alone where the Pi stays on; nothing added there; shown where
+      there is no voice; what counts), and the request's new words are
+      held in the test of the request. Thirteen faults put in on purpose,
+      in two rounds, were each noticed. 2,554 tests on the desktop (192
+      skipped).
+    - How the checks were made, for the next one: a script fed over
+      stdin, with a data folder of its own that holds copies of the
+      owner's `agent_instructions.json`, `skills`, `agent_prompts` and
+      the two files of `memory/JustChat`; the run set up as the program
+      sets one up (`settings_from_entry`, `load_skills`); a console that
+      hands the two messages over as heard, so no ear and no microphone;
+      `speaking.say` a stand-in; `Agent._fall_asleep` and
+      `_remember_unfinished` doing nothing, so the run is told the memory
+      and writes none; every tool blocked but `user_prompt`,
+      `conversation_cost` and `get_skill`; both lights' pins `none`; and
+      `true` for the power-off, set before anything is imported. A
+      conversation took about five seconds and a fifth of a cent. 65 of
+      them that day, 6.7 cents. The last fourteen ran the final code
+      from a scratch copy, before the push: ten with the request as it
+      is (all ten said it), four with the old one (two left it out, and
+      were spoken with the sentence added).
   - Tried on the Pi with a stand-in for the command (`date +%T.%N >
     /tmp/zz-poweroff-asked`, exported before the check's tmux server
     started; `tmux show-environment -g` confirmed it): a paid hands-free

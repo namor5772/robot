@@ -1251,13 +1251,21 @@ Read from the Pi that morning, and from the code.
 - 2026-12-28, towards noon, on the desktop: the goodbye before a
   power-off. The owner: "after I say bye or "shut down" (i think) could
   you mention that you are powering down and not just finishing the
-  conversation!". The request for that goodbye now tells the robot to
-  say so in plain words, and where its goodbye leaves it out the program
-  adds the owner's "I am powering myself off now." (see "Hands-free",
-  the point of that day under the goodbye). 2,551 tests on the desktop
-  (192 skipped); six faults put in on purpose were each noticed. Pushed,
-  and NOT deployed or tried on the Pi: it was off when the owner asked
-  (no answer at its address or by its name), which is also why what the
-  robot had really said that morning could not be read. Owed there: the
-  deploy, that read, and one conversation without sound on the owner's
-  model.
+  conversation!". A first change was pushed with the Pi off (the owner
+  had just said "bye" to it) and deployed at 11:48, when it was back.
+  Then the saved chats were read: the robot had answered "Bye" that
+  morning with a goodbye that said nothing of powering off, and its own
+  `JustChat` memory turned out to hold 'I must stop saying "I'm powering
+  myself off"'. So it had left it out on purpose, five times in six
+  with the request as it was. The request now says that the program
+  does the powering off, that the reply must have the words for it, and
+  that this holds against what the robot remembers resolving; with it
+  20 goodbyes in 20 said so, on the owner's `JustChat` as it is. And
+  whatever the robot says, the program sees to it: a goodbye that leaves
+  it out gets the owner's "I am powering myself off now." added, and
+  one that says the Pi stays on is replaced by the owner's fixed
+  goodbye. All of it, with the figures, is in "Hands-free", the point of
+  that day under the goodbye. 2,554 tests on the desktop (192 skipped);
+  thirteen faults put in on purpose were each noticed; 65 short
+  conversations on Haiku without sound, 6.7 cents. The memory's line is
+  the owner's and was left as it is: the owner was told.

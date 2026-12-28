@@ -39,25 +39,54 @@ FAREWELL_REQUEST = (
     "short sentences that express this: you are ending this conversation now, and goodbye "
     "till you meet again. Reply with those words only, as plain text, and call no tool: "
     "the program speaks your reply aloud for you.]")
+# The second request says three things the first does not, since 2026-12-28:
+# that the program does the powering off by itself, that the reply must have
+# the words for it, and that this holds against what the robot remembers. A
+# robot with a memory can have resolved never to say that it powers itself
+# off (the owner's had), and then left it out of five goodbyes in six, or
+# said that it was NOT going off. Tried on the owner's set-up before it was
+# written here: see "Hands-free" in the notes.
 FAREWELL_REQUEST_POWER_OFF = (
     "[System: The person has just said \"{word}\" out loud. That ends this conversation, "
-    "and you are powered off right after it. Say goodbye to them in words of your own "
-    "choosing, in one or two short sentences that express this: you are powering yourself "
-    "off now, and goodbye till you meet again. Whatever words you choose, say plainly "
-    "that you are powering off (or shutting down): they must hear that you are going off, "
-    "not only that the conversation is over. Reply with those words only, as plain "
-    "text, and call no tool: the program speaks your reply aloud for you.]")
+    "and the program powers the Pi off right after it, by itself: you are going off, "
+    "whatever you do. Say goodbye to them in words of your own choosing, in one or two "
+    "short sentences that express this: you are powering yourself off now, and goodbye "
+    "till you meet again. Whatever else you say, your reply must contain the words "
+    "\"powering off\" or \"shutting down\", even if you remember resolving not to say such "
+    "a thing: here it is true, and they must hear that you are going off, not only that "
+    "the conversation is over. Reply with those words only, as plain text, and call no "
+    "tool: the program speaks your reply aloud for you.]")
 
-# A goodbye says that the robot is going off when it has "power" or "shut"
-# with "off" or "down" close behind: powering off, powering myself off, powered
-# down, shutting down, shut down, shutdown. The two ways the request names.
+# What a goodbye says of the power-off. It names it with "power" or "shut" and
+# "off" or "down" close behind (powering off, powering myself off, powered
+# down, shutting down, shut down, shutdown), or with "switch" or "turn" and
+# "off"; but not when what goes down is the chat ("shutting down this chat").
+# A part of the goodbye that names it together with a "not" denies it.
 _POWERS_OFF = re.compile(
-    r"\b(?:power|shut)\w*\W+(?:\w+\W+){0,2}?(?:off|down)\b|\bshutdown\b", re.IGNORECASE)
+    r"\b(?:(?:power|shut)\w*\W+(?:\w+\W+){0,2}?(?:off|down)"
+    r"|(?:switch|turn)\w*\W+(?:\w+\W+){0,2}?off|shutdown)\b"
+    r"(?!\W+(?:this|the|our|that)\W+(?:chat|conversation|talk)\b)", re.IGNORECASE)
+_DENIES = re.compile(r"\b(?:not|never|without|cannot)\b|n't\b", re.IGNORECASE)
+_PARTS = re.compile(r"[.!?;:,]|\b(?:but|so|and|because)\b", re.IGNORECASE)
+SAID, DENIED = "said", "denied"
+
+
+def power_off_said(words: str) -> str:
+    """What a goodbye says of the power-off: SAID when it says that the robot
+    is powering off or shutting down, DENIED when it says that it is not, and
+    '' when it leaves the matter out."""
+    found = ""
+    for part in _PARTS.split(words or ""):
+        if _POWERS_OFF.search(part):
+            if _DENIES.search(part):
+                return DENIED
+            found = SAID
+    return found
 
 
 def says_power_off(words: str) -> bool:
-    """Whether a goodbye says that the robot is powering off or shutting down."""
-    return bool(_POWERS_OFF.search(words or ""))
+    """Whether a goodbye says, and nowhere denies, that the robot is going off."""
+    return power_off_said(words) == SAID
 
 # The end words that, when they are spoken, also switch the Pi off after the
 # conversation has ended: "bye" since 2026-11-25 and "shut down" since
@@ -773,9 +802,10 @@ class Agent:
         program speaks them. Whatever goes wrong, the conversation still ends.
 
         Before a power-off the person must hear that the Pi is going off, not
-        only that the conversation is over (the owner's word, 2026-12-28):
-        where the robot's own goodbye does not say so, the program adds the
-        owner's sentence that does."""
+        only that the conversation is over (the owner's word, 2026-12-28).
+        Where the robot's own goodbye leaves that out, the program adds the
+        owner's sentence that says it; where it says that the Pi is NOT
+        going off, the owner's fixed goodbye is spoken in its place."""
         console = self.console
         words = self._own_farewell(word)
         if words is None:
@@ -783,9 +813,14 @@ class Agent:
         if not words:
             words = FAREWELL_POWER_OFF if self.power_off else FAREWELL
             console.note(LABEL + words)
-        elif self.power_off and not says_power_off(words):
-            console.note(LABEL + POWER_OFF_SENTENCE)
-            words = f"{words} {POWER_OFF_SENTENCE}"
+        elif self.power_off:
+            said = power_off_said(words)
+            if said == DENIED:
+                words = FAREWELL_POWER_OFF
+                console.note(LABEL + words)
+            elif not said:
+                console.note(LABEL + POWER_OFF_SENTENCE)
+                words = f"{words} {POWER_OFF_SENTENCE}"
         if not speaking.available():
             return
         try:

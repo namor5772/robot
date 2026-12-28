@@ -1231,10 +1231,16 @@ class TheGoodbye(LoopCase):
                     asked, agent_module.FAREWELL_REQUEST_POWER_OFF.format(word="bye"))
                 self.assertIn("you are powering yourself off now, and goodbye till you "
                               "meet again", asked)
-                # And it is told to say so in plain words, whatever it chooses.
-                self.assertIn("say plainly that you are powering off (or shutting down): "
-                              "they must hear that you are going off, not only that the "
-                              "conversation is over", asked)
+                # It is told that the program does it, that its reply must
+                # have the words for it, and that this holds against what it
+                # remembers having resolved (the owner's robot had resolved
+                # never to say so, and left it out of five goodbyes in six).
+                self.assertIn("the program powers the Pi off right after it, by itself: "
+                              "you are going off, whatever you do", asked)
+                self.assertIn('your reply must contain the words "powering off" or '
+                              '"shutting down", even if you remember resolving not to say '
+                              "such a thing: here it is true, and they must hear that you "
+                              "are going off, not only that the conversation is over", asked)
 
     def test_a_goodbye_before_a_power_off_that_leaves_it_out_gets_the_owners_sentence(self):
         # The person must hear that the Pi is going off, not only that the
@@ -1258,12 +1264,42 @@ class TheGoodbye(LoopCase):
                     "I'm shutting down, so goodbye until we meet again.",
                     "Right, I shall power myself off. Until next time.",
                     "That's me powered off, then. Bye!",
-                    "Shutdown time. Goodbye!"):
+                    "Shutdown time. Goodbye!",
+                    # What the owner's robot said on 2026-12-26.
+                    "Goodbye for now, it was good talking with you. I'm switching myself "
+                    "off now, and I look forward to our next chat."):
             with self.subTest(own=own):
                 shown = self.end_with(["Bye."], spoken=("Bye.",),
                                       goodbye=reply(text_block(own)))
                 self.said.assert_called_once_with(own)
                 self.assertNotIn("robot> " + self.ADDED, shown)
+
+    def test_a_goodbye_that_says_the_pi_stays_on_is_not_spoken_before_a_power_off(self):
+        # What the owner's robot answered once in the trials of 2026-12-28: it
+        # had resolved, in its memory, never to say that it powers itself off.
+        denial = ("Goodbye for now, and I'll be here whenever you say hi. This chat is "
+                  "ending, but I'm not switching the Pi off, so I'm not powering myself down.")
+        shown = self.end_with(["Bye."], spoken=("Bye.",), goodbye=reply(text_block(denial)))
+        # The owner's fixed goodbye is said in its place, and shown after it.
+        self.said.assert_called_once_with(self.POWER_OFF_WORDS)
+        self.assertLess(shown.index("robot> " + denial),
+                        shown.index("robot> " + self.POWER_OFF_WORDS))
+        self.assertLess(shown.index("robot> " + self.POWER_OFF_WORDS),
+                        shown.index("Conversation ended."))
+        self.assertTrue(self.made.power_off)
+
+    def test_a_goodbye_that_only_shuts_the_chat_down_gets_the_sentence_too(self):
+        # Another answer of those trials: the words asked for, about the chat.
+        evasion = ("Goodbye for now, it's been a pleasure chatting. I'm shutting down this "
+                   "chat, and I'll be here whenever you say hi.")
+        self.end_with(["Bye."], spoken=("Bye.",), goodbye=reply(text_block(evasion)))
+        self.said.assert_called_once_with(f"{evasion} {self.ADDED}")
+
+    def test_where_the_pi_stays_on_a_goodbye_may_say_so(self):
+        denial = "That's the chat done, but I'm not powering off. See you!"
+        shown = self.end_with(["Stop."], spoken=("Stop.",), goodbye=reply(text_block(denial)))
+        self.said.assert_called_once_with(denial)
+        self.assertNotIn(self.ADDED, shown)
 
     def test_nothing_is_added_to_the_goodbye_of_an_end_that_leaves_the_pi_on(self):
         shown = self.end_with(["Stop."], spoken=("Stop.",))
@@ -1276,13 +1312,32 @@ class TheGoodbye(LoopCase):
         self.assertIn("robot> " + self.ADDED, shown)
 
     def test_what_counts_as_saying_that_it_powers_off(self):
+        said, denied = agent_module.SAID, agent_module.DENIED
         for words in ("I am powering myself off now.", "Powering off!", "powering down",
                       "I'll power myself right off.", "Shutting down now.", "I shut down now",
-                      "SHUT-DOWN in progress", "Shutdown time.", "That's me powered off."):
+                      "SHUT-DOWN in progress", "Shutdown time.", "That's me powered off.",
+                      "I'm switching myself off now.", "Turning myself off, bye!",
+                      "The program is powering off the Pi now, so I'm shutting down.",
+                      "I'm not just ending the chat, I'm powering off now.",
+                      "No worries, I'm shutting down. Bye!"):
+            self.assertEqual(agent_module.power_off_said(words), said, words)
             self.assertTrue(agent_module.says_power_off(words), words)
+        # It does not come up: the sentence is added.
         for words in ("", "That is us done for now.", "Off I go. Until next time!",
                       "Goodbye, till we meet again.", "More power to you! I'm off.",
-                      "Shut the door on your way out, and sit down first."):
+                      "Shut the door on your way out, and sit down first.",
+                      "I'm going off now, and I'll see you next time you say hi.",
+                      "I'm signing off, and goodbye till we meet again.",
+                      "I'm shutting down this chat, and I'll be here whenever you say hi.",
+                      "Powering down the conversation now."):
+            self.assertEqual(agent_module.power_off_said(words), "", words)
+            self.assertFalse(agent_module.says_power_off(words), words)
+        # It is denied: the fixed goodbye is said in its place.
+        for words in ("I'm not powering myself down.", "I won't be shutting down.",
+                      "This chat is ending, but I'm not switching the Pi off.",
+                      "I am powering off. Just kidding, I never shut down.",
+                      "Goodbye without powering off!"):
+            self.assertEqual(agent_module.power_off_said(words), denied, words)
             self.assertFalse(agent_module.says_power_off(words), words)
 
     def test_a_spoken_shut_down_is_asked_for_the_same_goodbye_naming_those_words(self):
