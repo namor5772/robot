@@ -1332,3 +1332,16 @@ Read from the Pi that morning, and from the code.
   lights pass in the checkout. A conversation the watch had started at
   18:39 was in progress and was left alone: it has the code of 18:19
   until it ends, and the next one has this.
+- 2026-12-28, the end of that evening, on the desktop: the power-off's
+  own words in the chat's record. The owner: "add the power-off failure
+  warning to the chat's record". The chat's file was closed before the
+  power-off and held nothing of it; it is closed last now
+  (`Agent._close_record`), so a chat that ended with a power-off ends
+  "Powering the Pi off now: you said bye.", and where the command failed
+  the warning with its reason stands under that. 2,569 tests on the
+  desktop (193 skipped), 2,605 in a scratch copy on the Pi 4 (4
+  skipped); five faults put in on purpose were each noticed. Tried from
+  that copy without sound, with a command in place of the power-off that
+  fails as sudo would, and with one that succeeds: the two files ended
+  as they should. A third of a cent. The details are in "Hands-free",
+  under the goodbye.

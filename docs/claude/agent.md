@@ -68,10 +68,12 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - At the end (`_end_run`, every step best-effort): before a power-off the
   line that says one is coming (`_note_power_off`, since 2026-12-28: see
   "Hands-free", the goodbye), the remembering where memory is on, cost-log
-  line, in-progress record removed, result file, chat saved. The chat's
-  `.txt` is closed after these, and only then is the Pi powered off
-  (`Agent._powers_off` decides both the line and the power-off): what the
-  program says after that is on the screen and in no file. A run whose
+  line, in-progress record removed, result file, chat saved. Only then is
+  the Pi powered off (`Agent._powers_off` decides both the line and the
+  power-off), and the chat's `.txt` is closed last (`_close_record`,
+  since 2026-12-28; before, at the end of `_end_run`): so the record
+  holds what the power-off says, its warning when the command fails
+  above all, and what the console shows after a run is in no file. A run whose
   last reply was cut off is made an error as the winding down begins;
   whether it came to its end is noted just before (`_ran_to_its_end`),
   so a spoken "bye" after such a reply still powers the Pi off.

@@ -450,10 +450,12 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
       conversation...".
       - Why a line of its own. The program's line "Powering the Pi off
         now: you said bye." (`power.power_off`) comes when the run is
-        wound down, and the chat's file is closed by then: it never was
-        in a record. So nothing the keeper reads showed the power going,
-        and the saved chat of a conversation did not tell whether the Pi
-        had been powered off either.
+        wound down, after the remembering, and the chat's file was closed
+        by then: it never was in a record. So nothing the keeper reads
+        showed the power going, and the saved chat of a conversation did
+        not tell whether the Pi had been powered off either. (That last
+        line is in the record too since later that evening, see below;
+        the keeper reads before it is written, so this one stays.)
       - How. `Agent._note_power_off` is the first step of `_end_run`,
         ahead of the remembering, which reads the file. It writes the
         line where `Agent._powers_off()` says so, and the power-off
@@ -472,10 +474,12 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
         ended as an error and the Pi was NOT powered off, though the
         goodbye had said so by then. The owner had that put right the
         same evening: the point after this one.
-      - Still on the screen only: the program's last line, and the
+      - On the screen only, at first: the program's last line, and the
         warning when the power-off command fails ("The Pi could not be
-        powered off: ..."). A record with the new line and a Pi that
-        stayed on means that command failed.
+        powered off: ..."), so that a record with the new line and a Pi
+        that stayed on had to be read as a command that failed. The
+        owner had both put into the record the same evening: the last
+        point of this day.
       - Tests: `TheRecordOfAPowerOff` in `tests/test_power.py`, seven at
         first (the line once, indented, on the screen and in the file,
         after the goodbye and before the cost; the words that were said;
@@ -557,6 +561,52 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
         goodbye, so that none was to be had: the fixed goodbye, the line
         with "you said shut down", the command run. And with "Stop.":
         no line, nothing run. Three conversations on Haiku, half a cent.
+    - The record holds what the power-off itself says, since the end of
+      that evening, at the owner's word: "add the power-off failure
+      warning to the chat's record". A chat that ended with a power-off
+      now ends "Powering the Pi off now: you said bye.", and where the
+      command failed, "warning: The Pi could not be powered off: sudo: a
+      password is required" (the reason as the command gave it) stands
+      under that.
+      - How. The chat's `.txt` was closed at the end of `_end_run`, and
+        the power-off came after. It is closed last now
+        (`Agent._close_record`, in a `finally` of `run`, so also when
+        the winding down or the power-off breaks), and nothing else
+        moved: the cost is logged and the chat saved before the
+        power-off, as ever. No line is lost to the power going: the
+        transcript hands every line to the system as it is written, and
+        `power.power_off` has the system write everything to the card
+        (`os.sync`) after its line and before it runs the command.
+      - How a record reads now. "The program is about to power the Pi
+        off" with "Powering the Pi off now" under the cost line and
+        nothing after it: the command was taken. A warning after it: it
+        failed, and why. The first line without the second: the program
+        was stopped or killed while it remembered or logged.
+      - The keeper of that conversation sees neither: it reads before
+        the winding down is over, which is why the line of the point
+        above stays. A remembering that is made up for at the next start
+        reads the whole file, the warning with it.
+      - Tests, in `TheRecordOfAPowerOff`: the test that held the last
+        line out of the record turned round (it is there once, under the
+        cost line), and four more (the warning of a power-off that
+        failed ends the record; on the Pi alone, the same with a command
+        that really fails, run through bash; the record is closed and
+        the console has let go of it when the run is over, after a
+        power-off, a typed end and nobody there; it is closed even when
+        the power-off breaks). Five faults put in on purpose were each
+        noticed. 2,569 tests on the desktop (193 skipped) and 2,605 in a
+        scratch copy on the Pi (4 skipped).
+      - Tried on the Pi from that copy, without sound, two conversations
+        ended by a heard "Bye." (a third of a cent). With a command in
+        place of the power-off that fails as sudo would (`echo 'sudo: a
+        password is required' >&2; exit 1` in `ROBOT_POWEROFF_COMMAND`),
+        the chat's file ended: the goodbye, "Conversation ended.", "The
+        program is about to power the Pi off: you said bye.", the cost,
+        "Powering the Pi off now: you said bye.", "warning: The Pi could
+        not be powered off: sudo: a password is required". With `true`
+        it ended at "Powering the Pi off now: you said bye.". Both times
+        the file was closed, and a line said on the console after the
+        run was in no file.
   - Tried on the Pi with a stand-in for the command (`date +%T.%N >
     /tmp/zz-poweroff-asked`, exported before the check's tmux server
     started; `tmux show-environment -g` confirmed it): a paid hands-free

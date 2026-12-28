@@ -1790,7 +1790,10 @@ speaking, so it does not hear itself.
   down"), so a saved chat shows that the Pi was powered off after it, and
   the robot's memory, which is written from that record, does not take the
   goodbye for a slip. Then, once the run's cost is logged and its
-  chat saved, the Pi runs `sudo poweroff`, without asking. To use it again, take its
+  chat saved, the Pi runs `sudo poweroff`, without asking. The chat's
+  record ends with "Powering the Pi off now: you said bye."; should the
+  command fail, "warning: The Pi could not be powered off: ..." stands
+  under it with the reason, on the screen and in the record. To use it again, take its
   power away and give it back; with autostart on it then comes up running
   and listening. "Stop", "quit" and "exit", spoken or typed, a typed "bye"
   or "shut down", STOP, Quit and an empty message all leave the Pi on. So do

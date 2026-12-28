@@ -96,12 +96,13 @@ POWER_OFF_WORDS = ("bye", "shut down")
 
 # What the chat's record says before a power-off, at the owner's word
 # (2026-12-28). The program's own line for it (robot.power) comes when the run
-# is wound down and its chat's file is closed, so the record never showed the
-# power going. The model that keeps the memory reads that record: it found the
-# robot's "I am powering myself off" there with nothing behind it, took it for
-# untrue, and had the robot resolve never to say it. This line is written
-# before the remembering. A note, so that it is there with Activity off too;
-# and indented, which is how that model is told to know the program's notes.
+# is wound down, after the remembering, and until that day the chat's file was
+# closed by then: the record never showed the power going. The model that
+# keeps the memory reads that record: it found the robot's "I am powering
+# myself off" there with nothing behind it, took it for untrue, and had the
+# robot resolve never to say it. This line is written before the remembering.
+# A note, so that it is there with Activity off too; and indented, which is
+# how that model is told to know the program's notes.
 POWER_OFF_NOTE = "  The program is about to power the Pi off: you said {word}."
 
 # Typed in answer to a user_prompt question, this word ends the whole run.
@@ -546,16 +547,22 @@ class Agent:
             console.error(self.error)
         finally:
             try:
-                if not self.dry_run:
-                    self._end_run()
+                try:
+                    if not self.dry_run:
+                        self._end_run()
+                finally:
+                    # Out when the run has been wound down, and before the Pi
+                    # is powered off: nothing puts a light out after that.
+                    self._busy(False)
+                    console.shows_busy = False
+                if self._powers_off():
+                    # After the cost is logged and the chat saved, never before.
+                    power.power_off(console, self.power_off_word)
             finally:
-                # Out when the run has been wound down, and before the Pi is
-                # powered off: nothing puts a light out after that.
-                self._busy(False)
-                console.shows_busy = False
-            if self._powers_off():
-                # After the cost is logged and the chat saved, never before.
-                power.power_off(console, self.power_off_word)
+                # The chat's record is closed last, so that what the power-off
+                # says is in it: its warning above all, when the Pi could not
+                # be powered off (the owner's word, 2026-12-28).
+                self._close_record()
         return self.status
 
     def _powers_off(self) -> bool:
@@ -1244,13 +1251,17 @@ class Agent:
                     console.activity(f"{step.__name__} failed: {error}")
                 except Exception:
                     pass
+
+    def _close_record(self):
+        """Close the chat's .txt: the last thing a run does (see run). What
+        the console shows after this is in no file."""
         if self._transcript is not None:
-            console.set_transcript(None)
+            self.console.set_transcript(None)
             self._transcript.close()
 
     def _note_power_off(self):
         """Say in the chat's record that the Pi is about to be powered off,
-        while the record is still open (see POWER_OFF_NOTE)."""
+        before the remembering reads it (see POWER_OFF_NOTE)."""
         if self._powers_off():
             self.console.note(POWER_OFF_NOTE.format(word=self.power_off_word))
 

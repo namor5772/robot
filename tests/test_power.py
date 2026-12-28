@@ -203,8 +203,10 @@ class AfterASpokenGoodbye(LoopCase):
 
 class TheRecordOfAPowerOff(LoopCase):
     """Before a power-off the chat's record says that the program is about to
-    power the Pi off. The model that keeps the robot's memory reads that
-    record, and the program's last line comes when the file is closed."""
+    power the Pi off: the model that keeps the robot's memory reads that
+    record, and the program's last line comes after the remembering. The
+    record is closed last, so that it holds what the power-off says too, the
+    warning of one that failed above all."""
 
     NOTE = "  The program is about to power the Pi off: you said bye."
     SCRIPT = [reply(text_block("Hi.")), reply(text_block("So long!"))]
@@ -249,15 +251,76 @@ class TheRecordOfAPowerOff(LoopCase):
         self.assertIn(said + "\n", self.record())
         self.assertNotIn("you said bye", shown)
 
-    def test_the_programs_last_line_never_reaches_the_record(self):
-        # Which is why the note is there: the file is closed by then. Nothing
-        # is patched here but the voice, so the command of the tests runs.
+    def test_the_programs_last_line_is_in_the_record_as_well(self):
+        # The record is closed last (until 2026-12-28 it was closed before
+        # the power-off, and held nothing of it). Nothing is patched here but
+        # the voice, so the command of the tests runs.
         shown = self.end_with(["Bye."], patched=False)
         last = ("Powering the Pi off now: you said bye." if os.name == "posix"
                 else "nothing is powered off")
+        record = self.record()
         self.assertIn(last, shown)
-        self.assertLess(shown.index(self.NOTE), shown.index(last))
-        self.assertNotIn(last, self.record())
+        self.assertEqual(record.count(last), 1)
+        self.assertNotIn("could not be powered off", record)
+        # The note before the remembering, then the cost, then the last line.
+        self.assertLess(record.index(self.NOTE), record.index("Logged API cost"))
+        self.assertLess(record.index("Logged API cost"), record.index(last))
+
+    def spoken_bye(self, power_off):
+        """A conversation ended by a spoken "Bye.", with `power_off` in place
+        of the program's own. Returns what the screen showed."""
+        console = HeardConsole(["Bye."])
+        console.spoken = ("Bye.",)
+        made = self.made = self.make(list(self.SCRIPT), console=console, conversational=True)
+        with mock.patch.object(speaking, "available", return_value=False), \
+                mock.patch.object(agent_module.power, "power_off", side_effect=power_off):
+            self.status = made.run()
+        return console.out.getvalue()
+
+    WARNING = "warning: The Pi could not be powered off: sudo: a password is required\n"
+
+    def test_the_warning_of_a_power_off_that_failed_is_in_the_record(self):
+        def fails(console, word):  # what robot.power says when the command fails
+            console.note(f"Powering the Pi off now: you said {word}.")
+            console.warn("The Pi could not be powered off: sudo: a password is required")
+            return False
+
+        shown = self.spoken_bye(fails)
+        record = self.record()
+        self.assertIn(self.WARNING, shown)
+        self.assertEqual(record.count(self.WARNING), 1)
+        self.assertTrue(record.endswith(
+            "Powering the Pi off now: you said bye.\n" + self.WARNING), record[-300:])
+        self.assertLess(record.index("Logged API cost"), record.index(self.WARNING))
+
+    @unittest.skipUnless(os.name == "posix", "the command is run through bash")
+    def test_a_command_that_really_fails_leaves_its_reason_in_the_record(self):
+        failing = "echo 'sudo: a password is required' >&2; exit 1"
+        with mock.patch.dict("os.environ", {power.COMMAND_ENV: failing}):
+            shown = self.end_with(["Bye."], patched=False)
+        self.assertIn(self.WARNING, shown)
+        self.assertTrue(self.record().endswith(
+            "Powering the Pi off now: you said bye.\n" + self.WARNING), self.record()[-300:])
+
+    def test_the_record_is_closed_when_the_run_is_over(self):
+        for what, replies, spoken in (("a power-off", ["Bye."], ("Bye.",)),
+                                      ("a typed end", ["stop"], ()),
+                                      ("nobody there", [None], ())):
+            with self.subTest(what=what):
+                self.end_with(replies, spoken=spoken)
+                before = self.record()
+                self.assertIsNone(self.console._transcript)
+                self.console.note("said after the run")
+                self.assertEqual(self.record(), before)
+                self.assertTrue(self.made._transcript._file.closed)
+
+    def test_it_is_closed_even_when_the_power_off_breaks(self):
+        def breaks(console, word):
+            raise RuntimeError("no such thing")
+
+        with self.assertRaises(RuntimeError):
+            self.spoken_bye(breaks)
+        self.assertTrue(self.made._transcript._file.closed)
         self.assertIn(self.NOTE, self.record())
 
     def test_the_remembering_is_sent_it(self):
