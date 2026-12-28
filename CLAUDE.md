@@ -175,7 +175,7 @@ listed here.
   works, from its start to its end except while it waits: that run and
   the ear of its waits switch it, and nothing else may (the owner's word,
   2026-12-28: "RED ONLY while the Agent (JustChat) is processing a
-  prompt"). It is in the code since that day and NOT wired yet.
+  prompt"). `pinctrl` counts by GPIO: its 22 is not the header's pin 22.
 - The head: two servos, pan and tilt, on a PCA9685 board (I2C, address
   0x40), which `head.py` reaches itself through the kernel's
   `/dev/i2c-1`. The board is wired and both servos are tuned, so every

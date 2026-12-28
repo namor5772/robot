@@ -1349,3 +1349,28 @@ Read from the Pi that morning, and from the code.
   power-off, hands-free and the lights pass in the checkout, the one
   with a command that really fails among them, and nothing of the day's
   checks is left on the Pi.
+- 2026-12-29, morning, on the desktop: the busy light is wired. The
+  owner, shown the wiring plan the day before: "The red LED is wired,
+  try it out". The Pi was off; started by the owner, it was up from
+  07:41:52 (the Pi 4, autostart off, the watch on). The owner was at
+  the robot, and the watch started `JustChat` for them four times in a
+  quarter of an hour, so the trial was their own conversations: the two
+  lights' pins read ten times a second during three of them, nothing
+  set. Red was on while the run worked (14.8 s of it for a goodbye, the
+  remembering and the cost log), off while it waited, green on a good
+  second after the microphone opened, and never both; the owner told the
+  robot that the two "seem to be working fine". Between two
+  conversations the light by hand: with the pin's own pull-up GPIO25
+  reads low where a bare pin reads high (the wire is on the right pin),
+  and three flashes of 2.2 s read high. All of it is in "Hands-free",
+  "The busy light", the last point. With it: pin 22 a full disc in the
+  picture (no ring is left), the row in "The header's pins", the
+  README, and `CLAUDE.md` (the light is wired; `pinctrl` counts by
+  GPIO). No code changed: 2,569 tests on the desktop (193 skipped), as
+  before. Seen by the way and not looked into, both
+  told to the owner: the robot, asked in that conversation to light the
+  red one, switched GPIO22 (the header's pin 15, nothing on it) with
+  its shell, and the watch's lines of those minutes have the head
+  turning to and fro between two pans, look after look (see "The
+  watch", "The head follows", the point of that day). Read there too:
+  the Pi's `.env` names a home of its own for the head, 20 degrees up.

@@ -1200,8 +1200,9 @@ analagously to the existing green LED). I want it to be RED ONLY while the
 Agent (JustChat) is processing a prompt from the user, it should turn off
 after the AI has replied, (and then as usual the Green LED will go on to
 indicate listening). This will indicate thet the robot is doing something
-(ie. processing a request - and not just not running etc.)". The LED is
-NOT wired yet: the wiring suggested is at the end of this section.
+(ie. processing a request - and not just not running etc.)". The LED was
+wired by the owner by 2026-12-29 and tried that morning: the last point of
+this section, after the wiring that had been suggested.
 
 - What it shows, in a conversation that starts with Hands-free on:
 
@@ -1342,4 +1343,96 @@ NOT wired yet: the wiring suggested is at the end of this section.
     dark: the transistor is the wrong way round, or the LED is.
   - When it is wired: the picture's ring on pin 22 becomes a disc, and
     the row in "The header's pins" and the README's words change with it
-    (the rule in `CLAUDE.md`, "Conventions").
+    (the rule in `CLAUDE.md`, "Conventions"). Done on 2026-12-29.
+- Wired, and tried on the Pi 4 on 2026-12-29. The owner, that morning:
+  "The red LED is wired, try it out". Which resistor and which transistor
+  went in was not told, and no session has seen the wiring.
+  - The Pi was off at first (`ssh pi` timed out and its name did not
+    resolve, twice); the owner started it ("RESTARTED ROBOT, CONTINUE").
+    Up since 07:41:52, autostart off, the watch on, `throttled=0x0`.
+  - The owner's own conversations were the trial. The watch started
+    `JustChat` for them four times in that first quarter of an hour (the
+    first is named `..._073854`, from before the clock was set), so the
+    session's script for the light by hand stopped twice on a run in
+    progress, as it must, and the two pins were read instead, nothing
+    set: `pinctrl get 24,25` about every tenth of a second, with whether
+    an `arecord` was running and whether a run's record was there.
+    GPIO25 was an output already at the first look, 07:43:51: the first
+    of those conversations had switched it, as it seems (its file was
+    last written at 07:42:43).
+  - `JustChat_2026-12-29_074610` (nine calls on Haiku, six spoken
+    messages), 100 s read from 07:48:19, at its eighth call:
+
+    | Time | Red | Green | What the run was doing |
+    |---|---|---|---|
+    | 07:48:19.66 | ON | off | The reading begins: the reply to what had just been heard |
+    | 07:48:24.92 | off | off | The wait begins, the microphone opens |
+    | 07:48:27.56 | off | ON | Listening, 1.14 s after the microphone had opened (it had been closed and opened once more for a turn of the head) |
+    | 07:48:30.36 | off | off | The microphone closed for the next turn of the head |
+    | 07:48:32.61 | off | ON | Listening again, 1.12 s after it opened |
+    | 07:48:35.58 | ON | off | "Stop" had been said: green out and red on in one reading, the ear working out the words |
+    | 07:48:36.05 to 07:48:50.30 | ON | off | The goodbye and its saying, "Conversation ended.", the remembering (a call to Sonnet with 15,097 tokens in), the cost log's line: 14.8 s of red |
+    | 07:48:50.40 | off | off | A tenth of a second after the run's record was gone |
+
+    Never both, and no red while the robot listened: the table at the
+    top of this section, row for row, with the real microphone, the
+    speech service and the LED on the pin.
+  - What the owner saw, in that conversation's own record (their words
+    as the speech service heard them): "Well, I'm just testing the red
+    and green LEDs, and they seem to be working fine with you." So the
+    lamp lights. No session can see it: the lights are not in the
+    camera's view as far as is known (see "The listening light",
+    "Built"), and the head is not a check's to turn.
+  - The robot's own try, in the same record. It offered to "light the
+    red one again for a second", the owner said yes, and its shell tool
+    ran `pinctrl set 22 op dh; sleep 1; pinctrl set 22 dl`. That is
+    GPIO22, the header's pin 15, which has nothing on it: it took the
+    header's pin number for the GPIO number. The owner then said "Yeah,
+    the red one lit", and it had: the run itself lights it while it
+    works on a message, that one included. GPIO22 is an output, low,
+    since then (read at 08:05), until the Pi next starts. Left as it is,
+    and the owner told. Whether the robot is to know its lights' pins at
+    all (the light is the run's own to switch, by the owner's word of
+    2026-12-28) is the owner's to say: nothing was changed for it.
+  - `JustChat_2026-12-29_075050` (one call, nobody answered), read from
+    07:53:20: green on, red off and the microphone open for 64 s on end,
+    nobody being in view and the head still. At 07:54:24.79 the
+    microphone closed, green went out with it, and at 07:54:25.53 the
+    run's record was gone: the watch had ended the chat (`ended the
+    chat: nobody for 1 min`, a SIGTERM). No reading had red on. By the
+    code it is lit once the wait has ended, for the winding down, and a
+    run that was stopped has little to wind down (nothing is remembered
+    then, the cost log's line is written): less than the tenth of a
+    second between two readings, as it seems.
+  - `JustChat_2026-12-29_075630`, 150 s read from 08:00:31: green on,
+    red off, the microphone open, and not one change in 1,438 readings.
+    The robot waiting, the owner in view and saying nothing.
+  - By hand at 07:54:28, when no run had been in progress for 3 s (the
+    script waits for that, and gives the pin up to a run that begins):
+    - Is the circuit on the pin: as an input with its own pull-up
+      (`pinctrl set 25 ip pu`), GPIO25 reads `lo`. GPIO23, the header's
+      pin 16, with nothing on it, reads `hi` the same way (and was put
+      back to `ip pd`). The pin's pull-up is some 50 kOhm (a typical
+      figure, as remembered), and cannot lift a pin that a transistor's
+      base holds at about 0.7 V through 2.2 kOhm. So something on pin 22
+      leads to ground as the base's resistor and the transistor do: the
+      wire is on the right pin. It does not say that the LED lights, nor
+      which way round the transistor is. (The lamp may glow for that
+      moment: the pull-up gives the base some 50 uA.)
+    - Three flashes: `op dh` at 07:54:28.94, 07:54:32.15 and
+      07:54:35.43, each for 2.2 s. The pin read `hi` each time and `lo`
+      after. Left an output and low, as the program leaves it.
+    - `throttled=0x0` after it, 50.6 degrees.
+  - What it cost: nothing. No paid call, no sound, no photo and no
+    servo of the session's.
+  - Not done: a conversation read from its first moment (each reading
+    began after its conversation had). And where the robot speaks: the
+    first two readings looked for a second `aplay` and never found one,
+    because the silence service's player is not called `aplay` but
+    `amp-silence` (see "Sound"). A robot that speaks is ONE `aplay`;
+    the third reading looked for that, and nothing was said in it.
+  - For a check of a light by hand with the watch on: while the owner is
+    at the robot, `~/robot-data/runs` fills by itself, a `JustChat` for
+    every time they come into view. Wait for the folder to have been
+    empty for some seconds, look again before every switch, and leave
+    the pin to a run that begins.

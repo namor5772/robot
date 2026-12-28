@@ -407,15 +407,15 @@ point of this section).
 | 1 | 3.3 V | The head's servo board, VCC | Wired on the evening of 2026-12-24, by the owner's word; not seen. The board answers, so its chip has power |
 | 2 | 5 V | The bench supply's plus lead, 5.1 V: it feeds the Pi here | Seen in the photo of 2026-12-24 |
 | 3 | GPIO2 | The servo board, SDA | Wired on the evening of 2026-12-24: the board answered on the bus |
-| 4 | 5 V | To the breadboard's + rail: the amplifier's Vin, and the listening light's 150 Ohm and LED | Seen in the photo |
+| 4 | 5 V | To the breadboard's + rail: the amplifier's Vin, the listening light's 150 Ohm and LED, and the busy light's resistor and LED | Seen in the photo, but for the busy light's, which came after it: by the plan, not seen |
 | 5 | GPIO3 | The servo board, SCL | Wired on the evening of 2026-12-24: the board answered on the bus |
-| 6 | GND | To the breadboard's - rail: the amplifier's GND, and the light's transistor | Seen in the photo |
+| 6 | GND | To the breadboard's - rail: the amplifier's GND, and the two lights' transistors | Seen in the photo, but for the busy light's, which came after it: by the plan, not seen |
 | 7 | GPIO4 | No wire. The amplifier's driver drives it (SD) | Since 2026-12-15; empty in the photo |
 | 9 | GND | The bench supply's minus lead | Seen in the photo of 2026-12-24 |
 | 12 | GPIO18 | The amplifier, BCLK | Seen in the photo, and heard that day |
 | 14 | GND | The servo board, GND | Wired on the evening of 2026-12-24, by the owner's word; not seen. The plan had pin 9 until that day, and pin 14 was a session's suggestion |
 | 18 | GPIO24 | The listening light: 2.2 kOhm, then the transistor's base | Seen in the photo |
-| 22 | GPIO25 | The busy light: planned, NOT wired. 2.2 kOhm, then its transistor's base | In the code since 2026-12-28 (see "Hands-free", "The busy light"); read on the Pi that day: an input, low, nothing on it |
+| 22 | GPIO25 | The busy light: 2.2 kOhm, then its transistor's base | Wired by 2026-12-29, by the owner's word; not seen. Asked that day as an input with its own pull-up, the pin reads low where a bare pin reads high, as a transistor's base makes it (see "Hands-free", "The busy light") |
 | 27, 28 | GPIO0, GPIO1 | No wire. The Pi keeps them for add-on boards (their ID chip) | Always |
 | 35 | GPIO19 | The amplifier, LRC | Seen in the photo, and heard that day |
 | 38 | GPIO20 | No wire. The sound driver's (I2S data in) | Read on 2026-12-23: `PCM_DIN` |
@@ -427,12 +427,26 @@ point of this section).
   ground on pin 20 and, "not confirmed", the supply's ground on 14 and 30.
 - Pin 22, since 2026-12-28: the busy light's, a red LED the owner asked
   for that day (see "Hands-free", "The busy light"). The code drives
-  GPIO25 from that day on; no wire is on the pin yet, so the picture
-  draws it as a ring (planned), the only one. With it, in the same
+  GPIO25 from that day on; no wire was on the pin yet, so the picture
+  drew it as a ring (planned), the only one. With it, in the same
   commit: the row above, the picture (pin 22 a ring in the lights'
   green, the legend's and pin 18's words, the last footnote) and the
   README's words. Once the code has run there, `pinctrl get 25` says
   `op`, an output, as it does of the listening light's pin.
+- Pin 22, wired: the owner on 2026-12-29, "The red LED is wired, try it
+  out". The wire was not seen (the photo is of 2026-12-24) and which
+  resistor went in was not told; what the Pi itself could be asked is in
+  "The busy light" (the pin answers as a transistor's base does, and the
+  owner saw the lamp lit). With it, in the same commit: the row above
+  and those of pins 4 and 6, the picture (pin 22 a full disc, no ring
+  left; the legend's line, the words of pins 4 and 6, the line under the
+  title, the second footnote and a new one before the last, for which
+  the picture grew by 18 to 1,164 high) and the README's words.
+- Pin 15 (GPIO22) has no wire and is an output, low, since 07:47 on
+  2026-12-29, until the Pi next starts: the robot set it with its shell
+  in a conversation of the owner's, taking the header's pin number for
+  the GPIO number (see "The busy light", the point of that day). Left
+  as it is.
 - Seen in the owner's photo on 2026-12-24, taken from above after the
   Pi 4 had taken the 3 A+'s place (see the first point of this file). The
   photo is the owner's and is not in the repo.

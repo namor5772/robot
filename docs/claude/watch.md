@@ -1007,6 +1007,31 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     in view: 56 to 75 degrees to the robot's left and 28 to 37 up. So
     the owner was told that a home can have a pan of its own as well
     (`ROBOT_HEAD_HOME=-65,30` would wait looking there). Theirs to say.
+- Seen in the journal on 2026-12-29, by the way (a session was reading
+  the two lights' pins: "Hands-free", "The busy light"), and NOT looked
+  into: the head turning to and fro, look after look. The owner was in
+  view during a `JustChat`, and fourteen looks in a row turned the head.
+  The first three took it up and to the left (07:47:46 `to pan -21, tilt
+  +33`, then `-37, +47`, then `-46, +55`). The eleven after them, 5 to 9
+  seconds apart, went `pan -30`, `-48`, `-30`, `-49`, `-31`, `-49`,
+  `-30`, `-49`, `-31`, `-49`, `-31`, with the tilt at 54 to 56 all the
+  while, until a look at 07:49:17 saw nobody.
+  - What it may be: the person stepping to and fro in time with the
+    looks (eleven in step is a lot), or a turn that goes about twice as
+    far as it should at that tilt. The figures fit the second: 18 or 19
+    degrees each way, around a middle of some 40 degrees left. At 54
+    degrees up `aim_at` turns pan 1.7 times what the picture shows, and
+    somebody that high above the camera is near it. No photo of a look
+    that sees somebody is kept, so it cannot be told from the journal.
+  - What it costs a conversation: every such move takes the
+    microphone's turn. In those minutes the listening light was on for
+    under three seconds at a time (27.6 to 30.4 s past 07:48, then from
+    32.6), with the microphone closed for 1.2 to 1.3 s around each look.
+  - The owner was told. Nothing was changed.
+- Read on the Pi the same morning: `ROBOT_HEAD_HOME=0,20` is in its
+  `.env`, so the home there is 20 degrees up, not the 25 of 2026-12-27
+  (`watch.sh status` says `pan 0, tilt 20 up`, and the looks `the head
+  back to pan +0, tilt +20`). No session put it there.
 - What follows from it for a session: with the watch on, the head moves
   by itself whenever somebody is in view. A check that moves the head, or
   measures through the camera, has it turned under it every twenty

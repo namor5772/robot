@@ -1763,8 +1763,8 @@ speaking, so it does not hear itself.
     before the Pi powers off.
   - A typed conversation, a single task (Convo off) and a run whose
     Hands-free box was ticked after it started do not use it.
-  - `ROBOT_BUSY_LIGHT_PIN` names another GPIO, or `none`. The LED is not
-    wired yet: "Setup on the Pi" has how.
+  - `ROBOT_BUSY_LIGHT_PIN` names another GPIO, or `none`. The LED is on
+    the header's pin 22 since 2026-12-29: "Setup on the Pi" has the wiring.
 - "Bye", "stop", "quit", "exit" or "shut down" said alone ends a
   conversation, as when typed. When it was said, the robot first says goodbye out loud, in words it
   chooses itself: it is asked, with one more call to the model, to say that
@@ -2385,7 +2385,7 @@ The robot as it stands:
 | Camera and microphone | A Logitech Brio 100 webcam on a USB port, on the head's pan-tilt mount since 2026-12-25: what it sees depends on where the head points. It sees 51.6 degrees from left to right. |
 | Speaker | One 4 Ohm 3 W speaker on an I2S amplifier (Adafruit MAX98357A) on the GPIO pins, powered through the Pi: Vin and GND from the breadboard's two rails, which pin 4 (5V) and pin 6 (GND) feed, BCLK to pin 12 (GPIO18), LRC to pin 35 (GPIO19), DIN to pin 40 (GPIO21). SD and GAIN are not connected (SD wired to GPIO4 made speech crackle). `/boot/firmware/config.txt` has `dtoverlay=max98357a`, with `dtparam=audio=off` and `dtoverlay=vc4-kms-v3d,noaudio`, so the amplifier is the only sound output. Two capacitors (100 uF and 100 nF) across Vin and GND at the amplifier. |
 | Listening light | Wired on 2026-12-21: a green LED switched by an NPN transistor (BC547, BC337, 2N3904 or 2N2222). 5 V from the breadboard's rail (the Pi's pin 4) to a 150 Ohm resistor to the LED's long leg; the LED's short leg to the collector; pin 18 (GPIO24) to a 2.2 kOhm resistor to the base; the emitter to the breadboard's ground rail (the Pi's pin 6). |
-| Busy light | In the program since 2026-12-28 and NOT wired yet. It is wired as the listening light is, with a transistor of its own: a red LED; 5 V from the breadboard's rail to a 220 Ohm resistor to the LED's long leg (about 14 mA; not less than 150 Ohm); the LED's short leg to the collector; pin 22 (GPIO25) to a 2.2 kOhm resistor to the base; the emitter to the breadboard's ground rail. By hand, with no conversation running: `pinctrl set 25 op dh` lights it and `pinctrl set 25 op dl` puts it out. |
+| Busy light | Wired by 2026-12-29, to this plan: a red LED, switched as the listening light is, by an NPN transistor of its own. 5 V from the breadboard's rail to a 220 Ohm resistor to the LED's long leg (about 14 mA; not less than 150 Ohm); the LED's short leg to the collector; pin 22 (GPIO25) to a 2.2 kOhm resistor to the base; the emitter to the breadboard's ground rail. By hand, with no conversation running: `pinctrl set 25 op dh` lights it and `pinctrl set 25 op dl` puts it out. The 25 is the GPIO number: `pinctrl` does not count by the header's pins, and its 22 is another pin (pin 15). |
 | Power | A bench supply at 5.1 V, through the header: its plus on pin 2 (5V) and its minus on pin 9 (GND), by two leads with hook clips. The Pi's own power socket is empty: never a power adapter in it while the bench supply is on the pins. |
 | Head | Since 2026-12-25: the webcam on a small pan-tilt mount (Adafruit's kit with two micro servos), fixed to the robot's base since 2026-12-26. The servos are on a PCA9685 driver board on I2C (pins 1, 3, 5 and 14), pan in its channel 0 and tilt in channel 1, and are fed by the bench supply through the board's screw terminal. Both are tuned: 86 degrees left to 85 right, 72 down to 75 up: see "Turning the head". |
 | Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi. |
@@ -2427,17 +2427,18 @@ card's end is up. Pin 1 is then at the top left: the odd pins are the row
 away from the board's edge, the even pins the row at the edge, and pins 1
 and 2 are the pair nearest the SD card.
 
-- A full disc is a pin with a wire on it, twelve in all. The bench supply's
-  two, which feed the Pi: 5.1 V into pin 2 and its ground on pin 9. Pins 4
-  and 6, which take 5 V and ground on to the breadboard's two rails, for
-  the amplifier and the listening light. The amplifier's three signals
-  (pins 12, 35 and 40) and the light's one (pin 18). And the four of the
-  head's servo board (pins 1, 3, 5 and 14; see "Turning the head"), wired
-  on the evening of 2026-12-24.
-- A ring is a pin that is planned and not wired yet. One is at present:
-  pin 22 (GPIO25), for the busy light's signal (see "Hands-free"). The
-  servo board's four were rings until they were wired; its ground was
-  planned on pin 9 and moved to pin 14 when pin 9 turned out to be taken.
+- A full disc is a pin with a wire on it, thirteen in all. The bench
+  supply's two, which feed the Pi: 5.1 V into pin 2 and its ground on pin
+  9. Pins 4 and 6, which take 5 V and ground on to the breadboard's two
+  rails, for the amplifier and the two lights. The amplifier's three
+  signals (pins 12, 35 and 40) and the lights' two: the listening light's
+  on pin 18 and the busy light's on pin 22, wired by 2026-12-29 (see
+  "Hands-free"). And the four of the head's servo board (pins 1, 3, 5 and
+  14; see "Turning the head"), wired on the evening of 2026-12-24.
+- A ring is a pin that is planned and not wired yet. None is at present.
+  The servo board's four were rings until they were wired (its ground was
+  planned on pin 9 and moved to pin 14 when pin 9 turned out to be
+  taken), and pin 22 was one for a day.
 - A grey pin has no wire and is not free all the same. Pins 7 and 38 are
   held by the amplifier's sound drivers (both read on the Pi on
   2026-12-23); pins 27 and 28 are kept by the Pi for add-on boards.
@@ -2454,8 +2455,11 @@ supply's ground on pins 14 and 30, "not confirmed", and the light's on
 pin 20. That evening the servo board's four wires went on and the board
 answered on its bus, which shows its two signal wires in place; that its
 VCC is on pin 1 and its ground on pin 14 is as you wired them, and no
-command can ask the Pi. It is a text file (SVG): a pin that is taken or
-freed is a changed word or two in it.
+command can ask the Pi. On 2026-12-29 the busy light's wire was on pin 22:
+asked as an input with its own pull-up, the pin reads low, as a
+transistor's base makes it, where a pin with nothing on it reads high. It
+is a text file (SVG): a pin that is taken or freed is a changed word or
+two in it.
 
 ### Another board
 
