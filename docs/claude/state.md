@@ -1247,4 +1247,17 @@ Read from the Pi that morning, and from the code.
   the push, without sound and on the real pin, with one real
   conversation on Haiku ($0.0003): the pin went as the table in "The
   busy light" says, and was low before the stand-in for the power-off
-  ran.
+  ran. Deployed at 11:03, with no robot program running.
+- 2026-12-28, towards noon, on the desktop: the goodbye before a
+  power-off. The owner: "after I say bye or "shut down" (i think) could
+  you mention that you are powering down and not just finishing the
+  conversation!". The request for that goodbye now tells the robot to
+  say so in plain words, and where its goodbye leaves it out the program
+  adds the owner's "I am powering myself off now." (see "Hands-free",
+  the point of that day under the goodbye). 2,551 tests on the desktop
+  (192 skipped); six faults put in on purpose were each noticed. Pushed,
+  and NOT deployed or tried on the Pi: it was off when the owner asked
+  (no answer at its address or by its name), which is also why what the
+  robot had really said that morning could not be read. Owed there: the
+  deploy, that read, and one conversation without sound on the owner's
+  model.

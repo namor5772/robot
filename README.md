@@ -1779,7 +1779,11 @@ speaking, so it does not hear itself.
   down the music" is an ordinary message). Its goodbye is its own: the robot is asked to say
   that it is powering itself off now, and goodbye till you meet again (the
   fixed sentence behind it is "I am powering myself off now. Goodbye, till
-  we meet again."). Then, once the run's cost is logged and its
+  we meet again."). It is told to say in plain words that it is powering
+  off or shutting down, and should its goodbye leave that out all the
+  same, the program adds "I am powering myself off now." itself: you
+  always hear that the Pi is going off, and not only that the
+  conversation is over. Then, once the run's cost is logged and its
   chat saved, the Pi runs `sudo poweroff`, without asking. To use it again, take its
   power away and give it back; with autostart on it then comes up running
   and listening. "Stop", "quit" and "exit", spoken or typed, a typed "bye"

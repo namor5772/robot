@@ -11,6 +11,7 @@ import datetime
 import json
 import os
 import queue
+import re
 import threading
 import time
 
@@ -26,9 +27,11 @@ from robot.tools import Tool, available_tools
 # sentences, the owner's wording, are what the requests ask it to express,
 # and what is said when the model's own words cannot be had.
 FAREWELL = "I am ending this conversation now. Goodbye, till we meet again."
-# And when the spoken word was the one that also switches the Pi off.
-FAREWELL_POWER_OFF = (
-    "I am powering myself off now. Goodbye, till we meet again.")
+# And when the spoken word was the one that also switches the Pi off. Its
+# first sentence is said by the program as well, after a goodbye of the
+# robot's own that leaves the power-off out (see _say_farewell).
+POWER_OFF_SENTENCE = "I am powering myself off now."
+FAREWELL_POWER_OFF = POWER_OFF_SENTENCE + " Goodbye, till we meet again."
 
 FAREWELL_REQUEST = (
     "[System: The person has just said \"{word}\" out loud, and that ends this "
@@ -40,8 +43,21 @@ FAREWELL_REQUEST_POWER_OFF = (
     "[System: The person has just said \"{word}\" out loud. That ends this conversation, "
     "and you are powered off right after it. Say goodbye to them in words of your own "
     "choosing, in one or two short sentences that express this: you are powering yourself "
-    "off now, and goodbye till you meet again. Reply with those words only, as plain "
+    "off now, and goodbye till you meet again. Whatever words you choose, say plainly "
+    "that you are powering off (or shutting down): they must hear that you are going off, "
+    "not only that the conversation is over. Reply with those words only, as plain "
     "text, and call no tool: the program speaks your reply aloud for you.]")
+
+# A goodbye says that the robot is going off when it has "power" or "shut"
+# with "off" or "down" close behind: powering off, powering myself off, powered
+# down, shutting down, shut down, shutdown. The two ways the request names.
+_POWERS_OFF = re.compile(
+    r"\b(?:power|shut)\w*\W+(?:\w+\W+){0,2}?(?:off|down)\b|\bshutdown\b", re.IGNORECASE)
+
+
+def says_power_off(words: str) -> bool:
+    """Whether a goodbye says that the robot is powering off or shutting down."""
+    return bool(_POWERS_OFF.search(words or ""))
 
 # The end words that, when they are spoken, also switch the Pi off after the
 # conversation has ended: "bye" since 2026-11-25 and "shut down" since
@@ -754,7 +770,12 @@ class Agent:
     def _say_farewell(self, word):
         """The robot's last words when the person said goodbye out loud: shown,
         and spoken where the robot has a voice. The model chooses them; the
-        program speaks them. Whatever goes wrong, the conversation still ends."""
+        program speaks them. Whatever goes wrong, the conversation still ends.
+
+        Before a power-off the person must hear that the Pi is going off, not
+        only that the conversation is over (the owner's word, 2026-12-28):
+        where the robot's own goodbye does not say so, the program adds the
+        owner's sentence that does."""
         console = self.console
         words = self._own_farewell(word)
         if words is None:
@@ -762,6 +783,9 @@ class Agent:
         if not words:
             words = FAREWELL_POWER_OFF if self.power_off else FAREWELL
             console.note(LABEL + words)
+        elif self.power_off and not says_power_off(words):
+            console.note(LABEL + POWER_OFF_SENTENCE)
+            words = f"{words} {POWER_OFF_SENTENCE}"
         if not speaking.available():
             return
         try:
