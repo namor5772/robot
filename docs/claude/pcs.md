@@ -17,6 +17,14 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   Git Bash is known to fail in just this way with that. It was not switched
   off to prove it: it is a security setting of that PC, not to be changed
   unasked.
+- A push from the desktop that is refused for want of a sign-in: on
+  2026-12-29 `git push` ended twice with `fatal: could not read Username
+  for 'https://github.com': terminal prompts disabled`, each time as the
+  last step of one PowerShell call that had committed just before, and
+  each time the same push, given by itself a moment later, went through.
+  Git's sign-in helper there is `manager`. Why the first try finds no
+  sign-in is not known; nothing was changed for it. `git status -sb`
+  after a push says whether it arrived (`[ahead 1]` where it did not).
 
 ## How the two PCs were set up, and how they reach the Pi
 

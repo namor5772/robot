@@ -1989,6 +1989,24 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     (`chat_sessions` reads the processes): it would hold back for it,
     and end it after a minute of nobody. Give `watch.CHAT_SESSION`
     another word for the check.
+  - Deployed at 19:38 (`360d68c`), with no run in progress and nobody in
+    view. In the checkout: the 297 tests of the watch, the locks, the
+    launchers, the headless interface and autostart pass, and
+    `watch.unit_runtime`, asked with the environment a look's service
+    has, says `('/run/user/1000', '')`. The trial once more with the
+    deployed code, without sound (no speech key): the look's line
+    `started the chat 'ZZ Unit'`, neither of systemd's lines, the
+    conversation's three programs in `robot-chat-zzw-194001.scope`,
+    going on when the service was told to stop, and nothing left when
+    it was ended. What the unit adds to a start: 0.02 to 0.05 s
+    (`systemd-run` around a command that does nothing, five times). The
+    scratch copy is gone.
+  - NOT seen yet: a conversation that the owner's own watch starts with
+    this code. In the four minutes after the deploy its 13 looks saw
+    nobody, and had neither line. The next arrival shows it: `journalctl
+    -u robot-watch.service` without those lines while the conversation
+    runs, and `systemctl --user list-units 'robot-chat-*'` naming its
+    unit.
   - The robot's memory has what it told the owner that evening: that
     the chat "is left running in its group" and that this was the fault
     to fix. Left as it is: the owner was told.

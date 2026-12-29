@@ -1548,4 +1548,11 @@ Read from the Pi that morning, and from the code.
   of the watch's unit and a conversation of the check's own: with the
   code as deployed 4 and 7 of those lines, with the change none, and
   the conversation in its unit, going on when the service was told to
-  stop and leaving nothing when it was ended. Under a cent.
+  stop and leaving nothing when it was ended. Under a cent. Deployed at
+  19:38 (`360d68c`), with no run in progress: the 297 tests of the watch
+  and what starts an interface pass in the checkout, the trial gave the
+  same with the deployed code, and a unit adds 0.02 to 0.05 s to a
+  start. Not seen yet: a conversation the owner's own watch starts with
+  it, nobody having come into view since. On the Pi the robot's text is
+  an untracked file in the checkout (`docs/claude/`), with a copy in
+  `~/Desktop`: both left, and the owner told.
