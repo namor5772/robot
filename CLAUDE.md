@@ -390,6 +390,13 @@ The details, and what happened behind these rules, are in
   `ROBOT_WATCH_QUICK=1` keeps one look in each twenty seconds): a check
   cannot switch that off for itself, and switching the watch off is the
   owner's to do or to ask for.
+- A conversation the watch starts runs in a unit of its own in the
+  owner's own systemd, `robot-chat-watch-HHMMSS.scope` (`systemctl
+  --user`): it outlasts the look that starts it, and `robot-watch.service`
+  is `inactive (dead)` between looks by design. A check stops no such
+  unit, and one that calls the real `watch.start_chat` gives
+  `watch.CHAT_SESSION` another word first: an interface named
+  `watch-HHMMSS` is one the owner's watch takes for its own, and ends.
 - With autostart on (`bash scripts/autostart.sh status`), every restart
   of the Pi starts a paid run of the owner's that listens to the room and
   may speak. A piece of work that has to restart the Pi for another

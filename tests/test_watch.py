@@ -850,6 +850,14 @@ class StartingAndEndingIt(unittest.TestCase):
 
     real_programs = staticmethod(watch.chat_programs)
 
+    def setUp(self):
+        # Started as the look's own child here: the unit of its own has a
+        # class to itself (AUnitOfItsOwn), and nothing in this one may reach
+        # the systemd of the machine the tests run on.
+        patch = mock.patch.object(watch, "unit_runtime", lambda environment: ("", ""))
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def test_the_chat_is_a_headless_interface_that_listens_and_bye_powers_off_as_ever(self):
         done = subprocess.CompletedProcess([], 0, b"Started as the interface 'watch-215011'.\n", b"")
         with mock.patch.object(watch.subprocess, "run", return_value=done) as run:
@@ -887,6 +895,12 @@ class StartingAndEndingIt(unittest.TestCase):
             self.assertEqual(
                 watch.start_chat("JustChat"),
                 "no chat: ui.sh: that interface is already running, and so on.")
+
+    def test_started_as_the_looks_own_child_by_choice_the_line_says_no_more(self):
+        done = subprocess.CompletedProcess([], 0, b"", b"")
+        with mock.patch.object(watch.subprocess, "run", return_value=done) as run:
+            self.assertEqual(watch.start_chat("JustChat"), "started the chat 'JustChat'")
+        self.assertEqual(run.call_count, 1)
 
     def proc(self, **programs):
         folder = tempfile.TemporaryDirectory()
@@ -1097,6 +1111,193 @@ class StartingAndEndingIt(unittest.TestCase):
                 mock.patch.object(watch.os, "kill") as kill:
             self.assertFalse(watch.end_chat())
         kill.assert_not_called()
+
+
+class AUnitOfItsOwn(unittest.TestCase):
+    """The conversation is started in a unit of its own, a scope of the user's
+    own systemd, and not among the processes of the look that starts it: it
+    has to outlast the look, and what a look's service leaves running systemd
+    takes for leftovers and says so at every look after. Since 2026-12-29.
+    Nothing is started here: the programs are stand-ins."""
+
+    MOMENT = datetime(2026, 12, 29, 18, 55, 6)
+    LAUNCHER = ["bash", str(REPO / "scripts" / "ui.sh"), "-l", "JustChat", "--headless",
+                "--session", "watch-185506", "--hands-free"]
+    MARK = watch.IN_UNIT.encode("ascii") + b"\n"
+
+    def start(self, *results, runtime=("/run/user/1000", ""), environment=None):
+        """start_chat with the launcher's runs standing in: each of `results`
+        is what one of them gives, or raises. Returns (the look's words, the
+        calls that were made)."""
+        with mock.patch.object(watch, "unit_runtime", lambda variables: runtime), \
+                mock.patch.object(watch.subprocess, "run", side_effect=list(results)) as run, \
+                mock.patch.dict(os.environ, environment or {}):
+            if environment is None:
+                os.environ.pop("XDG_RUNTIME_DIR", None)
+            said = watch.start_chat("JustChat", self.MOMENT)
+        return said, run.call_args_list
+
+    def ended(self, code=0, out=b"", err=b""):
+        return subprocess.CompletedProcess([], code, out, err)
+
+    def test_the_launcher_is_run_in_a_scope_named_for_its_interface(self):
+        said, calls = self.start(self.ended(out=self.MARK + b"Started as the interface.\n"))
+        self.assertEqual(said, "started the chat 'JustChat'")
+        self.assertEqual(len(calls), 1)
+        command = calls[0][0][0]
+        self.assertEqual(command[:5], ["systemd-run", "--user", "--scope", "--quiet", "--collect"])
+        self.assertIn("--unit=robot-chat-watch-185506", command)
+        self.assertIn(f"TimeoutStopSec={watch.UNIT_STOP_SECONDS}", command)
+        # What it runs, after the two dashes: a shell that says it was reached
+        # and then becomes the launcher, word for word as it always was.
+        rest = command[command.index("--") + 1:]
+        self.assertEqual(rest[:2], ["/bin/sh", "-c"])
+        self.assertTrue(rest[2].startswith(f'echo "{watch.IN_UNIT}"; '))
+        self.assertTrue(rest[2].endswith('exec "$@"'))
+        self.assertEqual(rest[4:], self.LAUNCHER)
+        self.assertNotIn("--no-power-off", command)
+
+    def test_a_scope_and_not_a_service_so_the_launcher_stays_the_looks_child(self):
+        # Its output and its exit code are read as ever; and no unit's own
+        # settings (a user, a folder, an environment) have to be got right.
+        _, calls = self.start(self.ended(out=self.MARK))
+        command, options = calls[0][0][0], calls[0][1]
+        self.assertIn("--scope", command)
+        self.assertIn("--user", command)   # the user's own systemd: nothing here is root's
+        self.assertNotIn("sudo", command)
+        self.assertEqual(Path(options["cwd"]), REPO)
+        self.assertTrue(options["capture_output"])
+
+    def test_the_users_systemd_is_named_for_systemd_run_alone(self):
+        # A look's service has no XDG_RUNTIME_DIR, and the conversation never
+        # had one: the shell takes it out again before the launcher.
+        _, calls = self.start(self.ended(out=self.MARK))
+        command, options = calls[0][0][0], calls[0][1]
+        self.assertEqual(options["env"]["XDG_RUNTIME_DIR"], "/run/user/1000")
+        self.assertIn("unset XDG_RUNTIME_DIR; ", command[command.index("-c") + 1])
+        self.assertTrue(options["env"]["LANG"])
+        # Where the look has one of its own (run by hand, from a login), it stays.
+        _, calls = self.start(self.ended(out=self.MARK),
+                              environment={"XDG_RUNTIME_DIR": "/run/user/1234"})
+        command, options = calls[0][0][0], calls[0][1]
+        self.assertEqual(options["env"]["XDG_RUNTIME_DIR"], "/run/user/1234")
+        self.assertNotIn("unset", command[command.index("-c") + 1])
+
+    def test_a_launcher_that_refuses_in_its_unit_is_passed_on_and_not_run_again(self):
+        said, calls = self.start(self.ended(
+            2, self.MARK, b"'JustChat' is already listening (process 77), and so on.\n"))
+        self.assertEqual(said, "no chat: 'JustChat' is already listening (process 77), and so on.")
+        self.assertEqual(len(calls), 1)
+
+    def test_what_the_launcher_says_first_is_read_past_the_mark(self):
+        said, _ = self.start(self.ended(1, self.MARK + b"ui.sh: that interface is already "
+                                                       b"running, and so on.\nLeave it.\n"))
+        self.assertEqual(said, "no chat: ui.sh: that interface is already running, and so on.")
+
+    def test_where_the_unit_cannot_be_made_it_is_started_as_ever_and_the_line_says_why(self):
+        said, calls = self.start(
+            self.ended(1, b"", b"Failed to connect to user scope bus via local transport: "
+                              b"No such file or directory\nand more\n"),
+            self.ended(out=b"Started as the interface.\n"))
+        self.assertEqual(said, "started the chat 'JustChat', without a unit of its own (Failed "
+                               "to connect to user scope bus via local transport: No such file "
+                               "or directory)")
+        # The second run is the launcher itself, in the look's own environment.
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1][0][0], self.LAUNCHER)
+        self.assertNotIn("XDG_RUNTIME_DIR", calls[1][1]["env"])
+
+    def test_a_refusal_after_that_is_a_refusal_as_ever(self):
+        said, calls = self.start(self.ended(1, b"", b"Failed to start transient scope unit.\n"),
+                                 self.ended(2, b"", b"ui.sh: a headless run needs tmux.\n"))
+        self.assertEqual(said, "no chat: ui.sh: a headless run needs tmux.")
+        self.assertEqual(len(calls), 2)
+
+    def test_a_systemd_run_that_cannot_be_run_or_says_nothing_is_the_same(self):
+        said, calls = self.start(OSError("no such file: systemd-run"), self.ended())
+        self.assertEqual(said, "started the chat 'JustChat', without a unit of its own "
+                               "(systemd-run could not be run: no such file: systemd-run)")
+        self.assertEqual(len(calls), 2)
+        said, _ = self.start(self.ended(1), self.ended())
+        self.assertEqual(said, "started the chat 'JustChat', without a unit of its own "
+                               "(systemd-run ended with code 1)")
+
+    def test_a_launcher_that_hangs_in_its_unit_is_not_started_a_second_time(self):
+        # What it had started by then is not known: a second start could be
+        # a second conversation.
+        said, calls = self.start(subprocess.TimeoutExpired(["systemd-run"], 60))
+        self.assertTrue(said.startswith("no chat: "), said)
+        self.assertEqual(len(calls), 1)
+
+    def test_where_no_unit_is_to_be_had_the_line_says_why_and_where_none_is_wanted_nothing(self):
+        why = "the user's own systemd ends with their last login: robot does not linger"
+        said, calls = self.start(self.ended(), runtime=("", why))
+        self.assertEqual(said, f"started the chat 'JustChat', without a unit of its own ({why})")
+        self.assertEqual([call[0][0] for call in calls], [self.LAUNCHER])
+        said, calls = self.start(self.ended(), runtime=("", ""))
+        self.assertEqual(said, "started the chat 'JustChat'")
+        self.assertEqual([call[0][0] for call in calls], [self.LAUNCHER])
+
+    def runtime(self, environment=None, *, program="/usr/bin/systemd-run", user=(1000, "robot"),
+                there=True, lingers=True):
+        """unit_runtime on a machine made up for it: whether systemd-run is
+        there, who the user is, whether their systemd runs and lingers."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        runs = Path(folder.name) / "run-user-1000"
+        if there:
+            runs.mkdir()
+        linger = Path(folder.name) / "linger"
+        linger.mkdir()
+        if lingers and user:
+            (linger / user[1]).write_text("", encoding="ascii")
+        variables = {"XDG_RUNTIME_DIR": str(runs)}
+        variables.update(environment or {})
+        with mock.patch.object(watch, "LINGER_DIR", str(linger)):
+            return watch.unit_runtime(variables, which=lambda name: program,
+                                      user=lambda: user), str(runs)
+
+    def test_a_unit_is_to_be_had_where_the_users_systemd_runs_and_outlasts_their_logins(self):
+        (runtime, why), runs = self.runtime()
+        self.assertEqual((runtime, why), (runs, ""))
+
+    def test_without_a_runtime_folder_named_it_is_the_one_of_the_users_number(self):
+        with mock.patch.object(watch.os.path, "isdir", lambda path: path == "/run/user/1000"), \
+                mock.patch.object(watch.os.path, "exists", lambda path: True):
+            self.assertEqual(
+                watch.unit_runtime({}, which=lambda name: "/usr/bin/systemd-run",
+                                   user=lambda: (1000, "robot")), ("/run/user/1000", ""))
+
+    def test_none_where_the_users_systemd_is_not_running_and_the_reason_is_given(self):
+        (runtime, why), runs = self.runtime(there=False)
+        self.assertEqual(runtime, "")
+        self.assertEqual(why, f"the user's own systemd is not running: no {runs}")
+
+    def test_none_where_it_would_end_with_the_users_last_login(self):
+        # Without lingering the user's systemd stops when they log out, and
+        # everything in it with it: the conversation must not live there.
+        (runtime, why), _ = self.runtime(lingers=False)
+        self.assertEqual(runtime, "")
+        self.assertEqual(why, "the user's own systemd ends with their last login: robot does "
+                              "not linger")
+
+    def test_none_and_no_reason_where_there_is_no_systemd_or_the_setting_says_no(self):
+        self.assertEqual(self.runtime(program=None)[0], ("", ""))   # a PC
+        self.assertEqual(self.runtime(user=None)[0], ("", ""))
+        for word in ("no", "off", "0", "false", " No "):
+            self.assertEqual(self.runtime({watch.OWN_UNIT_ENV: word})[0], ("", ""), word)
+        for word in ("", "yes", "1"):
+            self.assertTrue(self.runtime({watch.OWN_UNIT_ENV: word})[0][0], word)
+
+    def test_the_tests_themselves_reach_no_systemd(self):
+        # Every start of this file's that is not a stand-in altogether has
+        # unit_runtime or subprocess.run stood in for: said here once more for
+        # the one way past both.
+        with mock.patch.object(watch.subprocess, "run", return_value=self.ended()) as run, \
+                mock.patch.dict(os.environ, {watch.OWN_UNIT_ENV: "no"}):
+            self.assertEqual(watch.start_chat("JustChat", self.MOMENT),
+                             "started the chat 'JustChat'")
+        self.assertEqual([call[0][0] for call in run.call_args_list], [self.LAUNCHER])
 
 
 class TheSentencesAsSoundFiles(WatchCase):

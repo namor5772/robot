@@ -548,6 +548,23 @@ What it costs and leaves behind:
   leaves a saved chat and a line in the cost log; the watch keeps only the
   newest 60 of those chats, and the lines stay. A look of YOLOE's leaves
   neither.
+- `systemctl status robot-watch.service` says `inactive (dead)` nearly
+  always, and that is as it should be: the service is one look. A timer
+  starts it every twenty seconds, it looks for a few seconds and ends.
+  `systemctl status robot-watch.timer` says whether the watch is ticking.
+- The conversation a look starts outlasts that look, so it is not kept
+  among the look's programs: it has a unit of its own in your own systemd,
+  named for its interface. `systemctl --user status 'robot-chat-*'` shows
+  it while it runs, with everything that belongs to it (tmux, the program,
+  its recorder or player); when the conversation has ended, the unit is
+  gone and nothing of it is left. Until 2026-12-29 the conversation ran
+  among the look's own programs, and systemd wrote "Found left-over
+  process" and "remains running after unit stopped" into the journal at
+  every look for as long as it lasted: lines that looked like a fault and
+  were none. Where the conversation cannot have a unit of its own (your
+  systemd is not running, or would end when you log out), it is started
+  that older way and the look's line says why. A line
+  `ROBOT_WATCH_OWN_UNIT=no` in `~/robot/.env` asks for the older way.
 - Another instruction for the conversation: a line `ROBOT_WATCH_CHAT=Name`
   in `~/robot/.env`. With `ROBOT_WATCH_CHAT=` (nothing after the sign) the
   watch starts no conversation and says "Let us have a chat" to whoever
@@ -853,7 +870,7 @@ anything:
 | What | How it is started | Notes |
 |---|---|---|
 | A look, once a minute (every twenty seconds with YOLOE) | The chat program, headless, on the instruction `Watch`; with YOLOE, `python -m robot.yoloe` and no run | A single task of two calls, started by a timer of the system (`robot-watch.timer`, which ticks every twenty seconds). A look of YOLOE's is no run: no call, no saved chat, no line in the cost log. |
-| A conversation, when somebody has come into view | A headless interface on the instruction `JustChat`, with Hands-free | Named `watch-` and the time. `bash scripts/watch.sh show` joins it. |
+| A conversation, when somebody has come into view | A headless interface on the instruction `JustChat`, with Hands-free | Named `watch-` and the time. `bash scripts/watch.sh show` joins it. It runs in a unit of its own, `robot-chat-watch-` and the time, which `systemctl --user status 'robot-chat-*'` shows. |
 
 ### Single task or conversation
 
@@ -2202,6 +2219,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_WATCH_TURNS` | `yes`: the watch asks a listening robot to close the microphone for each photo; `no`: it never does. Not set: it does on a board whose USB cannot do both at once (a Pi 3 or a Zero without `dwc_otg.fiq_fsm_mask=0x3` on its boot line). In `.env`. |
 | `ROBOT_CAMERA_TURN_FILE` | The file through which the watch asks for the camera, in place of `robot-camera-wanted` in the temp folder; `none` for no turns. |
 | `ROBOT_WATCH_CHAT` | The instruction of the conversation the watch starts, in place of `JustChat`; set but empty, it starts none. In `.env`. |
+| `ROBOT_WATCH_OWN_UNIT` | `no` (or `off`, `0`, `false`): the conversation the watch starts runs among the look's own programs, as it did until 2026-12-29. Without it, in a unit of its own (`robot-chat-watch-HHMMSS.scope` in your own systemd), where that can be had. In `.env`. |
 | `ROBOT_WATCH_DETECTOR` | What the watch's looks use: `yoloe`, YOLOE on the Pi itself, or `api`, the instruction `Watch` (the default). In `.env`. It also sets how often the watch looks (every twenty seconds with YOLOE, once a minute with the API) and how soon it ends a conversation nobody is left in (after a minute, or three). |
 | `ROBOT_WATCH_YOLOE_CONFIDENCE` | The score from which YOLOE's look counts a person, in place of 0.2. In `.env`. |
 | `ROBOT_WATCH_FOLLOW` | `no` (or `off`, `0`, `false`): YOLOE's looks leave the head alone. Without it, the head turns to whoever a look sees and back to its home (`ROBOT_HEAD_HOME`) once nobody has been seen for a minute, and the first look after a start of the Pi that sees nobody takes it there at once. In `.env`. |

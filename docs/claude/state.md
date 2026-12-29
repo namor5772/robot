@@ -1523,3 +1523,29 @@ Read from the Pi that morning, and from the code.
   0.80 s to 8.74 s, the reading in which the player had ended. Not
   seen: the LED itself, for which a free pin stood in, and a start by
   the watch's own look.
+- 2026-12-29, from about 19:00, on the desktop: the watch's conversation
+  has a unit of its own. The owner pasted a prompt that the robot had
+  written for them that evening, "robot-watch leaves processes behind":
+  asked why the head was not following, the robot had read the
+  service's journal and taken systemd's "Found left-over process" and
+  "remains running after unit stopped" lines for a fault. They are what
+  systemd says of a conversation that a look starts and that outlasts
+  the look, ten lines or so at every look while it lasts (415 in the
+  twenty minutes since the Pi's start). Nothing was left behind when a
+  conversation had ended, no record has a busy microphone, and the head
+  had followed, but for the half minute in which the owner was out of
+  the camera's view. Not done: stopping what a look started when the
+  look ends, which the text asked for and which would have ended every
+  conversation with its look. Done, the text's other way: `start_chat`
+  runs the launcher in a scope of the user's own systemd,
+  `robot-chat-watch-HHMMSS.scope` (`systemd-run --user --scope`), so
+  the look's service ends with nothing in it; where no such unit can be
+  had, the old way, and the look's line says why. The whole of it is in
+  "The watch", "The conversation with whoever comes into view", the
+  last point. 2,657 tests on the desktop (193 skipped), 2,693 in a
+  scratch copy on the Pi 4 (4 skipped); eighteen faults put in on
+  purpose were each noticed. Tried on the Pi from that copy with a copy
+  of the watch's unit and a conversation of the check's own: with the
+  code as deployed 4 and 7 of those lines, with the change none, and
+  the conversation in its unit, going on when the service was told to
+  stop and leaving nothing when it was ended. Under a cent.

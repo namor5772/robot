@@ -60,6 +60,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   the instruction and prompt it makes; since 2026-12-25 also the head
   turned to whoever a look of YOLOE's sees (`follow`), and since
   2026-12-29 put at its home by the first look after a start of the Pi.
+  Since that evening the conversation it starts runs in a unit of its
+  own, a scope of the user's systemd (`in_own_unit`).
   `scripts/watch.sh` calls it.
 - `robot/yoloe.py`: the watch's YOLOE detector, with onnxruntime. Only it
   imports numpy or onnxruntime; Pillow it shares with `image_edit.py`. Its

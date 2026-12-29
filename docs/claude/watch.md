@@ -1815,6 +1815,12 @@ YOLOE's, some arithmetic, and `robot/head.py`.
 - `KillMode=process` in `robot-watch.service`: the interface is started
   by a look and must outlast it. systemd then notes "Unit process ...
   remains running after unit stopped" in the journal, once per start.
+  That was how it stood until 2026-12-29, and "once per start" was a
+  line for each program at each LOOK, with "Found left-over process"
+  lines before them. Since that evening the conversation is started in
+  a unit of its own and is no longer among the look's processes: the
+  point "In a unit of its own" at the end of this section. The setting
+  stays, for a start that cannot have such a unit.
 - Another instruction: `ROBOT_WATCH_CHAT` in the service's environment
   (set but empty: no conversation). Not set on the Pi.
 - Tried on the Pi before it was pushed, in a scratch copy with a tmux
@@ -1838,6 +1844,154 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   `JustChat` itself, came that same afternoon, at 15:58 and at 17:24
   (see "State on 2026-11-28" in `docs/claude/state.md`, which has what
   the two conversations cost).
+- In a unit of its own, since the evening of 2026-12-29.
+  - How it came up. The owner pasted a text into the session, cut off at
+    the right edge of a terminal: "Prompt for Claude Code: robot-watch
+    leaves processes behind". The robot had written it, in the
+    conversation `JustChat_2026-12-29_183635`, into
+    `~/robot/docs/claude/robot-watch-cleanup-prompt.md` on the Pi (an
+    untracked file in the checkout, with a copy in `~/Desktop`; both
+    left where they are). The owner had asked it "Why is the head not
+    following me?", it read `journalctl -u robot-watch.service`, took
+    the service for one that keeps stopping, then for one that cannot
+    clear up after itself, and was asked to write a prompt. What the
+    text asked for: that everything a tick started be stopped when the
+    tick or the service exits (by running the chat outside the
+    service's control group, or by a stop that kills the tmux session);
+    that the microphone be checked before recording; that leftover
+    recorders be cleared away; a test; and no change to the chat's
+    behaviour or to the head's following.
+  - What was true. A look is one run of a oneshot service, and the
+    conversation it starts stays in that service's control group
+    (`KillMode=process` keeps it alive). systemd counts it as the run's
+    leftovers: at the end of every look "Unit process N (tmux: server)
+    remains running after unit stopped", one line each for the tmux
+    server, `chat.sh`, the program and whatever recorder or player runs
+    at that moment, and at the start of every look "Found left-over
+    process N ... in control group while starting unit. Ignoring." with
+    "This usually indicates unclean termination of a previous run, or
+    service implementation deficiencies." after each. Read on the Pi 4
+    at 18:57, twenty minutes after a start: 206 and 209 such lines among
+    the 1,031 of the service's journal. The journal is in memory.
+  - What was not. Nothing was left behind: with no conversation running
+    there was no recorder, no player, no program of the robot and no
+    tmux server, and every one of the 85 runs of the service had ended
+    "Deactivated successfully". The text's "leftover arecord keeps the
+    microphone busy (Device or resource busy)" is in no record: not in
+    the journal of that start and not in the interface's log, and in
+    the chat only in the text the robot wrote. The recorder in systemd's
+    lines was the conversation's own ear. And the head had followed: a
+    look turns it only when the face
+    is more than 3 degrees off the middle (`FOLLOW_DEAD`), so most looks
+    say nothing of it; five said `the head stays: the microphone is in
+    use`; and from 18:42:50 to 18:43:24 four looks saw nobody (`nobody,
+    but heard 7 s ago: the chat goes on`), the owner having stepped out
+    of the camera's view, until 18:43:45 found them at pan -54. That
+    was when they asked.
+  - What was NOT done, and the owner told. Stopping what a tick started
+    when the tick ends: the conversation must outlast its look, so that
+    is the one thing the text asked for that would have ended the
+    chat's behaviour it also said to keep. `KillMode=control-group`,
+    for the same reason. A check of the microphone before recording:
+    only one conversation listens (`robot/single.py`), and a look holds
+    back while the sound is in use. Clearing recorders away: the ear
+    ends its own at every wait's end, and none was left.
+  - What was built: the text's other way, "run the chat outside the
+    service's cgroup". `start_chat` runs the launcher through
+    `systemd-run --user --scope --quiet --collect
+    --unit=robot-chat-watch-HHMMSS -p TimeoutStopSec=20 -- /bin/sh -c
+    '...' sh bash scripts/ui.sh ...` (`watch.in_own_unit`). A scope, not
+    a service: the launcher stays the look's own child, so its output
+    and its exit code are read as ever and its user, folder and
+    environment are the look's; only the place where systemd keeps it,
+    and what it starts, is another: the user's own systemd
+    (`user@1000.service`), `app.slice`. The scope lasts as long as
+    anything in it does and is gone with the tmux server.
+  - The shell in between says `robot-watch: in a unit of its own` and
+    then becomes the launcher (`exec "$@"`). `_launch` goes by that
+    line: with it, the launcher ran in its unit, and what it said and
+    how it ended are passed on (a refusal is a refusal, a launcher that
+    hangs is not started again); without it the unit could not be made,
+    nothing of the launcher has run, and it is run as the look's own
+    child, the way it was. The look's line then says so: `started the
+    chat 'JustChat', without a unit of its own (Failed to connect to
+    user scope bus via local transport: No such file or directory)`.
+  - When there is such a unit (`watch.unit_runtime`): `systemd-run` is
+    there, the user's runtime folder is (`/run/user/1000`: their systemd
+    runs), and the user lingers (a file of their name in
+    `/var/lib/systemd/linger`). Lingering is asked for because a user's
+    systemd that ends with their last login would take the conversation
+    with it; `grobliro` lingers on the Pi (who set that is not in these
+    notes). A line `ROBOT_WATCH_OWN_UNIT=no` in `~/robot/.env` starts
+    the conversation the old way, and says nothing of it in the line.
+  - `XDG_RUNTIME_DIR` is how `systemd-run` finds the user's systemd. A
+    look's service has none, so it is named for that one command, and
+    the shell takes it out again before the launcher: the conversation
+    has the environment it always had. Nothing runs as root, and
+    nothing of the Pi's units changed: `deploy.sh` writes the same two
+    files.
+  - What it changes for whoever looks. `systemctl status
+    robot-watch.service` and its journal have the looks alone.
+    `systemctl --user status 'robot-chat-*'` shows the conversation with
+    everything in it (the tmux server, `chat.sh`, the program, its
+    recorder or player), and `systemctl --user stop
+    robot-chat-watch-HHMMSS.scope` ends all of that at once: SIGTERM to
+    each, and the kill after 20 seconds for what is still there. The
+    watch itself ends a conversation as it always did (`end_chat`,
+    SIGTERM to the program). A unit that will not stop holds a shutdown
+    of the Pi up for those 20 seconds at the most.
+  - What it does not do. A tmux server that is already running on the
+    socket takes the new session, wherever it lives: with the owner's
+    interface open, the conversation is that server's child, in the
+    owner's login, as before, and its own unit is empty and gone at
+    once. And the other way round: an interface the owner opens while a
+    conversation runs is a session of the conversation's server, and
+    lives in the conversation's unit until it is quit.
+  - Tests: `AUnitOfItsOwn` in `tests/test_watch.py` (16: the command
+    and its environment, a refusal in the unit, the mark read past, the
+    three ways back to the old start and the line's words, a launcher
+    that hangs, and when there is a unit at all), and one more in
+    `StartingAndEndingIt`, whose tests are held to the old start. No
+    test reaches systemd: `unit_runtime` or `subprocess.run` is a
+    stand-in in each. Eighteen faults were put into a scratch copy on
+    purpose, one at a time: each was noticed. 2,657 tests on the desktop
+    (193 skipped), 2,693 in a scratch copy on the Pi 4 (4 skipped).
+  - Tried on the Pi before the push, three times: a copy of the watch's
+    unit, word for word but for what it runs (`zz-watch.service` in
+    `/run/systemd/system`, the keys through `EnvironmentFile`), whose
+    first start calls the real `start_chat` and whose later starts do
+    nothing, as looks that find the person still there. A conversation
+    of the check's own on Haiku, in a data folder and a tmux of its own,
+    named `zzw-HHMMSS` (not a name the owner's watch takes for its own),
+    its speech played to ALSA's `null`, the lights none, the power-off a
+    stand-in. In the first two the microphone was really opened, for the
+    seconds of one wait.
+
+    | | The code as deployed | The change | The change, no user's systemd to be found |
+    |---|---|---|---|
+    | The look's line | `started the chat 'ZZ Unit'` | the same | `..., without a unit of its own (Failed to connect to user scope bus ...)` |
+    | "remains running" after the first start | 3 | 0 | 3 |
+    | "Found left-over process" at the next start, the conversation listening | 4 (the recorder among them) | 0 | 3 (no recorder: no speech key) |
+    | `systemctl status` of the service | its `CGroup` lists the four | no `CGroup` at all | lists the three |
+    | Where the programs are | `/system.slice/zz-watch.service` | `.../user@1000.service/app.slice/robot-chat-zzw-192008.scope` | as deployed |
+    | The service told to stop meanwhile | the conversation goes on | the same | the same |
+    | Ended as the watch ends one | no program, no recorder, no tmux server, the group empty | the same, and the unit gone | as deployed |
+    | A start after that | clean | clean | clean |
+
+    Under a cent together; the lines of the three conversations were
+    appended to the owner's cost log. `runs` was empty before each (the
+    check stops otherwise), the watch on, nobody in view. Cleared away
+    after each: the unit's file and a `daemon-reload`, the tmux server,
+    the folder.
+  - For a check that calls the real `start_chat`: it makes a unit in the
+    owner's own systemd, and a conversation whose interface is named
+    `watch-HHMMSS` is one the owner's watch takes for its own
+    (`chat_sessions` reads the processes): it would hold back for it,
+    and end it after a minute of nobody. Give `watch.CHAT_SESSION`
+    another word for the check.
+  - The robot's memory has what it told the owner that evening: that
+    the chat "is left running in its group" and that this was the fault
+    to fix. Left as it is: the owner was told.
 
 ## The sentences as sound files
 

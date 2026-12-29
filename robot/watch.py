@@ -23,7 +23,8 @@ after the answer is the same whichever detector gave it.
 
 When somebody has come into view the watch starts a conversation with them
 in place of its sentence (the conversation begins with a greeting of its
-own): a saved instruction, run in a headless interface that listens. It
+own): a saved instruction, run in a headless interface that listens, in a
+unit of its own beside the look's (in_own_unit): it outlasts the look. It
 ends that conversation when nobody has been seen for a minute (three with
 the API's looks, END_CHAT_AFTER), and nobody heard either: a person whom
 the conversation has heard speak within that time is there, whatever the
@@ -129,6 +130,20 @@ CHAT_SESSION = "watch"  # what its interface's name begins with: watch-HHMMSS
 # bare "watch" is what a conversation was named until 2026-12-08.
 _CHAT_SESSION = re.compile(r"^" + CHAT_SESSION + r"(-\d{6})?$")
 SOCKET_ENV = "ROBOT_SOCKET"  # the tmux of the interfaces, as ui.sh has it
+# The conversation is started in a unit of its own: a scope of the user's own
+# systemd, named for its interface (robot-chat-watch-HHMMSS.scope). It has to
+# outlast the look that starts it, and the look is one run of a oneshot
+# service: whatever such a run leaves running, systemd takes for its leftovers
+# and says so in the journal at every later look, a line for each program, for
+# as long as the conversation lasts. In a unit of its own the conversation is
+# nobody's leftover, and the look's service ends with nothing in it.
+OWN_UNIT_ENV = "ROBOT_WATCH_OWN_UNIT"  # no, off, 0 or false: started as the look's own child
+UNIT_PREFIX = "robot-chat-"
+UNIT_STOP_SECONDS = 20  # what a stop of the unit gives its programs before it kills them
+LINGER_DIR = "/var/lib/systemd/linger"  # a file per user whose systemd outlasts their logins
+# The first line the launcher gives out when it ran in such a unit. Without it
+# the unit could not be made, and nothing of the launcher has run.
+IN_UNIT = "robot-watch: in a unit of its own"
 # The timer's ticks (deploy.sh): every twenty seconds since 2026-12-11, the
 # owner's choice (every ten from 2026-12-10, once YOLOE made a look cost
 # nothing). The API's looks keep to the first tick of each minute: each of
@@ -859,27 +874,113 @@ def _system_lang() -> str:
     return "C.UTF-8"
 
 
+def _user():
+    """(the user's number, their name), or None where there is no such thing."""
+    try:
+        import pwd
+
+        number = os.getuid()
+        return number, pwd.getpwuid(number).pw_name
+    except (ImportError, AttributeError, KeyError):
+        return None
+
+
+def unit_runtime(environment, *, which=shutil.which, user=_user) -> tuple:
+    """Where the user's own systemd is reached, for a conversation that is
+    started in a unit of its own: (its runtime folder, ''), or ('', why
+    there is no such unit here). The reason is '' where none is to be
+    expected: the setting says no, or there is no systemd at all.
+
+    Only where that systemd outlasts the user's logins (lingering). One that
+    ends with their last login would take the conversation with it."""
+    if environment.get(OWN_UNIT_ENV, "").strip().lower() in ("no", "off", "0", "false"):
+        return "", ""
+    who = user()
+    if which("systemd-run") is None or who is None:
+        return "", ""
+    number, name = who
+    runtime = environment.get("XDG_RUNTIME_DIR", "").strip() or f"/run/user/{number}"
+    if not os.path.isdir(runtime):
+        return "", f"the user's own systemd is not running: no {runtime}"
+    if not os.path.exists(os.path.join(LINGER_DIR, name)):
+        return "", f"the user's own systemd ends with their last login: {name} does not linger"
+    return runtime, ""
+
+
+def in_own_unit(command: list, session: str, runtime: str, environment: dict) -> tuple:
+    """`command` as it is run in a unit of its own: (the whole command, the
+    environment for it). The unit is a scope: the command stays this
+    program's child, with its output and its exit code, and only where
+    systemd keeps it and what it starts is another place. It ends when the
+    last of them has, and `systemctl --user stop` ends them all."""
+    own = dict(environment)
+    steps = f'echo "{IN_UNIT}"; '
+    if not own.get("XDG_RUNTIME_DIR", "").strip():
+        # systemd-run finds the user's systemd by it. The conversation's own
+        # programs get the environment they always had.
+        own["XDG_RUNTIME_DIR"] = runtime
+        steps += "unset XDG_RUNTIME_DIR; "
+    return (["systemd-run", "--user", "--scope", "--quiet", "--collect",
+             f"--unit={UNIT_PREFIX}{session}",
+             f"--description=Robot: the conversation the watch started ({session})",
+             "-p", f"TimeoutStopSec={UNIT_STOP_SECONDS}",
+             "--", "/bin/sh", "-c", steps + 'exec "$@"', "sh", *command], own)
+
+
+def _launch(command: list, session: str, environment: dict) -> tuple:
+    """Run the conversation's launcher and wait for it: (how it ended, why it
+    was not run in a unit of its own, '' where it was or none was to be
+    expected). Raises what subprocess.run raises.
+
+    Where the unit cannot be made the launcher is run as this program's own
+    child, which is how it was until 2026-12-29: a conversation in the look's
+    unit is better than none. Only where nothing of the launcher has run: a
+    launcher that ran in its unit and refused, or hung, is not run again."""
+    def run(words, variables):
+        return subprocess.run(words, cwd=str(REPO), stdin=subprocess.DEVNULL,
+                              capture_output=True, timeout=60, env=variables)
+
+    runtime, why = unit_runtime(environment)
+    if runtime:
+        words, variables = in_own_unit(command, session, runtime, environment)
+        mark = (IN_UNIT + "\n").encode("ascii")
+        try:
+            done = run(words, variables)
+        except OSError as error:
+            why = f"systemd-run could not be run: {error}"
+        else:
+            if done.stdout.startswith(mark):
+                return subprocess.CompletedProcess(
+                    done.args, done.returncode, done.stdout[len(mark):], done.stderr), ""
+            said = done.stderr.decode("utf-8", "replace").strip().splitlines()
+            why = said[0] if said else f"systemd-run ended with code {done.returncode}"
+    return run(command, environment), " ".join(why.split())[:160]
+
+
 def start_chat(name: str, now=None) -> str:
     """Start the conversation: a headless interface of its own that listens.
     A spoken "bye", "shut down" or "power off" in it powers the Pi off, as in
     any conversation that listens (the owner's word; at first this one was
     started with --no-power-off). Returns what to say of it in the look's
     line. The interface's name has the time in it: ui.sh refuses a name
-    that is in use, and this one nobody has used before."""
+    that is in use, and this one nobody has used before.
+
+    It is started in a unit of its own (in_own_unit), so that it is not what
+    the look's service has left running; where that cannot be, as the look's
+    own child, and the line says why."""
     session = f"{CHAT_SESSION}-{now or datetime.now():%H%M%S}"
     command = ["bash", str(REPO / "scripts" / "ui.sh"), "-l", name, "--headless",
                "--session", session, "--hands-free"]
     environment = dict(os.environ)
     environment.setdefault("LANG", _system_lang())
     try:
-        done = subprocess.run(command, cwd=str(REPO), stdin=subprocess.DEVNULL,
-                              capture_output=True, timeout=60, env=environment)
+        done, why = _launch(command, session, environment)
     except (OSError, subprocess.TimeoutExpired) as error:
         return f"no chat: {' '.join(str(error).split())[:200]}"
     if done.returncode != 0:
         said = (done.stdout + done.stderr).decode("utf-8", "replace").strip().splitlines()
         return f"no chat: {' '.join((said[0] if said else 'ui.sh failed').split())[:200]}"
-    return f"started the chat '{name}'"
+    return f"started the chat '{name}'" + (f", without a unit of its own ({why})" if why else "")
 
 
 def chat_programs(proc="/proc") -> list:
