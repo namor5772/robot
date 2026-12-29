@@ -1181,12 +1181,30 @@ YOLOE's, some arithmetic, and `robot/head.py`.
       `nobody, as before (YOLOE 0.00)`.
     - `watch.sh status` on the Pi names the home as `(pan 0, tilt 25
       up)` and has the line about a start under it.
-  - Not seen yet: a real start of the Pi with this code (a restart is
-    the owner's to make), and a head that stands elsewhere when that
-    look comes: in both trials it stood at its home, so the pulses were
-    sent and nothing turned. The move itself is `head.look_home`, the
-    one that took the head from 20 to 25 at 11:52:24. "Owed on the Pi"
-    in "The head" has it.
+  - A real power-off and a real start, the owner's, the same hour.
+    Shortly before 12:42 the owner said "power off" to a conversation
+    the watch had started at 12:41:30. Its record: "The head is at its
+    home (pan 0, tilt 25 up) and stays there: the Pi is about to be
+    powered off.", and at 12:42:07 "Powering the Pi off now: you said
+    power off." (A session, which had not been told, found the Pi not
+    answering from then on: "State on 2026-11-28", that day's point.)
+    The owner started the Pi again at 13:12:44. The first look of that
+    start ended 21 s after the kernel had started and saw the owner:
+    `person: started the chat 'JustChat' (YOLOE 0.60); the head turned
+    to pan -9, tilt +31`, from the home it had been left at, and that
+    turn wrote the note. Its line is stamped 12:42:28: the Pi's clock
+    went on from when it had gone down until the network set it. The
+    owner ended that conversation and left the view at 13:14:24
+    (`nobody: nothing said, no conversation was running`), and a minute
+    later, at 13:15:26: `nobody, as before (YOLOE 0.01); the head back
+    to pan +0, tilt +25`. `get_throttled` after that start: `0x0`.
+  - Still not seen: a real start with NOBODY in view, which is the one
+    that takes the head home at once (seen only with the watch's folder
+    made as a start leaves it), and a head that stands elsewhere when
+    that look comes: in both trials it stood at its home, so the pulses
+    were sent and nothing turned. The move itself is `head.look_home`,
+    the one that took the head from 20 to 25 at 11:52:24 and back from
+    following at 13:15:26. "Owed on the Pi" in "The head" has it.
   - `vcgencmd get_throttled` read `0x50000` all through that hour (bits
     16 and 18: under-voltage and throttling at some time since the start
     of 11:36), before the trial and after it. Nothing was read right

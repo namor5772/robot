@@ -1482,3 +1482,15 @@ Read from the Pi that morning, and from the code.
   Both commits of the change were on the Pi by 12:39:55. Owed there: a
   deploy, for the notes commits made after that, and the first look of
   a real start.
+  Why, as the Pi's own records showed once the owner had started it
+  again at 13:12:44 ("just restarted the pi"): the owner had come back
+  into view at 12:41, and said "power off" to the conversation the
+  watch started for them. Its record has "The head is at its home (pan
+  0, tilt 25 up) and stays there: the Pi is about to be powered off."
+  and, at 12:42:07, "Powering the Pi off now: you said power off." The
+  first look of the new start, 21 s after it, saw the owner and turned
+  the head to them from that home; they ended the conversation and
+  left, and a minute later the head went `back to pan +0, tilt +25`.
+  `get_throttled` after that start: `0x0`. The notes commits were
+  deployed after it. Still owed: a start with nobody in view, the one
+  whose first look takes the head home at once.
