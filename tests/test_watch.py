@@ -1523,6 +1523,10 @@ class TheHeadFollows(WatchCase):
                                                    watch.AIM_ENV: "middle"})):
             patch.start()
             self.addCleanup(patch.stop)
+        # A look has set the head since the Pi started, as on any day but in
+        # its first seconds: what the first look after a start does is
+        # TheHeadAfterAStart.
+        watch._note_placed(self.work)
 
     def moves(self):
         return [call for call in self.head.asked if call[0] != "pointing"]
@@ -1772,6 +1776,8 @@ class TheHeadFollows(WatchCase):
                           "back to its home (pan 0, tilt 25 up) once nobody has been seen for "
                           "1 minute (ROBOT_WATCH_FOLLOW=no in ~/robot/.env: the looks leave it "
                           "alone; ROBOT_HEAD_HOME=PAN,TILT: another home).", told)
+            self.assertIn("After a start of the Pi the first look that sees nobody takes the "
+                          "head to its home at once.", told)
             self.assertFalse(any(line.startswith("note:") for line in told), told)
             with mock.patch.dict(os.environ, {watch.AIM_ENV: ""}):
                 told = watch.status(self.datadir, timer=self.timer)
@@ -1791,9 +1797,169 @@ class TheHeadFollows(WatchCase):
             with mock.patch.dict(os.environ, {watch.FOLLOW_ENV: "no"}):
                 told = watch.status(self.datadir, timer=self.timer)
             self.assertIn("The looks leave the head alone (ROBOT_WATCH_FOLLOW says so).", told)
+            self.assertFalse(any("After a start" in line for line in told), told)
             self.head.there = False
             told = watch.status(self.datadir, timer=self.timer)
         self.assertFalse(any("head" in line for line in told), told)
+
+
+class TheHeadAfterAStart(WatchCase):
+    """After a start of the Pi no look has set the head yet: with the power
+    off its servos were limp, and where they stand is only remembered. The
+    first look that sees nobody takes it to its home at once, and the first
+    time it is taken home it is sent there whatever is remembered. The
+    owner's word, 2026-12-29: the base position "always ..., even after
+    reboot/restart". The conversation is the Pi's own, JustChat."""
+
+    RIGHT, MIDDLE, NOBODY = TheHeadFollows.RIGHT, TheHeadFollows.MIDDLE, TheHeadFollows.NOBODY
+    PLACED = "; the head to its home after the start: pan +0, tilt +25"
+    HOME = ("home", watch.FOLLOW_SPEED, watch.FOLLOW_WAIT)
+
+    def setUp(self):
+        super().setUp()
+        self.head = FakeHead()
+        for patch in (mock.patch.object(watch, "head", self.head),
+                      mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe",
+                                                   watch.AIM_ENV: "middle",
+                                                   watch.CHAT_ENV: "JustChat"})):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def moves(self):
+        return [call for call in self.head.asked if call[0] != "pointing"]
+
+    def test_the_first_look_that_sees_nobody_takes_the_head_home_at_once(self):
+        # As on 2026-12-29: a spoken "bye" had left it 20 degrees up, the home
+        # of that morning, and the Pi was started again with nobody in view.
+        self.on()
+        self.head.at = {"pan": 0.0, "tilt": 20.0}
+        self.assertEqual(self.look(self.NOBODY),
+                         (True, "nobody: nothing said, no conversation was running "
+                                "(YOLOE 0.02)" + self.PLACED))
+        self.assertEqual((self.moves(), self.head.at), ([self.HOME], {"pan": 0.0, "tilt": 25.0}))
+        # Once: the looks after it find a head that has been set.
+        self.assertEqual(self.look(self.NOBODY, second=20), (True, "nobody, as before (YOLOE 0.02)"))
+        self.assertEqual(len(self.moves()), 1)
+
+    def test_it_is_sent_there_even_where_it_is_remembered_to_stand_there(self):
+        # A limp servo is not where a file says it is: only a pulse puts it there.
+        asked = []
+        self.head.at = dict(self.head.home_at)
+        said = watch.follow(self.NOBODY, watch.NOBODY, 0.0,
+                            turn=lambda needed: asked.append("turn") or True)
+        self.assertEqual((said, self.moves(), asked), (self.PLACED, [self.HOME], ["turn"]))
+        # From then on a head at home is left alone, as ever, and nobody is
+        # asked for a microphone.
+        for gone_for in (20.0, 300.0):
+            self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, gone_for,
+                                          turn=lambda needed: asked.append("turn") or True), "")
+        self.assertEqual((len(self.moves()), asked), (1, ["turn"]))
+
+    def test_somebody_who_is_there_at_the_start_is_turned_to_as_ever(self):
+        self.on()
+        self.assertEqual(self.look(self.RIGHT),
+                         (True, "person: started the chat 'JustChat' (YOLOE 0.87); the head "
+                                "turned to pan +17, tilt +0"))
+        # That has set the head. They step out of view: it waits its minute.
+        self.assertTrue(watch._placed(self.work))
+        self.head.asked.clear()
+        for second in (20, 40):
+            self.look(self.NOBODY, second=second)
+        self.assertEqual(self.head.asked, [])
+
+    def test_a_turn_to_somebody_is_not_called_a_homing(self):
+        # follow() asked by itself, with no look before it to note the person.
+        self.assertEqual(watch.follow(self.RIGHT, watch.PERSON, 0.0),
+                         "; the head turned to pan +17, tilt +0")
+        self.assertTrue(watch._placed(self.work))
+
+    def test_somebody_in_the_middle_keeps_their_minute_and_then_it_is_sent_home(self):
+        # Nothing was turned for them, so the head is still as the power-off
+        # left it. A look that misses them must not take it away at once.
+        self.on()
+        self.head.at = dict(self.head.home_at)
+        self.look(self.MIDDLE)
+        for minute, second in ((0, 20), (0, 40), (1, 0)):
+            self.look(self.NOBODY, minute=minute, second=second)
+        self.assertEqual(self.head.asked, [])
+        # After the minute it goes home as ever, and is sent there although
+        # it is remembered to stand there already.
+        worked, line = self.look(self.NOBODY, minute=1, second=20)
+        self.assertIn("(YOLOE 0.02); the head back to pan +0, tilt +25", line)
+        self.assertEqual(self.moves(), [self.HOME])
+        self.look(self.NOBODY, minute=1, second=40)
+        self.assertEqual(len(self.moves()), 1)
+
+    def test_a_start_that_could_not_be_dealt_with_is_dealt_with_at_the_next_look(self):
+        from robot import head
+
+        self.head.at = {"pan": 0.0, "tilt": 20.0}
+        # Somebody is speaking: the microphone is not given up for the move.
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 0.0, turn=lambda needed: False),
+                         "; the head stays: the microphone is in use")
+        # Another program has the head.
+        busy = head.HeadBusy("another program has the head and is still using it")
+        with mock.patch.object(self.head, "look_home", mock.Mock(side_effect=busy)):
+            self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 20.0),
+                             "; the head was not turned: another program has the head and is "
+                             "still using it")
+        self.assertEqual(self.moves(), [])
+        self.assertFalse(watch._placed(self.work))
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 40.0), self.PLACED)
+        self.assertEqual(self.moves(), [self.HOME])
+
+    def test_a_head_of_which_nothing_is_known_is_sent_nothing(self):
+        asked = []
+
+        def turn(needed):
+            asked.append("turn")
+            return True
+
+        self.head.at = {"pan": None, "tilt": None}
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 0.0, turn=turn), "")
+        # Nor is a robot that listens asked for its microphone for nothing.
+        self.assertEqual((self.moves(), asked), ([], []))
+        # One servo's place is known: there is something to send.
+        self.head.at = {"pan": None, "tilt": 25.0}
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 20.0, turn=turn), self.PLACED)
+        self.assertEqual((self.moves(), asked), ([self.HOME], ["turn"]))
+
+    def test_a_head_the_looks_leave_alone_is_left_alone_after_a_start_too(self):
+        self.head.at = {"pan": 0.0, "tilt": 20.0}
+        for name, value in ((watch.FOLLOW_ENV, "no"), (watch.DETECTOR_ENV, "api")):
+            with mock.patch.dict(os.environ, {name: value}):
+                self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 0.0), "", name)
+        self.head.there = False
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 0.0), "")
+        self.assertEqual(self.head.asked, [])
+        # At rest before a power-off: the word was spoken right after a start.
+        self.head.there, self.head.resting = True, True
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 0.0), TheHeadFollows.AT_REST)
+        self.assertEqual(self.head.asked, [])
+        # None of that has dealt with the start: it is still owed.
+        self.head.resting = False
+        self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 0.0), self.PLACED)
+
+    def test_the_note_is_of_one_start_of_the_pi(self):
+        with mock.patch.object(watch, "boot_id", lambda: "one-start"):
+            self.assertFalse(watch._placed(self.work))
+            watch._note_placed(self.work)
+            self.assertTrue(watch._placed(self.work))
+            self.assertEqual((self.work / watch.PLACED_NOTE).read_text(encoding="ascii"),
+                             "one-start")
+        # The same folder after the next start (one on a disk outlasts it; the
+        # Pi's is memory): the note is another start's, and says nothing.
+        with mock.patch.object(watch, "boot_id", lambda: "the-next-start"):
+            self.assertFalse(watch._placed(self.work))
+            self.head.at = dict(self.head.home_at)
+            self.assertEqual(watch.follow(self.NOBODY, watch.NOBODY, 0.0), self.PLACED)
+            self.assertTrue(watch._placed(self.work))
+
+    def test_a_note_that_cannot_be_written_stops_no_look(self):
+        blocked = self.folder / "a-file"
+        blocked.write_text("not a folder", encoding="ascii")
+        watch._note_placed(blocked)  # no folder can be made of a file: nothing is raised
+        self.assertFalse(watch._placed(blocked))
 
 
 class TheFaceIsAimedAt(WatchCase):

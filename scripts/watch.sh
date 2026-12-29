@@ -29,7 +29,8 @@
 # With YOLOE and a head whose servos are tuned, each look also turns the head:
 # to the face of the person it sees (ROBOT_WATCH_AIM=middle: to the middle of
 # them), and back to its home when nobody has been seen for a minute: straight
-# ahead and 25 degrees up (ROBOT_HEAD_HOME=PAN,TILT: another place).
+# ahead and 25 degrees up (ROBOT_HEAD_HOME=PAN,TILT: another place). After a
+# start of the Pi the first look that sees nobody takes it there at once.
 # While somebody is in view there are three looks in each twenty seconds
 # (ROBOT_WATCH_QUICK=1: one, as when nobody is there).
 # ROBOT_WATCH_FOLLOW=no in ~/robot/.env leaves the head alone.

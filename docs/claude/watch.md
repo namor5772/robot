@@ -989,7 +989,9 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   - "Initial": nothing moves the head when the Pi starts or the watch is
     switched on. It is where it was left, and the looks take it home
     after their first minute of nobody, where its place is known and 3
-    degrees or more from there. Not built: a move at the start.
+    degrees or more from there. Not built: a move at the start. (Built
+    on 2026-12-29, for the start of the Pi: the point of that day,
+    below.)
   - Three tests more in `TheHeadFollows` (20): a level head is not at
     home, a home of the owner's own, and a servo whose place is not
     known.
@@ -1032,7 +1034,9 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   `.env`, so the home there is 20 degrees up, not the 25 of 2026-12-27
   (`watch.sh status` says `pan 0, tilt 20 up`, and the looks `the head
   back to pan +0, tilt +20`). No session put it there. The owner calls
-  it "the base position of rotate 0 and tilt +20 deg".
+  it "the base position of rotate 0 and tilt +20 deg". (Until 11:52
+  that day, when the line was taken out at the owner's word: the point
+  after the next.)
 - A head at rest is left alone, since 2026-12-29, at the owner's word
   (see "The head", "The code", "At rest before a power-off"). A
   conversation that was ended with a spoken "bye" or "shut down" takes
@@ -1062,6 +1066,105 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     and, the rest ended, `...; the head back to pan +0, tilt +20` and
     `...; the head turned to pan -1, tilt +25` (the whole of it is in
     "The head", the same point).
+- The base is pan 0 and tilt 25 for good, and the head is put there after
+  a start of the Pi: since noon on 2026-12-29, at the owner's word. "make
+  sure that the "base" head positioning is always 0 deg on rotation and
+  +25deg on tilting", and a minute later, having restarted the Pi
+  meanwhile (it came up at 11:36): "even after reboot/restart".
+  - What was found. The program's own home was 0 and 25 all along
+    (`head.DEFAULT_HOME`), and the line `ROBOT_HEAD_HOME=0,20` in the
+    Pi's `.env` named another (the point above). So the looks took the
+    head `back to pan +0, tilt +20`, and so had the spoken word before
+    that restart. And after the start nothing set the head: it lay where
+    that word had left it, limp, through four looks that saw nobody
+    (remembered at its home, so `follow` sent nothing), until a look saw
+    the owner two minutes later and turned it to them.
+  - How it was read: as two things. The base is to be 0 and 25 wherever
+    one is used (the watch's way back, the rest before a power-off,
+    `head.sh home`). And after a start the head is to BE there, which
+    the setting alone does not do. The second is the session's reading,
+    and the owner was told so.
+  - The setting. The line was taken out of the Pi's `.env` at 11:52:15
+    (`sed -i '/^ROBOT_HEAD_HOME=/d'`: 299 bytes before, 278 after, the
+    mode still 600). Nothing else on the Pi names a home: not the
+    shell's start files, not `/etc/environment`, not the timer's unit.
+    So the home there is the program's own. The next look, at 11:52:24:
+    `nobody, as before (YOLOE 0.02); the head back to pan +0, tilt +25`,
+    and `head.sh check` then: `tilt (channel 1): 1474 us, +25.2 degrees,
+    held`, pan at `+0.0 degrees, let go`. `watch.sh status` says `(pan
+    0, tilt 25 up)`.
+  - `ROBOT_HEAD_HOME` itself is still in the program: a line put back
+    into `.env` names another home again. Taking the setting out
+    altogether was not asked for; the owner was told that it is theirs
+    to ask for.
+  - After a start (`watch.follow`). A note beside the photo,
+    `head_placed.txt` (`watch.PLACED_NOTE`), says that a look has set
+    the head since the Pi started: turned it to somebody, or taken it
+    home. It holds that start's name (`boot_id`, as the state does), and
+    on the Pi the folder is memory, so every start begins without it.
+    While it is missing:
+    - The first look that sees nobody, before any look has seen a person
+      (no `person_seen.txt`), takes the head home AT ONCE, without the
+      minute: there is nobody whom a look could have missed. Its line
+      ends `; the head to its home after the start: pan +0, tilt +25`.
+    - The first time the head is taken home, at once or after a minute
+      of nobody, it is sent there even where it is remembered to stand
+      there already (the 3 degrees do not count). With the power off the
+      servos were limp, the head may have been turned by hand, and only
+      a pulse puts it where it belongs. `head.look_home` sends each
+      tuned servo whose place is known; one that was turned meanwhile
+      goes there as fast as it can, as in any first move after the power
+      was off (see "The head", "Tuning a servo").
+    - A look that sees a person turns the head to them as ever, and that
+      sets it too. Somebody found in the middle of the photo has nothing
+      turned for them: the note stays missing, their minute is kept
+      (somebody has been seen), and the way home after it sends the
+      head whatever is remembered.
+    - Nothing known of any servo (no `head_position.json`): nothing is
+      sent, and no robot is asked for its microphone. The microphone in
+      use, the bus taken, the head at rest: not dealt with then, and the
+      next look tries again.
+    - Only where the looks turn the head at all: YOLOE, a head that
+      answers, no `ROBOT_WATCH_FOLLOW=no`. With the watch off nothing
+      moves at a start, as before, so `watch.sh off` and that line still
+      mean a head that nobody turns.
+  - When: the first look of the start of 11:36 that day ended 33 s after
+    the kernel had started (the timer was up after 10 s). With this the
+    head would have been at its home then, and not two minutes later
+    wherever the owner stood.
+  - `watch.sh status` has a line more where the head follows: "After a
+    start of the Pi the first look that sees nobody takes the head to
+    its home at once."
+  - Decided by the session, and the owner's to overrule (told in the
+    reply of that day): that a start moves the head at all (on
+    2026-12-27 a move at the start was noted as not built); that the
+    watch does it, and no service of its own; that the head is sent home
+    although it is remembered there; and that the setting stays.
+  - Not done: a move at a start with the watch off, or with the API's
+    looks, which turn no head.
+  - Tests: 10 in `TheHeadAfterAStart` (`tests/test_watch.py`, 184 in the
+    file); `TheHeadFollows` gets the note in its `setUp`, so that its 25
+    tests are of a head that has been set. 14 faults put into a scratch
+    copy on purpose, one at a time: 13 were noticed at once, and the
+    fourteenth (the words of a look's line for a turn to a person, where
+    `follow` is asked with no look before it) after a test was added for
+    it. 2,619 tests on the desktop (193 skipped) and 2,655 in a scratch
+    copy on the Pi 4 (4 skipped, 90 s, 52.5 to 58.9 degrees).
+  - Tried on the Pi 4 from that scratch copy before the push, on the
+    real head, with no run in progress and nobody in view, between two
+    looks of the real watch: `follow` asked as the first look after a
+    start would ask it (a folder of the trial's own, no note in it), the
+    head standing at its home. `'; the head to its home after the
+    start: pan +0, tilt +25'` in 0.67 s, both servos where they were
+    (`tilt (channel 1): 1474 us, +25.2 degrees, held`, pan `+0.0
+    degrees, let go`), the note written with the start's name; asked
+    again as the look after it, and as one after five minutes of nobody:
+    nothing, twice. Nothing was seen to move, and nothing was meant to:
+    no camera, no microphone, no sound.
+  - `vcgencmd get_throttled` read `0x50000` all through that hour (bits
+    16 and 18: under-voltage and throttling at some time since the start
+    of 11:36), before the trial and after it. Nothing was read right
+    after that start, so when in it they came on is not known.
 - What follows from it for a session: with the watch on, the head moves
   by itself whenever somebody is in view. A check that moves the head, or
   measures through the camera, has it turned under it every twenty

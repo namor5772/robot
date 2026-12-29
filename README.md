@@ -488,7 +488,17 @@ see "Turning the head"):
   degrees above the camera's own height, so somebody whose head is lower
   than that is not in it. A line `ROBOT_HEAD_HOME=0,15` in `~/robot/.env`
   names another home: pan, then tilt, in degrees as `head.sh` counts
-  them, here straight ahead and 15 up.
+  them, here straight ahead and 15 up. Without such a line the home is
+  the program's own, 0 and 25, and that is how the Pi is set since
+  2026-12-29.
+- After a start of the Pi the head goes to its home by itself (since
+  2026-12-29). With the power off its servos are limp, so it is wherever
+  it was left or was turned by hand. The first look after the start,
+  about half a minute after the power comes on, sends it home at once if
+  it sees nobody, even where the program remembers it to stand there
+  already. If that look sees you, the head turns to you instead, and
+  goes home when you have been gone for a minute. Its line ends `the head
+  to its home after the start: pan +0, tilt +25`.
 - It turns slowly. A robot that is listening closes its microphone for the
   moment of the move (the listening light goes out), so that it does not
   hear its own servos, and while you are speaking it does not move at all.
@@ -1700,7 +1710,8 @@ sees. An instruction that should leave the head alone blocks the two (see
 
 The watch turns the head as well, by itself and without any model: with
 YOLOE's looks it follows whoever is in view, and turns back to its home,
-straight ahead and 25 degrees up, when nobody is (see "Watching", "The
+straight ahead and 25 degrees up, when nobody is, and at its first look
+after a start of the Pi (see "Watching", "The
 head follows"). So a head the robot has turned for you is turned back to
 you, or to its home, within a minute or so, while the watch is on. The
 angles themselves are counted as before: tilt 0 is still level.
@@ -1820,7 +1831,9 @@ speaking, so it does not hear itself.
   it. Right before the power goes the program takes the head there once
   more, in case something turned it meanwhile. So the Pi is off with the
   head at its home, which is also where the head is known to stand when the
-  Pi next starts. "Stop", "quit" and "exit", one of the three typed,
+  Pi next starts; the watch's first look after that start sends it there
+  once more (see "The head follows"). "Stop", "quit" and "exit", one of the
+  three typed,
   and an interface started with `--no-power-off` leave the head as it is,
   following you. Should the power-off not come after all (its command
   failed), the watch turns the head again two minutes later.
@@ -2184,7 +2197,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_WATCH_CHAT` | The instruction of the conversation the watch starts, in place of `JustChat`; set but empty, it starts none. In `.env`. |
 | `ROBOT_WATCH_DETECTOR` | What the watch's looks use: `yoloe`, YOLOE on the Pi itself, or `api`, the instruction `Watch` (the default). In `.env`. It also sets how often the watch looks (every twenty seconds with YOLOE, once a minute with the API) and how soon it ends a conversation nobody is left in (after a minute, or three). |
 | `ROBOT_WATCH_YOLOE_CONFIDENCE` | The score from which YOLOE's look counts a person, in place of 0.2. In `.env`. |
-| `ROBOT_WATCH_FOLLOW` | `no` (or `off`, `0`, `false`): YOLOE's looks leave the head alone. Without it, the head turns to whoever a look sees and back to its home (`ROBOT_HEAD_HOME`) once nobody has been seen for a minute. In `.env`. |
+| `ROBOT_WATCH_FOLLOW` | `no` (or `off`, `0`, `false`): YOLOE's looks leave the head alone. Without it, the head turns to whoever a look sees and back to its home (`ROBOT_HEAD_HOME`) once nobody has been seen for a minute, and the first look after a start of the Pi that sees nobody takes it there at once. In `.env`. |
 | `ROBOT_WATCH_AIM` | `middle`: the head turns to the middle of the person a look sees. Without it, to their face, as judged from the box around them. In `.env`. |
 | `ROBOT_WATCH_QUICK` | How many looks each twenty seconds have while somebody is in view and the head follows: `3` (the default, one about every seven seconds), `2` or `1` (every twenty seconds, as when nobody is there). In `.env`. |
 | `ROBOT_WATCH_YOLOE_MODEL` | Another model file for YOLOE, in place of `~/robot-data/yoloe/person.onnx`. |

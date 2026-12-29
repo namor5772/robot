@@ -375,12 +375,14 @@ The details, and what happened behind these rules, are in
   every twenty seconds with YOLOE (each minute with the API's paid runs),
   whatever else runs, and speaks when the microphone and the speakers are
   free. A look of YOLOE's also TURNS THE HEAD: to a person it sees, and
-  back to its home (pan 0, tilt 25 up, the owner's word of 2026-12-27)
-  after a minute of nobody. While somebody is in view there are THREE
-  looks in each twenty seconds, at about 0, 7 and 13 s. So a check that
-  uses the camera or the speakers keeps clear of the first 5 s of each
-  twenty, and one that moves the head or uses the camera has little room
-  while somebody is there. The looks read their settings from
+  back to its home (pan 0, tilt 25 up, the owner's word of 2026-12-27
+  and again of 2026-12-29: "always") after a minute of nobody, or at
+  once at the first look after a start of the Pi that sees nobody. While
+  somebody is in view there are THREE looks in each twenty seconds, at
+  about 0, 7 and 13 s. So a check that uses the camera or the speakers
+  keeps clear of the first 5 s of each twenty, and one that moves the
+  head or uses the camera has little room while somebody is there. The
+  looks read their settings from
   `~/robot/.env` (there `ROBOT_WATCH_FOLLOW=no` leaves the head alone and
   `ROBOT_WATCH_QUICK=1` keeps one look in each twenty seconds): a check
   cannot switch that off for itself, and switching the watch off is the

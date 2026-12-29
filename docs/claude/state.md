@@ -1439,3 +1439,24 @@ Read from the Pi that morning, and from the code.
   started at 10:20 was in progress and was left alone: it has the code
   of 09:35 until it ends, in which "power off" is still a message to the
   robot, and the next conversation has this.
+- 2026-12-29, about noon, on the desktop: the head's base is 0 and 25
+  for good, and the head is put there after a start. The owner: "make
+  sure that the "base" head positioning is always 0 deg on rotation and
+  +25deg on tilting", and, the Pi restarted meanwhile, "even after
+  reboot/restart". The Pi's `.env` had named another home,
+  `ROBOT_HEAD_HOME=0,20` (no session's doing): the line was taken out at
+  11:52, so the home there is the program's own, and the next look took
+  the head `back to pan +0, tilt +25`. And after a start nothing had set
+  the head (it lay where the spoken word had left it, limp, until a
+  look saw somebody): now the watch's first look after a start that
+  sees nobody takes it home at once, and the first time it is taken
+  home after a start it is sent there whatever is remembered
+  (`watch.follow`, the note `head_placed.txt`). The setting
+  `ROBOT_HEAD_HOME` stays in the program. The whole of it is in "The
+  watch", "The head follows", the point of that day. 2,619 tests on the
+  desktop (193 skipped), 2,655 in a scratch copy on the Pi 4 (4
+  skipped); 14 faults put in on purpose were each noticed, the last
+  after one more test. Tried from that copy on the real head, which
+  stood at its home: the look's words `the head to its home after the
+  start: pan +0, tilt +25`, the servos where they were, and nothing at
+  the looks after it.

@@ -65,6 +65,12 @@ program"). On 2026-12-27 the owner chose where the head waits while it
 has nobody to look at, its home: straight ahead and 25 degrees up, not
 level ("The code", the point on `home`; "The watch", "The head
 follows"). The angles are counted as before: tilt's 0 is still level.
+On 2026-12-29 the owner had the head go to that home before a spoken
+word powers the Pi off ("The code", "At rest before a power-off"), and
+asked for the base to be 0 and 25 "always ..., even after
+reboot/restart": the Pi's `.env`, which had named 0 and 20, names no
+home since, and the watch's first look after a start of the Pi puts the
+head there ("The watch", "The head follows", the point of that day).
 What a session suggests here is not the owner's decision until the owner
 says so.
 
@@ -1527,6 +1533,15 @@ program over the plan's first suggestion, a skill with `i2cset`.
       the owner can try another angle without a deploy). One that is not
       two angles is left out, and `home_problem()` says what is wrong
       with it, in `watch.sh status` and after `head.sh home`.
+    - On the Pi no line names one since 2026-12-29, 11:52: the home
+      there is `DEFAULT_HOME`, at the owner's word of that day ("make
+      sure that the "base" head positioning is always 0 deg on rotation
+      and +25deg on tilting", "even after reboot/restart"). From that
+      morning, or before, to then the Pi's `.env` had
+      `ROBOT_HEAD_HOME=0,20`, which no session had put there. Since the
+      same day the watch also puts the head at its home after a start
+      of the Pi, at its first look that sees nobody. Both are in "The
+      watch", "The head follows", the point of that day.
     - `home_asked()`: the place as asked for. `home()`: as the tuned
       servos can reach it, each held inside its limits; it moves nothing
       and needs no bus. The watch compares where the head points with
@@ -1564,7 +1579,10 @@ program over the plan's first suggestion, a skill with `i2cset`.
     position is the head's home, which the Pi's `.env` names as `0,20`
     (see "The watch", "The head follows"): the head goes to
     `home_asked()`, whatever that is then, and the program's own
-    `DEFAULT_HOME` is still 0 and 25.
+    `DEFAULT_HOME` is still 0 and 25. (Since 11:52 that day the Pi's
+    `.env` names none, at the owner's word, so the head rests at 0 and
+    25; what is quoted of the trials below, "tilt 20 up", was before
+    that.)
   - What happens, as the person sees it: they say "bye"; the head turns
     to its home at once; the robot says its goodbye, remembers the
     conversation and logs its cost, with the head still; the Pi powers

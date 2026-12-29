@@ -45,7 +45,9 @@ Where the robot has a head whose servos are tuned, YOLOE's looks turn it
 to the middle of the photo (ROBOT_WATCH_AIM=middle: the middle of them), and
 when nobody has been seen for as long as ends a conversation it goes back to
 its home: straight ahead and 25 degrees up, unless ROBOT_HEAD_HOME names
-another place (robot/head.py). ROBOT_WATCH_FOLLOW=no leaves the head alone.
+another place (robot/head.py). After a start of the Pi the first look that
+sees nobody takes it there at once (PLACED_NOTE): the power-off left it limp.
+ROBOT_WATCH_FOLLOW=no leaves the head alone.
 So does a spoken word that powers the Pi off: the conversation takes the head
 home first, and the looks that are still made until the power is gone leave
 it there (head.at_rest).
@@ -198,6 +200,18 @@ LOOK_ROOM = 5.5
 QUICK_MARGIN = 0.5
 QUICK_GRACE = 20  # seconds after a person was last seen for which the looks stay quick
 SEEN_NOTE = "person_seen.txt"  # beside the photo: when a look last saw a person
+# After a start of the Pi no look has set the head yet. With the power off its
+# servos were limp, and where they stand is only what was remembered. So the
+# first look that sees nobody, before anybody has been seen, takes the head to
+# its home at once, and the first time it is taken home after a start it is
+# sent there whatever is remembered of it (the owner's word, 2026-12-29: the
+# base position "always ..., even after reboot/restart"). This note beside the
+# photo says that a look has set the head since the Pi started. It holds the
+# name of that start (boot_id); on the Pi the folder is memory as well, and
+# gone with the power.
+PLACED_NOTE = "head_placed.txt"
+# In a look's line, where "back to" would be: the look that set it at once.
+AFTER_START = "to its home after the start:"
 
 _CHAT_NAME = re.compile(
     r"^" + re.escape(INSTRUCTION) + r"_\d{4}-\d\d-\d\d_\d{6}(_\d+)?\.(json|txt)$")
@@ -626,12 +640,24 @@ def follow(answer: str, seen: str, gone_for: float, *, turn=None) -> str:
 
     A head that is at rest is left where it is: a conversation that was
     ended with a spoken word that powers the Pi off has taken it home, and
-    the Pi is about to go off (head.rest)."""
+    the Pi is about to go off (head.rest).
+
+    After a start of the Pi no look has set the head yet (_placed): it is
+    where the power-off left it, limp, and may have been turned by hand. The
+    first look that then sees nobody, before anybody has been seen, takes it
+    home at once, without the minute. And the first time it is taken home
+    after a start it is sent there even where it is remembered to stand
+    there already: only a pulse puts a limp servo where it belongs."""
     try:
         if not following() or detector() != YOLOE:
             return ""
+        work = work_dir()
+        owed = not _placed(work)  # no look has set the head since the Pi started
         wanted = person_at(answer) if seen == PERSON else None
-        home = seen == NOBODY and gone_for >= end_after() - END_SLACK
+        # At once after a start, while nobody has been seen yet: there is
+        # nobody whom a look could have missed. Otherwise after the minute.
+        start = owed and seen == NOBODY and not (work / SEEN_NOTE).exists()
+        home = seen == NOBODY and (start or gone_for >= end_after() - END_SLACK)
         if wanted is None and not home:
             return ""
         if wanted is not None and math.hypot(*wanted) < FOLLOW_DEAD:
@@ -643,8 +669,12 @@ def follow(answer: str, seen: str, gone_for: float, *, turn=None) -> str:
         if home:
             there = head.home()
             now = head.pointing(wait=FOLLOW_WAIT)
-            if all(angle is None or abs(angle - there.get(name, angle)) < FOLLOW_DEAD
-                   for name, angle in now.items()):
+            near = all(angle is None or abs(angle - there.get(name, angle)) < FOLLOW_DEAD
+                       for name, angle in now.items())
+            known = any(angle is not None for angle in now.values())
+            # At home already, as far as its place is known: left alone, unless
+            # this start still owes it the pulse that puts it there.
+            if near and not (owed and known):
                 return ""
         try:
             if not (turn or camera_turn)(needed=lambda: True):
@@ -662,6 +692,10 @@ def follow(answer: str, seen: str, gone_for: float, *, turn=None) -> str:
         # Nothing was sent: nothing of the head is known, or it came to rest
         # between the question above and the move (head.look_towards).
         return AT_REST if _at_rest() else ""
+    if owed:
+        _note_placed(work)
+    if start:
+        return f"; the head {AFTER_START} {places}"
     return f"; the head {'back to' if home else 'turned to'} {places}"
 
 
@@ -670,6 +704,26 @@ def _at_rest() -> bool:
         return head.at_rest()
     except Exception:
         return False
+
+
+def _placed(work: Path) -> bool:
+    """Whether a look has set the head since the Pi started: turned it to
+    somebody, or taken it home. A note from another start says nothing."""
+    try:
+        return (work / PLACED_NOTE).read_text(encoding="ascii").strip() == boot_id()
+    except (OSError, ValueError):
+        return False
+
+
+def _note_placed(work: Path) -> None:
+    """Write down that a look has set the head in this start of the Pi. Never
+    stops a look: where it cannot be written, the next homing sends the head
+    home once more."""
+    try:
+        work.mkdir(parents=True, exist_ok=True)
+        (work / PLACED_NOTE).write_text(boot_id(), encoding="ascii")
+    except OSError:
+        pass
 
 
 def quick_looks() -> int:
@@ -1325,6 +1379,8 @@ def detector_lines() -> list:
             if trouble:
                 lines.append(f"note: {trouble}: the home is as said above until that is put "
                              "right in ~/robot/.env.")
+            lines.append("After a start of the Pi the first look that sees nobody takes the "
+                         "head to its home at once.")
             if quick_looks() > 1:
                 lines.append(f"While somebody is in view it looks about every "
                              f"{round(TICK / quick_looks())} seconds: {quick_looks()} looks in "
