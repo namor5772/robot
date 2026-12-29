@@ -18,13 +18,15 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   off to prove it: it is a security setting of that PC, not to be changed
   unasked.
 - A push from the desktop that is refused for want of a sign-in: on
-  2026-12-29 `git push` ended twice with `fatal: could not read Username
-  for 'https://github.com': terminal prompts disabled`, each time as the
-  last step of one PowerShell call that had committed just before, and
-  each time the same push, given by itself a moment later, went through.
-  Git's sign-in helper there is `manager`. Why the first try finds no
-  sign-in is not known; nothing was changed for it. `git status -sb`
-  after a push says whether it arrived (`[ahead 1]` where it did not).
+  the evening of 2026-12-29 `git push` ended three times with `fatal:
+  could not read Username for 'https://github.com': terminal prompts
+  disabled`: twice as the last step of a PowerShell call that had
+  committed just before, once as a call of its own. Each time the same
+  push, given again a moment later, went through; the day's first push
+  had gone through at once. Git's sign-in helper there is `manager`.
+  Why a try finds no sign-in is not known; nothing was changed for it.
+  `git status -sb` after a push says whether it arrived (`[ahead 1]`
+  where it did not).
 
 ## How the two PCs were set up, and how they reach the Pi
 
