@@ -1650,3 +1650,42 @@ this section, after the wiring that had been suggested.
     second since the Pi started); and a start that ends with SIGTERM
     while it waits shows the pin high for some hundredths of a second
     once more, the winding down.
+  - Deployed at 18:16 (`86a70cb`), with no run in progress, nobody in
+    view and no program of the robot running: the 468 tests of the
+    chat's and the interface's start, hands-free, the lights, the
+    launchers, the locks and the agent pass in the checkout, none
+    skipped, and the scratch copy is gone.
+  - The same start with the deployed code, silent as before (18:20): the
+    program at 0.44 s, the lock at 0.77 s, THE PIN HIGH at 0.80 s, the
+    run at 4.52 s, the first wait and the pin low at 5.89 s.
+  - And once with the voice (18:21): the check's instruction told to say
+    "This is a short test of the red light.", the speech key as the
+    checkout's `.env` has it, and a microphone that does not exist
+    (`ROBOT_MIC_DEVICE=zz-none`: the recorder ends at once, and the
+    screen says "The microphone is not working: trying again..."). At
+    each reading of the pin the processes were read for an `aplay`:
+
+    | Seconds | What |
+    |---|---|
+    | 0.44 | The program begins |
+    | 0.77 | The lock is taken |
+    | 0.80 | THE PIN GOES HIGH |
+    | 4.50 | The run begins |
+    | 6.49 | `aplay` runs: the robot says its sentence |
+    | 8.74 | `aplay` has ended, and the pin is low in the same reading |
+
+    So the light was on for 7.9 s on end, from the start to the last
+    word of the greeting. Ended with SIGTERM two seconds into the wait:
+    high once more for 0.03 s, the winding down.
+  - What these two cost: $0.0002 and $0.0001 at Anthropic (the second
+    read the first's prompt from the cache), their lines appended to the
+    owner's cost log, and one sentence of 38 characters at xAI. One
+    sentence through the speaker, at the level as found (38, -12 dB).
+    `runs` was empty before each start (the check stops otherwise), the
+    watch on, nobody in view. Nothing is left: GPIO23 is `ip pd` again,
+    no tmux server, no recorder and no player, the checkout clean.
+  - NOT seen: the LED itself (GPIO23 stood in, so that a conversation of
+    the owner's that began meanwhile had the real light to itself), and
+    a start by the watch's own look, with the owner's `JustChat` and its
+    memory. That is the same program through the same command; the
+    first real one is the owner's next arrival in view.

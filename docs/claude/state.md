@@ -1514,4 +1514,12 @@ Read from the Pi that morning, and from the code.
   "The busy light", the last point. 2,640 tests on the desktop (193
   skipped), 2,676 in a scratch copy on the Pi 4 (4 skipped); sixteen
   faults put in on purpose were each noticed. Two calls on Haiku,
-  $0.0002 each.
+  $0.0002 each. Deployed at 18:16 (`86a70cb`), with no run in progress
+  and no program of the robot running: the 468 tests of the changed
+  parts pass in the checkout, and the scratch copy is gone. Then the
+  same start twice with the deployed code. Silent: the pin high 0.80 s
+  after the start, 0.03 s after the lock. And with the voice, one
+  sentence through the speaker and no microphone: the pin high from
+  0.80 s to 8.74 s, the reading in which the player had ended. Not
+  seen: the LED itself, for which a free pin stood in, and a start by
+  the watch's own look.
