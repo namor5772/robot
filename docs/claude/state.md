@@ -1470,3 +1470,15 @@ Read from the Pi that morning, and from the code.
   head to its home after the start: pan +0, tilt +25`, the look after
   it nothing. Not seen yet: a real start of the Pi with this code,
   which is the owner's to make ("Owed on the Pi" in "The head").
+  From about 12:42 the Pi did not answer: `ssh pi` timed out at every
+  try until 13:00, and `robot.local` did not resolve at three. Off, or
+  off the network: why is not known. No command of the session's
+  switches the Pi off or restarts it, and its last ones only read. The
+  Pi's last answer, at 12:41:03, showed a conversation the watch had
+  started at 12:39:46 (the second deploy began in that second and left
+  it alone), the head following to `pan -85, tilt +54` at 12:40:26
+  (YOLOE 0.25), and no conversation running at 12:40:30.
+  `get_throttled` had read `0x50000` at every reading from 11:54 on.
+  Both commits of the change were on the Pi by 12:39:55. Owed there: a
+  deploy, for the notes commits made after that, and the first look of
+  a real start.
