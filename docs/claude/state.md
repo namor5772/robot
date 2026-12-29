@@ -1459,4 +1459,14 @@ Read from the Pi that morning, and from the code.
   after one more test. Tried from that copy on the real head, which
   stood at its home: the look's words `the head to its home after the
   start: pan +0, tilt +25`, the servos where they were, and nothing at
-  the looks after it.
+  the looks after it. Deployed at 12:29 (`41c5ecd`), with no run in
+  progress and nobody in view: the 574 tests of the watch, the head,
+  hands-free, the power-off and the end words pass in the checkout (1
+  skipped), and the scratch copy is gone. The real watch's first look
+  with the new code sent the head home once, though it was remembered
+  there (`the head back to pan +0, tilt +25`: no look of this start had
+  written the note). Then its folder was made as a start leaves it, and
+  its next look, at 12:34:04, said `nobody, as before (YOLOE 0.00); the
+  head to its home after the start: pan +0, tilt +25`, the look after
+  it nothing. Not seen yet: a real start of the Pi with this code,
+  which is the owner's to make ("Owed on the Pi" in "The head").

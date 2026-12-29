@@ -1078,7 +1078,7 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     that restart. And after the start nothing set the head: it lay where
     that word had left it, limp, through four looks that saw nobody
     (remembered at its home, so `follow` sent nothing), until a look saw
-    the owner two minutes later and turned it to them.
+    the owner at 11:38:05, 104 s after the start, and turned it to them.
   - How it was read: as two things. The base is to be 0 and 25 wherever
     one is used (the watch's way back, the rest before a power-off,
     `head.sh home`). And after a start the head is to BE there, which
@@ -1130,8 +1130,8 @@ YOLOE's, some arithmetic, and `robot/head.py`.
       mean a head that nobody turns.
   - When: the first look of the start of 11:36 that day ended 33 s after
     the kernel had started (the timer was up after 10 s). With this the
-    head would have been at its home then, and not two minutes later
-    wherever the owner stood.
+    head would have been sent to its home by that look; as it was, the
+    first pulse it got was the turn to the owner, 104 s after the start.
   - `watch.sh status` has a line more where the head follows: "After a
     start of the Pi the first look that sees nobody takes the head to
     its home at once."
@@ -1161,6 +1161,32 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     again as the look after it, and as one after five minutes of nobody:
     nothing, twice. Nothing was seen to move, and nothing was meant to:
     no camera, no microphone, no sound.
+  - Deployed at 12:29 (`41c5ecd`), in the gap after a look, with no run
+    in progress and nobody in view. The 574 tests of the watch, the
+    head, hands-free, the power-off and the end words pass in the
+    checkout (1 skipped), and the scratch copy is gone.
+    - The first look with the new code, 12:30:04: `nobody, as before
+      (YOLOE 0.00); the head back to pan +0, tilt +25`. No look of this
+      start had written the note (the code that writes it was seconds
+      old), somebody had been seen since the start, and nobody for
+      seven minutes: the way home after the minute, sent although the
+      head was remembered there. The two looks after it turned nothing,
+      and `head_placed.txt` held the start's name.
+    - Then as a start leaves the folder: the note and `person_seen.txt`
+      were removed at 12:33:47, right after a look. The real watch's
+      next look, 12:34:04: `nobody, as before (YOLOE 0.00); the head to
+      its home after the start: pan +0, tilt +25`; `head.sh check`
+      after it: tilt `1474 us, +25.2 degrees, held`, pan `+0.0 degrees,
+      let go`; the note there again. The look after that, 12:34:23:
+      `nobody, as before (YOLOE 0.00)`.
+    - `watch.sh status` on the Pi names the home as `(pan 0, tilt 25
+      up)` and has the line about a start under it.
+  - Not seen yet: a real start of the Pi with this code (a restart is
+    the owner's to make), and a head that stands elsewhere when that
+    look comes: in both trials it stood at its home, so the pulses were
+    sent and nothing turned. The move itself is `head.look_home`, the
+    one that took the head from 20 to 25 at 11:52:24. "Owed on the Pi"
+    in "The head" has it.
   - `vcgencmd get_throttled` read `0x50000` all through that hour (bits
     16 and 18: under-voltage and throttling at some time since the start
     of 11:36), before the trial and after it. Nothing was read right
