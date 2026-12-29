@@ -1551,7 +1551,10 @@ program over the plan's first suggestion, a skill with `i2cset`.
       `ROBOT_HEAD_HOME=0,20`, which no session had put there. Since the
       same day the watch also puts the head at its home after a start
       of the Pi, at its first look that sees nobody. Both are in "The
-      watch", "The head follows", the point of that day.
+      watch", "The head follows", the point of that day. The setting
+      itself stays, at the owner's word of that afternoon: "ok leave
+      the setting in so that way I can adjust the "base" angles in the
+      future If I want to!" Do not take it out unasked.
     - `home_asked()`: the place as asked for. `home()`: as the tuned
       servos can reach it, each held inside its limits; it moves nothing
       and needs no bus. The watch compares where the head points with

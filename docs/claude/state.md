@@ -1493,4 +1493,6 @@ Read from the Pi that morning, and from the code.
   left, and a minute later the head went `back to pan +0, tilt +25`.
   `get_throttled` after that start: `0x0`. The notes commits were
   deployed after it. Still owed: a start with nobody in view, the one
-  whose first look takes the head home at once.
+  whose first look takes the head home at once. And the setting stays,
+  now at the owner's word: "ok leave the setting in so that way I can
+  adjust the "base" angles in the future If I want to!"

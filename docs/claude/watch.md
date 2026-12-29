@@ -1093,10 +1093,15 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     and `head.sh check` then: `tilt (channel 1): 1474 us, +25.2 degrees,
     held`, pan at `+0.0 degrees, let go`. `watch.sh status` says `(pan
     0, tilt 25 up)`.
-  - `ROBOT_HEAD_HOME` itself is still in the program: a line put back
-    into `.env` names another home again. Taking the setting out
-    altogether was not asked for; the owner was told that it is theirs
-    to ask for.
+  - `ROBOT_HEAD_HOME` itself stays in the program, at the owner's word.
+    Told that a line put back into `.env` names another home again, and
+    having asked why they should want the setting gone (so that nothing
+    but a change to the program could alter the base; against that,
+    another angle would then need a deploy), the owner said that
+    afternoon: "ok leave the setting in so that way I can adjust the
+    "base" angles in the future If I want to!" So "always" means the
+    base as it stands, 0 and 25, until the owner names another. Do not
+    take the setting out unasked.
   - After a start (`watch.follow`). A note beside the photo,
     `head_placed.txt` (`watch.PLACED_NOTE`), says that a look has set
     the head since the Pi started: turned it to somebody, or taken it
@@ -1138,8 +1143,9 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   - Decided by the session, and the owner's to overrule (told in the
     reply of that day): that a start moves the head at all (on
     2026-12-27 a move at the start was noted as not built); that the
-    watch does it, and no service of its own; that the head is sent home
-    although it is remembered there; and that the setting stays.
+    watch does it, and no service of its own; and that the head is sent
+    home although it is remembered there. (That the setting stays was
+    the session's choice too, until the owner made it theirs: above.)
   - Not done: a move at a start with the watch off, or with the API's
     looks, which turn no head.
   - Tests: 10 in `TheHeadAfterAStart` (`tests/test_watch.py`, 184 in the
