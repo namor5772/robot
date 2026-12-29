@@ -52,6 +52,15 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   before the goodbye a spoken end word gets (`_say_farewell`, see
   "Hands-free") and before the remembering; a spoken "bye", "shut down"
   or "power off" also sets `power_off` (`agent.POWER_OFF_WORDS`).
+- What starts a run (`robot.main`, the interface's `Runner`) takes the
+  run's locks (`single.begin`) and, once the task is known as well,
+  lights the busy light for a conversation that listens
+  (`main.lit_from_the_start`, since 2026-12-29), waits for the API
+  library (`from robot.agent import Agent`: some 4 s on a Pi 4, counted
+  from the program's start) and makes and runs the `Agent`. From the
+  light on, nothing waits for the person before the run does: a new step
+  there that did would have the light on through its wait (see
+  "Hands-free", "The busy light").
 - Every wait of a run goes through `Agent._ask` (since 2026-12-28): the
   conversation's next message, the answer to `user_prompt`, and a
   question a tool on a pool thread has queued. It is `console.ask` with

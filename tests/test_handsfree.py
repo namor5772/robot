@@ -899,16 +899,21 @@ class TheBusyLight(LoopCase):
         self.switched = []    # (on, the calls made so far, the replies still to come)
         self.answers = []     # what switch() says, in turn; "" once they run out
         self.said_while = []  # (what the program said aloud, whether the light was on)
+        self.lit_before = False  # lit for the run before it began
 
     def lit(self):
-        return bool(self.switched) and self.switched[-1][0]
+        return self.switched[-1][0] if self.switched else self.lit_before
 
     def talk(self, script, replies=("stop",), hands_free=True, spoken=(), tty=True,
-             dry_run=False, **settings):
+             dry_run=False, lit=False, **settings):
         console = HeardConsole(list(replies))
         console.spoken = spoken
         console.hands_free = hands_free
         console.tty = tty
+        # With `lit`, as the program that starts a run leaves things where the
+        # run took its place (main.lit_from_the_start): the light on, and the
+        # console told.
+        self.lit_before = console.shows_busy = lit
         settings.setdefault("conversational", True)
         made = self.made = self.make(script, console=console, **settings)
         made.dry_run = dry_run
@@ -1017,6 +1022,49 @@ class TheBusyLight(LoopCase):
         self.assertEqual(shown.count("The busy light cannot be switched"), 1)
         self.assertIn("warning: The busy light cannot be switched (pinctrl: permission "
                       "denied). The run goes on without it.", shown)
+
+    def test_lit_before_the_run_began_it_is_taken_as_it_is_found(self):
+        # The owner's word, 2026-12-29: lit "the moment JustChat (or whatever
+        # instruction) starts running". The program that starts the run lit
+        # it before the API library was loaded: the run does not switch it a
+        # second time, and has it on through its first call and the greeting.
+        self.talk([reply(text_block("Hi.")), reply(text_block("Fine."))],
+                  replies=("How are you?", "stop"), lit=True)
+        self.assertEqual(self.status, "completed")
+        self.assertTrue(self.made.shows_busy)
+        self.assertEqual(self.switched, [
+            (False, 1, 2),   # out first when it has greeted, and waits
+            (True, 1, 1),
+            (False, 2, 1),
+            (True, 2, 0),
+            (False, 2, 0)])
+        self.assertEqual(self.said_while, [("Hi.", True), ("Fine.", True)])
+
+    def test_the_ears_of_such_a_run_are_told_as_those_of_any(self):
+        told = []
+
+        def answer(request):
+            told.append(self.console.shows_busy)
+            return reply(text_block("Hi."))
+
+        self.talk([answer], lit=True)
+        self.assertEqual(told, [True])
+        self.assertFalse(self.console.shows_busy)
+
+    def test_lit_before_the_run_began_and_the_box_cleared_since_it_is_put_out_at_once(self):
+        # The library takes seconds to load, and the box can be cleared in
+        # them: the run is then a typed one, which shows nothing. The light
+        # is not left on through it.
+        self.talk([reply(text_block("Hi."))], hands_free=False, lit=True)
+        self.assertEqual(self.status, "completed")
+        self.assertFalse(self.made.shows_busy)
+        self.assertEqual(self.switched, [(False, 0, 1)])  # before its first call, and no more
+        self.assertFalse(self.console.shows_busy)
+
+    def test_a_run_that_fails_puts_out_what_was_lit_before_it(self):
+        self.talk([RuntimeError("the service is down")], tty=False, lit=True)
+        self.assertEqual(self.status, "error")
+        self.assertEqual([on for on, _, _ in self.switched], [False])
 
 
 class TheHeadBeforeAPowerOff(LoopCase):

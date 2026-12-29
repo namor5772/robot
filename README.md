@@ -1773,6 +1773,13 @@ speaking, so it does not hear itself.
   a good second later, once the microphone has settled. So green is
   "speak now" and red is "wait, I am working". With both dark for longer
   than that second, no conversation is listening.
+  - "The moment the run starts" is the moment the conversation has its
+    place as the one that listens, before the program has loaded what it
+    needs to talk to the model (some 4 seconds on a Pi 4) and before the
+    memory is read. When the watch starts a conversation for somebody,
+    that is about a second after it has seen them and turned the head.
+    The light then stays on through the first greeting, until that has
+    been said.
   - A noise with no words in it lights the red one for the second it takes
     to find that out, and then the green one is back.
   - When a conversation ends, the red one stays on while the run is wound

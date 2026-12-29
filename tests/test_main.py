@@ -446,5 +446,166 @@ class OneAtATime(MainCase):
         self.assertFalse((self.root / "locks").exists())
 
 
+class LitFromTheStart(MainCase):
+    """A conversation that listens has the busy light on from the moment it
+    has its place: before the API library is waited for and a run is made,
+    which is seconds on a Pi (the owner's word, 2026-12-29: "the red led goes
+    on the moment JustChat (or whatever instruction) starts running"). No pin
+    is set: the light's switch is a stand-in, as are the library's loader, the
+    two locks and the run, and what happens is written down in order."""
+
+    ENV = {"ANTHROPIC_API_KEY": "not-a-real-key", "ROBOT_WATCH_CHAT": "JustChat"}
+    LIT, OUT = ("light", True), ("light", False)
+    PLACE = [("take", "JustChat"), ("listen", "JustChat")]
+    GIVEN_UP = ["released", "no longer listening"]
+
+    def setUp(self):
+        super().setUp()
+        self.save(JustChat={"text": "Greet the person.", "model": "claude-haiku-5-5",
+                            "conversational": True},
+                  Patrol={"text": "Walk the hall.", "model": "claude-haiku-5-5"})
+        self.events = []
+        self.answers = []    # what the light's switch says, in turn; "" once they run out
+        self.listens = True  # whether the place of the one that listens can be had
+        case = self
+
+        class Loader:  # a library that is still loading when the run comes to it
+            def is_ready(self):
+                case.events.append("the library is waited for")
+                return False
+
+            def get(self):
+                raise AssertionError("no client is asked for here")
+
+        class Agent:  # stands in for the run itself
+            fails = None
+            cannot_be_made = None
+
+            def __init__(self, **options):
+                if self.cannot_be_made:
+                    raise self.cannot_be_made
+                self.console = options["console"]
+                case.events.append("the run is made")
+
+            def run(self):
+                # What a run finds: whether the console says it is lit.
+                case.events.append(("the run begins", self.console.shows_busy))
+                if self.fails:
+                    raise self.fails
+                return "completed"
+
+        class Held:
+            note = ""
+
+            def __init__(self, fd, word):
+                self.fd, self.word = fd, word
+
+            def release(self):
+                case.events.append(self.word)
+
+        def take(datadir, name):
+            self.events.append(("take", name))
+            return Held(7, "released")
+
+        def take_listening(datadir, name="", tries=None):
+            self.events.append(("listen", name))
+            return Held(8, "no longer listening") if self.listens else None
+
+        def switch(on):
+            self.events.append(("light", on))
+            return self.answers.pop(0) if self.answers else ""
+
+        self.Agent = Agent
+        for patch in (mock.patch.object(main, "ClientLoader", Loader),
+                      mock.patch.object(main, "load_dotenv", lambda *args, **kwargs: None),
+                      mock.patch("robot.agent.Agent", Agent),
+                      mock.patch.object(main.single, "take", take),
+                      mock.patch.object(main.single, "take_listening", take_listening),
+                      mock.patch.object(main.light.BUSY, "switch", switch),
+                      # The chat listens only where a person is at a terminal.
+                      mock.patch("robot.console._isatty", lambda stream: True)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def lights(self):
+        return [event for event in self.events if event[0] == "light"]
+
+    def test_it_is_lit_once_the_run_has_its_place_and_before_the_library_is_waited_for(self):
+        code, shown = self.run_main("-l", "JustChat", "--hands-free", env=self.ENV)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.events, self.PLACE + [
+            self.LIT, "the library is waited for", "the run is made",
+            ("the run begins", True),  # and is told that the light is on already
+            self.OUT] + self.GIVEN_UP)
+        self.assertIn("Starting up...", shown)
+
+    def test_typed_as_a_single_task_or_unattended_nothing_is_lit(self):
+        for words in (("-l", "JustChat"),                    # typed
+                      ("-l", "Patrol", "--hands-free"),      # no conversation
+                      ("-l", "JustChat", "--hands-free", "--headless")):  # nobody to hear
+            with self.subTest(words=words):
+                del self.events[:]
+                self.assertEqual(self.run_main(*words, env=self.ENV)[0], 0)
+                self.assertEqual(self.lights(), [])
+                self.assertIn(("the run begins", False), self.events)
+
+    def test_a_dry_run_is_no_run_and_lights_nothing(self):
+        self.assertEqual(
+            self.run_main("-l", "JustChat", "--hands-free", "--dry-run", env=self.ENV)[0], 0)
+        self.assertEqual(self.lights(), [])
+        self.assertNotIn(("listen", "JustChat"), self.events)
+
+    def test_refused_its_place_it_is_never_lit(self):
+        self.listens = False
+        code, shown = self.run_main("-l", "JustChat", "--hands-free", env=self.ENV)
+        self.assertEqual(code, 2)
+        self.assertIn("is already listening", shown)
+        self.assertEqual(self.events, self.PLACE + ["released"])
+
+    def test_a_run_that_breaks_leaves_it_out_and_the_place_is_given_up_after(self):
+        self.Agent.fails = RuntimeError("the run broke")
+        with self.assertRaisesRegex(RuntimeError, "the run broke"):
+            self.run_main("-l", "JustChat", "--hands-free", env=self.ENV)
+        self.assertEqual(self.events[-3:], [self.OUT] + self.GIVEN_UP)
+
+    def test_a_run_that_cannot_be_made_does_not_leave_it_on(self):
+        self.Agent.cannot_be_made = RuntimeError("the library could not be loaded")
+        with self.assertRaisesRegex(RuntimeError, "could not be loaded"):
+            self.run_main("-l", "JustChat", "--hands-free", env=self.ENV)
+        self.assertEqual(self.events, self.PLACE + [
+            self.LIT, "the library is waited for", self.OUT] + self.GIVEN_UP)
+
+    def test_a_light_that_cannot_be_switched_is_said_once_and_the_run_goes_ahead(self):
+        self.answers = ["pinctrl: permission denied"]
+        code, shown = self.run_main("-l", "JustChat", "--hands-free", env=self.ENV)
+        self.assertEqual(code, 0)
+        self.assertEqual(shown.count("The busy light cannot be switched"), 1)
+        self.assertIn("warning: The busy light cannot be switched (pinctrl: permission "
+                      "denied). The run goes on without it.", shown)
+        self.assertIn(("the run begins", True), self.events)
+
+    def test_only_the_run_that_holds_the_place_of_the_one_that_listens_is_lit(self):
+        # The light is that run's own (robot.single), and no other's to switch.
+        from types import SimpleNamespace
+
+        for listens, convo, box, dry_run, lit in (
+                (True, True, True, False, True),
+                (False, True, True, False, False),  # it began typed: the box was ticked since
+                (True, False, True, False, False),  # a single task that asked something aloud
+                (True, True, False, False, False),  # the box was cleared since
+                (True, True, True, True, False)):   # a dry run is no run
+            with self.subTest(listens=listens, convo=convo, box=box, dry_run=dry_run):
+                del self.events[:]
+                console, _ = piped_console("")
+                console.hands_free = box
+                settings = instructions.RunSettings(name="Talk", text="x", conversational=convo)
+                with main.lit_from_the_start(console, settings, SimpleNamespace(listens=listens),
+                                             dry_run=dry_run):
+                    self.assertEqual(console.shows_busy, lit)
+                    self.assertEqual(self.events, [self.LIT] if lit else [])
+                self.assertFalse(console.shows_busy)
+                self.assertEqual(self.events, [self.LIT, self.OUT] if lit else [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -20,7 +20,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   `pinctrl` (`light.LISTENING` and `light.BUSY`; see "Hands-free", "The
   listening light" and "The busy light"). Only the ear switches the
   first; the second is switched by the one conversation that listens
-  (`Agent._busy`) and by the ear of its waits. Standard library only.
+  (from the moment it has its place, `main.lit_from_the_start`, and then
+  `Agent._busy`) and by the ear of its waits. Standard library only.
 - `robot/turns.py`: the file through which the watch asks for the
   webcam's camera and the ear gives its microphone up for the photo (see
   "The watch", "The camera's turn"). Standard library only.

@@ -1496,3 +1496,22 @@ Read from the Pi that morning, and from the code.
   whose first look takes the head home at once. And the setting stays,
   now at the owner's word: "ok leave the setting in so that way I can
   adjust the "base" angles in the future If I want to!"
+- 2026-12-29, evening, on the desktop: the busy light is on from the
+  moment a conversation has its place. The owner: "Make sure the red led
+  goes on the moment JustChat (or whatever instruction) starts running.
+  Ie. when it is loading memory and system instruction etc. until it
+  finishes the first greeting." Measured first, on the Pi 4 with the
+  code as deployed, one silent start made as the watch makes it: the
+  light's pin went high 4.3 s after the start, 3.5 s after the run had
+  taken its place, because the run that lights it cannot be made until
+  the API library is loaded. Now the program that starts the run lights
+  it as soon as the run has its place and its task
+  (`main.lit_from_the_start`, in the chat and in the interface), and the
+  run takes it from there: in a scratch copy the pin was high 0.02 s
+  after the lock was taken, and stayed high through the loading and the
+  first reply. What stays dark is the 0.8 s before that (`ui.sh` and
+  Python), which the owner was told. The whole of it is in "Hands-free",
+  "The busy light", the last point. 2,640 tests on the desktop (193
+  skipped), 2,676 in a scratch copy on the Pi 4 (4 skipped); sixteen
+  faults put in on purpose were each noticed. Two calls on Haiku,
+  $0.0002 each.

@@ -11,6 +11,7 @@ listing commands never load it at all.
 """
 
 import argparse
+import contextlib
 import json
 import os
 import sys
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from robot import costs, instructions, models, single
+from robot import costs, instructions, light, models, single
 from robot.console import INTERRUPTED, Console, Interrupts, convo_end_word
 from robot.datastore import DataDir, StoreUnreadableError
 from robot.skills import SkillStore
@@ -260,6 +261,40 @@ def list_skills(console, datadir) -> int:
     return EXIT_OK
 
 
+@contextlib.contextmanager
+def lit_from_the_start(console, settings, held, dry_run=False):
+    """The busy light, from the moment a conversation that listens has its
+    place. Around what is left of a run's start once its task is known: the
+    wait for the API library, the making of the Agent, the run.
+
+    The run itself lights it as it begins (Agent.run), but the library is
+    loaded before a run can be made, some seconds on a Pi, and for those the
+    robot showed no sign of having started. The owner's word, 2026-12-29:
+    "the red led goes on the moment JustChat (or whatever instruction) starts
+    running".
+
+    Only for the run that holds the lock of the one conversation that listens
+    (`held`, from single.begin): the light is that run's own, and no other
+    program's to switch. The console is told (shows_busy), and Agent.run
+    takes the light from there as it finds it. It is put out here as well
+    when this ends. After a run that changes nothing: the run has put it out
+    itself. Where no run came to be (the library could not be loaded, STOP
+    while it loaded), this is what puts it out."""
+    lit = bool(not dry_run and held.listens and settings.conversational
+               and console.hands_free)
+    if lit:
+        console.shows_busy = True
+        problem = light.BUSY.switch(True)
+        if problem:
+            console.warn(light.BUSY_FAILED.format(problem=problem))
+    try:
+        yield
+    finally:
+        if lit:
+            console.shows_busy = False
+            light.BUSY.switch(False)
+
+
 def write_failed_result(result_file, name, message):
     """Tell a waiting parent run why this one never started."""
     if not result_file:
@@ -351,15 +386,18 @@ def main(argv=None) -> int:
     try:
         for note in held.notes:
             console.warn(note)
-        if not loader.is_ready():
-            console.activity("Starting up...")
-        from robot.agent import Agent  # waits here if the SDK is still loading
+        # A conversation that listens shows its work from here, before the
+        # wait for the library.
+        with lit_from_the_start(console, settings, held, dry_run=args.dry_run):
+            if not loader.is_ready():
+                console.activity("Starting up...")
+            from robot.agent import Agent  # waits here if the SDK is still loading
 
-        agent = Agent(
-            settings=settings, console=console, datadir=datadir, get_client=loader.get,
-            skills=skills, save_thinking=args.save_thinking, result_file=args.result_file,
-            dry_run=args.dry_run)
-        status = agent.run()
+            agent = Agent(
+                settings=settings, console=console, datadir=datadir, get_client=loader.get,
+                skills=skills, save_thinking=args.save_thinking,
+                result_file=args.result_file, dry_run=args.dry_run)
+            status = agent.run()
     finally:
         console.ear_gate = None
         held.release()

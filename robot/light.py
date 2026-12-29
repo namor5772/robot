@@ -11,8 +11,10 @@ the Pi's own programs, so nothing is imported for it. Where there is no
 
 The hands-free ear (robot.handsfree) is the only thing that switches the
 listening light, and only an ear that has the microphone does. The busy light
-is switched by the one conversation that listens (robot.agent), and by its ear
-for the moment in which what was said is turned into words.
+is switched by the one conversation that listens: by the program that starts
+it, from the moment the run has its place (main.lit_from_the_start), by the
+run itself from there (robot.agent), and by its ear for the moment in which
+what was said is turned into words.
 """
 
 import os
@@ -20,6 +22,8 @@ import shutil
 import subprocess
 
 NO_PIN = ("none", "off", "no", "-")
+# What a run is told, once, of a busy light that could not be switched.
+BUSY_FAILED = "The busy light cannot be switched ({problem}). The run goes on without it."
 
 
 class Light:

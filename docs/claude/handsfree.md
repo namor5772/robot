@@ -1321,7 +1321,7 @@ this section, after the wiring that had been suggested.
 
   | The robot | Busy light (red) | Listening light (green) |
   |---|---|---|
-  | starts its run, thinks, uses a tool, says its reply | ON | off |
+  | has its place and starts (the API library loads, the memory is woken), thinks, uses a tool, says its reply | ON | off |
   | waits: opens the microphone and lets it settle, a good second | off | off |
   | listens, or hears somebody speak | off | ON |
   | has what was said turned into words | ON | off |
@@ -1337,10 +1337,17 @@ this section, after the wiring that had been suggested.
   conversation, a single task, a dry run, a child run and a run whose box
   is ticked later never touch it; the box cleared later leaves it on
   duty.
-- Where it is switched, three places and no more:
+- Where it is switched, four places and no more (three until the evening
+  of 2026-12-29, when the first was added: the last point of this
+  section):
+  - `main.lit_from_the_start`, around what is left of a start once the
+    run has its place and its task: on before the wait for the API
+    library, and out when the run has ended, which is what puts it out
+    where no run came to be. The chat (`robot.main`) and the interface's
+    `Runner` both start a run through it.
   - `Agent.run`: on before anything else of the run (the memory's waking
-    and the first call take seconds), and off in the `finally`, after
-    `_end_run` and BEFORE `power.power_off`.
+    and the first call take seconds) where it is not lit already, and off
+    in the `finally`, after `_end_run` and BEFORE `power.power_off`.
   - `Agent._ask`, through which the run's three waits go
     (`_next_convo_message`, `_do_user_prompt`, `_serve_pool_requests`):
     off before `console.ask`, on again with whatever comes back.
@@ -1549,3 +1556,97 @@ this section, after the wiring that had been suggested.
     every time they come into view. Wait for the folder to have been
     empty for some seconds, look again before every switch, and leave
     the pin to a run that begins.
+- Lit from the moment the run has its place, since the evening of
+  2026-12-29. The owner: "Make sure the red led goes on the moment
+  JustChat (or whatever instruction) starts running. Ie. when it is
+  loading memory and system instruction etc. until it finishes the first
+  greeting."
+  - What was found. `Agent.run` lit it before anything else of the run,
+    so the memory's waking, the prompt, the first call and the saying of
+    the greeting had it on. What had it dark was the time BEFORE a run
+    can be made: the API library is loaded first, and `from robot.agent
+    import Agent` waits for it.
+  - Measured on the Pi 4 with the code as it was deployed (`ff145af`):
+    one start as the watch makes it, `ui.sh -l "ZZ Start" --headless
+    --session zz1 --hands-free`, in a data folder and a tmux of the
+    check's own, on Haiku with memory on, silent and deaf (`XAI_API_KEY`
+    set to nothing), with GPIO23 for the busy light and the pin read
+    about every 20 ms. Seconds after `ui.sh` was called:
+
+    | What | Before | With the change (a scratch copy) |
+    |---|---|---|
+    | The program begins (`ui.sh` has asked `--can-start` and made the tmux session) | 0.48 | 0.68 |
+    | The run has its place: the lock of the one that listens is taken | 0.79 | 1.03 |
+    | THE BUSY PIN GOES HIGH | 4.30 | 1.05 |
+    | The run begins: its chat's file and its record are there | 4.41 | 4.75 |
+    | The first wait: the pin goes low | 5.62 | 5.98 |
+
+    So the light was dark for the first 4.3 s of a start, 3.5 s of them
+    after the run had its place, and is now on 0.02 s after that. By
+    themselves, timed three times each: Python 0.04 s, the interface's
+    own modules 0.34 s, `ui.sh`'s question (`--can-start`) 0.35 s, and
+    the API library (`import robot.agent`) 4.12 s. The scratch copy's
+    first two figures are larger because nothing of it was compiled yet.
+  - What changed. `main.lit_from_the_start(console, settings, held,
+    dry_run)` is a `with` around the wait for the library, the making of
+    the `Agent` and the run. It lights the light and tells the console
+    (`console.shows_busy = True`) for a run that holds the lock of the
+    one conversation that listens (`held.listens`, from `single.begin`),
+    is a conversation and has Hands-free on; never in a dry run. At its
+    end it puts the light out and takes the word back.
+  - `Agent.run` takes the light as it finds it: with the console saying
+    that it is lit, the run does not switch it a second time
+    (`_busy_on`), and where the Hands-free box was cleared in the
+    seconds between (the run is then a typed one) it puts it out at
+    once. A run made with nothing lit before it is as it always was.
+  - Where in a start. In the chat right after `single.begin`. In the
+    interface's `Runner._run_settings` after the task is known: an
+    instruction without a saved task waits for one first, listening, and
+    the light is out for that wait as for any (its ear is one that does
+    not show work: no run has begun). No key and a refused start come
+    before it and light nothing.
+  - Why there and not sooner. The light has one owner, the run that
+    holds the lock: a program that lit it before it had the lock could
+    light or put out the light of the conversation that is running.
+    From the program's first line to the lock is 0.3 s, nearly all of it
+    Python loading the interface's modules. What stays dark is that and
+    `ui.sh` before it: 0.8 s from the watch's `start_chat` in the
+    checkout. NOT done, and the owner told: the watch lighting it as it
+    decides to start a conversation. It would save those 0.8 s, by a
+    second program switching the light with no lock, and a start that
+    then failed would leave it on.
+  - "(or whatever instruction)" was read as every conversation that
+    listens, whatever its instruction, as before (the session's reading,
+    the owner's to overrule). A typed conversation, a single task, a
+    child run and a dry run still never touch the light.
+  - A light that cannot be switched is said once, by whichever switches
+    it first, in the same words (`light.BUSY_FAILED`).
+  - Tests: `LitFromTheStart` in `tests/test_main.py` (8: the order of
+    place, light, the wait for the library, the run; typed, a single
+    task, unattended, a dry run, a refused start; a run that breaks or
+    cannot be made; a light that fails; and who is lit at all) and in
+    `tests/test_tui_app.py` (9: START and a headless start; the ear of
+    the first wait; typed and a single task; the wait for a task; no key
+    and a refused start; the box cleared while the library loads; STOP
+    while it loads; a run that cannot be made), and 4 more in
+    `TheBusyLight` (`tests/test_handsfree.py`): the run's side. Sixteen
+    faults were put into a scratch copy on purpose, one at a time (never
+    lit, lit whoever holds the place, for a single task, whatever the
+    box says, in a dry run, the console not told or left told, not put
+    out at the end, a failing light not said, either program not
+    lighting it, the interface lighting it while the task is asked for,
+    the run switching it again or taking it for lit, the box cleared and
+    the light left on, the run not hearing that it is lit): each was
+    noticed. 2,640 tests pass on the desktop (193 skipped) and 2,676 in
+    a scratch copy on the Pi 4 (4 skipped, 92 s).
+  - What the two starts cost: one call on Haiku each, $0.0002, their
+    lines appended to the owner's cost log. No sound, no photo, no
+    servo; GPIO23 was put back as found (`ip pd`), and nothing of the
+    checks is left on the Pi. The watch was on throughout, nobody in
+    view.
+  - For a check that times a start: the lock file is written in the
+    moment the lock is taken, so its time is that moment; a program's
+    own start is in `/proc/PID/stat` (field 22, in hundredths of a
+    second since the Pi started); and a start that ends with SIGTERM
+    while it waits shows the pin high for some hundredths of a second
+    once more, the winding down.

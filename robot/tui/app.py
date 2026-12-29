@@ -373,13 +373,14 @@ class Runner:
         try:
             for note in held.notes:
                 console.warn(note)
-            return self._run_settings(settings, options)
+            return self._run_settings(settings, options, held)
         finally:
             console.ear_gate = None
             held.release()
 
-    def _run_settings(self, settings, options):
-        """The run itself, once its settings are known and it may start."""
+    def _run_settings(self, settings, options, held):
+        """The run itself, once its settings are known and it may start.
+        `held` is what it holds meanwhile (single.begin)."""
         console, datadir = self.console, self.datadir
         if not os.environ.get("ANTHROPIC_API_KEY"):
             console.error(f"No ANTHROPIC_API_KEY found. It belongs in {command_line.ENV_FILE}.")
@@ -392,16 +393,21 @@ class Runner:
             if not settings.text:
                 console.note("(nothing was run)")
                 return "stopped", None
-        if not self.loader.is_ready():
-            console.activity("Starting up...")
-        from robot.agent import Agent  # waits here while the API library is still loading
+        # A conversation that listens shows its work from here, before the
+        # wait for the library: a run that starts by itself (the watch's,
+        # --start) comes to this point in the program's first second, and the
+        # library takes some seconds more.
+        with command_line.lit_from_the_start(console, settings, held):
+            if not self.loader.is_ready():
+                console.activity("Starting up...")
+            from robot.agent import Agent  # waits here while the API library is still loading
 
-        agent = Agent(
-            settings=settings, console=console, datadir=datadir, get_client=self.loader.get,
-            skills=skills, learned=self.learned,
-            save_thinking=bool(options.get("save_thinking")),
-            may_power_off=bool(options.get("may_power_off", True)))
-        status = agent.run()
+            agent = Agent(
+                settings=settings, console=console, datadir=datadir,
+                get_client=self.loader.get, skills=skills, learned=self.learned,
+                save_thinking=bool(options.get("save_thinking")),
+                may_power_off=bool(options.get("may_power_off", True)))
+            status = agent.run()
         self.learned = agent.learned
         cost = agent.run_cost.total_cost if agent.run_cost.had_usage else None
         return status, cost

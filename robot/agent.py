@@ -526,9 +526,18 @@ class Agent:
         # told: ticking the box later does not bring it on. Such a run is the
         # one conversation that listens (robot.single), so the light is its
         # own for as long as it lasts.
+        # The program that starts the run has lit it already where the run
+        # took that place (main.lit_from_the_start), and says so through the
+        # console: the API library is loaded between there and here, seconds
+        # on a Pi. The run takes the light as it finds it. Where the box was
+        # cleared in those seconds the run shows nothing, and puts it out.
+        lit = bool(getattr(console, "shows_busy", False))
         self.shows_busy = bool(not self.dry_run and self.settings.conversational
                                and getattr(console, "hands_free", False))
         console.shows_busy = self.shows_busy
+        if lit and not self.shows_busy:
+            light.BUSY.switch(False)
+        self._busy_on = lit and self.shows_busy
         self._busy(True)
         try:
             if self.memory is not None and not self.dry_run:
@@ -621,8 +630,7 @@ class Agent:
         self._busy_on = on
         problem = light.BUSY.switch(on)
         if problem:
-            self.console.warn(f"The busy light cannot be switched ({problem}). "
-                              "The run goes on without it.")
+            self.console.warn(light.BUSY_FAILED.format(problem=problem))
 
     def _ask(self, **how):
         """Ask the person, as console.ask does. The run waits meanwhile and

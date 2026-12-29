@@ -15,7 +15,7 @@ from robot.tui import app as tui_app
 from robot.tui.app import STATE_FILE, OutputBuffer, UiConsole, UiInterrupts, top_line
 from robot.tui.screen import Mouse, Paste
 from tests.fakes import FakeClient, InterruptDuring, bad_request, reply, text_block, tool_use
-from tests.tui_fakes import AppCase, Check, FakeScreen, Until, typed
+from tests.tui_fakes import AppCase, Check, FakeScreen, StubLoader, Until, typed
 
 TASK = {"text": "Say that it is done.", "model": "claude-haiku-5-5", "thinking_mode": "low"}
 CHAT = {"text": "", "model": "claude-haiku-5-5", "thinking_mode": "low", "conversational": True}
@@ -631,6 +631,149 @@ class OneAtATime(MainCase):
                           self.shows("robot> It is done.", "--- run ended: completed"))
         self.assertEqual(taken, [("Task", None)])  # asked, and it locks nothing
         self.assertFalse((self.datadir.root / "locks").exists())
+
+
+class LitFromTheStart(MainCase):
+    """A conversation that listens has the busy light on from the moment it
+    has its place: before the API library is waited for and a run is made,
+    which is seconds on a Pi (the owner's word, 2026-12-29: "the red led goes
+    on the moment JustChat (or whatever instruction) starts running"). No pin
+    is set: the light's switch is a stand-in, and what happens is written
+    down in order."""
+
+    LIT, OUT = ("light", True), ("light", False)
+
+    def setUp(self):
+        super().setUp()
+        from tests.test_handsfree import fake_ears
+
+        fake_ears(self)  # an ear that hears nothing: the microphone is no part of this
+        self.events = []
+        self.while_loading = None  # done while the run waits for the library
+        patcher = mock.patch.object(tui_app.command_line.light.BUSY, "switch", self.switch)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def switch(self, on):
+        self.events.append(("light", on))
+        return ""
+
+    def hello(self, request):
+        self.events.append("the first call")
+        return reply(text_block("Hello."))
+
+    def begin(self, instruction, hands_free=True, **options):
+        """An interface whose library is still loading when a run comes to
+        wait for it. Returns the model's stand-in."""
+        case = self
+
+        class Loader(StubLoader):
+            def is_ready(self):
+                case.events.append("the library is waited for")
+                if case.while_loading is not None:
+                    case.while_loading()
+                return False
+
+        client = FakeClient([self.hello])
+        self.start_runner(client).loader = Loader(client)
+        self.make_app(instruction=instruction, hands_free=hands_free, **options)
+        return client
+
+    def lights(self):
+        return [event for event in self.events if event[0] == "light"]
+
+    def test_it_is_lit_before_the_library_is_waited_for_and_on_until_the_first_wait(self):
+        self.begin("Talk")
+        self.drive("f2", self.asked(), self.shows("Starting up...", "robot> Hello."),
+                   "f3", self.ended())
+        self.assertEqual(self.events[:4], [self.LIT, "the library is waited for",
+                                           "the first call", self.OUT])
+        # After the wait: lit for the winding down, out at the run's end, and
+        # put out once more by what lit it first, which changes nothing.
+        self.assertEqual(self.events[4:], [self.LIT, self.OUT, self.OUT])
+
+    def test_a_run_that_starts_by_itself_is_lit_the_same_way(self):
+        # The watch's conversation: a headless interface with --hands-free.
+        self.begin("Talk", headless=True)
+        self.drive(self.asked(), "f3", self.ended(), "tab", "tab")
+        self.assertEqual(self.events[:4], [self.LIT, "the library is waited for",
+                                           "the first call", self.OUT])
+        self.assertEqual(self.events[-1], self.OUT)
+
+    def test_the_ear_of_its_first_wait_is_one_that_shows_its_work(self):
+        from tests.test_handsfree import FakeEar
+
+        self.begin("Talk")
+        self.drive("f2", self.asked(), "f3", self.ended())
+        self.assertEqual([ear.busy for ear in FakeEar.opened], [True])
+        self.assertFalse(self.console.shows_busy)  # the console serves the next run
+
+    def test_typed_or_as_a_single_task_nothing_is_lit(self):
+        self.begin("Talk", hands_free=False)
+        self.drive("f2", self.asked(), "f3", self.ended())
+        self.assertEqual(self.lights(), [])
+        self.app = None
+        self.begin("Task")  # the box ticked, and no conversation
+        self.drive("f2", self.ended())
+        self.assertEqual(self.lights(), [])
+
+    def test_while_the_task_is_asked_for_it_is_out(self):
+        # An instruction without a saved task: the robot waits for it, and
+        # listens. The light comes on with the task, as after any wait.
+        from tests.test_handsfree import FakeEar
+
+        def nothing_lit_yet(screen):
+            self.assertEqual(self.events, [])
+            self.assertEqual([ear.busy for ear in FakeEar.opened], [False])
+
+        self.begin("Chat")
+        self.drive("f2", self.asked(), Check(nothing_lit_yet), typed("hi robot"), "enter",
+                   Until(lambda: "the first call" in self.events, "the run to begin"),
+                   self.asked(), "f3", self.ended())
+        self.assertEqual(self.events[:4], [self.LIT, "the library is waited for",
+                                           "the first call", self.OUT])
+
+    def test_without_a_key_or_refused_its_place_nothing_is_lit(self):
+        self.begin("Talk")
+        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""}):
+            self.drive("f2", self.ended(), self.shows("No ANTHROPIC_API_KEY found"))
+        with mock.patch.object(tui_app.single, "take_listening",
+                               lambda datadir, name="", tries=None: None):
+            self.drive("f2", self.ended(), self.shows("is already listening"))
+        self.assertEqual(self.events, [])
+
+    def test_the_box_cleared_while_the_library_loads_puts_it_out_before_the_run(self):
+        def clear_the_box():
+            self.console.hands_free = False
+
+        self.while_loading = clear_the_box
+        self.begin("Talk")
+        self.drive("f2", self.asked(), self.shows("robot> Hello."), "f3", self.ended())
+        self.assertEqual(self.events[:4], [self.LIT, "the library is waited for", self.OUT,
+                                           "the first call"])
+        # A typed run from there: it is not lit again.
+        self.assertEqual(self.lights().count(self.LIT), 1)
+
+    def test_stopped_while_the_library_loads_it_is_put_out(self):
+        def stop():
+            raise KeyboardInterrupt
+
+        self.while_loading = stop
+        client = self.begin("Talk")
+        self.drive("f2", self.ended(), self.shows("--- run ended: stopped"))
+        self.assertEqual(self.events, [self.LIT, "the library is waited for", self.OUT])
+        self.assertEqual(client.requests, [])
+
+    def test_a_run_that_cannot_be_made_does_not_leave_it_on(self):
+        class Agent:
+            def __init__(self, **options):
+                raise RuntimeError("the library could not be loaded")
+
+        self.begin("Talk")
+        with mock.patch("robot.agent.Agent", Agent):
+            self.drive("f2", self.ended(), self.shows("the library could not be loaded"))
+        self.assertEqual(self.events, [self.LIT, "the library is waited for", self.OUT])
+        self.assertFalse(self.console.shows_busy)
 
 
 class Conversation(MainCase):
