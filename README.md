@@ -2158,7 +2158,7 @@ Elsewhere on the Pi:
 | `~/robot-sound` | The sound it records, and every sentence it has spoken (`speech_<date>_<time>.wav`). |
 | `/var/log/robot-wifi.log` | What the `robot-wifi` service did, and when. |
 | `/var/log/robot-autostart.log` | What the start with the Pi did. |
-| `/tmp/robot-watch/` | The watch's newest photo, the line of its last look (`last.txt`), since when nobody has been seen (`nobody_since.txt`), whether the watch still owes its sentence for a conversation it ended (`chat_ended.txt`), the photos of the newest 30 looks that saw nobody while a conversation ran (`missed/`), and with the API's looks the run's extra text and result. In memory: gone when the Pi is switched off. |
+| `/tmp/robot-watch/` | The watch's newest photo, the line of its last look (`last.txt`), since when nobody has been seen (`nobody_since.txt`), when somebody was last seen (`person_seen.txt`), that a look has set the head since the Pi started (`head_placed.txt`), whether the watch still owes its sentence for a conversation it ended (`chat_ended.txt`), the photos of the newest 30 looks that saw nobody while a conversation ran (`missed/`), and with the API's looks the run's extra text and result. In memory: gone when the Pi is switched off. |
 | `~/.bashrc` (its last line) | Puts `~/robot/scripts` on the search path (see "Setup on the Pi"). |
 
 The files in `~/robot-data` use MyAgent's formats, so instructions and

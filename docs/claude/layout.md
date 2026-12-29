@@ -57,8 +57,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   "System prompts"). Standard library only.
 - `robot/watch.py`: the watch (see "The watch"): one look, the switch, and
   the instruction and prompt it makes; since 2026-12-25 also the head
-  turned to whoever a look of YOLOE's sees (`follow`). `scripts/watch.sh`
-  calls it.
+  turned to whoever a look of YOLOE's sees (`follow`), and since
+  2026-12-29 put at its home by the first look after a start of the Pi.
+  `scripts/watch.sh` calls it.
 - `robot/yoloe.py`: the watch's YOLOE detector, with onnxruntime. Only it
   imports numpy or onnxruntime; Pillow it shares with `image_edit.py`. Its
   one line says where the person is as well, for the head.

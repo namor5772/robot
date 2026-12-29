@@ -1858,7 +1858,10 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   looks that saw nobody (the count to the end of a conversation, and to
   the head's going back to its home); `person_seen.txt`, the time
   of the last look that saw a person (the looks stay quick for twenty
-  seconds after it);
+  seconds after it; and where it is missing, no look of this start has
+  seen anybody); `head_placed.txt`, there once a look has set the head
+  since the Pi started, with that start's name in it (see "The head
+  follows", the point of 2026-12-29);
   `chat_ended.txt`, there while the watch has ended a conversation for
   nobody and not yet said its sentence; and with the API's looks the
   run's `extra.txt` and `result.json`.
