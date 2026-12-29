@@ -1877,11 +1877,18 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     there was no recorder, no player, no program of the robot and no
     tmux server, and every one of the 85 runs of the service had ended
     "Deactivated successfully". The text's "leftover arecord keeps the
-    microphone busy (Device or resource busy)" is in no record: not in
-    the journal of that start and not in the interface's log, and in
-    the chat only in the text the robot wrote. The recorder in systemd's
-    lines was the conversation's own ear. And the head had followed: a
-    look turns it only when the face
+    microphone busy (Device or resource busy)" is in no record of that
+    day: not in the journal of that start and not in the interface's
+    log, and in the chat only in the text the robot wrote. (The owner
+    was first told "in no record on the Pi", which was too much: of the
+    822 saved chats four show a busy microphone, of 2026-11-24, 12-08,
+    12-13 and 12-17, the last two with "and was opened again"; none
+    since.) Where the robot had it from came out later that evening, in
+    its memory: an entry of 2026-12-26, when it had read the same lines
+    of systemd's and taken the recorder in them for one left behind. Its
+    own check that day, `pgrep -a arecord`, listed nothing. The recorder
+    in systemd's lines was the conversation's own ear. And the head had
+    followed: a look turns it only when the face
     is more than 3 degrees off the middle (`FOLLOW_DEAD`), so most looks
     say nothing of it; five said `the head stays: the microphone is in
     use`; and from 18:42:50 to 18:43:24 four looks saw nobody (`nobody,
@@ -2001,15 +2008,26 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     it was ended. What the unit adds to a start: 0.02 to 0.05 s
     (`systemd-run` around a command that does nothing, five times). The
     scratch copy is gone.
-  - NOT seen yet: a conversation that the owner's own watch starts with
-    this code. In the four minutes after the deploy its 13 looks saw
-    nobody, and had neither line. The next arrival shows it: `journalctl
-    -u robot-watch.service` without those lines while the conversation
-    runs, and `systemctl --user list-units 'robot-chat-*'` naming its
-    unit.
-  - The robot's memory has what it told the owner that evening: that
+  - Seen with the owner's own watch that evening. Nobody came into view
+    for an hour after the deploy. At 20:45:45: `person: started the chat
+    'JustChat' (YOLOE 0.85); the head turned to pan -22, tilt +38`, with
+    no word of a missing unit. Read at 20:56, ten minutes into that
+    conversation (20 calls, listening, the green light on): the unit
+    `robot-chat-watch-204545.scope` under `user@1000.service`,
+    `app.slice`, holding the tmux server, `chat.sh`, the program and its
+    `arecord`; `systemctl status robot-watch.service` with the look of
+    that moment alone in its `CGroup` (`robot.watch tick` and
+    `robot.yoloe`); and the service's journal since the deploy, 279
+    lines of the looks by then, with neither of systemd's two, where the
+    code before had written some ten at every look of a conversation.
+  - The robot's memory had what it told the owner that evening, that
     the chat "is left running in its group" and that this was the fault
-    to fix. Left as it is: the owner was told.
+    to fix, and since 2026-12-26 that the watch's service "leaves
+    arecord running when it stops". The owner, told of it: "Correct the
+    memory". Done at 20:57:52, between two of the owner's conversations:
+    see "Memory", "A second correction by a session". The robot's text
+    for Claude Code is still where the robot put it, in the Pi's
+    checkout and in `~/Desktop`.
 
 ## The sentences as sound files
 

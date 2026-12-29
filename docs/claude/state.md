@@ -1552,7 +1552,25 @@ Read from the Pi that morning, and from the code.
   19:38 (`360d68c`), with no run in progress: the 297 tests of the watch
   and what starts an interface pass in the checkout, the trial gave the
   same with the deployed code, and a unit adds 0.02 to 0.05 s to a
-  start. Not seen yet: a conversation the owner's own watch starts with
-  it, nobody having come into view since. On the Pi the robot's text is
-  an untracked file in the checkout (`docs/claude/`), with a copy in
-  `~/Desktop`: both left, and the owner told.
+  start. On the Pi the robot's text is an untracked file in the checkout
+  (`docs/claude/`), with a copy in `~/Desktop`: both left, and the owner
+  told. Seen with the owner's own watch at 20:56, ten minutes into the
+  first conversation it started with the new code (20:45:45): the
+  conversation in `robot-chat-watch-204545.scope`, and neither of
+  systemd's lines in the service's journal.
+- 2026-12-29, about 21:00, on the desktop: the robot's memory corrected.
+  The owner, told that the `JustChat` memory still held the leftover
+  processes as a fault: "Correct the memory". It held it in four lines,
+  not one, and since 2026-12-26: that day the robot had read the same
+  lines of systemd's, remembered that the watch "leaves arecord
+  running" and that it had "stopped the stuck arecord processes", where
+  its own check had listed none. Seven places in those four lines now
+  say what is so, in the robot's own words, written with
+  `Store.set_memory` at 20:57:52, between two of the owner's
+  conversations (a loop on the PC waited for the first to end). Tried
+  before that on a copy: four questions answered rightly, and the keeper
+  kept every sentence; the real keeper did the same a minute after the
+  write. 3 cents. The whole of it is in "Memory", "A second correction
+  by a session". One thing the owner had been told that evening was put
+  right with it: a busy microphone is in four of the 822 saved chats,
+  the last of 2026-12-17, not in none.

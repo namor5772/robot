@@ -721,6 +721,113 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     the next heading" looked for `#` and so printed the whole text: into
     a file in the session's scratch folder, which was deleted, and into
     the session's own record on that PC. The owner was told.
+- A second correction by a session (2026-12-29, at the owner's word,
+  again "Correct the memory"): what the `JustChat` memory held about the
+  watch's service. What was wrong, and what is so, is in "The watch",
+  "The conversation with whoever comes into view", the point "In a unit
+  of its own". What this one added to the points above:
+  - A mistake stands in more places than the one that was noticed. The
+    owner had been told of one sentence, of that evening. A search of
+    the text for the topic's words (the service's name, "left-over",
+    "arecord", "cleanup") found it in four of the 140 lines: a paragraph
+    under "What we are in the middle of" on the microphone, one on the
+    evening itself, and two entries under "Asked to remember", of
+    2026-12-26 and 2026-12-29; a fifth line, under "Promises and plans",
+    was a plan that followed from it. The entry of the 26th said that the watch's
+    service "leaves arecord processes running after it stops" and "I
+    stopped the stuck arecord processes at Roman's request"; the saved
+    chat of that day has the command, `pgrep -a arecord; pkill -x
+    arecord; ...`, and its output, in which the first `pgrep` lists
+    nothing. So the memory had been teaching itself this for three days
+    (the point on the keeper above).
+  - A look for that: the saved chat's `.json` holds each tool call with
+    what came back, which the `.txt` does not. Only the calls whose
+    command names the topic were printed, with their results.
+  - Seven places were changed in those four lines, by a script that
+    stops unless each old sentence is in the text exactly once. Five
+    sentences were replaced: each new one says what is so and that the
+    old belief was a mistake, in the robot's own first person, and most
+    say who found it ("Claude Code checked this on the Pi on 29 December
+    2026"). One was given its outcome (the prompt was pasted into Claude
+    Code, "which found nothing left behind and gave the watch's chats a
+    unit of their own"). And one sentence was added that corrects
+    nothing, to the paragraph on the evening: why the head had seemed
+    not to follow. The wording is the session's, and the owner was shown
+    it in the reply. The plan ("Ask Roman how Claude Code got on ...")
+    was left, and so was the diary, whose entry of that evening is among
+    the newest 7.
+  - The seven, as written. In the paragraph on the microphone, for
+    'robot-watch leaves arecord running when it stops; still unfixed on
+    28 December 2026 (see "Asked to remember").': 'I used to think that
+    robot-watch leaves arecord running when it stops, and that was a
+    mistake: the arecord that the log named as "left-over" from
+    robot-watch was my own recorder in a chat the watch had started, and
+    nothing is left running once a chat has ended (Claude Code checked
+    this on the Pi on 29 December 2026; see "robot-watch cleanup").'
+    In the paragraph "robot-watch cleanup", for 'The trouble is that a
+    chat it starts ... stays in the service's group, giving "left-over
+    process" log lines.': 'The "left-over process" and "remains running"
+    log lines were no fault, though I took them for one: a chat the
+    watch starts (tmux, python robot.tui, my recorder or player) has to
+    outlast the look that starts it, and the log listed it as that
+    look's leftovers at every look. Nothing was left running after a
+    chat had ended, and no leftover arecord kept the microphone busy.'
+    There too, for "... and pressed enter; I don't yet know the
+    result.": "... that evening. The result: Claude Code checked all of
+    this on the Pi, did not make the watch stop its chat when a look
+    ends (that would end every chat with its look), and changed one
+    thing. Since then a chat the watch starts runs in a unit of its own,
+    robot-chat-watch-HHMMSS.scope in Roman's own systemd (systemctl
+    --user status 'robot-chat-*' shows it while it runs), so nothing of
+    it is in robot-watch.service and those log lines no longer come.
+    There is nothing left to fix here." And after its last sentence,
+    the one added: "Why it had seemed not to, as Claude Code read it
+    from the watch's log: the head turns only when my camera sees him
+    more than about 3 degrees off the middle of the picture, and for
+    nearly a minute my camera did not see him at all, so the head had
+    nobody to follow until a look saw him again." In the entry of the
+    26th, for "I stopped the stuck arecord processes at Roman's
+    request.": "At Roman's request I looked for stuck arecord processes
+    to stop, and none was running; I had remembered that wrongly as
+    having stopped some. Corrected on 29 December 2026: the message was
+    mistaken and needs no passing on any more. The arecord in the log
+    was my own recorder in a running chat, and Claude Code found that
+    the watch leaves nothing running once a chat has ended." In the
+    entry of the 29th, for "I found why robot-watch kept stopping: ...
+    and the chat it starts is left running in its group.": "I found that
+    robot-watch does not keep stopping: it is a timer-driven service
+    that runs a look about every 20 seconds and then ends, which is how
+    it is meant to work. I took the chat it starts, which has to outlast
+    the look, for something left behind that needed fixing, and that was
+    a mistake." And its last sentence ends ", which found nothing left
+    behind and gave the watch's chats a unit of their own (see
+    "robot-watch cleanup")."
+  - Tried first on a copy, in a data folder of the check's own (the
+    memory with the sentences replaced, the diary, the instruction's
+    named prompt, the instruction as `ZZ JustChat` with every tool
+    blocked): four typed questions, piped in ("is it still leaving
+    processes behind, and is there anything Claude Code still has to
+    fix?", the recorder and the busy microphone, `inactive (dead)`, the
+    head). All four answers were right, with the diary's entry saying
+    the old thing beside them. The keeper then: "nothing new for the
+    memory", the seven sentences word for word, a diary entry that it
+    had "answered from what I already knew". $0.0325, three cents of it
+    the keeper's call, its line appended to the owner's cost log.
+  - A conversation of the owner's was in progress when the write was
+    first tried (20:54): the script stopped. A loop on the PC then
+    asked the Pi every 20 seconds and wrote at the first answer that
+    had no run (20:57:52; `memory_20261229_205752.md` is the text as it
+    was). The script is fed over stdin each time: `/tmp` on the Pi does
+    not outlast a restart, and a spoken "bye" in that conversation
+    would have been one.
+  - What followed by itself. The watch had ended that conversation
+    (nobody for a minute), so it was to be remembered at the next
+    start; the watch started the next one at 20:58:46, and its keeper,
+    working on the corrected text, wrote at 20:59:00: every corrected
+    sentence still there, one sentence added about the head, from that
+    conversation, and the plan gone. So a correction written between a
+    conversation and its remembering is what the keeper then builds on,
+    and it took the plan for done without being told.
 - `tests/test_memory.py` (147 tests since 2026-12-27, 126 from
   2026-12-17, on every machine): the files and the two budgets, the
   noted runs, the block, a diary with second headings, the texts, the
