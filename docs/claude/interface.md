@@ -85,6 +85,18 @@ interface").
   at a time. Type instead.`; the box stays ticked, and the next wait
   after that one has ended listens. A run that takes the lock this way
   keeps it to its end, also where the box is cleared again.
+- The busy light at a run's start, since 2026-12-29 (see "Hands-free",
+  "The busy light", the last point). `_run_settings` takes the run's
+  locks as its third argument and, once the task is known, puts the wait
+  for the API library, the making of the `Agent` and the run inside
+  `command_line.lit_from_the_start(console, settings, held)`: a
+  conversation that listens has the light on from there, where it used
+  to come on first when the library had loaded and the run began. An
+  interface that starts its run by itself (`--start`, `--headless`: the
+  watch's conversation) comes to that point 0.3 s after the program
+  begins, and the library takes some 4 s on the Pi 4. No key, a refused
+  start and the wait for an instruction's task all come before it and
+  light nothing; STOP while the library loads puts it out.
 
 ## The screen and the keys
 

@@ -1687,5 +1687,11 @@ this section, after the wiring that had been suggested.
   - NOT seen: the LED itself (GPIO23 stood in, so that a conversation of
     the owner's that began meanwhile had the real light to itself), and
     a start by the watch's own look, with the owner's `JustChat` and its
-    memory. That is the same program through the same command; the
-    first real one is the owner's next arrival in view.
+    memory. That is the same program through the same command. Real
+    ones have run since, the first at 20:45:45 that evening; nobody read
+    the pin as they started, and the owner has said nothing of the light
+    since.
+  - One thing more is in front of the light since later that evening:
+    the watch starts the conversation in a unit of its own (see "The
+    watch", "In a unit of its own"), which adds 0.02 to 0.05 s to the
+    0.8 s before it.

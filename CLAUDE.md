@@ -30,9 +30,10 @@ which file has it.
 - `testing.md`: "Running and testing: the details": the three kinds of
   test of the windowed interface and how to drive it by hand, PowerShell
   on the desktop, detached jobs on the Pi, `pgrep -f` over ssh, a scratch
-  copy for unfinished work, a race on Windows. "More about checks".
-  "Behind the rules": what happened behind the rules of "Running and
-  testing".
+  copy for unfinished work, a race on Windows. "More about checks" (which
+  part of the sound a check uses, timing a start, a copy of one of the
+  Pi's units, waiting for the owner's run to end). "Behind the rules":
+  what happened behind the rules of "Running and testing".
 - `state.md`: "State on 2026-11-18" and "State on 2026-11-28": the
   instructions and the skills on the Pi, the test count, and a point for
   each day of work.
@@ -40,7 +41,8 @@ which file has it.
   `robot-wifi` service, the saved networks, power saving, the Pi's clock.
 - `terminal.md`: "The scripts by name", "When the SSH connection drops",
   "Terminal answers that reach the prompt": tmux, `chat.sh` and `ui.sh`,
-  which sessions there are on which tmux, `escape-time`.
+  which sessions there are on which tmux and where systemd keeps a tmux
+  server, `escape-time`.
 - `agent.md`: "How the agent works": "A run", "The system prompt",
   "Tools" (and "Web fetch"), "Input, output and Ctrl-C", "The request",
   "Cost, chats, records", "Meta tools and child runs" (the memory rule
@@ -51,7 +53,8 @@ which file has it.
   headless interface", "Several screens, several interfaces".
 - `memory.md`: "Memory": the files, waking and falling asleep, named
   memories, the Memories window, `manage_memories`, a diary entry's one
-  heading, a memory's two budgets.
+  heading, a memory's two budgets, and how a session corrects a memory's
+  text at the owner's word.
 - `prompts.md`: "System prompts": an instruction's own system prompt, the
   files, the System Prompts window, `manage_system_prompts`.
 - `pictures.md`: "Pictures" (`view_image`, `scripts/pi_photo.py`), "The
@@ -75,13 +78,14 @@ which file has it.
   instruction `Watch`, "Looking with YOLOE", "Every ten seconds", "Every
   twenty seconds", "The camera's turn" (on a Pi 3 a photo ends the
   microphone's recording), "The head follows", "The conversation with
-  whoever comes into view", "What the first two days cost".
+  whoever comes into view" (one at a time, and the unit of its own it
+  runs in), "What the first two days cost".
 - `layout.md`: "Layout": what each module and each script is.
 - `origin.md`: "Where it comes from": which of MyAgent's files became
   which module, what was left out on purpose.
 - `pcs.md`: "The two PCs: the details": how a PC was set up for the Pi,
   working a session from the other PC, why Git Bash does not work on the
-  desktop.
+  desktop, a push from the desktop that is refused at the first try.
 
 Keeping it that way:
 

@@ -65,7 +65,21 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   ones, which close by themselves), and `child-NAME-PID` (the window of a
   child run started with `show_window` from a run in that tmux, or from a
   run outside tmux; a run in the chat's tmux puts it on `robot`). Ctrl-B
-  then S lists what is on the tmux one is in.
+  then S lists what is on the tmux one is in. A conversation the watch
+  starts is `robot-ui-watch-HHMMSS` on `robot-ui`, a headless one with a
+  name of its own (see "The watch").
+- Where systemd keeps a tmux server, since 2026-12-29: where whoever
+  started it was, with every session opened on that socket while it
+  runs. One that the owner's login started is in that login's session.
+  One that a conversation of the watch's started is in that
+  conversation's unit, `robot-chat-watch-HHMMSS.scope` of the owner's
+  own systemd (`systemctl --user`; see "The watch", "In a unit of its
+  own"): an interface opened on `robot-ui` while it runs is a session of
+  that server and lives in that unit, which then lasts until the
+  interface is quit, and `systemctl --user stop` of the unit ends the
+  interface with it. The other way round, with an interface open first,
+  the watch's conversation is a session of the login's server, and its
+  own unit is empty and gone at once.
 - `ui.sh --headless` is the same call of `chat.sh` with
   `ROBOT_TMUX_DETACHED=1` and `--headless` added to `ROBOT_PROGRAM_ARGS`,
   after it has chosen the session's name and asked the program whether

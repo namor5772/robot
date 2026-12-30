@@ -1522,7 +1522,8 @@ Read from the Pi that morning, and from the code.
   sentence through the speaker and no microphone: the pin high from
   0.80 s to 8.74 s, the reading in which the player had ended. Not
   seen: the LED itself, for which a free pin stood in, and a start by
-  the watch's own look.
+  the watch's own look. The watch has started conversations with this
+  code since 20:45 that evening; the pin was not read as they began.
 - 2026-12-29, from about 19:00, on the desktop: the watch's conversation
   has a unit of its own. The owner pasted a prompt that the robot had
   written for them that evening, "robot-watch leaves processes behind":
@@ -1573,4 +1574,23 @@ Read from the Pi that morning, and from the code.
   write. 3 cents. The whole of it is in "Memory", "A second correction
   by a session". One thing the owner had been told that evening was put
   right with it: a busy microphone is in four of the 822 saved chats,
-  the last of 2026-12-17, not in none.
+  the last of 2026-12-17, not in none. The notes of it were deployed at
+  21:05 (`522aa55`), with a conversation of the owner's in progress,
+  which a change of the notes alone does not touch.
+- 2026-12-30, afternoon, on the desktop: the notes gone through. The
+  owner: "update all docs, commit this repo then push to GitHub then
+  pull down to Pi". What the three pieces of work of the evening before
+  had left unsaid went in: the busy light at a run's start in "The
+  windowed interface" and in "Layout", the watch's sessions and where
+  systemd keeps a tmux server in "When the SSH connection drops", five
+  points on checks in "More about checks" (which part of the sound a
+  check uses, timing a start, a copy of one of the Pi's units, what a
+  saved chat holds of a tool call, waiting for the owner's run to end),
+  the list of these files in `CLAUDE.md`, and in the README's "Setup on
+  the Pi" what lets the watch's conversation have its unit: the user's
+  lingering. No code changed: 2,657 tests on
+  the desktop (193 skipped), as before. Pushed. NOT on the Pi: at 16:40
+  it answered neither at its address (`ssh pi` timed out) nor by its
+  name (`robot.local` did not resolve, twice), so it is off or on a
+  network this PC is not on. Owed there: the pull, which the next deploy
+  brings; nothing of the program changed, so nothing else waits on it.

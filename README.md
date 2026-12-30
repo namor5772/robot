@@ -2471,6 +2471,13 @@ board.
 - The Pi's user is in the `video` group (for the webcam). Nothing else is
   installed for photos or sound: `v4l2-ctl`, `arecord` and `aplay` come with
   the system.
+- The Pi's user lingers (`loginctl show-user $USER -p Linger` says `yes`):
+  its own systemd runs from the Pi's start and does not end when the user
+  logs out. That is what lets the conversation the watch starts have a
+  unit of its own (see "Watching: a look through the camera every twenty
+  seconds"). Without it the conversation still starts, among the look's
+  own programs, and the look's line says why. On a freshly set up Pi,
+  `sudo loginctl enable-linger $USER` switches it on.
 - The scripts typed by hand (`chat.sh`, `ui.sh`, `autostart.sh`, `watch.sh`,
   `head.sh`, `deploy.sh`)
   can be started by name from any folder, as in `chat.sh -l "Name"`, since

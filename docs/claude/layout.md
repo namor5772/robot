@@ -5,7 +5,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `robot/main.py`: command line. Chooses the run's settings, shows the banner,
   asks for the task, starts the agent. Imports nothing heavy, so `--list`,
   `--skills` and `--help` are instant; the SDK is loaded on a background
-  thread (`ClientLoader`) while the person types.
+  thread (`ClientLoader`) while the person types. `lit_from_the_start`
+  (since 2026-12-29) lights the busy light for a conversation that
+  listens before the wait for that library; the interface's `Runner`
+  starts its runs through the same function.
 - `robot/agent.py`: `Agent`, one run from first message to end.
 - `robot/api.py`: `build_request` (the one place a request is shaped),
   streaming, and the retry ladder. The only module that imports `anthropic`.

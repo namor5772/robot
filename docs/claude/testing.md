@@ -176,6 +176,43 @@ Moved here from `CLAUDE.md`, "Running and testing", on 2026-12-11.
 - To check that two runs share the prompt cache, start them within five
   minutes of each other: the second one's first `call 1:` line should show a
   large `cache_read` and a small `cache_write`.
+- Which part of the sound a check of a listening conversation uses is
+  chosen by three variables, exported before its tmux server starts
+  (2026-12-29). `XAI_API_KEY` set to nothing: neither microphone nor
+  speaker, and nothing said. `ROBOT_MIC_DEVICE` naming a device that is
+  not there (`zz-none`): the reply is said through the speaker and no
+  microphone is opened (the recorder ends at once, and the screen says
+  that it is trying again). `ROBOT_SPEAKER_DEVICE=null`: the microphone
+  is really opened and what is said goes to ALSA's `null`, unheard. The
+  rules for the speakers and the microphone in `CLAUDE.md` hold for the
+  last two.
+- A check that times a start reads three things (2026-12-29; see
+  "Hands-free", "The busy light", the last point): the pin of a light,
+  with `pinctrl get` every 20 ms or so, on GPIO23, which has nothing on
+  it, named as the busy light (`ROBOT_BUSY_LIGHT_PIN=23`) and put back
+  to `ip pd` after; the time of the lock file in the check's `locks`,
+  which is written in the moment the lock is taken; and the program's
+  own start, field 22 of `/proc/PID/stat`. A robot that speaks is one
+  process named `aplay`: the silence service's player has another name.
+- A copy of one of the Pi's units for a check goes into
+  `/run/systemd/system` (gone at a restart), with a `daemon-reload` after
+  it is written and after it is removed (2026-12-29; see "The watch",
+  "In a unit of its own"). The keys reach it through
+  `EnvironmentFile=~/robot/.env`. By systemd's own rule what that file
+  sets wins over the unit's `Environment=` lines (as remembered of its
+  manual, not tried), so the check's own values for names the file has
+  too were set by what the unit ran (`os.environ` in its script).
+  `journalctl -u NAME --since TIME -o cat` is what systemd said of it.
+- What a saved chat holds of a tool call: the `.txt` the call as one
+  line, the `.json` the call and what came back (2026-12-29). So what a
+  command of the robot's own printed is in the `.json` alone.
+- Something that may only be done while no run of the owner's is in
+  progress, when one is: a loop on the PC that asks the Pi every 20
+  seconds and does it at the first answer without a run, started in the
+  background, with an end of its own (so the robot's memory was written
+  on 2026-12-29: see "Memory", "A second correction by a session"). Not
+  a job left on the Pi: what it does is then done unseen if the session
+  has ended, and `/tmp` there does not outlast a restart.
 
 ## Behind the rules
 
