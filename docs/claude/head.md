@@ -1082,16 +1082,17 @@ fixed and put on now (2026-12-26, the section above).
    "bye" leaves the servos doing (see "What is not known until it is
    tried"). The four restarts of 2026-12-25 were with the power off.
 4. What the servos draw, from the supply's display: never read.
-5. The first look after a real start of the Pi with NOBODY in view,
-   with the code of 2026-12-29 (noon): its line in the journal, `; the
-   head to its home after the start: pan +0, tilt +25` (see "The
-   watch", "The head follows", the point of that day). Seen that day
-   only with the watch's folder made as a start leaves it, and with the
-   head at its home already. At the one real start since, at 13:12, the
-   owner was in view: the look turned the head to them, as it is meant
-   to, and a minute after they had left it went back to pan 0, tilt 25.
-   The journal is in memory: the line of a start is there until the
-   next one.
+5. A head that stands ELSEWHERE than at its home when the first look of
+   a start sees nobody: whether it is then seen to go there. The look
+   itself has been seen at a real start, on 2026-12-30 (see "The
+   watch", "The head follows", the point of 2026-12-29): the owner had
+   said "bye" at 16:31, started the Pi again at about 18:01, and the
+   first look, 21 s after the kernel, said `nobody: nothing said, no
+   conversation was running (YOLOE 0.13); the head to its home after the
+   start: pan +0, tilt +25`. But the head stood at its home already, as
+   after every spoken word that powers the Pi off, so nothing can have
+   turned. It stands elsewhere after a start only where the power went
+   without such a word.
 
 Off the list on 2026-12-25 as well: what stops tilt on its way down.
 The owner looked: "just a physical limitation of the setup".

@@ -1204,13 +1204,25 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     (`nobody: nothing said, no conversation was running`), and a minute
     later, at 13:15:26: `nobody, as before (YOLOE 0.01); the head back
     to pan +0, tilt +25`. `get_throttled` after that start: `0x0`.
-  - Still not seen: a real start with NOBODY in view, which is the one
-    that takes the head home at once (seen only with the watch's folder
-    made as a start leaves it), and a head that stands elsewhere when
-    that look comes: in both trials it stood at its home, so the pulses
-    were sent and nothing turned. The move itself is `head.look_home`,
-    the one that took the head from 20 to 25 at 11:52:24 and back from
-    following at 13:15:26. "Owed on the Pi" in "The head" has it.
+  - Still not seen that day: a real start with NOBODY in view, which is
+    the one that takes the head home at once (seen only with the
+    watch's folder made as a start leaves it), and a head that stands
+    elsewhere when that look comes: in both trials it stood at its home,
+    so the pulses were sent and nothing turned. The move itself is
+    `head.look_home`, the one that took the head from 20 to 25 at
+    11:52:24 and back from following at 13:15:26.
+  - The first of the two was seen on 2026-12-30. The owner said "bye" to
+    a conversation at 16:31 (its record: "The head is at its home (pan
+    0, tilt 25 up) and stays there: the Pi is about to be powered off.",
+    "Powering the Pi off now: you said bye."), and started the Pi again
+    at about 18:01. The first look of that start, 21 s after the kernel:
+    `nobody: nothing said, no conversation was running (YOLOE 0.13); the
+    head to its home after the start: pan +0, tilt +25`. It is stamped
+    16:31:47: the clock went on from the power-off until the network set
+    it at 18:01:55. Six seconds after that the next look saw the owner
+    and started their conversation. The second is still not seen: the
+    head stood at its home, where the "bye" had sent it. "Owed on the
+    Pi" in "The head" has what is left.
   - `vcgencmd get_throttled` read `0x50000` all through that hour (bits
     16 and 18: under-voltage and throttling at some time since the start
     of 11:36), before the trial and after it. Nothing was read right
@@ -2020,6 +2032,15 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     `robot.yoloe`); and the service's journal since the deploy, 279
     lines of the looks by then, with neither of systemd's two, where the
     code before had written some ten at every look of a conversation.
+  - And after a start of the Pi, on 2026-12-30 (the owner's "bye" at
+    16:31, the Pi on again at about 18:01): the user's own systemd was
+    up before the first look, and the conversation the second look
+    started, at 18:02:01, some 40 s after the start, has its unit
+    (`robot-chat-watch-180200.scope`: the tmux server, `chat.sh`, the
+    program, its `arecord`). Read at 18:05, the conversation at its
+    eighth call: the journal of that start with 34 lines of the looks
+    and neither of systemd's, and `robot-watch.service` `inactive
+    (dead)` with no `CGroup`.
   - The robot's memory had what it told the owner that evening, that
     the chat "is left running in its group" and that this was the fault
     to fix, and since 2026-12-26 that the watch's service "leaves

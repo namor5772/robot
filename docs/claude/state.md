@@ -1589,8 +1589,16 @@ Read from the Pi that morning, and from the code.
   the list of these files in `CLAUDE.md`, and in the README's "Setup on
   the Pi" what lets the watch's conversation have its unit: the user's
   lingering. No code changed: 2,657 tests on
-  the desktop (193 skipped), as before. Pushed. NOT on the Pi: at 16:40
-  it answered neither at its address (`ssh pi` timed out) nor by its
-  name (`robot.local` did not resolve, twice), so it is off or on a
-  network this PC is not on. Owed there: the pull, which the next deploy
-  brings; nothing of the program changed, so nothing else waits on it.
+  the desktop (193 skipped), as before. Pushed (`e00e2d5`). Not on the
+  Pi at first: at 16:40 it answered neither at its address (`ssh pi`
+  timed out) nor by its name (`robot.local` did not resolve, twice).
+  Why, as its own records showed later: the owner had said "bye" to a
+  conversation at 16:31. Back at about 18:01 (the owner: "The Pi is back
+  on!") and deployed at 18:04, with a conversation the watch had started
+  at 18:02 in progress, which a change of the notes does not touch. That
+  start showed two things that were owed. Its first look, with nobody in
+  view, took the head to its home at once (`; the head to its home after
+  the start: pan +0, tilt +25`; the head stood there already, where the
+  "bye" had sent it). And the conversation the next look started has its
+  unit (`robot-chat-watch-180200.scope`), with neither of systemd's two
+  lines in the journal of that start. `get_throttled` after it: `0x0`.
