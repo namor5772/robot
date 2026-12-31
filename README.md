@@ -1946,7 +1946,7 @@ the Instruction Editor's Memory list (Alt+M) and save; it is off unless you
 do. The top row of the interface then says `memory`, or `memory: NAME`.
 
 - **Waking up.** At the start of the run the robot is told three things: its
-  memory (a text of up to about 6,000 words, in its own words), its diary of
+  memory (a text of up to about 12,000 words, in its own words), its diary of
   the last 7 conversations, and when it was last awake and what time it is
   now. It is also told where the word-for-word record of every conversation
   is (`saved_chats`), so that it can look up a detail it no longer remembers.
@@ -1961,15 +1961,16 @@ do. The top row of the interface then says `memory`, or `memory: NAME`.
     the conversation is in the diary, and the memory's text is as it was.
   - `Written whole, by ...`: a change could not be made as it was given,
     and a second call wrote the memory out whole.
-  - `Shortened, by ...`: the memory had grown past 6,000 words, and one more
-    call wrote it again at about 3,500. That takes about 40 seconds and 10
-    cents, and the text as it was is among the earlier states (see "The
-    Memories window").
+  - `Shortened, by ...`: the memory had grown past 12,000 words, and one
+    more call wrote it again at about 7,000. That takes about a minute and
+    a half and 20 cents (reckoned from the 40 seconds and 10 cents it took
+    at half these figures), and the text as it was is among the earlier
+    states (see "The Memories window").
 
   The remembering takes about 5 seconds. It costs half a cent while the
-  memory is small and about 4 cents with a memory of 6,000 words, because
-  the whole memory is sent each time; the cost is on the run's line in the
-  cost log. After a spoken "bye", "shut down" or "power off" the Pi powers
+  memory is small, about 4 cents with a memory of 6,000 words and about 6
+  with one of 12,000, because the whole memory is sent each time; the cost
+  is on the run's line in the cost log. After a spoken "bye", "shut down" or "power off" the Pi powers
   off only when this is done.
 - **Cut off.** If the power goes or the program is closed before that, nothing
   is lost: the next run with Memory on does the remembering first
@@ -2114,8 +2115,9 @@ sent again each time (read from the cache, where it can be).
 
 **Remembering.** A run with Memory on makes one more call when it ends, to
 Sonnet 5.6: half a cent with a small memory, about 4 cents with one of
-6,000 words, and about 10 cents more on the rare run after which the memory
-is shortened. It is on the run's line in the cost log.
+6,000 words and about 6 with one of 12,000, and about 20 cents more on the
+rare run after which the memory is shortened. It is on the run's line in
+the cost log.
 
 **Child runs.** Every child is a run of its own with a first call of its
 own, and a line of its own in the cost log.

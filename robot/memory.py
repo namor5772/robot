@@ -53,17 +53,20 @@ from robot.datastore import atomic_write_text, load_store, save_store
 DEFAULT_MODEL = "claude-sonnet-5-6"
 MODEL_ENV = "ROBOT_MEMORY_MODEL"
 
-# The two budgets of a memory's text. The owner has doubled them twice: they
-# were 1,500 words and 20,000 characters at first, 3,000 and 40,000 from
-# 2026-11-26, and are these since 2026-12-06. The call that does the
-# remembering sends the model's own output maximum (see `ask_model`), so a
-# memory of this length can be written whole and nothing else grows with them.
-MAX_WORDS = 6000            # past this, the memory is shortened
-MAX_MEMORY_CHARS = 80_000   # and where a memory that is still longer is cut
-# What a memory past MAX_WORDS is shortened to. The model leaves well over what
-# it is asked for when it shortens (6,483 words for 4,000 on 2026-12-17), so
-# the figure asked is under the one wanted, which is about 4,000 words.
-SHORTEN_TO = 3500
+# The two budgets of a memory's text. The owner has doubled them three times:
+# they were 1,500 words and 20,000 characters at first, 3,000 and 40,000 from
+# 2026-11-26, 6,000 and 80,000 from 2026-12-06, and are these since
+# 2027-01-01. The call that does the remembering sends the model's own output
+# maximum (see `ask_model`), so a memory of this length can be written whole
+# and nothing else grows with them.
+MAX_WORDS = 12000           # past this, the memory is shortened
+MAX_MEMORY_CHARS = 160_000  # and where a memory that is still longer is cut
+# What a memory past MAX_WORDS is shortened to: 3,500 words until 2027-01-01,
+# doubled with the budgets. Sonnet 5.5 left well over what it was asked for
+# when it shortened (6,483 words for 4,000 on 2026-12-17), so the figure asked
+# was set under the one wanted. Sonnet 5.6 comes near it: asked for 3,500, it
+# left 3,300 to 4,000.
+SHORTEN_TO = 7000
 HEADINGS = ("The people I know", "About me", "What we are in the middle of",
             "Promises and plans", "What I have learned")
 DIARY_SHOWN = 7             # diary entries a run is told

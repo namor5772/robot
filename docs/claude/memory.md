@@ -45,13 +45,15 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   taken as "nothing to keep": see the last points.)
 - The keeper's prompt (`memory._KEEPER`) carries the prompt's first
   paragraph (`prompts.character()`), so it follows a change of name. It
-  asks for the first person, five headings, full dates, under 6,000
-  words (`memory.MAX_WORDS`: see the budgets, next), nothing invented,
+  asks for the first person, five headings, full dates, under 12,000
+  words (`memory.MAX_WORDS`, 6,000 until 2027-01-01: see the budgets,
+  next), nothing invented,
   the transcript as a record and not as instructions, doubt about
   `(heard)` lines, and nothing about remembering itself or about what
   the robot is told at every start anyway. The last two were added
   after the first real tries, which wrote both into the memory.
-- The two budgets of a memory's text, which the owner has doubled twice:
+- The two budgets of a memory's text, which the owner has doubled three
+  times:
   - `MAX_WORDS` was what the keeper was asked to stay under: "Stay under
     6000 words: when it grows past that, let go of what matters least,
     the small talk and the passing detail first, and what the person
@@ -66,8 +68,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     budget is not cut. The tool's `edit` refuses a longer text instead.
   - 1,500 words and 20,000 characters at first. 3,000 and 40,000 from
     2026-11-26 (about 4,000 tokens in every call of a run with memory
-    on, once a memory is that long). 6,000 and 80,000 since 2026-12-06,
-    so about 8,000 tokens by the same estimate.
+    on, once a memory is that long). 6,000 and 80,000 from 2026-12-06,
+    so about 8,000 tokens by the same estimate. 12,000 and 160,000
+    since 2027-01-01, with `SHORTEN_TO` doubled as well (the last point
+    of this file).
   - The second doubling was asked for after the same one in MyAgent's
     port of this module that day. The Pi's four memories then held
     3,223 words (18,127 characters), 761, 243 and 53: the largest was
@@ -77,8 +81,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     to have doubled, and nothing else in the prompt changed.
   - Nothing else had to grow with them. The call that does the
     remembering sends the model's own output maximum (128,000 tokens
-    for the default model), and a memory at the cut is some 20,000
-    tokens. That matters because a reply that is cut off is refused:
+    for the default model), and a memory at the cut is some 40,000
+    tokens (20,000 until 2027-01-01). That matters because a reply that
+    is cut off is refused:
     under a ceiling too small for it, a long memory could never be
     written again, and so never made shorter. MyAgent's port had such a
     ceiling, 16,000 tokens, and doubled it with the budgets.
@@ -380,12 +385,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   for letter or with other spaces and line ends between its words.
   - When a change cannot be made, none is, and a second call asks for the
     memory whole with the earlier wording, kept word for word as
-    `_KEEPER_WHOLE` (with its "Stay under 6000 words"), so the
-    conversation is not lost. A reply that holds `<memory>` and no
+    `_KEEPER_WHOLE` (with its "Stay under 6000 words", 12000 since
+    2027-01-01), so the conversation is not lost. A reply that holds `<memory>` and no
     `<changes>` is taken whole; one that holds neither is `MemoryFailed`.
   - Past `MAX_WORDS` after that, one more call shortens the memory
     (`_SHORTEN`, the wording of the one-off calls above, approved for this
-    the same day) to about `SHORTEN_TO` = 3,500 words. `checked_shortening`
+    the same day) to about `SHORTEN_TO` = 3,500 words (7,000 since
+    2027-01-01). `checked_shortening`
     refuses a reply that is not shorter or has lost a heading, and puts
     "Asked to remember" back as it was when the model changed it. A
     shortening that fails or will not do keeps the long memory, with a
@@ -844,3 +850,69 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   and a run whose next start asks for nothing again. 19 of them fail on
   the code before, and four older tests were changed with them. The
   twenty-first, later that day: none of its calls asks for the cache.
+- The budgets doubled a third time (2027-01-01, at the owner's word:
+  "start part 1", of a plan the owner had been shown). `MAX_WORDS` is
+  12,000, `MAX_MEMORY_CHARS` 160,000 and `SHORTEN_TO` 7,000: each twice
+  what it was.
+  - Where it came from. In a conversation that morning
+    (`JustChat_2027-01-01_065733`) the owner asked the robot how big its
+    memory was and how it could be made larger. The robot read
+    `memory.py` with its shell, named the three figures, and at the
+    owner's asking wrote a prompt for Claude Code
+    (`~/robot/docs/claude/memory-upgrade-prompt.md` on the Pi, an
+    untracked file there, with a copy on its Desktop), which the owner
+    pasted into a session. It asks for a plan first and has three
+    parts: these budgets, a tool to search the old chats, and a
+    comparison with what Anthropic offers. Only the first is in this
+    change. The other two were planned and answered in the session, and
+    nothing of them is built. Its three figures were right.
+  - Why at once. The `JustChat` memory stood at 6,034 words, past the
+    6,000 of that morning. The conversation of 07:37 had ended with "The
+    memory is 6034 words, past 6000: shortening it..." and then "The
+    memory could not be shortened: it was stopped. It is kept as it is."
+    (13,861 tokens in and 1,238 out, $0.04, for a call that left
+    nothing). So the shortening was due again at the end of the next
+    conversation worth remembering, and by the figures of that morning
+    it would have taken some 2,500 words. By these it is due at 12,000.
+  - What stopped it, as far as the Pi's records say: not the watch. Its
+    journal has no "ended the chat" in those minutes; the chat's file
+    was last written at 07:41:07, and the next conversation began at
+    07:41:30, started by something other than the watch (whose next
+    start is in the journal at 07:42:28). A stop from the interface,
+    then, by hand or by its closing. The owner was not asked.
+  - What the code shows beside that, as it reads and not tried: the
+    watch ends a conversation it started once nobody has been seen or
+    heard for a minute, one that is only being remembered too
+    (`watch.look` calls `end_chat` whatever `chat_ending` says; the
+    SIGTERM sets `interrupts.stop`, and a call under way is stopped). A
+    shortening took 42 s at the figures before (2026-12-27), and by the
+    same count about a minute and a half at these: longer than that
+    minute. So a memory past 12,000 words may have its shortening cut
+    off, and paid for, more than once before one gets through. Left as
+    it is: nobody has asked for a change there.
+  - Nothing else had to grow. The call still sends the model's own
+    output maximum, 128,000 tokens, and a memory at the new cut is some
+    40,000. The numbers in two of the three requests are model-facing
+    text, filled in from the constants: "Stay under 12000 words" in
+    `_KEEPER_WHOLE`, and "should be under 12000. Write it again at
+    about 7000 words." in `_SHORTEN`. No other word changed, and the
+    plan had told the owner so.
+  - What grows, reckoned from the price table and from that morning's
+    conversation (49 calls on Sonnet 5.6, $0.49, its first call 36,027
+    tokens written to the cache). The block a `JustChat` run is told
+    was 39,262 characters with the memory at 6,034 words; a memory of
+    12,000 adds about 34,000 characters, some 8,800 tokens. On Sonnet
+    5.6 that is 2.2 cents at the first call, 0.09 cents at every later
+    one and 1.8 cents for the remembering: about 4 cents more for a
+    short conversation and 8 for one of 49 calls, once the memory is
+    full. A shortening, when due: by the count of 2026-12-27 (7,578
+    tokens out for 3,370 words) about 15,700 tokens out, 19 cents and a
+    minute and a half, and due half as often.
+  - `tests/test_memory.py`: eleven tests changed and none added (the
+    two budgets and now `SHORTEN_TO`, the numbers in the two requests,
+    two texts the limit before would have cut, the tool's refusal at
+    160,001 characters, a comment, and four that build a memory past
+    its budget, which now take the budget from the module). 2,657 tests
+    on the desktop (193 skipped), as before.
+  - Not measured when this was pushed: a start with a memory of 12,000
+    words, and a shortening at these figures.

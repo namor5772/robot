@@ -1602,3 +1602,14 @@ Read from the Pi that morning, and from the code.
   "bye" had sent it). And the conversation the next look started has its
   unit (`robot-chat-watch-180200.scope`), with neither of systemd's two
   lines in the journal of that start. `get_throttled` after it: `0x0`.
+- 2027-01-01, morning, on the desktop: the memory's budgets doubled a
+  third time, to 12,000 words, 160,000 characters and 7,000 words for a
+  shortening. The owner had pasted a prompt the robot wrote for them
+  that morning (a larger memory, a tool to search the old chats, a
+  comparison with what Anthropic offers), was shown a plan, and said
+  "start part 1". It went in at once because the `JustChat` memory
+  stood at 6,034 words with a shortening owed: the one of 07:41 had
+  been stopped from the interface, so the next conversation worth
+  remembering would have taken some 2,500 words off. The whole of it is
+  in "Memory", the point "The budgets doubled a third time". 2,657
+  tests on the desktop (193 skipped), as before.

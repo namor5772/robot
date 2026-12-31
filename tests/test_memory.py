@@ -156,15 +156,18 @@ class FilesTest(StoreCase):
         self.assertEqual(len(self.store.memory()), memory.MAX_MEMORY_CHARS)
 
     def test_the_two_budgets_are_the_ones_the_owner_asked_for(self):
-        # 3,000 words and 40,000 characters until 2026-12-06.
-        self.assertEqual((memory.MAX_WORDS, memory.MAX_MEMORY_CHARS), (6000, 80_000))
+        # 3,000 words and 40,000 characters until 2026-12-06, 6,000 and 80,000
+        # until 2027-01-01. What a shortening is asked for doubled with them.
+        self.assertEqual((memory.MAX_WORDS, memory.MAX_MEMORY_CHARS), (12000, 160_000))
+        self.assertEqual(memory.SHORTEN_TO, 7000)
 
     def test_a_memory_the_earlier_limit_would_have_cut_is_kept_whole(self):
-        text = ("word " * 12_000).strip()
-        self.assertEqual(len(text), 59_999)
+        # 119,999 characters: past the 80,000 of the limit until 2027-01-01.
+        text = ("word " * 24_000).strip()
+        self.assertEqual(len(text), 119_999)
         self.store.write(text, "", NOON, NOON)
         self.assertEqual(self.store.memory(), text)
-        self.assertEqual(self.store.words(), 12_000)
+        self.assertEqual(self.store.words(), 24_000)
 
     def test_the_model_is_the_default_the_setting_or_the_environment(self):
         with mock.patch.dict("os.environ", {}, clear=False) as env:
@@ -419,22 +422,23 @@ class TextsTest(StoreCase):
         system, _user = memory.request_texts(self.store, "you> hello", NOON, LATER,
                                              whole=True)
         self.assertIn("1. The memory, in full: it replaces the old one.", system)
-        self.assertIn("Stay under 6000 words: when it grows past that,", system)
+        self.assertIn("Stay under 12000 words: when it grows past that,", system)
         self.assertIn("return the old memory unchanged", system)
         self.assertNotIn("<changes>", system)
 
     def test_the_shortening_asks_for_less_and_keeps_what_was_asked(self):
-        text = "The people I know\n" + "word " * 7000
+        text = "The people I know\n" + "word " * 13000
         system, user = memory.shorten_texts(text)
-        self.assertIn("it is 7004 words and should be under 6000. Write it again at "
-                      "about 3500 words.", system)
+        self.assertIn("it is 13004 words and should be under 12000. Write it again at "
+                      "about 7000 words.", system)
         self.assertIn('Keep the section "Asked to remember" word for word', system)
         self.assertIn(prompts.character(), system)
         self.assertIn(f"<old_memory>\n{text}\n</old_memory>", user)
 
     def test_a_large_memory_reaches_the_run_and_the_keeper_whole(self):
-        # Nothing between the file and the two requests shortens the text.
-        text = ("word " * 12_000).strip()
+        # Nothing between the file and the two requests shortens the text:
+        # twice the word budget here, and under the cut.
+        text = ("word " * 24_000).strip()
         self.store.write(text, "", NOON, NOON)
         self.assertIn(text, self.store.prompt_block(now=LATER))
         _system, user = memory.request_texts(self.store, "you> hello", NOON, LATER)
@@ -617,7 +621,7 @@ class RememberTest(StoreCase):
         # The request carries the model's own output maximum. A reply that is
         # cut off is not used (the next test), so a ceiling too small for the
         # memory would leave a long memory unwritable for good. A memory at
-        # the cut is some 20,000 tokens, and far fewer at 2.5 characters each
+        # the cut is some 40,000 tokens, and far fewer at 2.5 characters each
         # than the ceiling allows.
         entry = self.store.begin(self.transcript(), 1, now=NOON)
         self.remember([reply(text_block(REMEMBERED))], entry, ended=LATER)
@@ -753,7 +757,7 @@ class RememberTest(StoreCase):
         self.assertEqual(self.store.diary(), [])
 
     def test_nothing_new_for_a_memory_past_its_budget_still_shortens_it(self):
-        long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * 6000)
+        long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * memory.MAX_WORDS)
         self.store.write(long, "", NOON, NOON)
         entry = self.store.begin(self.transcript(), 1, now=NOON)
         calls, _model = self.remember([
@@ -794,7 +798,7 @@ class RememberTest(StoreCase):
         self.assertEqual(self.store.unfinished(lambda pid: False), [entry])
 
     def test_a_memory_past_its_budget_is_shortened(self):
-        long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * 6000)
+        long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * memory.MAX_WORDS)
         self.store.write(long, "", NOON, NOON)
         entry = self.store.begin(self.transcript(), 1, now=NOON)
         calls, _model = self.remember([
@@ -803,16 +807,16 @@ class RememberTest(StoreCase):
         self.assertEqual([what for what, _usage in calls], ["changes", "shortened"])
         self.assertEqual(self.store.memory(), MEMORY)
         shorten = self.client.requests[1]
-        self.assertIn("Write it again at about 3500 words.", shorten["system"][0]["text"])
+        self.assertIn("Write it again at about 7000 words.", shorten["system"][0]["text"])
         self.assertIn("I like jokes.", shorten["messages"][0]["content"])
-        self.assertIn("past 6000: shortening it...", self.out.getvalue())
+        self.assertIn("past 12000: shortening it...", self.out.getvalue())
 
     def test_none_of_its_calls_asks_for_the_cache(self):
         # A cache marker makes every token of a request a quarter dearer, and
         # pays only where a later call reads the same text back. Each of
         # these calls carries another memory and another conversation: the
         # changes, the memory asked for whole, and the shortening alike.
-        long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * 6000)
+        long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * memory.MAX_WORDS)
         self.store.write(long, "", NOON, NOON)
         entry = self.store.begin(self.transcript(), 1, now=NOON)
         calls, _model = self.remember([
@@ -827,7 +831,7 @@ class RememberTest(StoreCase):
             self.assertIsInstance(sent["messages"][0]["content"], str)
 
     def test_a_shortening_that_will_not_do_keeps_the_long_memory(self):
-        long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * 6000)
+        long = MEMORY.replace("I am a small robot.", "I am a small robot. " + "word " * memory.MAX_WORDS)
         self.store.write(long, "", NOON, NOON)
         entry = self.store.begin(self.transcript(), 1, now=NOON)
         self.remember([reply(text_block(changed('<add heading="About me">I joke.</add>'))),
@@ -1111,16 +1115,16 @@ class ToolTest(StoreCase):
         self.assertIn("Roman likes tea.", self.store.memory())
 
     def test_edit_takes_a_text_up_to_the_limit_and_none_longer(self):
-        # 60,000 characters: refused until 2026-12-06, when the limit went
-        # from 40,000 to 80,000.
-        text = ("word " * 12_000).strip()
-        self.assertIn("The memory 'shared' now reads as you gave it (12000 words).",
+        # 120,000 characters: refused until 2027-01-01, when the limit went
+        # from 80,000 to 160,000 (and from 40,000 on 2026-12-06).
+        text = ("word " * 24_000).strip()
+        self.assertIn("The memory 'shared' now reads as you gave it (24000 words).",
                       self.call(action="edit", content=text))
         self.assertEqual(self.store.memory(), text)
         at_the_limit = "y" * memory.MAX_MEMORY_CHARS
         self.assertIn("now reads as you gave it",
                       self.call(action="edit", content=at_the_limit))
-        self.assertIn("'content' is 80,001 characters; a memory holds 80,000 at most",
+        self.assertIn("'content' is 160,001 characters; a memory holds 160,000 at most",
                       self.call(action="edit", content=at_the_limit + "y"))
         self.assertEqual(self.store.memory(), at_the_limit)
 
