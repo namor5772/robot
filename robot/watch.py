@@ -28,9 +28,11 @@ unit of its own beside the look's (in_own_unit): it outlasts the look. It
 ends that conversation when nobody has been seen for a minute (three with
 the API's looks, END_CHAT_AFTER), and nobody heard either: a person whom
 the conversation has heard speak within that time is there, whatever the
-camera saw. One that the person has ended themselves is only finishing (its
-goodbye, its remembering): that one is left to finish, and its interface
-closes by itself (FINISH_GRACE). One at a time: it starts none while a run of that instruction is
+camera saw. It ends it by telling it that nobody is there (end_chat,
+GONE_SIGNAL): the conversation is then remembered at once and closes by
+itself, where a program that is closed is remembered at the next start. One
+that is only finishing (its goodbye, its remembering), ended by the person
+or so by the watch, is left to finish (FINISH_GRACE). One at a time: it starts none while a run of that instruction is
 under way, its own or one that somebody else started (robot/single.py), and
 none beside any other conversation that listens (listening_now). A spoken
 "bye", "shut down" or "power off" in it powers the Pi off, as in any
@@ -1159,14 +1161,47 @@ def keep_miss(work: Path, picture: Path, now: datetime, aside: str) -> None:
         pass
 
 
-def end_chat() -> bool:
-    """End the watch's conversation the way STOP and Quit would: the signal
-    has the run wound down (its cost logged, its chat saved) and the
-    interface closes. True when there was one to end."""
+# The signal that tells a conversation that nobody is there any more
+# (robot.console.Interrupts.gone). None where there is no such signal.
+GONE_SIGNAL = getattr(signal, "SIGUSR1", None)
+
+
+def catches(number: int, signum: int, proc="/proc") -> bool:
+    """Whether that program has a handler of its own for the signal, as the
+    kernel says (SigCgt in its status: one bit a signal). A program without
+    one would be ended on the spot by SIGUSR1, with nothing wound down: an
+    interface that was started before the code that takes it was deployed."""
+    try:
+        text = (Path(proc) / str(number) / "status").read_text(encoding="ascii",
+                                                               errors="replace")
+        for line in text.splitlines():
+            if line.startswith("SigCgt:"):
+                return bool(int(line.split()[1], 16) >> (int(signum) - 1) & 1)
+    except (OSError, ValueError, IndexError):
+        pass
+    return False
+
+
+def end_chat(gently=False) -> bool:
+    """End the watch's conversation. True when there was one to end.
+
+    Plainly, the way STOP and Quit would: SIGTERM has the run wound down
+    (its cost logged, its chat saved) and the interface closes, and the
+    conversation is remembered at the next start with that memory, since a
+    program that is being closed sends nothing more.
+
+    Gently, since 2027-01-01, at the owner's word: the signal that says
+    nobody is there. The conversation ends, is remembered then and there,
+    with a shortening of its memory when one is due, and its interface
+    closes by itself when the run is over: nobody waits for any of it. Only
+    to a program that takes that signal; another gets SIGTERM, as before."""
     ended = False
     for number in chat_programs():
+        chosen = signal.SIGTERM
+        if gently and GONE_SIGNAL is not None and catches(number, GONE_SIGNAL):
+            chosen = GONE_SIGNAL
         try:
-            os.kill(number, signal.SIGTERM)
+            os.kill(number, chosen)
             ended = True
         except OSError:
             pass
@@ -1339,11 +1374,20 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
                 ago = max(0.0, (moment - heard).total_seconds())
                 if ago < end_after() - END_SLACK:
                     heard_ago = ago
+        # A note that the conversation has been told that nobody is there.
+        # It is finishing from that moment; one that still listens at a
+        # later look did not take the word, and is ended plainly.
+        asked_note = work / "chat_asked.txt"
+        if not running:
+            _mark(asked_note, False)
         if gone_for >= end_after() - END_SLACK and heard_ago is None and running:
             if not finishing:
-                if end_chat():
-                    more += f"; ended the chat: nobody for {max(1, round(gone_for / 60))} min"
+                again = asked_note.exists()
+                if end_chat(gently=not again):
+                    more += (f"; ended the chat{' plainly, as it went on' if again else ''}: "
+                             f"nobody for {max(1, round(gone_for / 60))} min")
                     _mark(ended_note, True)
+                    _mark(asked_note, True)
             elif finishing_for >= FINISH_GRACE:
                 # Left to finish, it has not: taken for stuck. Ended by the
                 # person, it owes no "I'll stop listening".
@@ -1354,6 +1398,13 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
             # Otherwise it is left to finish (FINISH_GRACE): its interface
             # closes by itself when the run is over.
         if seen == PERSON:
+            if ended_note.exists():
+                # Back after the watch ended their conversation, and before
+                # it could say so. The sentence is no longer owed; and this
+                # is an arrival, though nothing was written down of their
+                # going: until 2027-01-01 they were "as before", with no
+                # conversation, until they left and came again.
+                write_state(datadir, NOBODY, now)
             _mark(ended_note, False)
     if heard_ago is not None:
         # Heard but not seen: nothing changes, nothing is said, and the state

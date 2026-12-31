@@ -120,7 +120,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   be remembered at the next start." Quit waits 15 seconds for a run at
   most, and a call might not fit. After STOP or Ctrl-C alone the
   remembering is done; a second STOP during it leaves it for the next
-  start.
+  start. The watch ended its conversations this way until 2027-01-01,
+  so each was remembered at the start of the next, before its greeting.
+  Since then the watch tells its conversation that nobody is there,
+  which is no closing: it is remembered then and there (see "The
+  watch", "What the watch ends is remembered then and there").
 - `memory.worth_remembering`: a transcript with fewer than two `you>`
   lines that say something other than an end word (the first is the
   run's own task) is settled without a call. A boot that hears only

@@ -1251,7 +1251,13 @@ decision until the owner says so.
     light out. After a spoken "bye" the ear has stopped before the
     goodbye: the Pi powers off dark. Only a process that dies while it
     listens (`kill -9`, a crash) leaves the light on, until the next ear
-    opens or the Pi restarts.
+    opens or the Pi restarts. (Since 2027-01-01 the watch ends its
+    conversation with SIGUSR1, its word that nobody is there: a
+    KeyboardInterrupt inside the wait as well, so the listening light
+    goes out the same way. The run then remembers the conversation
+    before it closes, and the busy light is on for those seconds, as
+    after any conversation that ends: see "The watch", "What the watch
+    ends is remembered then and there".)
   - `robot/tui/app.py`: `EAR_NOTICES` gets a line for `opening`, so the
     bottom line stops saying "Listening" too early. The wording is the
     owner's to approve; suggested was " Opening the microphone... ".

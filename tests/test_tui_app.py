@@ -878,6 +878,29 @@ class Conversation(MainCase):
                       self.ended(), self.shows("Conversation ended.",
                                                "--- run ended: completed"))
 
+    def nobody_there(self):
+        """The watch's signal (SIGUSR1), as its handler leaves the flags."""
+        def told(screen):
+            self.interrupts.gone.set()
+            self.interrupts.interrupt.set()
+        return Check(told)
+
+    def test_told_that_nobody_is_there_while_it_waits_the_conversation_ends(self):
+        # The wait is over and nobody is asked again; the run is wound down
+        # as after any conversation, and is no "stopped" one.
+        client = self.run_with("Talk", [reply(text_block("Hello."))], "f2", self.asked(),
+                               self.nobody_there(), self.ended(),
+                               self.shows("Conversation ended.", "--- run ended: completed"))
+        self.assertEqual(len(client.requests), 1)
+        self.assertFalse(self.interrupts.stop.is_set())
+
+    def test_the_run_after_one_that_was_told_so_waits_for_its_person_again(self):
+        client = self.run_with(
+            "Talk", [reply(text_block("Hello.")), reply(text_block("Hello again."))],
+            "f2", self.asked(), self.nobody_there(), self.ended(),
+            "f2", self.asked(), self.shows("Hello again."), "ctrl+c", self.ended())
+        self.assertEqual(len(client.requests), 2)
+
     def test_stop_at_the_first_message_means_nothing_is_run(self):
         client = self.run_with("Chat", [], "f2", self.asked(), "f3", self.ended(),
                                self.shows("(nothing was run)", "--- run ended: stopped"))

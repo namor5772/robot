@@ -21,6 +21,11 @@ from robot import (
 from robot.console import INTERRUPTED, LABEL, convo_end_word
 from robot.tools import Tool, available_tools
 
+# What a run's record says of its ending when the watch has ended its
+# conversation because nobody was there (console.Interrupts.gone, since
+# 2027-01-01). Such a conversation gets no goodbye: there is nobody to hear it.
+GONE = "nobody was there any more"
+
 # When the person ends a conversation by saying an end word (not by typing
 # one), the robot says goodbye out loud. It chooses the words itself: the
 # model is asked once more, with one of the two requests below. These two
@@ -236,8 +241,9 @@ class Agent:
         self._speech_before = (hearing.spent(), speaking.spent())
         self.chat_stem = ""
         # Why the run is ending, once the person has ended its conversation
-        # (an end word, or the empty reply): kept in its in-progress record,
-        # where the watch reads it (watch.chat_ending).
+        # (an end word, or the empty reply) or the watch has, for nobody
+        # being there (GONE): kept in its in-progress record, where the
+        # watch reads it (watch.chat_ending).
         self.ending = ""
         # When the person's last spoken message was heard: kept in the record
         # too, where the watch takes it as a sign that they are still there
@@ -516,6 +522,9 @@ class Agent:
         console = self.console
         console.input_wait_secs = 0.0
         self._started = time.monotonic()
+        # A run's conversation is not over before it has begun: the interface
+        # runs one run after another on the same Interrupts.
+        console.interrupts.over = False
         # The interface runs one run after another in one program: this run's
         # speech is what is sent from here on.
         self._speech_before = (hearing.spent(), speaking.spent())
@@ -804,6 +813,12 @@ class Agent:
                 continue
             pressed_ctrl_c = False
             if reply is None:
+                if console.interrupts.gone.is_set():
+                    # The watch's word that nobody is there any more. The
+                    # record says at once that this conversation listens no
+                    # longer and is only finishing: the watch leaves it to
+                    # its remembering then (watch.chat_ending).
+                    self._ended_by_person(GONE)
                 break  # nobody is there to answer
             if reply == "":
                 self._ended_by_person("the person's empty reply")
@@ -1130,8 +1145,14 @@ class Agent:
         """The person has ended the conversation: say so in the record at once,
         before the goodbye and the remembering. The watch then knows that the
         conversation no longer listens, and does not tell somebody who has
-        just ended it, and left, that it will stop listening."""
+        just ended it, and left, that it will stop listening. The same when
+        the watch itself has ended it because nobody was there (GONE): from
+        that moment it is one that is only finishing, which the watch leaves
+        to finish."""
         self.ending = why
+        # Nothing is left for the watch's word to end: it must not cut the
+        # goodbye or the remembering short (console.Interrupts.over).
+        self.console.interrupts.over = True
         if not self.dry_run:
             self._write_progress()
 
@@ -1285,6 +1306,17 @@ class Agent:
         if self.status == "completed" and self._truncated_note:
             self.status = "error"
             self.error = self._truncated_note
+        if console.interrupts.gone.is_set() and not self.ending:
+            # Told that nobody is there while it was not waiting for a reply
+            # of the conversation's (a single task, a tool's question): the
+            # record says that it is finishing here too.
+            try:
+                self._ended_by_person(GONE)
+            except Exception:
+                pass
+        # From here the run only winds down, however it came to its end: the
+        # watch's word, should it come now, abandons none of it.
+        console.interrupts.over = True
         # The note of a power-off comes before the remembering, which reads the
         # chat's file. Remembering comes before the cost: what it costs belongs
         # on the run's line.

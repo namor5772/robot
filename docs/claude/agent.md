@@ -379,6 +379,18 @@ server browser").
   stream, backoff waits, `input()`, sequential tools), so bookkeeping is never
   cut in half. SIGTERM and SIGHUP set the stop flag. Three Ctrl-Cs in three
   seconds exit at once.
+- A third thing can be asked of a run since 2027-01-01: SIGUSR1 sets `gone`,
+  the watch's word that nobody is there. What is running is abandoned as on
+  Ctrl-C, `Console.ask` gives None from then on, so a conversation ends where
+  it waits for its next message, and the run is wound down as after any
+  conversation, its remembering included. It is no stop: a stop means the
+  program is being closed, sends nothing more and leaves the remembering to
+  the next start. The flag stays for the rest of the run (the interface
+  clears it before its next one), and once the conversation is over
+  (`Interrupts.over`) the signal abandons nothing. Without a handler SIGUSR1
+  would end the program on the spot: `install` gives it one wherever the
+  signal exists, and the watch asks the kernel before it sends it (see "The
+  watch", "What the watch ends is remembered then and there").
 - Only the main thread reads the terminal. A tool on a pool thread that needs
   the person (a waited child's question) uses `Agent.ask_from_pool`.
 - `history.repair_tool_pairs` runs before every request, so a tool call is

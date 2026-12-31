@@ -64,7 +64,7 @@ def state_file_name(session="") -> str:
     return f"tui_state_{session}.json" if session else STATE_FILE
 
 # The signals a run is stopped or ended with (see robot.console.Interrupts).
-_RUN_SIGNALS = {getattr(signal, name) for name in ("SIGINT", "SIGTERM", "SIGHUP")
+_RUN_SIGNALS = {getattr(signal, name) for name in ("SIGINT", "SIGTERM", "SIGHUP", "SIGUSR1")
                 if hasattr(signal, name)}
 
 # The display switches, as the chat's command line has them, and their values
@@ -250,8 +250,8 @@ class UiConsole(Console):
 
     def _read_reply(self, question, preface, prompt):
         interrupts = self.interrupts
-        if interrupts.stop.is_set():
-            return None
+        if interrupts.stop.is_set() or interrupts.gone.is_set():
+            return None  # the program is being closed, or nobody is there any more
         replies = self.bridge.replies
         while True:  # an answer left over from an earlier question is not for this one
             try:
@@ -332,6 +332,9 @@ class Runner:
     def _run(self, name, options):
         console = self.console
         console.interrupts.clear()
+        # What the watch said of the run before ("nobody is there") is not
+        # said of this one.
+        console.interrupts.gone.clear()
         status, cost = "error", None
         try:
             status, cost = self._run_instruction(name, options)

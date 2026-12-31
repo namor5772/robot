@@ -78,8 +78,8 @@ which file has it.
   instruction `Watch`, "Looking with YOLOE", "Every ten seconds", "Every
   twenty seconds", "The camera's turn" (on a Pi 3 a photo ends the
   microphone's recording), "The head follows", "The conversation with
-  whoever comes into view" (one at a time, and the unit of its own it
-  runs in), "What the first two days cost".
+  whoever comes into view" (one at a time, the unit of its own it runs
+  in, and how the watch ends it), "What the first two days cost".
 - `layout.md`: "Layout": what each module and each script is.
 - `origin.md`: "Where it comes from": which of MyAgent's files became
   which module, what was left out on purpose.
@@ -529,6 +529,13 @@ topic's file.
   Each holds a lock from start to end (`robot/single.py`), a second one
   does not begin, and the watch asks first. Do not take that out
   unasked (see "The watch").
+- The watch ends its conversation by telling it that nobody is there
+  (SIGUSR1, `watch.end_chat(gently=True)`): it is remembered then and
+  there and closes by itself, and one that is only finishing is left to
+  finish for five minutes. The owner's word of 2027-01-01. A program
+  that is closed (SIGTERM, Quit, a hang-up, `watch.sh off`) still
+  remembers at its next start. Do not have a look close its
+  conversation again unasked.
 - Not built, and not to be built unasked: a key that dictates a reply
   (MyAgent's Mike button), and a mouse at the Pi's own screen.
 - No model that looks for a head, a face or glasses is to be made or

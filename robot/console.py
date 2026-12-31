@@ -83,20 +83,38 @@ class Interrupts:
     only sets a flag, and raises KeyboardInterrupt solely while the loop is
     inside a region it has declared safe to abandon (waiting on the network,
     a sleep, a prompt, a tool).
+
+    Three things can be asked of a run this way. Ctrl-C abandons what is
+    running now. A stop (SIGTERM, a hang-up) ends the whole run because the
+    program is being closed: it sends nothing more, and its conversation is
+    remembered at the next start. Gone (SIGUSR1, the watch's signal since
+    2027-01-01) says that nobody is there any more: the conversation ends,
+    and the run is wound down as after any conversation, its remembering
+    included.
     """
 
     def __init__(self):
         self.interrupt = threading.Event()  # Ctrl-C: abandon what is running now
         self.stop = threading.Event()  # end the whole run (SIGTERM, hang-up)
+        self.gone = threading.Event()  # nobody is there: end the conversation, then finish
+        # Set by the run once its conversation has ended and it is winding
+        # down (the goodbye, the remembering): "gone" has nothing left to end
+        # then, and must not abandon those calls.
+        self.over = False
         self._depth = 0
         self._presses = []
 
     def install(self):
-        """Take over SIGINT, SIGTERM and SIGHUP. Main thread only."""
+        """Take over SIGINT, SIGTERM, SIGHUP and SIGUSR1. Main thread only."""
         signal.signal(signal.SIGINT, self._on_interrupt)
         signal.signal(signal.SIGTERM, self._on_stop)
         if hasattr(signal, "SIGHUP"):
             signal.signal(signal.SIGHUP, self._on_stop)
+        if hasattr(signal, "SIGUSR1"):
+            # Without a handler this signal would end the program on the spot.
+            # The watch asks the kernel whether a program has one before it
+            # sends it (watch.end_chat).
+            signal.signal(signal.SIGUSR1, self._on_gone)
 
     def _on_interrupt(self, signum, frame):
         now = time.monotonic()
@@ -111,6 +129,21 @@ class Interrupts:
 
     def _on_stop(self, signum, frame):
         self.stop.set()
+        self.interrupt.set()
+        if self._depth > 0:
+            raise KeyboardInterrupt
+
+    def _on_gone(self, signum, frame):
+        """Nobody is there any more. What is running now is abandoned, as on
+        Ctrl-C, and no reply is waited for again (Console.ask gives None
+        from here on), so the conversation ends there. The flag stays for
+        the rest of the run; clear() forgets the Ctrl-C part of it, and the
+        calls that wind the run down are made as ever. A conversation that
+        is over already (the person ended it in the same moment, or the word
+        comes twice) is not disturbed in its winding down."""
+        self.gone.set()
+        if self.over:
+            return
         self.interrupt.set()
         if self._depth > 0:
             raise KeyboardInterrupt
@@ -334,8 +367,9 @@ class Console:
         """Get one reply from the person.
 
         Returns the line they typed ("" for an empty line), None when nobody
-        can answer (end of input, a headless run with no relay, a stop), or
-        INTERRUPTED when Ctrl-C was pressed at the prompt.
+        can answer (end of input, a headless run with no relay, a stop, or
+        the watch's word that nobody is there), or INTERRUPTED when Ctrl-C
+        was pressed at the prompt.
 
         `question` is what the model asked through user_prompt; it is shown
         before the prompt. `preface` is what the model said just before
@@ -352,7 +386,7 @@ class Console:
             self.input_wait_secs += time.monotonic() - started
 
     def _read_reply(self, question, preface, prompt):
-        if self.interrupts.stop.is_set():
+        if self.interrupts.stop.is_set() or self.interrupts.gone.is_set():
             return None
         if self.headless:
             if not self.relay_dir:
@@ -382,7 +416,8 @@ class Console:
                 except KeyboardInterrupt:
                     self.interrupts.clear()
                     self._after_terminal_line(prompt, None)
-                    return None if self.interrupts.stop.is_set() else INTERRUPTED
+                    ended = self.interrupts.stop.is_set() or self.interrupts.gone.is_set()
+                    return None if ended else INTERRUPTED
                 finally:
                     if ear is not None:
                         ear.stop()

@@ -371,7 +371,11 @@ first.
   it: `ending`, written the moment an end word or the empty reply comes,
   before the goodbye call, and kept by every later write
   (`Agent._ended_by_person`). A reply of None (STOP, the watch's own
-  signal, nobody there) does not count. `watch.chat_ending` is true when
+  signal, nobody there) does not count. (Since 2027-01-01 the watch's
+  own word does: told that nobody is there, a conversation writes
+  `ending` too, and is from then on one that is only finishing. See
+  "The conversation with whoever comes into view", "What the watch
+  ends is remembered then and there".) `watch.chat_ending` is true when
   every conversation of the watch's that runs says so; a record that
   cannot be read, or does not, is one that still listens. A look that
   sees nobody then writes the state and says nothing: `nobody: nothing
@@ -1806,7 +1810,10 @@ YOLOE's, some arithmetic, and `robot/head.py`.
   `--session watch-HHMMSS` (or the bare `watch` of before), read
   from `/proc`, not the launcher script whose command line has the same
   words). The run is wound down, its cost logged and its chat saved, and
-  the interface closes. `watch.sh off` ends it the same way.
+  the interface closes. `watch.sh off` ends it the same way. (SIGTERM
+  from a look until 2027-01-01. Since then a look tells it that nobody
+  is there, SIGUSR1, and it is remembered before it closes: the last
+  two points of this section. `watch.sh off` still sends SIGTERM.)
 - Since 2026-12-09 a spoken "bye" in this conversation powers the Pi
   off, as in every other one that listens. The owner's word, once told
   that with autostart off the watch is the only thing that starts with
@@ -1960,7 +1967,8 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     robot-chat-watch-HHMMSS.scope` ends all of that at once: SIGTERM to
     each, and the kill after 20 seconds for what is still there. The
     watch itself ends a conversation as it always did (`end_chat`,
-    SIGTERM to the program). A unit that will not stop holds a shutdown
+    SIGTERM to the program; SIGUSR1 since 2027-01-01, the last point of
+    this section). A unit that will not stop holds a shutdown
     of the Pi up for those 20 seconds at the most.
   - What it does not do. A tmux server that is already running on the
     socket takes the new session, wherever it lives: with the owner's
@@ -2099,6 +2107,92 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     and not from when the camera lost them, back while it finishes; and
     three changed with them). All of it is in `look`, which the tests
     drive with stand-ins on every machine.
+- What the watch ends is remembered then and there (2027-01-01, the
+  second step of the same plan: the session's addition, marked as one
+  in the plan, which the owner let stand).
+  - What was so. `end_chat` closed the program: SIGTERM, "the way STOP
+    and Quit would". A program that is being closed sends nothing more,
+    so the conversation ended with "This conversation will be remembered
+    at the next start", and the next conversation did that first, before
+    its greeting: some five seconds, and about a minute when a
+    shortening of the memory was due (seen on 2026-12-27; a minute and a
+    half at the budgets of 2027-01-01). The call's cost went on the next
+    run's line.
+  - Since then a look tells its conversation that nobody is there:
+    SIGUSR1 (`watch.GONE_SIGNAL`, `end_chat(gently=True)`).
+    `console.Interrupts` turns it into `gone`: what is running is
+    abandoned as on Ctrl-C (a reply, a sentence being spoken, a tool),
+    and `Console.ask` gives None from then on, so the conversation ends
+    where it waits for its next message. `Agent._next_convo_message`
+    writes `ending` into the run's record at once, "nobody was there any
+    more" (`agent.GONE`), and the run is wound down as after any
+    conversation: "Conversation ended.", "Remembering this
+    conversation...", "Remembered, by ...", a shortening when one is
+    due, its cost on its own line, its chat saved. The headless
+    interface then closes by itself. No goodbye: nobody is there to
+    hear one. It is no stop: `interrupts.stop` stays clear.
+  - Only a program that takes the word is sent it. Without a handler
+    SIGUSR1 ends a program on the spot, with nothing wound down, and an
+    interface that was started before this was deployed has none. So
+    `watch.catches` asks the kernel first (`SigCgt` in
+    `/proc/PID/status`, one bit a signal), and any other program gets
+    SIGTERM, as before.
+  - From that look on it is a conversation that is finishing, which the
+    looks leave alone (the point above), for the same five minutes. A
+    note beside the photo, `chat_asked.txt`, says that it was told: one
+    that still listens at a later look did not take the word and is
+    closed with SIGTERM (`; ended the chat plainly, as it went on:
+    nobody for 1 min`). The note goes when no conversation runs.
+  - The word abandons nothing once a conversation is over
+    (`Interrupts.over`, set by `Agent._ended_by_person` and at the
+    start of `_end_run`, cleared when a run begins): a person who says
+    "stop" in the moment the look sends it has their conversation
+    remembered all the same.
+  - What stays: a stop is still a stop. Quit, a hang-up, SIGTERM and
+    `watch.sh off` close the program, and it is remembered at the next
+    start. Told that nobody is there and then closed, the stop holds.
+    The sentence "I see nobody so I'll stop listening" is said when it
+    was before; the conversation may still be being remembered then.
+    The busy light is on for that remembering, as after any
+    conversation that ends (see "Hands-free", "The busy light").
+  - One more arrival that was used up. A person seen again after the
+    watch had ended their conversation and before it could say so (the
+    note `chat_ended.txt` still there) was `person, as before`, with no
+    conversation, until they left and came again: nothing had been
+    written down of their going. Now that look writes it down, and
+    their return is an arrival: `person: started the chat 'JustChat'`,
+    or `person, no chat yet: the last one is still finishing` and the
+    start at the first look after it has gone.
+  - Tests, on every machine: `test_watch` 210 (the word and what
+    follows it in `look`, one that does not take it, the five minutes,
+    back while it is remembered, what the kernel says of a program,
+    which signal `end_chat` sends), `test_console` (the flag, a wait
+    that ends with no reply, a conversation that is over, a handler for
+    every signal), `test_memory` (told so while it waits and in the
+    middle of a reply: remembered, with the record saying so during the
+    call; a remembering under way is not cut; a stop after it still
+    leaves it for the next start) and `test_tui_app` (the reply box,
+    and the run after such a one). 2,677 tests on the desktop (193
+    skipped), 17 more than after the first step.
+  - Tried on the Pi before the push, in a scratch copy: 2,713 tests (4
+    skipped). Then with real signals, by the script of the point above
+    (a headless interface of its own under a pseudo-terminal, typed
+    replies, Haiku, a data folder of its own, no sound), each case a
+    conversation of two messages:
+
+    | What it was sent | What its chat then said | Gone after |
+    |---|---|---|
+    | SIGUSR1 while it waited | "Conversation ended.", "Remembering this conversation...", "Remembered, by claude-sonnet-5-6" | 2.9 s |
+    | SIGUSR1 two seconds into a long reply | "(stopped)", then the same three | 4.3 s |
+    | SIGUSR1 as its remembering began, after a typed "stop" | "Remembered, by ...": not cut | 2.8 s |
+    | SIGTERM while it waited | "This conversation will be remembered at the next start.", as ever | 1.0 s |
+    | `watch.end_chat(gently=True)`, the real one, with `CHAT_SESSION` another word | the watch found it, "takes the word: True"; ended and remembered | 2.6 s |
+    | The same call at an interface on the code as deployed | "takes the word: False": SIGTERM, "remembered at the next start" | 1.0 s |
+
+    In each of the first three and the fifth the record said "nobody
+    was there any more" (or the person's "stop") while the call was
+    made, nothing was left noted for a later start, and the memory held
+    what had been said. Three cents, in the check's own cost log.
 
 ## The sentences as sound files
 
@@ -2257,7 +2351,9 @@ before the owner the same morning; nothing was changed.
 - Of the $3.39, $2.99 were the conversations' own calls and $0.39 the
   remembering (Sonnet). A conversation the watch ends is remembered at
   the next start with memory on (no call is made while the program is
-  being closed), so that cost is on the NEXT run's line. `JustChat` has
+  being closed), so that cost is on the NEXT run's line (so it was
+  until 2027-01-01: since then the watch does not close it, and it is
+  remembered at once, on its own line). `JustChat` has
   a memory of its own (`memory_name` JustChat), and the keeper writes it
   out whole each time: it grew from about 300 words to about 600 in the
   day before, with remembering at a cent to three and a half; at the

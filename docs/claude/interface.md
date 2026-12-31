@@ -42,7 +42,9 @@ interface").
   agent may be blocked in a network read or a 60 s shell command, and only a
   signal wakes it there. From then on it is the chat's Ctrl-C path, unchanged.
   The screen's thread blocks SIGINT, SIGTERM and SIGHUP for itself, so that a
-  signal from outside also lands on the main thread.
+  signal from outside also lands on the main thread. SIGUSR1 too, since
+  2027-01-01: the watch's word that nobody is there (see "How the agent
+  works", "Input, output and Ctrl-C").
 - STOP while the robot waits for a message ends the run (`_read_reply`
   returns None, "nobody is there"). The chat's "press Ctrl-C again" does not
   exist here, and neither does its "three presses leave at once", which would

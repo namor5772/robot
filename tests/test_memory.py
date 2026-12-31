@@ -5,6 +5,7 @@ No network: the model is the scripted fake client.
 
 import datetime
 import io
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -12,14 +13,15 @@ from pathlib import Path
 from unittest import mock
 
 from robot import costs, memory, models, prompts
-from robot.agent import Agent
+from robot.agent import GONE, Agent
 from robot.datastore import DataDir, load_store
 from robot.instructions import (
     RunSettings, describe, load_instructions, save_instructions, settings_from_entry)
 from robot.meta import manage_instructions
 from robot.tools import available_tools
 from tests.fakes import (
-    FakeClient, NoWaitInterrupts, piped_console, reply, text_block, tool_use, usage)
+    FakeClient, InterruptDuring, NoWaitInterrupts, piped_console, reply, text_block, tool_use,
+    usage)
 
 NOON = datetime.datetime(2026, 11, 25, 12, 0)
 LATER = datetime.datetime(2026, 11, 26, 9, 12)
@@ -1392,6 +1394,108 @@ class AgentTest(StoreCase):
         agent = self.make([closing], interrupts=interrupts, lines="I like tea\n")
         agent.run()
         self.assertEqual(len(self.client.requests), 1)
+        self.assertIn("will be remembered at the next start", self.out.getvalue())
+        self.assertEqual(len(load_store(self.store.state_file)["pending"]), 1)
+
+    def test_told_that_nobody_is_there_it_is_remembered_then_and_there(self):
+        # The watch's word (SIGUSR1) is no stop. The conversation ends where
+        # it waits for the next message, and the run is wound down as after
+        # any conversation: until 2027-01-01 the watch closed the program,
+        # and the remembering was left for the next start, before its
+        # greeting.
+        interrupts = NoWaitInterrupts()
+        said = []
+
+        def nobody_there(_request):
+            interrupts.gone.set()
+            return reply(text_block("Noted."))
+
+        def remembering(_request):
+            # What the watch reads while the call is under way.
+            record = load_store(costs.progress_path(self.datadir.runs_dir, os.getpid()))
+            said.append(record.get("ending"))
+            return reply(text_block(REMEMBERED))
+
+        agent = self.make([reply(text_block("Hello.")), nobody_there, remembering],
+                          interrupts=interrupts, lines="I like tea\nnever read\n")
+        self.assertEqual(agent.run(), "completed")
+        self.assertEqual(len(self.client.requests), 3)
+        shown = self.out.getvalue()
+        self.assertIn("Conversation ended.", shown)
+        self.assertIn("Remembered, by", shown)
+        self.assertNotIn("will be remembered at the next start", shown)
+        self.assertNotIn("never read", shown)
+        self.assertEqual(said, [GONE])
+        self.assertEqual(load_store(self.store.state_file)["pending"], [])
+        self.assertIn("Roman likes tea.", self.store.memory())
+
+    def test_told_so_in_the_middle_of_a_reply_it_is_remembered_too(self):
+        interrupts = NoWaitInterrupts()
+        said = []
+
+        def cut_short(_request):
+            interrupts.gone.set()
+            return InterruptDuring(reply(text_block("One, two, three")), interrupts)
+
+        def remembering(_request):
+            record = load_store(costs.progress_path(self.datadir.runs_dir, os.getpid()))
+            said.append(record.get("ending"))
+            return reply(text_block(REMEMBERED))
+
+        agent = self.make([reply(text_block("Hello.")), cut_short, remembering],
+                          interrupts=interrupts, lines="Count to a hundred\n")
+        agent.run()
+        self.assertEqual(len(self.client.requests), 3)
+        self.assertIn("Remembered, by", self.out.getvalue())
+        self.assertEqual(said, [GONE])
+        self.assertEqual(load_store(self.store.state_file)["pending"], [])
+
+    def test_that_word_does_not_cut_a_remembering_that_is_under_way(self):
+        # The person ended it in the moment the watch sent its word: the
+        # conversation is over already, and its remembering goes on.
+        interrupts = NoWaitInterrupts()
+
+        def remembering(_request):
+            self.assertTrue(interrupts.over)
+            with interrupts.raisable():      # as the call is, while it waits
+                interrupts._on_gone(None, None)
+            return reply(text_block(REMEMBERED))
+
+        agent = self.make([reply(text_block("Hello.")), reply(text_block("Noted.")), remembering],
+                          interrupts=interrupts, lines="I like tea\n\n")
+        self.assertEqual(agent.run(), "completed")
+        shown = self.out.getvalue()
+        self.assertIn("Remembered, by", shown)
+        self.assertNotIn("was not put into memory", shown)
+        self.assertEqual(load_store(self.store.state_file)["pending"], [])
+        # The interface runs its next run on the same Interrupts: that run's
+        # conversation is not over before it has begun.
+        self.assertTrue(interrupts.over)
+        interrupts.gone.clear()  # as the interface does between two runs
+        began = []
+
+        def first(_request):
+            began.append(interrupts.over)
+            return reply(text_block("Hello."))
+
+        self.make([first], interrupts=interrupts).run()
+        self.assertEqual(began, [False])
+        self.assertTrue(interrupts.over)  # wound down in its turn
+
+    def test_a_stop_after_that_word_still_leaves_it_for_the_next_start(self):
+        # The program is closed while it finishes (Quit, the watch's five
+        # minutes): the stronger of the two holds.
+        interrupts = NoWaitInterrupts()
+
+        def both(_request):
+            interrupts.gone.set()
+            interrupts.stop.set()
+            return reply(text_block("Noted."))
+
+        agent = self.make([reply(text_block("Hello.")), both], interrupts=interrupts,
+                          lines="I like tea\n")
+        agent.run()
+        self.assertEqual(len(self.client.requests), 2)
         self.assertIn("will be remembered at the next start", self.out.getvalue())
         self.assertEqual(len(load_store(self.store.state_file)["pending"]), 1)
 

@@ -1634,4 +1634,18 @@ Read from the Pi that morning, and from the code.
   somebody who comes back meanwhile gets theirs once it has gone. The
   whole of it is in "The watch", the point "One that is being
   remembered is left to finish". 2,660 tests on the desktop (193
-  skipped).
+  skipped). Deployed at 09:23 (`5f52246`), with no run in progress.
+- 2027-01-01, towards 10, on the desktop: what the watch ends is
+  remembered then and there, the second step of the same plan. A look
+  no longer closes its conversation (SIGTERM, "remembered at the next
+  start", before the next one's greeting): it tells it that nobody is
+  there (SIGUSR1), and the conversation ends, is remembered, with a
+  shortening when one is due, and closes by itself. Only a program that
+  has a handler for that signal is sent it, which the kernel is asked;
+  one that still listens a look later is closed as before; and a person
+  who is back before the watch could say that it stopped listening is
+  an arrival now. Tried in a scratch copy on the Pi before the push:
+  2,713 tests (4 skipped), and six cases with real signals at a
+  headless interface of the check's own, for three cents. The whole of
+  it is in "The watch", the point "What the watch ends is remembered
+  then and there". 2,677 tests on the desktop (193 skipped).

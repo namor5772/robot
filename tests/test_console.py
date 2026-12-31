@@ -137,6 +137,25 @@ class Input(unittest.TestCase):
         console.interrupts.stop.set()
         self.assertIsNone(console.ask())
 
+    def test_nobody_is_asked_once_the_watch_has_said_that_nobody_is_there(self):
+        console, _ = piped_console("hello\n")
+        console.interrupts.gone.set()
+        self.assertIsNone(console.ask())
+
+    def test_at_a_terminal_the_watchs_word_ends_the_wait_with_no_reply(self):
+        # Ctrl-C at the prompt asks once more whether the person means it.
+        # This is no Ctrl-C: nobody is there to be asked.
+        console, _ = piped_console("")
+        console.tty = True
+
+        def nobody_there(prompt):
+            console.interrupts._on_gone(None, None)
+            raise KeyboardInterrupt
+
+        with mock.patch("builtins.input", side_effect=nobody_there):
+            self.assertIsNone(console.ask())
+        self.assertFalse(console.interrupts.interrupt.is_set())
+
     def test_time_spent_waiting_is_recorded(self):
         console, _ = piped_console("x\n")
         console.ask()
@@ -322,6 +341,52 @@ class InterruptRegions(unittest.TestCase):
         interrupts.clear()
         self.assertTrue(interrupts.stop.is_set())
         self.assertTrue(interrupts.pending())
+
+    def test_gone_abandons_what_is_running_and_is_no_stop(self):
+        # The watch's word that nobody is there (SIGUSR1). Outside a region
+        # it only sets its flags; once the Ctrl-C part of it is dealt with,
+        # the calls that wind the run down can be made, which a stop forbids.
+        interrupts = Interrupts()
+        interrupts._on_gone(None, None)
+        self.assertTrue(interrupts.gone.is_set())
+        self.assertTrue(interrupts.interrupt.is_set())
+        self.assertFalse(interrupts.stop.is_set())
+        interrupts.clear()
+        self.assertFalse(interrupts.pending())
+        self.assertTrue(interrupts.gone.is_set())  # for the rest of the run
+        with interrupts.raisable():
+            pass
+        with self.assertRaises(KeyboardInterrupt):
+            with interrupts.raisable():
+                interrupts._on_gone(None, None)
+        self.assertEqual(interrupts._depth, 0)
+
+    def test_gone_does_not_disturb_a_conversation_that_is_over_already(self):
+        # The person said stop in the moment the watch sent its word, or the
+        # word comes twice: the goodbye and the remembering are not abandoned.
+        interrupts = Interrupts()
+        interrupts.over = True
+        with interrupts.raisable():
+            interrupts._on_gone(None, None)
+        self.assertTrue(interrupts.gone.is_set())
+        self.assertFalse(interrupts.interrupt.is_set())
+        self.assertFalse(interrupts.pending())
+
+    def test_every_signal_a_run_is_ended_with_has_its_handler(self):
+        import signal
+
+        interrupts = Interrupts()
+        with mock.patch.object(signal, "signal") as taken:
+            interrupts.install()
+        handled = {call.args[0]: call.args[1] for call in taken.call_args_list}
+        wanted = {"SIGINT": interrupts._on_interrupt, "SIGTERM": interrupts._on_stop,
+                  "SIGHUP": interrupts._on_stop, "SIGUSR1": interrupts._on_gone}
+        # Windows has neither a hang-up nor SIGUSR1. Without its handler
+        # SIGUSR1 would end the program on the spot, with nothing wound down.
+        there = {getattr(signal, name): handler for name, handler in wanted.items()
+                 if hasattr(signal, name)}
+        self.assertEqual(handled, there)
+        self.assertGreaterEqual(len(there), 2)
 
     def test_wait_returns_at_once_when_already_interrupted(self):
         interrupts = Interrupts()

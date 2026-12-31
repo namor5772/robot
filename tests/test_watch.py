@@ -43,13 +43,22 @@ class WatchCase(unittest.TestCase):
         self.chat_is_ending = False  # the person has ended it: it only finishes
         self.heard = None  # when the running chat last heard the person speak
         self.chats = []
+        # What the conversation does when it is told gently that nobody is
+        # there: "" is gone at once (as one that is closed), "takes" ends,
+        # stays and is remembered, "deaf" goes on listening.
+        self.gently = ""
 
         def start(name):
             self.chats.append(("start", name))
             self.chat_is_running = True
+            self.chat_is_ending = False
             return f"started the chat '{name}'"
 
-        def end():
+        def end(gently=False):
+            if gently and self.gently and self.chat_is_running:
+                self.chats.append(("end", "gently"))
+                self.chat_is_ending = self.gently == "takes"
+                return True
             was, self.chat_is_running = self.chat_is_running, False
             if was:
                 self.chats.append(("end",))
@@ -469,9 +478,14 @@ class TheConversation(WatchCase):
         for minute in (1, 2, 3, 4):
             self.look("NOBODY", in_use=listening, minute=minute)
         self.assertTrue((self.work / "chat_ended.txt").exists())
-        worked, line = self.look("PERSON", minute=5)  # still noted as person
-        self.assertEqual(line, "person, as before")
+        # Still noted as person: but their conversation is over, so this is
+        # an arrival. Until 2027-01-01 it was "person, as before", and they
+        # had no conversation until they left and came again.
+        worked, line = self.look("PERSON", minute=5)
+        self.assertEqual(line, "person: started the chat 'JustChat'")
         self.assertFalse((self.work / "chat_ended.txt").exists())
+        self.assertEqual(self.chats, [("start", "JustChat"), ("end",), ("start", "JustChat")])
+        self.chat_is_running = False  # they end this one themselves
         worked, line = self.look("NOBODY", minute=6)
         self.assertEqual(line, "nobody: nothing said, no conversation was running")
         self.assertEqual(self.said, [])
@@ -525,6 +539,79 @@ class TheConversation(WatchCase):
             self.assertEqual(self.look("NOBODY", minute=5, second=40), (True, "nobody, as before"))
         self.assertEqual(self.said, [])
         self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
+
+    def test_a_conversation_it_ends_is_told_that_nobody_is_there_and_left_to_finish(self):
+        # Since 2027-01-01 the watch does not close its conversation: it
+        # tells it that nobody is there, and the conversation ends, is
+        # remembered then and there, and goes by itself.
+        self.gently = "takes"
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
+            self.look("PERSON")
+            listening = lambda: "the microphone"
+            for second in (20, 40):
+                self.look("NOBODY", in_use=listening, second=second)
+            self.look("NOBODY", in_use=listening, minute=1)
+            worked, line = self.look("NOBODY", in_use=listening, minute=1, second=20)
+            self.assertEqual(line, "nobody, not said yet: the microphone in use; "
+                                   "ended the chat: nobody for 1 min")
+            self.assertEqual(self.chats, [("start", "JustChat"), ("end", "gently")])
+            # It has let go of the microphone and is being remembered: the
+            # sentence is said, and it is sent nothing more.
+            worked, line = self.look("NOBODY", minute=1, second=40)
+            self.assertEqual(line, "nobody: said 'I see nobody so I'll stop listening'")
+            for minute in (2, 3, 4):
+                self.assertEqual(self.look("NOBODY", minute=minute), (True, "nobody, as before"))
+            self.assertEqual(self.chats, [("start", "JustChat"), ("end", "gently")])
+            self.assertTrue((self.work / "chat_asked.txt").exists())
+            self.chat_is_running = False  # remembered, and gone by itself
+            self.assertEqual(self.look("NOBODY", minute=4, second=20), (True, "nobody, as before"))
+        self.assertFalse((self.work / "chat_asked.txt").exists())
+        self.assertEqual(self.said, ["I see nobody so I'll stop listening"])
+
+    def test_one_that_goes_on_listening_after_that_word_is_ended_plainly(self):
+        self.gently = "deaf"
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
+            self.look("PERSON")
+            listening = lambda: "the microphone"
+            self.look("NOBODY", in_use=listening, second=20)
+            self.look("NOBODY", in_use=listening, minute=1, second=20)
+            self.assertEqual(self.chats, [("start", "JustChat"), ("end", "gently")])
+            worked, line = self.look("NOBODY", in_use=listening, minute=1, second=40)
+            self.assertEqual(line, "nobody, not said yet: the microphone in use; "
+                                   "ended the chat plainly, as it went on: nobody for 1 min")
+        self.assertEqual(self.chats, [("start", "JustChat"), ("end", "gently"), ("end",)])
+
+    def test_one_it_told_so_that_has_not_finished_in_five_minutes_is_ended(self):
+        self.gently = "takes"
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
+            self.look("PERSON")
+            self.look("NOBODY", second=20, in_use=lambda: "the microphone")
+            self.look("NOBODY", minute=1, second=20, in_use=lambda: "the microphone")  # told
+            self.look("NOBODY", minute=1, second=40)  # found finishing: the count starts
+            self.assertEqual(self.look("NOBODY", minute=6, second=20), (True, "nobody, as before"))
+            worked, line = self.look("NOBODY", minute=6, second=40)
+            self.assertEqual(line,
+                             "nobody, as before; ended the chat: still finishing after 5 min")
+        self.assertEqual(self.chats, [("start", "JustChat"), ("end", "gently"), ("end",)])
+        self.assertEqual(self.said, ["I see nobody so I'll stop listening"])
+
+    def test_back_while_the_one_it_ended_is_remembered_they_get_theirs_after_it(self):
+        self.gently = "takes"
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
+            self.look("PERSON")
+            self.look("NOBODY", second=20, in_use=lambda: "the microphone")
+            self.look("NOBODY", minute=1, second=20, in_use=lambda: "the microphone")  # told
+            # Their going was never written down (the microphone was still
+            # in use at that look): an arrival all the same.
+            for second in (27, 34):
+                worked, line = self.look("PERSON", minute=1, second=second)
+                self.assertEqual(line, "person, no chat yet: the last one is still finishing")
+            self.assertEqual(self.said, [])  # and nothing is said of their going
+            self.chat_is_running = False
+            worked, line = self.look("PERSON", minute=1, second=41)
+            self.assertEqual(line, "person: started the chat 'JustChat'")
+        self.assertEqual(self.chats, [("start", "JustChat"), ("end", "gently"),
+                                      ("start", "JustChat")])
 
     def test_the_time_it_has_to_finish_counts_from_when_it_was_found_finishing(self):
         # They said stop a good while after the camera lost them (heard, not
@@ -1175,6 +1262,58 @@ class StartingAndEndingIt(unittest.TestCase):
                 mock.patch.object(watch.os, "kill") as kill:
             self.assertFalse(watch.end_chat())
         kill.assert_not_called()
+
+    def status(self, number, caught):
+        """A stand-in for /proc with one program's status, as the kernel
+        writes it: the signals it has a handler for, one bit each."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        program = Path(folder.name) / str(number)
+        program.mkdir()
+        (program / "status").write_text(
+            f"Name:\tpython\nSigBlk:\t0000000000000000\nSigIgn:\t0000000001001000\n"
+            f"SigCgt:\t{caught:016x}\nCapInh:\t0000000000000000\n", encoding="ascii")
+        return folder.name
+
+    def test_whether_a_program_takes_a_signal_is_asked_of_the_kernel(self):
+        # 2 and 15 are Ctrl-C and SIGTERM everywhere; 10 is SIGUSR1 on Linux.
+        old = self.status(200, 1 << 1 | 1 << 14)            # the code before 2027-01-01
+        new = self.status(200, 1 << 1 | 1 << 14 | 1 << 9)
+        self.assertTrue(watch.catches(200, 15, old))
+        self.assertFalse(watch.catches(200, 10, old))
+        self.assertTrue(watch.catches(200, 10, new))
+        self.assertFalse(watch.catches(201, 10, new))        # no such program
+        (Path(new) / "200" / "status").write_text("SigCgt:\tnot a number\n", encoding="ascii")
+        self.assertFalse(watch.catches(200, 10, new))
+
+    def test_gently_it_is_told_that_nobody_is_there_where_it_takes_that_word(self):
+        import signal
+
+        with mock.patch.object(watch, "GONE_SIGNAL", 10), \
+                mock.patch.object(watch, "chat_programs", return_value=[200]):
+            with mock.patch.object(watch, "catches", return_value=True) as asked, \
+                    mock.patch.object(watch.os, "kill") as kill:
+                self.assertTrue(watch.end_chat(gently=True))
+            kill.assert_called_once_with(200, 10)
+            asked.assert_called_once_with(200, 10)
+            # An interface started before the code that takes it was deployed
+            # would be ended on the spot by it: that one is closed as before.
+            with mock.patch.object(watch, "catches", return_value=False), \
+                    mock.patch.object(watch.os, "kill") as kill:
+                self.assertTrue(watch.end_chat(gently=True))
+            kill.assert_called_once_with(200, signal.SIGTERM)
+            # Plainly is plainly, whatever it takes: watch.sh off, and the
+            # look that finds one still listening after that word.
+            with mock.patch.object(watch, "catches", return_value=True), \
+                    mock.patch.object(watch.os, "kill") as kill:
+                self.assertTrue(watch.end_chat())
+            kill.assert_called_once_with(200, signal.SIGTERM)
+        # Where there is no such signal (Windows), SIGTERM.
+        with mock.patch.object(watch, "GONE_SIGNAL", None), \
+                mock.patch.object(watch, "chat_programs", return_value=[200]), \
+                mock.patch.object(watch.os, "kill") as kill:
+            self.assertTrue(watch.end_chat(gently=True))
+        kill.assert_called_once_with(200, signal.SIGTERM)
 
 
 class AUnitOfItsOwn(unittest.TestCase):

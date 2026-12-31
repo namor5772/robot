@@ -331,7 +331,10 @@ YOLOE" below), and it acts when what it sees has changed. When somebody has come
 into view it starts a spoken conversation with them, which begins with a
 greeting of its own. When it ends that conversation because nobody is there
 any more, it says "I see nobody so I'll stop listening" through the
-speakers. While nothing changes it does and says nothing.
+speakers. The conversation is then remembered at once, with nobody waiting
+for it (the red light stays on for those seconds), and closes by itself: the
+next one begins with its greeting. While nothing changes it does and says
+nothing.
 
 ```bash
 bash ~/robot/scripts/watch.sh on       # from now on, and after every restart
@@ -1977,6 +1980,8 @@ do. The top row of the interface then says `memory`, or `memory: NAME`.
 - **Cut off.** If the power goes or the program is closed before that, nothing
   is lost: the next run with Memory on does the remembering first
   (`Remembering an earlier conversation first...`), from the record on disk.
+  A conversation the watch ends because nobody is there is not cut off: the
+  watch tells it so, and it is remembered before it closes.
 - A conversation in which you said nothing, or only goodbye, is not sent
   anywhere and costs nothing.
 - A memory is not part of an instruction: the instruction only says which
