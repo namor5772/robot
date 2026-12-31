@@ -1612,4 +1612,14 @@ Read from the Pi that morning, and from the code.
   been stopped from the interface, so the next conversation worth
   remembering would have taken some 2,500 words off. The whole of it is
   in "Memory", the point "The budgets doubled a third time". 2,657
-  tests on the desktop (193 skipped), as before.
+  tests on the desktop (193 skipped), as before. Pushed (`a6a2d35`) and
+  deployed at 08:33, with no run in progress, no interface running and
+  the memory still whole: 2,693 tests on the Pi (4 skipped). A paid
+  check after it, in data folders of its own with made-up memories
+  ($0.43, in no cost log of the owner's): a start with a full memory is
+  no slower (about 5 s to the first word either way), and a shortening
+  at the new figures came whole after 72 s for 18 cents. One figure of
+  the notes was wrong and is put right: a memory of 6,000 words is
+  about 13,000 tokens, not 8,000, so a full one of 12,000 costs about 6
+  cents more for a short conversation on Sonnet 5.6 and 12 for a long
+  one, where the plan had said 4 and 8.

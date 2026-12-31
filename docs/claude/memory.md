@@ -71,7 +71,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     on, once a memory is that long). 6,000 and 80,000 from 2026-12-06,
     so about 8,000 tokens by the same estimate. 12,000 and 160,000
     since 2027-01-01, with `SHORTEN_TO` doubled as well (the last point
-    of this file).
+    of this file). Both estimates were low: measured that day, a memory
+    of 6,000 words is about 13,000 tokens.
   - The second doubling was asked for after the same one in MyAgent's
     port of this module that day. The Pi's four memories then held
     3,223 words (18,127 characters), 761, 243 and 53: the largest was
@@ -897,22 +898,61 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     `_KEEPER_WHOLE`, and "should be under 12000. Write it again at
     about 7000 words." in `_SHORTEN`. No other word changed, and the
     plan had told the owner so.
-  - What grows, reckoned from the price table and from that morning's
-    conversation (49 calls on Sonnet 5.6, $0.49, its first call 36,027
-    tokens written to the cache). The block a `JustChat` run is told
-    was 39,262 characters with the memory at 6,034 words; a memory of
-    12,000 adds about 34,000 characters, some 8,800 tokens. On Sonnet
-    5.6 that is 2.2 cents at the first call, 0.09 cents at every later
-    one and 1.8 cents for the remembering: about 4 cents more for a
-    short conversation and 8 for one of 49 calls, once the memory is
-    full. A shortening, when due: by the count of 2026-12-27 (7,578
-    tokens out for 3,370 words) about 15,700 tokens out, 19 cents and a
-    minute and a half, and due half as often.
+  - What grows. The earlier points reckoned a memory of 6,000 words at
+    about 8,000 tokens. It is about 13,000: the shortening request of
+    that morning was 13,861 tokens in, for the `JustChat` memory of
+    6,034 words and a few hundred tokens of wording, and the made-up
+    memories of the check below came to 13,608 and 26,618 tokens for
+    34,835 and 69,458 characters (2.6 characters a token). So a memory
+    of 12,000 words adds some 13,000 tokens to what one of 6,000
+    takes. On Sonnet 5.6 that is 3.3 cents at a conversation's first
+    call, 0.13 cents at every later one and 2.6 cents for the
+    remembering: about 6 cents more for a short conversation and 12
+    for one like that morning's (49 calls, $0.49), once the memory is
+    full. The plan had told the owner 4 and 8, from the estimate; the
+    owner was told the measured figures after the check.
   - `tests/test_memory.py`: eleven tests changed and none added (the
     two budgets and now `SHORTEN_TO`, the numbers in the two requests,
     two texts the limit before would have cut, the tool's refusal at
     160,001 characters, a comment, and four that build a memory past
     its budget, which now take the budget from the module). 2,657 tests
     on the desktop (193 skipped), as before.
-  - Not measured when this was pushed: a start with a memory of 12,000
-    words, and a shortening at these figures.
+  - Measured on the Pi after the deploy (08:33, the checkout at
+    `a6a2d35`, with no run in progress and no interface running, so
+    none was left on the figures before; the `JustChat` memory still at
+    6,034 words). All 2,693 tests pass there (4 skipped, 92 s). Then a
+    paid check from a script fed over stdin, in three data folders of
+    its own under `/tmp` with made-up memories (random sentences about
+    made-up people, under the memory's own headings), removed at its
+    end: 13 calls, $0.43, in no cost log of the owner's.
+    - A start is not slower. The real program (`python -m robot.main`,
+      one task, every tool blocked, no input), from the start of the
+      process to the first word of the reply, with a memory as long in
+      characters as the owner's is at 6,000 words and as it would be
+      at 12,000: on Sonnet 5.6 5.65 and 5.10 s against 5.37 and 5.17;
+      on Haiku 5.5 5.45, 4.86 and 4.84 s against 5.11, 5.00 and 5.86.
+      One size's runs differ among themselves by more than the two
+      sizes do. Each run wrote its memory to the cache afresh (its
+      first line was changed before every run) and read the shared
+      prompt of 1,221 tokens back. Most of the five seconds is the
+      program's own start.
+    - A shortening at these figures, with the program's own parts
+      (`shorten_texts`, `ask_model`, `checked_shortening`) on a made-up
+      memory of 12,300 words. The request said "it is 12300 words and
+      should be under 12000. Write it again at about 7000 words.", and
+      the reply came whole after 71.7 s (`end_turn`, 23,304 tokens in
+      and 13,102 out, $0.178). `checked_shortening` took it: all six
+      headings, "Asked to remember" word for word. It held 3,772
+      words, not 7,000. The made-up text repeats itself and is mostly
+      what the request says to let go of first (past weather, single
+      photos, times looked up), so this shows that a reply of that
+      length arrives and is taken, and little about how near a real
+      memory comes to the figure asked. With the owner's memory Sonnet
+      5.6 came near it at 3,500 (2026-12-27). By that day's count
+      (7,578 tokens out for 3,370 words, 42 s) a real shortening to
+      7,000 words is about 15,700 tokens out: a minute and a half and
+      about 21 cents, due when the memory has grown by some 5,000
+      words, where it was 2,600.
+    - Not seen yet: a conversation of the owner's remembered under
+      these figures. Its chat's last lines will show "Remembered, by
+      ..." with no "shortening" until the memory passes 12,000 words.

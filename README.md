@@ -1968,7 +1968,7 @@ do. The top row of the interface then says `memory`, or `memory: NAME`.
     states (see "The Memories window").
 
   The remembering takes about 5 seconds. It costs half a cent while the
-  memory is small, about 4 cents with a memory of 6,000 words and about 6
+  memory is small, about 4 cents with a memory of 6,000 words and about 7
   with one of 12,000, because the whole memory is sent each time; the cost
   is on the run's line in the cost log. After a spoken "bye", "shut down" or "power off" the Pi powers
   off only when this is done.
@@ -2115,7 +2115,7 @@ sent again each time (read from the cache, where it can be).
 
 **Remembering.** A run with Memory on makes one more call when it ends, to
 Sonnet 5.6: half a cent with a small memory, about 4 cents with one of
-6,000 words and about 6 with one of 12,000, and about 20 cents more on the
+6,000 words and about 7 with one of 12,000, and about 20 cents more on the
 rare run after which the memory is shortened. It is on the run's line in
 the cost log.
 
