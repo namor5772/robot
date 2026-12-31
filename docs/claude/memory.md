@@ -890,7 +890,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     same count about a minute and a half at these: longer than that
     minute. So a memory past 12,000 words may have its shortening cut
     off, and paid for, more than once before one gets through. Left as
-    it is: nobody has asked for a change there.
+    it was in this change. Changed later the same day, at the owner's
+    word, and shown on the Pi first: see "The watch", "The conversation
+    with whoever comes into view", the point "One that is being
+    remembered is left to finish".
   - Nothing else had to grow. The call still sends the model's own
     output maximum, 128,000 tokens, and a memory at the new cut is some
     40,000. The numbers in two of the three requests are model-facing

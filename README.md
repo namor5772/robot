@@ -587,6 +587,8 @@ ROBOT_WATCH_DETECTOR=api      # or no such line: the instruction Watch
 - With YOLOE there is a look every twenty seconds, and a conversation the watch
   started ends once nobody has been seen or heard for a minute. The API's looks stay
   at one a minute, each a paid call, and its conversations end after three.
+  A conversation you have ended yourself is not cut short while it says
+  goodbye and is remembered: the watch leaves it up to five minutes to finish.
 - Each look's line ends with YOLOE's best score for a person, from 0 to 1: `journalctl -u robot-watch` shows lines such as
   `person: started the chat 'JustChat' (YOLOE 0.87)`. From 0.20 it counts
   as somebody there; a line `ROBOT_WATCH_YOLOE_CONFIDENCE=0.3` in `.env`

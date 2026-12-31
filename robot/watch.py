@@ -28,7 +28,9 @@ unit of its own beside the look's (in_own_unit): it outlasts the look. It
 ends that conversation when nobody has been seen for a minute (three with
 the API's looks, END_CHAT_AFTER), and nobody heard either: a person whom
 the conversation has heard speak within that time is there, whatever the
-camera saw. One at a time: it starts none while a run of that instruction is
+camera saw. One that the person has ended themselves is only finishing (its
+goodbye, its remembering): that one is left to finish, and its interface
+closes by itself (FINISH_GRACE). One at a time: it starts none while a run of that instruction is
 under way, its own or one that somebody else started (robot/single.py), and
 none beside any other conversation that listens (listening_now). A spoken
 "bye", "shut down" or "power off" in it powers the Pi off, as in any
@@ -156,6 +158,14 @@ TICK = 20
 # so one that falls just short of the mark still counts (END_SLACK).
 END_CHAT_AFTER = {API: 180, YOLOE: 60}
 END_SLACK = 3
+# How long a conversation that is only finishing is left to it once nobody is
+# there: its goodbye, its remembering, and a shortening of its memory, which
+# alone takes a minute and a half at the budgets of 2027-01-01. Until that
+# day one that was still finishing when the minute was up was ended like any
+# other, and a call under way was stopped, and paid for, for nothing. One that
+# has not finished after this long is taken for stuck, and ended: it holds the
+# place of the one conversation that listens. The owner's word, 2027-01-01.
+FINISH_GRACE = 300
 # The photos of the looks that saw nobody while a conversation of the
 # watch's was running, in a folder beside the photo (memory on the Pi: gone
 # when it is switched off), the newest KEEP_MISSES of them. The owner's word,
@@ -1184,6 +1194,29 @@ def _nobody_for(work: Path, seen: str, now: datetime) -> float:
     return max(0.0, (now - since).total_seconds())
 
 
+def _finishing_for(work: Path, finishing: bool, now: datetime) -> float:
+    """For how many seconds the looks have found the watch's conversation
+    only finishing (its goodbye, its remembering), 0 at the first look that
+    finds it so and when it is not. Kept in a small file beside the photo,
+    as _nobody_for keeps its own."""
+    note = work / "finishing_since.txt"
+    if not finishing:
+        try:
+            note.unlink()
+        except OSError:
+            pass
+        return 0.0
+    try:
+        since = datetime.strptime(note.read_text(encoding="ascii").strip(), "%Y-%m-%d %H:%M:%S")
+    except (OSError, ValueError):
+        since = now
+        try:
+            note.write_text(now.strftime("%Y-%m-%d %H:%M:%S"), encoding="ascii")
+        except OSError:
+            pass
+    return max(0.0, (now - since).total_seconds())
+
+
 def _mark(note: Path, there: bool) -> None:
     """Make or remove one of the look's small notes."""
     try:
@@ -1294,20 +1327,32 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
     heard_ago = None
     if chat:
         gone_for = _nobody_for(work, seen, moment)
-        if seen == NOBODY and chat_running():
+        running = chat_running()
+        # One the person has ended already is only finishing: it says its
+        # goodbye or is being remembered, and listens no more.
+        finishing = running and chat_ending()
+        finishing_for = _finishing_for(work, finishing, moment)
+        if seen == NOBODY and running:
             keep_miss(work, picture, moment, score)
-            heard = None if chat_ending() else chat_heard()
+            heard = None if finishing else chat_heard()
             if heard is not None:
                 ago = max(0.0, (moment - heard).total_seconds())
                 if ago < end_after() - END_SLACK:
                     heard_ago = ago
-        if gone_for >= end_after() - END_SLACK and heard_ago is None and chat_running():
-            # One the person had ended already is only finishing: ended, it
-            # owes no "I'll stop listening".
-            finishing = chat_ending()
-            if end_chat():
-                more += f"; ended the chat: nobody for {max(1, round(gone_for / 60))} min"
-                _mark(ended_note, not finishing)
+        if gone_for >= end_after() - END_SLACK and heard_ago is None and running:
+            if not finishing:
+                if end_chat():
+                    more += f"; ended the chat: nobody for {max(1, round(gone_for / 60))} min"
+                    _mark(ended_note, True)
+            elif finishing_for >= FINISH_GRACE:
+                # Left to finish, it has not: taken for stuck. Ended by the
+                # person, it owes no "I'll stop listening".
+                if end_chat():
+                    more += ("; ended the chat: still finishing after "
+                             f"{max(1, round(finishing_for / 60))} min")
+                    _mark(ended_note, False)
+            # Otherwise it is left to finish (FINISH_GRACE): its interface
+            # closes by itself when the run is over.
         if seen == PERSON:
             _mark(ended_note, False)
     if heard_ago is not None:
@@ -1360,6 +1405,13 @@ def look(datadir, *, photo=take_photo, ask=None, say=_say, in_use=sound_in_use,
         # (the owner's word, 2026-12-21).
         return True, f"{seen}, not said yet: the chat still runs{more}"
     if silent:
+        if chat_running() and chat_ending():
+            # The watch's own conversation is still finishing (it is being
+            # remembered): none beside it. Not written down, so that the
+            # first look after it has gone starts theirs. Until 2027-01-01
+            # the arrival was used up here, and whoever came back in those
+            # seconds had to leave and come again.
+            return True, f"{seen}, no chat yet: the last one is still finishing{more}"
         write_state(datadir, seen, now)
         # One at a time: the name of a second one would be free, so the look
         # itself has to hold back. That goes for a run of the same instruction

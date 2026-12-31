@@ -490,19 +490,58 @@ class TheConversation(WatchCase):
         self.assertEqual(self.look("NOBODY", second=40), (True, "nobody, as before"))
         self.assertEqual(self.said, [])
 
-    def test_one_that_finishes_too_slowly_is_ended_and_owes_no_sentence(self):
+    def test_one_that_is_finishing_when_the_minute_is_up_is_left_to_finish(self):
+        # Its remembering, and a shortening of its memory, can take longer
+        # than the minute. Until 2027-01-01 the look ended it here, and the
+        # call under way was stopped (the owner's word that day).
         with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
             self.look("PERSON")
             self.chat_is_ending = True
             for second in (20, 40):
                 self.look("NOBODY", second=second)
             self.look("NOBODY", minute=1)
-            worked, line = self.look("NOBODY", minute=1, second=20)
-            self.assertEqual(line, "nobody, as before; ended the chat: nobody for 1 min")
+            for minute, second in ((1, 20), (1, 40), (3, 0), (5, 0)):
+                self.assertEqual(self.look("NOBODY", minute=minute, second=second),
+                                 (True, "nobody, as before"))
+            self.assertEqual(self.chats, [("start", "JustChat")])
+            self.chat_is_running = False  # it has finished, and gone by itself
+            self.assertEqual(self.look("NOBODY", minute=5, second=20), (True, "nobody, as before"))
+        self.assertEqual(self.said, [])
+        self.assertEqual(self.chats, [("start", "JustChat")])
+        self.assertFalse((self.work / "finishing_since.txt").exists())
+
+    def test_one_that_finishes_too_slowly_is_ended_and_owes_no_sentence(self):
+        # Five minutes after the first look that found it finishing
+        # (FINISH_GRACE): it is taken for stuck.
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
+            self.look("PERSON")
+            self.chat_is_ending = True
+            self.look("NOBODY", second=20)  # found finishing: the count starts here
+            self.assertEqual(self.look("NOBODY", minute=5), (True, "nobody, as before"))  # 4:40
+            worked, line = self.look("NOBODY", minute=5, second=20)
+            self.assertEqual(
+                line, "nobody, as before; ended the chat: still finishing after 5 min")
             self.assertFalse((self.work / "chat_ended.txt").exists())
-            self.assertEqual(self.look("NOBODY", minute=1, second=40), (True, "nobody, as before"))
+            self.assertEqual(self.look("NOBODY", minute=5, second=40), (True, "nobody, as before"))
         self.assertEqual(self.said, [])
         self.assertEqual(self.chats, [("start", "JustChat"), ("end",)])
+
+    def test_the_time_it_has_to_finish_counts_from_when_it_was_found_finishing(self):
+        # They said stop a good while after the camera lost them (heard, not
+        # seen): the minute of nobody is long up, and it still gets its time.
+        with mock.patch.dict(os.environ, {watch.DETECTOR_ENV: "yoloe"}):
+            self.look("PERSON")
+            for minute in (1, 2, 3, 4, 5, 6):
+                self.heard = datetime(2026, 12, 8, 12, minute, 0)
+                self.look("NOBODY", minute=minute, second=10, in_use=lambda: "the microphone")
+            self.assertEqual(self.chats, [("start", "JustChat")])
+            self.chat_is_ending = True  # "stop", at 12:06:20
+            worked, line = self.look("NOBODY", minute=7, second=30)
+            self.assertNotIn("ended the chat", line)
+            self.look("NOBODY", minute=10)
+            self.assertEqual(self.chats, [("start", "JustChat")])
+            worked, line = self.look("NOBODY", minute=12, second=30)
+            self.assertTrue(line.endswith("ended the chat: still finishing after 5 min"), line)
 
     def test_seen_gone_while_the_chat_still_runs_it_is_not_said_until_the_chat_is_ended(self):
         # The sound is free because the robot is busy with a reply: it will
@@ -548,8 +587,26 @@ class TheConversation(WatchCase):
         self.look("NOBODY", second=20)
         self.assertEqual(watch.read_state(self.datadir)["seen"], "nobody")
         worked, line = self.look("PERSON", second=40)
-        self.assertEqual((worked, line), (True, "person: the chat is still running"))
+        self.assertEqual((worked, line),
+                         (True, "person, no chat yet: the last one is still finishing"))
         self.assertEqual(self.chats, [("start", "JustChat")])
+
+    def test_back_while_it_finishes_they_get_theirs_once_it_has_gone(self):
+        # The arrival is not used up while the last conversation is being
+        # remembered: until 2027-01-01 it was, and whoever came back in those
+        # seconds had to leave and come again.
+        self.look("PERSON")
+        self.chat_is_ending = True
+        self.look("NOBODY", second=20)
+        self.look("PERSON", second=40)
+        self.assertEqual(watch.read_state(self.datadir)["seen"], "nobody")
+        self.look("PERSON", second=47)
+        self.assertEqual(self.chats, [("start", "JustChat")])
+        self.chat_is_running = self.chat_is_ending = False  # remembered, and gone
+        worked, line = self.look("PERSON", second=54)
+        self.assertEqual((worked, line), (True, "person: started the chat 'JustChat'"))
+        self.assertEqual(self.chats, [("start", "JustChat"), ("start", "JustChat")])
+        self.assertEqual(self.said, [])
 
     def test_no_chat_beside_one_that_somebody_else_started(self):
         # START in the interface, the start with the Pi, the chat: a run of
@@ -595,6 +652,13 @@ class TheConversation(WatchCase):
         self.look("NOBODY", second=20)
         with mock.patch.object(watch.single, "taken", lambda datadir, name: True):
             worked, line = self.look("PERSON", second=40)
+        self.assertEqual(line, "person, no chat yet: the last one is still finishing")
+        # One that still listens, and that they come back to: theirs, as ever.
+        self.chat_is_ending = False
+        self.look("NOBODY", minute=1)
+        self.assertEqual(watch.read_state(self.datadir)["seen"], "nobody")
+        with mock.patch.object(watch.single, "taken", lambda datadir, name: True):
+            worked, line = self.look("PERSON", minute=1, second=20)
         self.assertEqual(line, "person: the chat is still running")
 
     ZERO = {"instruction": "Zero state chat", "pid": 1234}

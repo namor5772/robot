@@ -1623,3 +1623,15 @@ Read from the Pi that morning, and from the code.
   about 13,000 tokens, not 8,000, so a full one of 12,000 costs about 6
   cents more for a short conversation on Sonnet 5.6 and 12 for a long
   one, where the plan had said 4 and 8.
+- 2027-01-01, about 9:30, on the desktop: the watch leaves a
+  conversation alone while it finishes. The owner, told that the
+  watch's signal would cut a shortening off: "plan it", and after the
+  plan "implement/finish all the plans you gave". Shown on the Pi
+  first, with the code as deployed: SIGTERM at "Remembering this
+  conversation..." gives "was not put into memory: it was stopped".
+  Since then a look sends no signal to a conversation the person has
+  ended and that is only finishing, for up to five minutes, and
+  somebody who comes back meanwhile gets theirs once it has gone. The
+  whole of it is in "The watch", the point "One that is being
+  remembered is left to finish". 2,660 tests on the desktop (193
+  skipped).

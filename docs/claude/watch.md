@@ -375,8 +375,11 @@ first.
   every conversation of the watch's that runs says so; a record that
   cannot be read, or does not, is one that still listens. A look that
   sees nobody then writes the state and says nothing: `nobody: nothing
-  said, the conversation was ending`. One that is still finishing a
-  minute later is ended as any other, and owes no sentence (no
+  said, the conversation was ending`. Until 2027-01-01 one that was
+  still finishing a minute later was ended as any other; since then it
+  is left to finish, for five minutes at most (see "The conversation
+  with whoever comes into view", the point "One that is being
+  remembered is left to finish"). Ended then, it owes no sentence (no
   `chat_ended.txt`). That the record is named after the process the
   watch finds was seen on the Pi (a conversation's `robot.tui` 11996,
   its `agent_run_11996.json`); the whole of it was not seen live, since
@@ -2049,6 +2052,53 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     see "Memory", "A second correction by a session". The robot's text
     for Claude Code is still where the robot put it, in the Pi's
     checkout and in `~/Desktop`.
+- One that is being remembered is left to finish (2027-01-01, at the
+  owner's word: "I recommend letting the remembering finish before the
+  watch closes the conversation; plan it", the session's own sentence
+  given back, and after the plan "implement/finish all the plans you
+  gave").
+  - What was so. `look` ended its conversation once nobody had been
+    seen or heard for a minute (three with the API's looks), whatever
+    it was doing. One the person has ended themselves is only finishing
+    by then (its goodbye, its remembering: `chat_ending`), and the
+    SIGTERM of `end_chat` stopped the call that was under way, which
+    was paid for and left nothing. Found by reading, on the day the
+    memory's budgets were doubled: a shortening takes about a minute
+    and a half at those, longer than the watch's minute (see "Memory",
+    "The budgets doubled a third time").
+  - Shown on the Pi before anything was changed, with the code as
+    deployed: a headless interface of the check's own, started under a
+    pseudo-terminal from a script fed over stdin (no tmux, so no socket
+    of the owner's), in a data folder of its own, named `zzw-123456`,
+    the speech key set to nothing, an instruction on Haiku with every
+    tool blocked and memory on. Typed: one sentence, then "stop". At
+    the line "Remembering this conversation..." the script sent
+    SIGTERM: "warning: The conversation was not put into memory: it was
+    stopped. The next start tries again.", the program gone a second
+    later, the run noted for a later start, the memory empty. The same
+    signal to one that waits for a reply: "Conversation ended." and
+    "This conversation will be remembered at the next start", as the
+    notes have it; its start had first remembered the one before. Half
+    a cent, in the check's own cost log, removed with its folder.
+  - Since then `look` sends a conversation that is finishing no signal:
+    its headless interface closes by itself when the run is over. That
+    covers the goodbye before a power-off as well. It has
+    `FINISH_GRACE`, 300 s, counted from the first look that finds it
+    finishing (`finishing_since.txt` beside the photo, kept as
+    `nobody_since.txt` is). One that has not finished by then is taken
+    for stuck and ended as before, since it holds the place of the one
+    conversation that listens: `; ended the chat: still finishing after
+    5 min`, and no sentence owed.
+  - Somebody who comes into view while it finishes: `person, no chat
+    yet: the last one is still finishing`, with the state NOT written,
+    so the first look after it has gone starts theirs. Until then the
+    line was `person: the chat is still running` and the arrival was
+    used up: they had to leave and come again.
+  - `tests/test_watch.py`, 204 tests (3 more: left to finish at the
+    minute, the five minutes counted from when it was found finishing
+    and not from when the camera lost them, back while it finishes; and
+    three changed with them). All of it is in `look`, which the tests
+    drive with stand-ins on every machine.
 
 ## The sentences as sound files
 
