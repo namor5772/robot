@@ -56,6 +56,14 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   the call that does the remembering, which gives changes that are made
   here, and the call that shortens a memory past its budget (see
   "Memory").
+- `robot/recall.py`: finding a passage of an earlier conversation in the
+  saved chats, by word (SQLite's full-text index) and by meaning (a small
+  sentence model on onnxruntime): the passages, the model's word pieces,
+  the index, the search, the tool `search_chats`, the program that
+  brings the index up to date after a conversation, and a command line
+  (see "Finding earlier conversations"). Since 2027-01-01. Standard
+  library only but for its `Embedder`, which alone imports numpy and
+  onnxruntime, when it is used.
 - `robot/system_prompts.py`: the named system prompts an instruction can
   ask for in place of the built-in one, and the tool that writes them (see
   "System prompts"). Standard library only.
@@ -67,8 +75,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   own, a scope of the user's systemd (`in_own_unit`).
   `scripts/watch.sh` calls it.
 - `robot/yoloe.py`: the watch's YOLOE detector, with onnxruntime. Only it
-  imports numpy or onnxruntime; Pillow it shares with `image_edit.py`. Its
-  one line says where the person is as well, for the head.
+  and `recall.py`'s `Embedder` (since 2027-01-01) import numpy or
+  onnxruntime; Pillow it shares with `image_edit.py`. Its one line says
+  where the person is as well, for the head.
 - `robot/image_edit.py`: the `edit_image` tool's work, with Pillow,
   imported only when an edit runs (see "Editing a picture" in
   `pictures.md`).
@@ -135,8 +144,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   parameter, sends the key as a Bearer token, and is built on `httpx2`.
   `requirements-yoloe.txt`: numpy, Pillow, onnxruntime, for that detector;
   `deploy.sh` installs it. Since 2026-12-26 the head's measuring program
-  uses its numpy and Pillow as well. Without it a PC skips 11 of its
-  tests, and the 37 of `tests/test_head_measure.py` as one: the laptop's
+  uses its numpy and Pillow as well, and since 2027-01-01 `recall.py`
+  its numpy and onnxruntime, to find by meaning. Without it a PC skips
+  11 of the detector's tests, 7 of `tests/test_recall.py`, and the 37 of
+  `tests/test_head_measure.py` as one: the laptop's
   `.venv` has it, the desktop's goes without, at the owner's word
   (2026-12-10). Do not install it there unasked.
 - `RandomCommands.txt` in the checkout is the owner's own notes file, not

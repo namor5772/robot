@@ -1653,3 +1653,16 @@ Read from the Pi that morning, and from the code.
   checkout (4 skipped), and the watch's real call tried once more
   there. Not seen yet: a conversation of the owner's that the watch
   ends.
+- 2027-01-01, about 10:30, on the desktop: a search of the saved chats,
+  by word and by meaning, the second part of the robot's prompt of that
+  morning (`robot/recall.py`, a module of its own with a command line;
+  see "Finding earlier conversations"). No new package: SQLite's
+  full-text index, and a sentence model of 23 MB on the onnxruntime the
+  watch already has, with its word pieces made in the module. The trial
+  on the Pi came first, in a scratch copy: 847 chats are 2,761 passages,
+  taken in by word in 0.6 s and given their numbers at 4.7 a second (ten
+  minutes of one core, 57 degrees at the most), a search both ways takes
+  44 ms, and of twenty questions about one conversation the words alone
+  find 10 of 10 in its own words and 5 of 10 in other words, both ways
+  10 and 8. In this commit nothing a run does changes: the tool that
+  offers it to a run waits for the owner to see its wording.

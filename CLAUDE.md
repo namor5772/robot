@@ -55,6 +55,10 @@ which file has it.
   memories, the Memories window, `manage_memories`, a diary entry's one
   heading, a memory's two budgets, and how a session corrects a memory's
   text at the owner's word.
+- `recall.md`: "Finding earlier conversations": `robot/recall.py`, the
+  search of the saved chats by word and by meaning, its small model and
+  its index, `search_chats`, the trial's figures, and what of
+  Anthropic's own was looked at and not taken.
 - `prompts.md`: "System prompts": an instruction's own system prompt, the
   files, the System Prompts window, `manage_system_prompts`.
 - `pictures.md`: "Pictures" (`view_image`, `scripts/pi_photo.py`), "The
@@ -473,10 +477,12 @@ What each module and each script is, file by file, is in
 - `requirements.txt`: `anthropic==2.8.0`, `python-dotenv==1.2.4`. Pinned on
   purpose (the reasons are in `docs/claude/layout.md`).
 - `requirements-yoloe.txt` is for the watch's detector, and the head's
-  measuring program uses its numpy and Pillow. Without it a PC skips 11
-  tests and `tests/test_head_measure.py` whole: the laptop's `.venv` has
-  it, the desktop's goes without, at the owner's word (2026-12-10). Do
-  not install it there unasked.
+  measuring program uses its numpy and Pillow. The search of the saved
+  chats uses its numpy and onnxruntime to find by meaning, and finds by
+  word without them. Without it a PC skips 18 tests and
+  `tests/test_head_measure.py` whole: the laptop's `.venv` has it, the
+  desktop's goes without, at the owner's word (2026-12-10). Do not
+  install it there unasked.
 - `RandomCommands.txt` in the checkout is the owner's own notes file, not
   part of the program: it is in `.gitignore` and is left alone.
 
@@ -599,7 +605,9 @@ which file formats match is in `docs/claude/origin.md`.
   the Pi. The program itself uses the standard library plus the two
   pinned packages; Pillow, where it is installed (with
   `requirements-yoloe.txt`), is imported by `yoloe.py` and
-  `image_edit.py` alone, when they run.
+  `image_edit.py` alone, when they run, and numpy and onnxruntime by
+  `yoloe.py` and by `recall.py`'s `Embedder` alone. A model's file is
+  no package: it is fetched once into the data folder, never committed.
 - For any Anthropic API change, load the `claude-api` skill first; model IDs
   and request shapes change often. Test what the API accepts with a paid check
   on Haiku before relying on it.

@@ -6,6 +6,10 @@
 # through the webcam, uses the numpy and the Pillow of this file as well. It
 # is no part of the program either.
 #
+# robot/recall.py, which finds passages of earlier conversations, uses the
+# numpy and the onnxruntime of this file where it finds them by meaning (its
+# Embedder alone imports them). Without them it finds by word.
+#
 # Binary wheels only, for the Pi (aarch64, Python 3.13) as for Windows:
 # nothing is compiled. deploy.sh installs this file on the Pi; on a PC it is
 # what the tests of robot/yoloe.py need (they are skipped without it).
