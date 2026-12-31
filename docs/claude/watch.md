@@ -2193,6 +2193,21 @@ YOLOE's, some arithmetic, and `robot/head.py`.
     was there any more" (or the person's "stop") while the call was
     made, nothing was left noted for a later start, and the memory held
     what had been said. Three cents, in the check's own cost log.
+  - Deployed at 09:47 (`fde2377`), with no run in progress and no
+    interface running, so none was left on the code before. All 2,713
+    tests pass in the checkout (4 skipped, 93 s). The trial once more
+    with the deployed code, a cent: the watch's real call found the
+    check's interface, "takes the word: True", and it was remembered
+    and gone 2.9 s later; told so two seconds into a long reply,
+    "(stopped)", remembered, gone after 3.6 s. The scratch copy is
+    gone.
+  - Not seen yet: a conversation of the owner's that the watch ends.
+    Its chat's last lines will read "Conversation ended.", "Remembering
+    this conversation...", "Remembered, by ...", where they read "This
+    conversation will be remembered at the next start"; the look's
+    line stays `; ended the chat: nobody for 1 min`; and the next
+    conversation will begin without "Remembering an earlier
+    conversation first...".
 
 ## The sentences as sound files
 

@@ -1648,4 +1648,8 @@ Read from the Pi that morning, and from the code.
   2,713 tests (4 skipped), and six cases with real signals at a
   headless interface of the check's own, for three cents. The whole of
   it is in "The watch", the point "What the watch ends is remembered
-  then and there". 2,677 tests on the desktop (193 skipped).
+  then and there". 2,677 tests on the desktop (193 skipped). Deployed
+  at 09:47 (`fde2377`), with nothing running: 2,713 tests in the
+  checkout (4 skipped), and the watch's real call tried once more
+  there. Not seen yet: a conversation of the owner's that the watch
+  ends.
