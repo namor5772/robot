@@ -10,13 +10,14 @@ import contextlib
 import importlib.util
 import io
 import os
+import sqlite3
 import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from robot import instructions, recall
+from robot import chats, instructions, recall
 from robot.datastore import DataDir
 from robot.instructions import RunSettings
 
@@ -268,6 +269,66 @@ class TheIndex(DataCase):
         self.assertEqual(self.index.refresh(), {"new": 0, "changed": 0, "gone": 0, "passages": 0})
         self.assertEqual(self.found("anything"), [])
 
+    def test_a_file_that_is_no_index_any_more_is_put_aside_and_made_anew(self):
+        # What a power cut in the middle of a write to the card can leave.
+        self.three()
+        self.index.close()
+        self.index.path.write_bytes(b"this is no database " * 300)
+        self.assertEqual(self.index.refresh(), {"new": 3, "changed": 0, "gone": 0, "passages": 3})
+        self.assertEqual(self.found("firecracker"), [("Talk_2026-12-31_090000", 3)])
+        aside = Path(str(self.index.path) + ".damaged")
+        self.assertTrue(aside.read_bytes().startswith(b"this is no database"))
+
+    def test_what_is_damaged_and_what_is_not(self):
+        self.assertTrue(recall.damaged(sqlite3.DatabaseError("database disk image is malformed")))
+        self.assertTrue(recall.damaged(sqlite3.DatabaseError("file is not a database")))
+        self.assertFalse(recall.damaged(sqlite3.OperationalError("database is locked")))
+        self.assertFalse(recall.damaged(OSError("malformed")))
+        # By the error's number where it has one, whatever its words: 267 is
+        # a damaged part of the word index (11, and where: 1).
+        for number, expected in ((11, True), (267, True), (26, True), (5, False), (1, False)):
+            error = sqlite3.DatabaseError("fts5: some words of its own")
+            error.sqlite_errorcode = number
+            self.assertEqual(recall.damaged(error), expected, number)
+
+    def test_a_damaged_word_index_is_not_passed_over(self):
+        # What cannot be read by word is looked for by meaning alone, but a
+        # damaged index is for the caller to make anew.
+        self.three()
+
+        class Broken:
+            def __init__(self, db, error):
+                self.db, self.error = db, error
+
+            def execute(self, statement, *values):
+                if "MATCH" in statement:
+                    raise self.error
+                return self.db.execute(statement, *values)
+
+        real = self.index.db()
+        malformed = sqlite3.DatabaseError("database disk image is malformed")
+        with mock.patch.object(self.index, "db", lambda: Broken(real, malformed)):
+            with self.assertRaises(sqlite3.DatabaseError):
+                self.index.search("bees")
+        syntax = sqlite3.OperationalError("fts5: syntax error near")
+        with mock.patch.object(self.index, "db", lambda: Broken(real, syntax)):
+            self.assertEqual(self.index.search("bees"), [])
+
+    def test_an_index_that_cannot_be_made_at_all_is_said(self):
+        with mock.patch.object(recall.Index, "_open",
+                               side_effect=sqlite3.OperationalError("no such module: fts5")):
+            with self.assertRaises(recall.RecallUnavailable) as raised:
+                self.index.refresh()
+        self.assertEqual(str(raised.exception),
+                         "the index could not be made (no such module: fts5)")
+
+    def test_how_many_passages_have_no_numbers_yet(self):
+        self.three()
+        self.assertEqual(self.index.without_numbers(), 3)
+        self.assertEqual(self.index.without_numbers(["Talk"]), 2)
+        self.assertEqual(self.index.without_numbers(["Talk", "Night Watch"]), 3)
+        self.assertEqual(self.index.without_numbers([]), 0)
+
 
 class ByWord(DataCase):
     def test_a_word_finds_its_passage_whatever_its_ending(self):
@@ -333,7 +394,61 @@ class ByMeaning(DataCase):
     def test_it_stops_where_it_is_told_to_and_goes_on_from_there(self):
         self.three()
         self.assertEqual(self.index.embed(self.model, pause=lambda: True), 1)
+        self.assertEqual(self.index.without_numbers(["Night Watch"]), 0)  # the newest, first
+        self.assertEqual(self.index.without_numbers(["Talk"]), 2)
         self.assertEqual(self.index.embed(self.model), 2)
+
+    def test_each_passage_is_written_as_soon_as_it_has_its_numbers(self):
+        # So that another program can write between two of them: a search,
+        # while the one that indexes after a conversation is at work.
+        self.three()
+        other = recall.Index(self.datadir)
+        self.addCleanup(other.close)
+        seen = []
+
+        def look():
+            seen.append(other.status()["with_numbers"])
+            other.db().execute("UPDATE chats SET size=size")   # and it can write
+            other.db().commit()
+            return False
+
+        self.assertEqual(self.index.embed(self.model, pause=look), 3)
+        self.assertEqual(seen, [1, 2, 3])
+
+    def test_numbers_of_another_model_are_dropped_and_made_anew(self):
+        self.three()
+        self.index.embed(self.model)
+        self.assertEqual(self.index.status()["with_numbers"], 3)
+        other = dict(recall.MODEL_FILES)
+        other[recall.MODEL_FILE] = ("onnx/other.onnx", 5, "f" * 64)
+        with mock.patch.object(recall, "MODEL_FILES", other):
+            # Nothing of the old model's is put beside the new one's question.
+            self.assertEqual(self.found("fireworks", model=self.model), [])
+            self.assertEqual(self.index.status()["with_numbers"], 0)
+            self.assertEqual(self.index.embed(self.model), 3)
+            self.assertEqual(self.found("fireworks", model=self.model, limit=1),
+                             [("Talk_2026-12-31_090000", 3)])
+            self.assertEqual(self.index.embed(self.model), 0)
+            self.assertEqual(self.index.status()["with_numbers"], 3)   # and not dropped twice
+
+    def test_an_index_made_before_the_model_was_noted_keeps_its_numbers(self):
+        self.three()
+        self.index.embed(self.model)
+        self.index.db().execute("DELETE FROM facts")
+        self.index.db().commit()
+        self.assertEqual(self.found("fireworks", model=self.model, limit=1),
+                         [("Talk_2026-12-31_090000", 3)])
+        self.assertEqual(self.index.status()["with_numbers"], 3)
+
+    def test_numbers_of_another_length_are_not_put_beside_the_question(self):
+        self.three()
+        self.index.embed(self.model)
+        db = self.index.db()
+        db.execute("UPDATE passages SET vector=? WHERE chat=(SELECT id FROM chats WHERE "
+                   "stem='Talk_2026-12-31_090000')", (b"\x00" * 12,))
+        db.commit()
+        self.assertEqual(sorted(self.found("fireworks", model=self.model)),
+                         [("Night Watch_2026-12-31_230000", 3), ("Talk_2026-12-30_101500", 3)])
 
     def test_another_word_for_the_same_thing_is_found(self):
         self.three()
@@ -489,6 +604,52 @@ class TheTool(DataCase):
         adhoc = RunSettings(name="Night Watch", memory=True, memory_name="somewhere else")
         self.assertEqual(recall.searched_instructions(self.datadir, adhoc), ["Night Watch"])
 
+    def test_the_names_are_as_the_chats_files_have_them(self):
+        # A chat without an instruction is named Agent_..., and a name that
+        # no file could have is written as the chat's file writes it.
+        plain = RunSettings(name="", memory=True, memory_name="otto")
+        self.assertEqual(recall.searched_instructions(self.datadir, plain),
+                         ["Agent", "Second Talk", "Talk"])
+        odd = RunSettings(name="  Tea / time ", memory=True, memory_name="solo")
+        (name,) = recall.searched_instructions(self.datadir, odd)
+        self.assertEqual(name, recall.chat_parts(chats.new_chat_name("Tea / time"))[0])
+        self.assertNotIn("/", name)
+
+    def test_a_damaged_index_is_made_anew_and_the_question_answered(self):
+        self.index.close()
+        real, calls = recall.Index.refresh, []
+
+        def once_broken(index, skip=()):
+            calls.append(skip)
+            if len(calls) == 1:
+                raise sqlite3.DatabaseError("database disk image is malformed")
+            return real(index, skip)
+
+        with mock.patch.object(recall.Index, "refresh", once_broken):
+            told = self.call(query="the bees")
+        self.assertIn("1. Talk_2026-12-30_101500", told)
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(Path(str(self.index.path) + ".damaged").is_file())
+
+    def test_a_search_that_fails_otherwise_says_so_and_puts_nothing_aside(self):
+        self.index.close()
+
+        def locked(index, skip=()):
+            raise sqlite3.OperationalError("database is locked")
+
+        with mock.patch.object(recall.Index, "refresh", locked):
+            self.assertEqual(self.call(query="the bees"),
+                             "Error: the search failed (database is locked).")
+        self.assertFalse(Path(str(self.index.path) + ".damaged").exists())
+
+        def broken(index, skip=()):
+            raise sqlite3.DatabaseError("database disk image is malformed")
+
+        # Damaged again right after it was made anew: said, not tried for ever.
+        with mock.patch.object(recall.Index, "refresh", broken):
+            self.assertEqual(self.call(query="the bees"),
+                             "Error: the search failed (database disk image is malformed).")
+
     def test_it_says_when_it_looked_by_word_only_and_why(self):
         self.assertIn("Looked for by its words only, not by its meaning: no model here.",
                       self.call(query="the bees"))
@@ -537,18 +698,37 @@ class TheTool(DataCase):
 
 @unittest.skipUnless(HAS_NUMPY, "needs numpy, as the model does (requirements-yoloe.txt)")
 class TheToolByMeaning(DataCase):
-    def test_new_passages_get_their_numbers_as_it_is_asked_and_the_meaning_finds(self):
+    def setUp(self):
+        super().setUp()
         library = instructions.ensure_default(self.datadir)
         library["Talk"] = {"text": "Hi", "memory": True}
         instructions.save_instructions(self.datadir, library)
         self.three()
-        model = ByTopic()
-        with mock.patch.object(recall, "embedder", lambda folder: (model, "")):
-            told = recall.search_tool(self.datadir, RunSettings(name="Talk", memory=True),
-                                      {"query": "fireworks"})
+        self.model = ByTopic()
+        patch = mock.patch.object(recall, "embedder", lambda folder: (self.model, ""))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def call(self, **params):
+        return recall.search_tool(self.datadir, RunSettings(name="Talk", memory=True), params)
+
+    def test_new_passages_get_their_numbers_as_it_is_asked_and_the_meaning_finds(self):
+        told = self.call(query="fireworks")
         self.assertIn("1. Talk_2026-12-31_090000", told)
         self.assertNotIn("words only", told)
-        self.assertEqual(self.index.status()["with_numbers"], 3)
+        # Those it looked through: not the third, another memory's.
+        self.assertEqual(self.index.without_numbers(["Talk"]), 0)
+        self.assertEqual(self.index.without_numbers(["Night Watch"]), 1)
+
+    def test_it_says_how_many_of_its_passages_cannot_be_found_by_meaning_yet(self):
+        # No time to give them their numbers: one gets them all the same.
+        with mock.patch.object(recall, "SEARCH_CATCH_UP", 0):
+            told = self.call(query="bees")
+        self.assertIn("1. Talk_2026-12-30_101500", told)
+        self.assertTrue(told.endswith(
+            "1 passage of these conversations could be found by their words only: they have "
+            "not been taken in by meaning yet."), told)
+        self.assertEqual(self.index.without_numbers(["Talk"]), 1)
 
 
 class AfterAConversation(DataCase):
@@ -619,6 +799,33 @@ class TheCommandLine(DataCase):
                     mock.patch.object(recall.Index, "refresh") as refreshed:
                 self.assertEqual(self.run_it("index", "--background"), (0, ""))
             refreshed.assert_not_called()
+
+    def test_in_the_background_a_damaged_index_is_made_anew(self):
+        self.chat("Talk_2026-12-30_101500", TALK)
+        self.index.refresh()
+        self.index.close()
+        real, calls = recall.Index.refresh, []
+
+        def once_broken(index, skip=()):
+            calls.append(skip)
+            if len(calls) == 1:
+                raise sqlite3.DatabaseError("database disk image is malformed")
+            return real(index, skip)
+
+        with mock.patch.object(recall.os, "nice", create=True), \
+                mock.patch.object(recall.Index, "refresh", once_broken):
+            self.assertEqual(self.run_it("index", "--background"), (0, ""))
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(self.index.status()["passages"], 1)
+        self.index.close()
+
+        def locked(index, skip=()):
+            raise sqlite3.OperationalError("database is locked")
+
+        # Anything else ends it, quietly: the next conversation's end tries again.
+        with mock.patch.object(recall.os, "nice", create=True), \
+                mock.patch.object(recall.Index, "refresh", locked):
+            self.assertEqual(self.run_it("index", "--background"), (1, ""))
 
 
 if __name__ == "__main__":

@@ -45,6 +45,21 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   finds "firecrackers"). `refresh` takes in the chats that are new or have
   changed and drops those that are gone, by the file's size and time; it
   reads 847 chats in 0.6 s and finds nothing new in 0.05 s.
+  - Two programs may use it at once (a search, and the one that indexes
+    after a conversation): SQLite keeps its log beside the file (WAL), and
+    `embed` writes each passage's numbers as soon as it has them, so
+    neither holds the file for longer than one of them takes.
+  - Everything in it was made from the chats. A file that SQLite calls
+    damaged, which a power cut in the middle of a write to the card can
+    leave, is put aside as `index.sqlite.damaged` (one is kept) and made
+    anew from them (`damaged`, `Index.start_anew`), by the search or the
+    indexing that came upon it. By word it is whole again at once. The
+    numbers come back with the searches and the ends of conversations
+    that follow, or at once with `python -m robot.recall index`.
+  - It notes which model made its numbers, by the SHA-256 of that model's
+    file (the table `facts`), because numbers of two models cannot be put
+    side by side: with another model in `MODEL_FILES` they are dropped
+    and made anew (`Index._one_model`).
 - By word: the question's words, the commonest left out, any of them
   (`word_query`: each in quotes, joined by OR, so nothing in a question can
   mean anything to the index), ranked by SQLite's own measure (BM25).
@@ -77,9 +92,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   found, as their names stand in file names. For a run that is the
   instructions that use its memory (`searched_instructions`, from
   `memory.users`): a memory finds its own conversations and no other
-  memory's. The owner's word by default: the plan asked whether `JustChat`'s
-  memory should also find the chats of `HandsFreeChatAgent`, `SelfChatPI`
-  and `Agent`, said that its own default was no, and was told to build it.
+  memory's. That is the plan's default and not a rule of the owner's: the
+  plan asked whether `JustChat`'s memory should also find the chats of
+  `HandsFreeChatAgent`, `SelfChatPI` and `Agent`, said that it would take
+  no for the answer unless told otherwise, and the owner had it built
+  without answering that question. It is one function to change.
   A chat is its instruction's by its file name, so one whose instruction
   changes its memory later goes with it.
 - Nothing leaves the machine: the model runs on the Pi and the index is a
@@ -95,12 +112,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `search_chats` (`recall.SEARCH_CHATS_TOOL`, `recall.search_tool`): a
   question in plain words, and optionally `after`, `before` (days as
   YYYY-MM-DD) and `limit` (1 to 10). It brings the index up to date
-  (`refresh`: the words of new chats, at once), gives new passages their
-  numbers for two seconds at most (`SEARCH_CATCH_UP`), searches the chats
-  of the run's memory, and answers with the passages, each under its
-  conversation's name, date and line, and with where the whole
-  conversations are. It says when it looked by word only, and why, and
-  when some newer passages have no numbers yet.
+  (`refresh`: the words of new chats, at once), gives the passages it is
+  to look through their numbers where they have none, for two seconds at
+  most (`SEARCH_CATCH_UP`), searches the chats of the run's memory, and
+  answers with the passages, each under its conversation's name, date and
+  line, and with where the whole conversations are. It says when it
+  looked by word only, and why, and how many of those passages have no
+  numbers yet.
 - The conversation it is asked from is not searched: its chat is left out
   when the index is brought up to date and again in the search, since the
   program that indexes after another conversation may have taken it in.
@@ -108,7 +126,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   has no conversations of its own. `blocked_tools` takes it away like any
   tool, and the Instruction Editor's Tools list shows it switched off,
   "(needs Memory)", while Memory is off, as Meta's tools are without Meta.
-  In the list it stands after the run's own tools and before Meta's.
+  In the list it stands after the run's own tools and before Meta's. The
+  tools are the first part of what the prompt cache goes by, so a run
+  with a memory and one without share no cached prompt any more, where
+  they otherwise had the same tools.
 - With the tool, the last sentence of the memory's block names it
   (`memory._RECORDS_SEARCH`, `Store.prompt_block(search=True)`); a run
   that does not have it is told of the shell, word for word as before.
@@ -140,6 +161,24 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     answered from what the first had been remembered to have looked up
     ("no lookup needed"): the memory at work, and no test of the tool. A
     check of the tool gives each run a memory of its own.
+- Tried on the Pi with an index of the real size (a copy of it, in a
+  folder of its own on the card, with a link to the owner's chats; no
+  call, no cost):
+  - The tool's first search in a fresh program took 1.1 s, those after it
+    0.1 s. `index_in_background` holds its caller up for 3 ms.
+  - The program it starts works at priority 19 in 109 MB. Ten searches
+    made while it gave 150 passages their numbers: no error, each 2.1 to
+    3.1 s, two of them the catching up. A second such program beside it
+    ended at once.
+  - Killed in the middle of its work (`SIGKILL`) it left a whole index
+    (`PRAGMA integrity_check`), and the next one did the rest.
+  - Written passage by passage on the card: 4.5 passages a second, as
+    before.
+  - Damaged in three ways (4 MB in the middle overwritten, the first 64
+    kB overwritten, cut off at half its length): each time the search
+    that came upon it put it aside, made a new one and answered, in 3.1
+    to 4.1 s, and said that 1,454 passages could be found by their words
+    only so far.
 
 ## The command line
 

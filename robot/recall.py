@@ -368,7 +368,23 @@ CREATE TABLE IF NOT EXISTS passages(
     text TEXT NOT NULL, vector BLOB);
 CREATE INDEX IF NOT EXISTS passages_chat ON passages(chat);
 CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(text, tokenize='porter unicode61');
+CREATE TABLE IF NOT EXISTS facts(name TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
+
+
+def damaged(error) -> bool:
+    """Whether SQLite says that the index's file is no longer one: a power
+    cut in the middle of a write to the card can leave that. By its error's
+    number (11 is a damaged file, 26 a file that is no database; what is
+    above the lowest eight bits says where), and by its words where the
+    error has no number."""
+    if not isinstance(error, sqlite3.DatabaseError):
+        return False
+    number = getattr(error, "sqlite_errorcode", None)
+    if number is not None:
+        return number & 0xFF in (11, 26)
+    text = str(error).lower()
+    return "malformed" in text or "not a database" in text
 
 
 class Index:
@@ -382,24 +398,58 @@ class Index:
 
     # -- the file --
 
+    def _open(self):
+        db = sqlite3.connect(str(self.path), timeout=30)
+        try:
+            # Two programs may write (a search, and the one that indexes after
+            # a conversation): with the log beside the file neither waits for
+            # the other to have read. NORMAL: the card is not asked to confirm
+            # every small write. A power cut can then cost the last of them,
+            # which the next look at the chats makes up for.
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("PRAGMA synchronous=NORMAL")
+            db.executescript(_SCHEMA)
+        except BaseException:
+            db.close()
+            raise
+        return db
+
     def db(self):
         if self._db is None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            db = sqlite3.connect(str(self.path), timeout=30)
             try:
-                db.execute("PRAGMA journal_mode=WAL")
-                db.executescript(_SCHEMA)
+                try:
+                    self._db = self._open()
+                except sqlite3.Error as error:
+                    if not damaged(error):
+                        raise
+                    # Everything in the index was made from the chats, and is
+                    # made from them again.
+                    self.start_anew()
+                    self._db = self._open()
             except sqlite3.Error as error:
-                db.close()
                 raise RecallUnavailable(
                     f"the index could not be made ({' '.join(str(error).split())[:120]})") from None
-            self._db = db
         return self._db
 
     def close(self):
         if self._db is not None:
             self._db.close()
             self._db = None
+
+    def start_anew(self):
+        """Put a damaged index aside (one is kept, as `index.sqlite.damaged`):
+        the next use makes a new one from the chats."""
+        self.close()
+        for ending in ("", "-wal", "-shm"):
+            path = Path(str(self.path) + ending)
+            try:
+                if ending:
+                    path.unlink()
+                else:
+                    os.replace(path, str(path) + ".damaged")
+            except OSError:
+                pass
 
     # -- keeping it up to date --
 
@@ -461,30 +511,69 @@ class Index:
         db.execute("DELETE FROM passages WHERE chat=?", (chat,))
         db.execute("DELETE FROM chats WHERE id=?", (chat,))
 
-    def embed(self, model, seconds=None, pause=None) -> int:
+    def embed(self, model, seconds=None, pause=None, instructions=None) -> int:
         """Give the passages that have none their numbers, the newest chats
         first, for `seconds` at most. `pause()` is called between passages:
-        where it returns true the work stops there. Returns how many it did;
-        what is left is done by a later call."""
+        where it returns true the work stops there. `instructions` are the
+        names whose chats' passages are meant, None for all. Returns how many
+        it did; what is left is done by a later call."""
         db = self.db()
+        self._one_model()
+        scope, values = self._of(instructions)
         began, done = time.monotonic(), 0
         while True:
             rows = db.execute(
                 "SELECT passages.id, passages.text FROM passages JOIN chats ON chats.id = chat "
-                "WHERE vector IS NULL ORDER BY chats.started DESC, passages.id LIMIT 16"
-            ).fetchall()
+                f"WHERE vector IS NULL{scope} ORDER BY chats.started DESC, passages.id LIMIT 16",
+                values).fetchall()
             if not rows:
                 break
             for number, text in rows:
-                db.execute("UPDATE passages SET vector=? WHERE id=?",
-                           (_blob(model.embed([text])[0]), number))
+                numbers = _blob(model.embed([text])[0])
+                # Written one by one: the file is another program's to write
+                # between two of them (a search while this one works through
+                # a long conversation, or the other way round).
+                db.execute("UPDATE passages SET vector=? WHERE id=?", (numbers, number))
+                db.commit()
                 done += 1
                 if (seconds is not None and time.monotonic() - began >= seconds) or (
                         pause is not None and pause()):
-                    db.commit()
                     return done
-            db.commit()
         return done
+
+    def _one_model(self) -> bool:
+        """Numbers can only be put beside numbers of the same model. The index
+        notes which model made its own (by that file's SHA-256); where the
+        program has come to use another, they are dropped here, and `embed`
+        makes them anew. True where they were dropped."""
+        db = self.db()
+        ours = MODEL_FILES[MODEL_FILE][2]
+        noted = db.execute("SELECT value FROM facts WHERE name='model'").fetchone()
+        if noted is not None and noted[0] == ours:
+            return False
+        if noted is not None:
+            db.execute("UPDATE passages SET vector=NULL")
+        db.execute("INSERT OR REPLACE INTO facts(name, value) VALUES('model', ?)", (ours,))
+        db.commit()
+        return noted is not None
+
+    @staticmethod
+    def _of(instructions) -> tuple:
+        """The end of a WHERE that keeps to the chats of these instructions,
+        and its values. None is every chat, and an empty list is none."""
+        if instructions is None:
+            return "", []
+        names = sorted(set(instructions))
+        return f" AND chats.instruction IN ({','.join('?' * len(names))})", names
+
+    def without_numbers(self, instructions=None) -> int:
+        """How many passages have no numbers yet: those of the chats of
+        `instructions`, or of all where that is None."""
+        scope, values = self._of(instructions)
+        count, = self.db().execute(
+            "SELECT COUNT(*) FROM passages JOIN chats ON chats.id = passages.chat "
+            f"WHERE vector IS NULL{scope}", values).fetchone()
+        return count
 
     # -- what is in it --
 
@@ -510,24 +599,17 @@ class Index:
         of chats that are not to be found: the one the question comes from,
         which another program may have taken in meanwhile."""
         db = self.db()
-        where, values = [], []
+        scope, values = self._of(instructions)
         left_out = sorted(set(exclude))
         if left_out:
-            where.append(f"chats.stem NOT IN ({','.join('?' * len(left_out))})")
-            values.extend(left_out)
-        if instructions is not None:
-            names = sorted(set(instructions))
-            if not names:
-                return []
-            where.append(f"chats.instruction IN ({','.join('?' * len(names))})")
-            values.extend(names)
+            scope += f" AND chats.stem NOT IN ({','.join('?' * len(left_out))})"
+            values = values + left_out
         if after:
-            where.append("chats.started >= ?")
-            values.append(f"{after} 00:00:00")
+            scope += " AND chats.started >= ?"
+            values = values + [f"{after} 00:00:00"]
         if before:
-            where.append("chats.started <= ?")
-            values.append(f"{before} 23:59:59")
-        scope = (" AND " + " AND ".join(where)) if where else ""
+            scope += " AND chats.started <= ?"
+            values = values + [f"{before} 23:59:59"]
 
         ranked = {}  # passage id -> its merged score
 
@@ -545,19 +627,23 @@ class Index:
                     "JOIN chats ON chats.id = passages.chat "
                     f"WHERE words MATCH ?{scope} ORDER BY words.rank LIMIT ?",
                     [asked] + values + [CANDIDATES])])
-            except sqlite3.Error:
-                pass  # a question the word index cannot read: by meaning alone
-        if model is not None and str(query).strip():
+            except sqlite3.Error as error:
+                if damaged(error):
+                    raise  # for the caller to make the index anew
+                # A question the word index cannot read: by meaning alone.
+        if model is not None and str(query).strip() and not self._one_model():
             numpy = model.numpy
-            rows = db.execute(
+            asked_numbers = numpy.asarray(model.embed([str(query)])[0], dtype=numpy.float32)
+            # Only rows as long as the question's can be put beside it.
+            rows = [row for row in db.execute(
                 "SELECT passages.id, passages.vector FROM passages "
                 f"JOIN chats ON chats.id = passages.chat WHERE vector IS NOT NULL{scope}",
-                values).fetchall()
+                values) if len(row[1]) == asked_numbers.nbytes]
             if rows:
                 matrix = numpy.frombuffer(b"".join(row[1] for row in rows),
                                           dtype=numpy.float32).reshape(len(rows), -1)
-                scores = matrix @ model.embed([str(query)])[0]
-                best = numpy.argsort(-scores)[:CANDIDATES]
+                scores = matrix @ asked_numbers
+                best = numpy.argsort(-scores, kind="stable")[:CANDIDATES]
                 merge([rows[int(place)][0] for place in best])
 
         found, per_chat = [], {}
@@ -638,16 +724,18 @@ _DAY = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
 
 def searched_instructions(datadir, run_settings) -> list:
     """Whose chats a run may find: those of the instructions that use its
-    memory, its own among them, as their names stand in file names. The
-    owner's word, 2027-01-01: a memory finds its own conversations and no
-    other memory's."""
+    memory, its own among them, as their names stand in file names. No other
+    memory's: the default of the plan the owner had built, and not a rule
+    they gave."""
     from robot import memory
-    from robot.chats import sanitize_filename
+    from robot.chats import new_chat_name
 
     names = set(memory.users(datadir, getattr(run_settings, "memory_name", "") or memory.SHARED))
-    if getattr(run_settings, "name", ""):
-        names.add(run_settings.name)
-    return sorted(sanitize_filename(" ".join(name.split())) for name in names if name.strip())
+    # The run's own, also where its instruction is not saved with this memory
+    # (a chat without an instruction: its files are named as new_chat_name
+    # names them).
+    names.add(getattr(run_settings, "name", "") or "")
+    return sorted({chat_parts(new_chat_name(name))[0] for name in names})
 
 
 def search_tool(datadir, run_settings, params, current="") -> str:
@@ -673,28 +761,34 @@ def search_tool(datadir, run_settings, params, current="") -> str:
     limit = max(1, min(limit, MAX_RESULTS))
 
     index = Index(datadir)
+    own = {current} if current else ()
+    names = searched_instructions(datadir, run_settings)
     try:
-        index.refresh(skip={current} if current else ())
-        model, why = embedder(index.folder)
-        if model is not None:
-            index.embed(model, seconds=SEARCH_CATCH_UP)
-        names = searched_instructions(datadir, run_settings)
-        found = index.search(query, instructions=names, limit=limit, model=model,
-                             exclude={current} if current else (), **days)
-        told = index.status()
+        for attempt in (1, 2):
+            try:
+                index.refresh(skip=own)
+                model, why = embedder(index.folder)
+                if model is not None:
+                    # Only those that this search looks through.
+                    index.embed(model, seconds=SEARCH_CATCH_UP, instructions=names)
+                found = index.search(query, instructions=names, limit=limit, model=model,
+                                     exclude=own, **days)
+                left = index.without_numbers(names)
+                break
+            except sqlite3.Error as error:
+                if attempt == 2 or not damaged(error):
+                    return f"Error: the search failed ({' '.join(str(error).split())[:160]})."
+                index.start_anew()  # and once more, from the chats themselves
     except RecallUnavailable as error:
         return f"Error: the earlier conversations cannot be searched here: {error}."
-    except sqlite3.Error as error:
-        return f"Error: the search failed ({' '.join(str(error).split())[:160]})."
     finally:
         index.close()
     notes = []
     if model is None:
         notes.append(f"Looked for by its words only, not by its meaning: {why}.")
-    elif told["passages"] > told["with_numbers"]:
-        notes.append(f"{told['passages'] - told['with_numbers']} passages of newer conversations "
-                     "could be found by their words only: they have not been taken in by "
-                     "meaning yet.")
+    elif left:
+        notes.append(f"{left} passage{'s' if left != 1 else ''} of these conversations could be "
+                     "found by their words only: they have not been taken in by meaning yet.")
     where = ", ".join(f"'{name}'" for name in names)
     if not found:
         return "\n".join([f"Nothing was found for that in the conversations of {where}."] + notes)
@@ -870,10 +964,17 @@ def main(argv=None) -> int:
             held = _lock(index.folder)
             if held is None:
                 return 0  # another one is at it
-            index.refresh()
-            model, _why = embedder(index.folder)
-            if model is not None:
-                index.embed(model, seconds=args.seconds or BACKGROUND_SECONDS)
+            for attempt in (1, 2):
+                try:
+                    index.refresh()
+                    model, _why = embedder(index.folder)
+                    if model is not None:
+                        index.embed(model, seconds=args.seconds or BACKGROUND_SECONDS)
+                    break
+                except sqlite3.Error as error:
+                    if attempt == 2 or not damaged(error):
+                        return 1
+                    index.start_anew()
             return 0
         model, why = (None, "left out") if args.words_only else embedder(index.folder)
         if args.action == "index":
