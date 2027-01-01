@@ -425,6 +425,9 @@ point of this section).
   23 to 26, 29 to 34, 36, 37 and 39. Of those, 17 is 3.3 V and 20, 25,
   30, 34 and 39 are grounds. Until the photo the notes had the light's
   ground on pin 20 and, "not confirmed", the supply's ground on 14 and 30.
+  Four of the 23, pins 11, 13, 15 and 17, are named by a plan for an RGB
+  LED that is not built (`docs/rgb-led-plan.md`, saved at the owner's
+  word on 2027-01-01).
 - Pin 22, since 2026-12-28: the busy light's, a red LED the owner asked
   for that day (see "Hands-free", "The busy light"). The code drives
   GPIO25 from that day on; no wire was on the pin yet, so the picture

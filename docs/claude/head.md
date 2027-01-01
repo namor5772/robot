@@ -2058,9 +2058,11 @@ anything is bought.
   from memory of the part and of Raspberry Pi OS, not tried:
   - Four pins and no I2C: VCC to 5 V (about 15 mA), GND, Trig to a GPIO
     (suggested GPIO17, pin 11; the Pi's 3.3 V triggers it), and Echo to
-    another (suggested GPIO27, pin 13). Those two are free of every other
+    another (suggested GPIO27, pin 13). Those two were free of every other
     plan: I2C has GPIO2 and 3, the amplifier GPIO18, 19 and 21, the
-    listening light GPIO24.
+    listening light GPIO24. Since 2027-01-01 a plan for an RGB LED names
+    them too (`docs/rgb-led-plan.md`, not built): with both built, this
+    sensor goes on two others.
   - Echo gives 5 V and the Pi's pins take 3.3 V at most: it goes through
     a divider, Echo to 1 kOhm to the GPIO, and from the GPIO 2 kOhm to
     GND. Wired straight, it can damage the pin. The HC-SR04P (a 3.3 V

@@ -92,6 +92,8 @@ which file has it.
 - `pcs.md`: "The two PCs: the details": how a PC was set up for the Pi,
   working a session from the other PC, why Git Bash does not work on the
   desktop, a push from the desktop that is refused at the first try.
+- `docs/rgb-led-plan.md` (not in `docs/claude/`): a plan for an RGB LED on
+  the header's pins, wiring and code, saved for the owner (not built).
 
 Keeping it that way:
 
