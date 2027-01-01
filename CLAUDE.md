@@ -28,7 +28,8 @@ which file has it.
   image and how a card is copied and enlarged, the Pi's own screen and
   keyboard (and a console that shows `[exited]`). "The header's pins". At
   its end a planned change, running from a battery (not built).
-- `testing.md`: "Running and testing: the details": the three kinds of
+- `testing.md`: "Running and testing: the details": the suite in parts
+  side by side (a third to a half of the time), the three kinds of
   test of the windowed interface and how to drive it by hand, PowerShell
   on the desktop, detached jobs on the Pi, `pgrep -f` over ssh, a scratch
   copy for unfinished work, a race on Windows. "More about checks" (which

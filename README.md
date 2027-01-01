@@ -27,8 +27,8 @@ What it can do, in short:
   demand.
 - **Tools.** A shell on the Pi with no restrictions, web search and reading
   web pages, looking at pictures, hearing speech, speaking, turning the
-  head its camera sits on, and tools with which it manages its own
-  instructions, skills and memories.
+  head its camera sits on, looking things up in its earlier conversations,
+  and tools with which it manages its own instructions, skills and memories.
 - **Hands-free.** It listens whenever it waits for you, answers aloud if told
   to, and switches itself off at a spoken "bye", "shut down" or "power off".
 - **Memory.** An instruction with Memory on wakes up knowing what the robot
@@ -57,7 +57,8 @@ What it can do, in short:
 - [Models and thinking levels](#models-and-thinking-levels)
 - [Tools](#tools): how a tool works, seeing, sound, hearing, speaking,
   turning the head, hands-free, child runs
-- [Memory](#memory)
+- [Memory](#memory): waking up and falling asleep, finding an earlier
+  conversation, the Memories window
 - [What you see](#what-you-see) and [What it costs](#what-it-costs)
 - [Where things are kept](#where-things-are-kept)
 - [Settings in the environment](#settings-in-the-environment)
@@ -332,10 +333,8 @@ YOLOE" below), and it acts when what it sees has changed. When somebody has come
 into view it starts a spoken conversation with them, which begins with a
 greeting of its own. When it ends that conversation because nobody is there
 any more, it says "I see nobody so I'll stop listening" through the
-speakers. The conversation is then remembered at once, with nobody waiting
-for it (the red light stays on for those seconds), and closes by itself: the
-next one begins with its greeting. While nothing changes it does and says
-nothing.
+speakers, and the conversation is remembered at once and closes by itself.
+While nothing changes it does and says nothing.
 
 ```bash
 bash ~/robot/scripts/watch.sh on       # from now on, and after every restart
@@ -394,6 +393,11 @@ The conversation it starts:
   listening". One look that sees you again starts the count anew. While
   you talk to it you are there, whatever the camera makes of you: the
   look's line then says `nobody, but heard 12 s ago: the chat goes on`.
+- What the watch ends is remembered there and then, with nobody waiting for
+  it: the red light stays on for those seconds, and the interface closes by
+  itself when it is done. So the next conversation begins with its greeting.
+  (Until 2027-01-01 the next one had to remember the last one first, some
+  five seconds before it spoke.)
 - The photo of every look that missed you while a conversation ran is kept
   in `/tmp/robot-watch/missed/` (the newest 30, named by the time and
   YOLOE's score), so that a miss can be looked at afterwards. `/tmp` is
@@ -405,6 +409,11 @@ The conversation it starts:
   ended the conversation yourself, the watch says nothing, even while the
   robot is still saying goodbye or remembering the conversation: there is
   no listening left to stop.
+- A conversation that is over, and only says its goodbye or is being
+  remembered, is left alone by the watch until it has closed, for up to five
+  minutes. Should you come back in that time, the look's line says `person,
+  no chat yet: the last one is still finishing`, and the first look after it
+  has closed starts a new one for you.
 - A spoken "bye", "shut down" or "power off" ends it AND switches the Pi off,
   as in every conversation that listens: the Pi then stays off until its
   power is taken away and given back.
@@ -412,7 +421,8 @@ The conversation it starts:
   conversation running, the watch notes it without a word and starts a new
   conversation at the next look that sees you.
 - `watch.sh off` ends a conversation the watch started, along with the
-  looks.
+  looks. That one is closed at once, and is remembered at the next start of
+  a run with the same memory.
 
 Only one at a time:
 
@@ -591,8 +601,6 @@ ROBOT_WATCH_DETECTOR=api      # or no such line: the instruction Watch
 - With YOLOE there is a look every twenty seconds, and a conversation the watch
   started ends once nobody has been seen or heard for a minute. The API's looks stay
   at one a minute, each a paid call, and its conversations end after three.
-  A conversation you have ended yourself is not cut short while it says
-  goodbye and is remembered: the watch leaves it up to five minutes to finish.
 - Each look's line ends with YOLOE's best score for a person, from 0 to 1: `journalctl -u robot-watch` shows lines such as
   `person: started the chat 'JustChat' (YOLOE 0.87)`. From 0.20 it counts
   as somebody there; a line `ROBOT_WATCH_YOLOE_CONFIDENCE=0.3` in `.env`
@@ -706,6 +714,10 @@ What follows from that:
   with.
 - A memory belongs to its name, not to an interface: two interfaces whose
   instructions name the same memory read and write the same one.
+- The earlier conversations the robot can look into belong to the
+  instruction: two interfaces that run the same one find the same ones, and
+  two instructions never find each other's, whatever memory they use (see
+  "Finding an earlier conversation").
 - To run the same task with different settings in two interfaces, make two
   instructions.
 
@@ -714,8 +726,9 @@ Two things are in neither place:
 - Every skill has a general setting (on, on demand or off) that all
   instructions share. An instruction's own skill modes take its place for
   that instruction's runs; an instruction with none uses the general ones.
-- All interfaces share the one microphone and the one speaker, so
-  only one of them should be listening hands-free.
+- All interfaces share the one microphone and the one speaker. So only one
+  conversation listens at a time, and a second one that would listen does
+  not begin (see "Watching", "Only one at a time").
 
 Compared with MyAgent: there each window is told apart by a number it is
 given when it starts (1, 2, 3 in the order of starting), and it remembers
@@ -736,6 +749,11 @@ memory, and brings it back when the interface is used again. Measured on
 So three open interfaces left more room than two. Whether a run can start
 child runs (110 MB must be free) depends on the memory at that moment, not on
 how many interfaces are open.
+
+An interface in which the robot has looked something up with `search_chats`
+holds some 80 MB more from then on: the small model that finds by meaning
+stays loaded until the interface is closed. On the Pi 4 that is nothing to
+mind, and on a board with 512 MB it is never loaded.
 
 ### On the Pi's screen with no keyboard there
 
@@ -898,7 +916,10 @@ anything:
   conversation and powers the Pi off. Typed, each only ends the run.
 - Stopping a run that is waiting for a child stops the child as well.
 - Quit (F10) in the interface asks first when a run is going, then stops it
-  and waits until its cost is logged and its chat saved.
+  and waits until its cost is logged and its chat saved. With Memory on, its
+  conversation is remembered at the next start of a run with that memory.
+- The watch ends a conversation it started when nobody has been seen or heard
+  for a minute. That one is remembered before it closes (see "Watching").
 - Ctrl-B then D leaves a chat or an interface running in tmux and gives you
   your terminal back. It ends nothing.
 - The chat program ends with exit code 0, with 1 when the run ended in an
@@ -914,6 +935,11 @@ anything:
   cost log, and its conversation is remembered if its instruction has Memory
   on. A run that was killed leaves its transcript as far as it got, and its
   cost is logged at the next start of any run.
+- What was said stays there word for word, and later runs of the same
+  instruction can look it up if that has a memory (see "Finding an earlier
+  conversation"). When a run with a memory has ended, a small program of its
+  own takes the new conversation into the index for that, at the lowest
+  priority and for some seconds.
 
 Two things start runs by themselves, and each has a switch that is off
 unless you set it: the start with the Pi (`autostart.sh`) and the watch
@@ -972,6 +998,11 @@ Three ways:
 - **Edit the file by hand** (below).
 
 Whichever way, a change applies from the next run, not the one in progress.
+
+An instruction saved under a new name is a new instruction. It uses whatever
+memory it names, and it starts with no earlier conversations to look into:
+`search_chats` goes by the name a conversation was held under (see "Finding
+an earlier conversation").
 
 The library is one JSON file, `~/robot-data/agent_instructions.json`. Each
 instruction is a named block, for example:
@@ -1121,21 +1152,24 @@ It is sent in two blocks.
 | "About this run": which instruction the robot's chat terminal is running (or that it was started on `Default`'s settings) and the model the terminal is on. The model is spoken of as the terminal's, not the robot's own. | Always |
 | A sentence saying that after `upgrade_model` the terminal is on the model the tool's result names | Only when the run has that tool (Meta on) |
 | That this is a hands-free run, that the program says each reply aloud as written, and not to use `speak` for a reply | Only in a conversation that starts with Hands-free on |
-| What the robot remembers, its diary of the last conversations, and when it was last awake | Only with Memory on (see "Memory") |
+| What the robot remembers, its diary of the last conversations, when it was last awake, and where its conversations are kept word for word, with the advice to look there with `search_chats` before it says that it does not know | Only with Memory on (see "Memory") |
 
 So what differs between two instructions is small: the Convo paragraph, the
 skills, and block 2. Two instructions with the same Convo setting and the
 same skills have the same block 1 word for word, whatever their text, model
 or name. That is on purpose. Block 1 is what is written to the prompt cache
-(see "What it costs"), so runs of different instructions started within five
-minutes of each other share it, and only the first pays for writing it.
+(see "What it costs"), together with the list of tools that goes before it.
+So runs of different instructions started within five minutes of each other
+share it, where they are on the same model and have the same tools as well,
+and only the first pays for writing it. An instruction with a memory and one
+without do not: only the first is offered `search_chats`.
 Nothing in the prompt changes during a run: a skill or an instruction made
 in the middle of one takes effect from the next.
 
 Not in the system prompt, but sent with it and different per instruction:
-the list of tools with their descriptions (Meta adds six, and an
-instruction's blocked tools are left out), and the model, thinking level and
-fast mode, which are settings of the request.
+the list of tools with their descriptions (Meta adds six, a memory adds
+`search_chats`, and an instruction's blocked tools are left out), and the
+model, thinking level and fast mode, which are settings of the request.
 
 To see exactly what a run would be told, without sending anything and at no
 cost:
@@ -1176,6 +1210,7 @@ is sent with every request (see "How a tool works" under
 | How to do a particular job with the tools (which command takes a photo) | A skill |
 | Who the robot is and how it always behaves | The system prompt |
 | What the robot knows of earlier conversations | The memory |
+| What was said in them, word for word | The saved chats, which the robot looks into with `search_chats` |
 | What to do in this run | The instruction's text |
 
 The system prompt mentions a tool only for a rule about when to use it,
@@ -1183,7 +1218,9 @@ which the tool's definition cannot know. The built-in prompt has two such
 rules: "use a tool to get the real value" instead of inventing a reading,
 and the rule about `user_prompt`. A single task run is told that a question
 written as plain text will never be answered, so it must ask through
-`user_prompt`; a conversation is told that it may simply reply. A system
+`user_prompt`; a conversation is told that it may simply reply. (A third
+comes with a memory, in block 2: to look a detail up with `search_chats`
+before saying that it does not know.) A system
 prompt of your own does not need to list the tools, but it replaces these
 rules along with everything else, so keep the ones its runs need.
 
@@ -1194,7 +1231,7 @@ the order the model reads it:
 
 | # | Part | What is in it |
 |---|---|---|
-| 1 | The tool definitions | Every tool this run is offered: its name, a description and its inputs. Meta adds six; the instruction's blocked tools are left out. It is the largest part: the web search definition alone is about 6,000 tokens, and web fetch adds about 500 more. |
+| 1 | The tool definitions | Every tool this run is offered: its name, a description and its inputs. Meta adds six, a memory adds `search_chats`; the instruction's blocked tools are left out. It is the largest part: the web search definition alone is about 6,000 tokens, and web fetch adds about 500 more. |
 | 2 | System block 1 | The system prompt (the built-in one, or the instruction's own), then the full text of every skill that is ON, each under a heading `## Skill: name`, then the list of OD skills under `## On-Demand Skills`, one line each with its name and description. |
 | 3 | System block 2 | The memory, if Memory is on: an introduction, when the robot was last awake and what time it is now, what it remembers, the newest seven entries of its diary, and where the full transcripts are and how to look into them (`search_chats`). Then "About this run": which instruction and which model. |
 | 4 | The first message | The instruction's text, as if you had typed it. With no text (Default has none) it is what you type or say first. A child run's parent can add text before and after it. |
@@ -1207,7 +1244,7 @@ run to run, so it is kept out of the cached part on purpose.
 
 One thing can happen before this first request. With Memory on, a
 conversation that ended without being remembered (the power went, the
-program was killed) is remembered first, so that it is part of the memory
+program was closed or killed) is remembered first, so that it is part of the memory
 this run is told.
 
 ### As the run goes on
@@ -1386,7 +1423,8 @@ the work. A call goes like this:
    and reacts.
 
 What the functions do differs. Some do everything themselves
-(`manage_instructions` reads and writes the instruction file). Some start
+(`manage_instructions` reads and writes the instruction file, `search_chats`
+looks into an index of the saved chats). Some start
 another program on the Pi (`run_shell_command` starts bash,
 `microphone_listen` the recorder, `speak` the player). Some send something
 to another service (hearing and speaking go to xAI). `run_instruction`
@@ -1806,6 +1844,9 @@ speaking, so it does not hear itself.
     been said.
   - A noise with no words in it lights the red one for the second it takes
     to find that out, and then the green one is back.
+  - When the robot looks something up in its earlier conversations, or uses
+    any other tool, the red one is on for as long as that takes: a few
+    seconds more before the answer.
   - When a conversation ends, the red one stays on while the run is wound
     down (the goodbye, the remembering, the cost log), and it is out
     before the Pi powers off.
@@ -1880,11 +1921,11 @@ speaking, so it does not hear itself.
   tries, some 15 seconds.
 - Every message is one transcription, about a hundredth of a cent, billed by
   xAI and not in the robot's cost log.
-- There is one microphone and one speaker. Of two runs that both
-  want to listen, the first has the microphone: the second tries for some
-  15 seconds, then says that it cannot listen, and typing goes on working
-  there. Keep to one hands-free
-  run at a time.
+- There is one microphone and one speaker, so only one conversation listens
+  at a time. A second one that would listen does not begin. A run that comes
+  to listen later (its Hands-free box ticked while it goes, or a single task
+  that asks something) is told once to type while another one listens (see
+  "Watching", "Only one at a time").
 - In the chat it is the option `--hands-free`, at a terminal only; in the
   interface it is the Hands-free box, which each interface remembers. A
   piped run, a headless run of the chat program and a child run never
@@ -1978,13 +2019,14 @@ do. The top row of the interface then says `memory`, or `memory: NAME`.
     states (see "The Memories window").
 
   The remembering takes about 5 seconds. It costs half a cent while the
-  memory is small, about 4 cents with a memory of 6,000 words and about 7
+  memory is small, 4 to 5 cents with a memory of 6,000 words and 7 to 8
   with one of 12,000, because the whole memory is sent each time; the cost
   is on the run's line in the cost log. After a spoken "bye", "shut down" or "power off" the Pi powers
   off only when this is done.
-- **Cut off.** If the power goes or the program is closed before that, nothing
-  is lost: the next run with Memory on does the remembering first
-  (`Remembering an earlier conversation first...`), from the record on disk.
+- **Cut off.** If the power goes or the program is closed before that (Quit,
+  `watch.sh off`), nothing is lost: the next run with that memory does the
+  remembering first (`Remembering an earlier conversation first...`), from
+  the record on disk.
   A conversation the watch ends because nobody is there is not cut off: the
   watch tells it so, and it is remembered before it closes.
 - A conversation in which you said nothing, or only goodbye, is not sent
@@ -1999,7 +2041,9 @@ do. The top row of the interface then says `memory`, or `memory: NAME`.
   - **new name...**: asks for a name (1 to 40 letters, digits, spaces, `-`
     or `_`) and starts an empty memory under it. Nothing has to be created
     first: its files appear when the first conversation has been remembered.
-- Deleting or copying an instruction leaves its memory as it is.
+- Deleting or copying an instruction leaves its memory as it is, and its
+  saved chats too. A copy uses the same memory; the earlier conversations it
+  can look into are its own, and it has none yet.
 - It works the same however the run was started: interface, chat, headless
   or as a child.
 
@@ -2012,24 +2056,72 @@ memory does not hold ("what was the name of the neighbour's dog?"), the robot
 searches its earlier conversations and gets back the few passages that fit
 best, each with the name and the date of its conversation.
 
+| | The memory | The earlier conversations |
+|---|---|---|
+| What is in it | What the robot found worth keeping, in its own words | Everything that was said, word for word |
+| How the robot has it | It is told all of it at the start of every run | It looks something up when it needs it |
+| Whose it is | Every instruction's that uses this memory | The one instruction's alone |
+| Can it be corrected | Yes, by you or by the robot | No, it is a record |
+
+There is nothing to switch on. Ask as you would ask a person: the robot looks
+by itself when its memory does not hold what you ask for, "look it up" makes
+sure of it, and a day or a month can be part of the question ("what did we
+say about the shed in December?"). It works from the first run on that starts
+after the program was updated. On the screen it looks like this, here with
+made-up conversations:
+
+```
+you> What is the name of my neighbour's dog?
+[tool: search_chats: {"query": "name of the neighbour's dog"}]
+robot> Your neighbour Tomas's dog is called Bracken. I found that in our conversation from 20 December 2026, where you said he barks at every delivery van.
+```
+
+What the robot got back is in the saved chat's `.json`, and not on the screen:
+
+```
+1 passage from earlier conversations of 'Talk', the best fit first. Each conversation is whole in .../saved_chats/NAME.txt.
+
+1. Talk_2026-12-20_090000 (Sunday 20 December 2026, 09:00), from line 3:
+   robot: Hello there, friend.
+   you: Good morning. My neighbour Tomas keeps bees at the end of the lane.
+   robot: Bees at the end of the lane: I hope they like the heather.
+   you: They do. His dog is called Bracken and barks at every delivery van.
+   robot: Bracken sounds like a dog with opinions.
+```
+
 - It finds **by word and by meaning**. By word: a passage that has the
   words of the question, whatever their endings ("firecracker" finds
   "firecrackers"). By meaning: a passage that says the same in other words
-  ("the loud thing he sounded at midnight" finds the conversation about an
-  air horn). A small model on the Pi does that (all-MiniLM-L6-v2, 23 MB).
-  Nothing is sent anywhere for a search, and it costs nothing.
+  ("the oven we fire the pottery in" finds the conversation about the
+  kiln). A small model on the Pi does that (all-MiniLM-L6-v2, 23 MB).
+  Nothing is sent anywhere for a search, and it costs nothing. What both ways
+  find comes first. In a trial of twenty questions about one long
+  conversation the words alone found it 10 times out of 10 when the question
+  used its words, and 5 times out of 10 when it did not; both ways together,
+  10 and 8.
 - **Each instruction has a search space of its own.** A run finds the
   earlier conversations of its own instruction and of no other, also where
   two instructions share a memory. The conversation the question comes from
   is not found either. What counts is the instruction's name, with which a
   chat's file begins: an instruction saved under a new name starts with
-  nothing to find.
+  nothing to find. Runs without an instruction have a space too, their own
+  (`Agent`).
+- That is the rule of this tool, and no wall around the files. The robot's
+  shell can open any file on the Pi, the chats of other instructions among
+  them (see "The shell tool has no restrictions").
 - What it looks through is what was said, by you and by the robot: not the
-  task a run was started with, its tool calls or its costs.
+  task a run was started with, its tool calls or its costs. A passage is a
+  few messages in a row, about 110 words. Five come back, or up to ten when
+  the robot asks for more, and never more than two of one conversation.
+- In a spoken conversation a search is one more call to the model: a few
+  seconds with the red light on before the answer. The passages it found go
+  to the model with the conversation, like any tool's result, and stay in it
+  (see "What it costs").
 - The index is `~/robot-data/recall/index.sqlite`. It is brought up to date
   by each search, and after every conversation by a small program that runs
   at the lowest priority. Nothing waits for it, and it is not started before
-  a power-off.
+  a power-off. A conversation that is missing in it for that reason is taken
+  in by the next search.
 - On the Pi 4, on 1 January 2027: 847 conversations are 2,761 passages. A
   search takes a tenth of a second (the first one of a program about a
   second: the model is loaded then, and takes some 80 MB). Taking
@@ -2044,12 +2136,19 @@ best, each with the name and the date of its conversation.
 .venv/bin/python -m robot.recall status      # what is indexed, and whether the model is there
 .venv/bin/python -m robot.recall fetch       # the model's two files, once (23 MB)
 .venv/bin/python -m robot.recall index       # bring the index up to date
-.venv/bin/python -m robot.recall search "air horn" --for JustChat    # try a search
+.venv/bin/python -m robot.recall search "the garden shed" --for JustChat   # try a search
 ```
+
+The last of these is for you, at the Pi's prompt: it prints the passages it
+finds, and without `--for` it looks through the chats of every instruction.
 
 With `search_chats` blocked for an instruction (see "Switching tools off for
 one instruction"), its robot is told to look through the files with the
-shell instead, as it was before there was such a tool.
+shell instead, as it was before there was such a tool. An instruction with
+Memory off has neither: its runs are not to know of the ones before them.
+
+How it was built and measured is in
+[`docs/claude/recall.md`](docs/claude/recall.md).
 
 ### Remember this, forget that
 
@@ -2159,7 +2258,9 @@ for hearing and speaking. The robot's cost log holds Anthropic's part only.
 **The model.** The first call of a run costs the most, because the system
 prompt and the tool list are written to the prompt cache: about 14,000
 tokens with Meta on and the Pi's skills as they are (about 10,000 with Meta
-off), measured on 2026-11-28; web fetch has added about 500 since. Later calls read them back at a fraction of the price, as long as the
+off), measured on 2026-11-28. Since then web fetch has added about 500, the
+head's two tools about 570 and, for an instruction with a memory,
+`search_chats` about 400. Later calls read them back at a fraction of the price, as long as the
 next call comes within five minutes.
 
 | | Haiku 5.5 | Opus 5.5 (the default) |
@@ -2174,10 +2275,20 @@ A long run costs more with every call, because the whole conversation is
 sent again each time (read from the cache, where it can be).
 
 **Remembering.** A run with Memory on makes one more call when it ends, to
-Sonnet 5.6: half a cent with a small memory, about 4 cents with one of
-6,000 words and about 7 with one of 12,000, and about 20 cents more on the
+Sonnet 5.6: half a cent with a small memory, 4 to 5 cents with one of
+6,000 words and 7 to 8 with one of 12,000, and about 20 cents more on the
 rare run after which the memory is shortened. It is on the run's line in
 the cost log.
+
+**Being told its memory.** What the robot remembers is sent with every call.
+On Sonnet 5.6, which `JustChat` runs on, a full memory of 12,000 words (some
+27,000 tokens) is about 7 cents at a conversation's first call and a quarter
+of a cent at each later one; a memory of 6,000 words is half of that.
+
+**Looking something up.** A search with `search_chats` costs nothing: it is
+made on the Pi. It takes one more call to the model, and what it finds stays
+in the conversation: five passages are some 1,300 tokens, about a third of a
+cent on Sonnet (reckoned from their length).
 
 **Child runs.** Every child is a run of its own with a first call of its
 own, and a line of its own in the cost log.
@@ -2220,11 +2331,11 @@ On the Pi, outside this repository, in `~/robot-data`:
 |---|---|
 | `agent_instructions.json` | The instruction library. |
 | `skills/<name>/SKILL.md` | The skills. |
-| `saved_chats/` | Every run's transcript (`.txt`, written as the run goes) and messages (`.json`). The name is the instruction's (or `Agent`) and the second the run started, as `Night watch_2026-11-28_092150`; a second run of the same instruction started in that same second has its process number added. Chats are a record: they are never loaded back into a run. |
+| `saved_chats/` | Every run's transcript (`.txt`, written as the run goes) and messages (`.json`). The name is the instruction's (or `Agent`) and the second the run started, as `Night watch_2026-11-28_092150`; a second run of the same instruction started in that same second has its process number added. Chats are a record: none is loaded back into a run. An instruction with a memory can look passages of its own up (see "Finding an earlier conversation"). |
 | `APICostLog_<host>.txt` | One line per run: time, model, cost, tokens (see "What it costs"). On this Pi `APICostLog_robot.txt`. |
 | `tui_state.json` | What the windowed interface remembers: the instruction in use and the boxes of the bottom row (Hands-free among them). An interface started with `--session 2` has `tui_state_2.json`. |
 | `memory/` | What the robot remembers from one run to the next: `memory.md`, `diary.md`, earlier versions, and a folder per named memory (see "Memory"). `memory/settings.json`, if there, names the model that does the remembering. |
-| `recall/` | What `search_chats` looks through (see "Finding an earlier conversation"): `index.sqlite`, the passages of the saved chats with their words and their numbers, and the two files of the small model that finds by meaning, `model.onnx` and `vocab.txt`, fetched once. Everything in the index is made from `saved_chats`: deleted, it is made again by `python -m robot.recall index`. An index that a power cut damaged is put aside as `index.sqlite.damaged` and made anew by itself. |
+| `recall/` | What `search_chats` looks through (see "Finding an earlier conversation"): `index.sqlite`, the passages of the saved chats with their words and their numbers, and the two files of the small model that finds by meaning, `model.onnx` and `vocab.txt`, fetched once. Everything in the index is made from `saved_chats`: deleted, it is made again by `python -m robot.recall index`. An index that a power cut damaged is put aside as `index.sqlite.damaged` and made anew by itself. `indexing.lock` has only one program at a time take new conversations in. |
 | `agent_prompts/` | The named system prompts, one `<Name>.md` each, and in `versions/` the texts they had before (see "A system prompt of its own"). There once the first prompt is written. |
 | `voice_settings.json` | The voice and the speed `speak` uses, once one has been chosen. |
 | `head_calibration.json`, `head_position.json` | What `head.sh tune` found for each servo of the head (its centre, its limits, its scale), and the pulse each servo was last sent. There once a servo has been tuned or moved (see "Turning the head"). |
@@ -2233,6 +2344,7 @@ On the Pi, outside this repository, in `~/robot-data`:
 | `watch_speech/` | The watch's sentences as sound files, one per sentence it has said in the voice and speed in use. |
 | `yoloe/person.onnx` | The model the watch looks with when it uses YOLOE, made on a PC by `scripts/yoloe_export.py`. |
 | `runs/` | One small file per run in progress, removed when the run ends. An empty folder means nothing is running. A file left by a killed run is how its cost gets logged later. A `.tmp` file beside one is a save that was cut off; the next start removes it once its run has gone. The file also says when you have ended the run's conversation and it is only saying goodbye and being remembered: the watch reads that. |
+| `locks/` | Two small files, for the one `JustChat` and the one conversation that listens (see "Watching", "Only one at a time"). Each names the program that had it last, and they stay there: what counts is the lock the system keeps on them, which ends with the program. |
 | `tmp/` | Files that pass between a run and its child runs, removed afterwards. Here and not in `/tmp`, which on the Pi is held in memory. |
 | `tui_errors.log` | Anything a library printed while the windows were up (normally empty). |
 
@@ -2245,7 +2357,7 @@ Elsewhere on the Pi:
 | `~/robot-sound` | The sound it records, and every sentence it has spoken (`speech_<date>_<time>.wav`). |
 | `/var/log/robot-wifi.log` | What the `robot-wifi` service did, and when. |
 | `/var/log/robot-autostart.log` | What the start with the Pi did. |
-| `/tmp/robot-watch/` | The watch's newest photo, the line of its last look (`last.txt`), since when nobody has been seen (`nobody_since.txt`), when somebody was last seen (`person_seen.txt`), that a look has set the head since the Pi started (`head_placed.txt`), whether the watch still owes its sentence for a conversation it ended (`chat_ended.txt`), the photos of the newest 30 looks that saw nobody while a conversation ran (`missed/`), and with the API's looks the run's extra text and result. In memory: gone when the Pi is switched off. |
+| `/tmp/robot-watch/` | The watch's newest photo, the line of its last look (`last.txt`), since when nobody has been seen (`nobody_since.txt`), when somebody was last seen (`person_seen.txt`), that a look has set the head since the Pi started (`head_placed.txt`), since when its conversation has only been finishing (`finishing_since.txt`), that it has told one that nobody is there (`chat_asked.txt`), whether it still owes its sentence for one it ended (`chat_ended.txt`), the photos of the newest 30 looks that saw nobody while a conversation ran (`missed/`), and with the API's looks the run's extra text and result. In memory: gone when the Pi is switched off. |
 | `~/.bashrc` (its last line) | Puts `~/robot/scripts` on the search path (see "Setup on the Pi"). |
 
 The files in `~/robot-data` use MyAgent's formats, so instructions and
@@ -2266,7 +2378,7 @@ one `NAME=value` to a line; the others are for a single command, as in
 |---|---|
 | `ANTHROPIC_API_KEY` | The key for the model. Without it no run starts. |
 | `XAI_API_KEY` | The key for hearing and speaking. Without it `microphone_listen`, `speak`, `voice_settings` and hands-free are not there. |
-| `ROBOT_DATA_DIR` | Another data folder in place of `~/robot-data`: its own instructions, skills, memory, chats and cost log. |
+| `ROBOT_DATA_DIR` | Another data folder in place of `~/robot-data`: its own instructions, skills, memory, chats and cost log. Its own index of the chats as well, by word until the small model has been fetched there too (`python -m robot.recall fetch`). |
 | `ROBOT_MEMORY_MODEL` | The model that does the remembering, in place of Sonnet 5.6. |
 | `ROBOT_VOICE` | The voice `speak` uses while none has been saved. |
 | `ROBOT_MIC_DEVICE`, `ROBOT_SPEAKER_DEVICE` | A sound device by its ALSA name, in place of the first one found. |
@@ -2292,16 +2404,30 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_WATCH_DIR` | Where the watch keeps its photo, in place of `/tmp/robot-watch`. |
 | `ROBOT_AUTOSTART_WAIT` | How many seconds the start with the Pi waits for the network and the clock, in place of 180. |
 
+You may come across a few more names in the code. Some are for trials of the
+scripts that read them: `ROBOT_WIFI_...` (`wifi-reconnect.sh`),
+`ROBOT_AUTOSTART_ARGS`, `_CONSOLE` and `_LOG` (`autostart.sh`),
+`ROBOT_SYSTEMD_DIR` (`deploy.sh`) and `ROBOT_HEAD_MEASURE_DIR`
+(`head_measure.py`). The others the program sets itself, for the programs it
+starts: `ROBOT_MODULE`, `ROBOT_PROGRAM_ARGS`, `ROBOT_ESCAPE_TIME`,
+`ROBOT_SPAWN_DEPTH` and `ROBOT_SPAWN_FAMILY`. None of them is yours to set.
+
+The search of earlier conversations has no setting of its own: whether an
+instruction has it is decided by its Memory list and its Tools list.
+
 ## Backing up the Pi
 
 There are two kinds of backup, and both are kept on a PC. Either PC can make
 them; so far they are on the laptop.
 
 **The data that changes every day.** Instructions, skills, the robot's
-memory, chats and the cost log are in `~/robot-data`, a few megabytes. Its
-photos and sound are beside it, in `~/robot-photos` and `~/robot-sound`
-(`scp -r pi:robot-photos .` in the same way; keep them out of folders that
-are synced elsewhere). From PowerShell, in the folder
+memory, chats and the cost log are in `~/robot-data`: 134 MB on 2027-01-01,
+61 of them the saved chats. Two of its folders hold nothing that cannot be
+made again, and are 71 MB of it: `recall` (the index of the chats and its
+small model) and `yoloe` (the model the watch looks with). Its
+photos and sound are beside it, in `~/robot-photos` and `~/robot-sound` (19
+and 710 MB that day; `scp -r pi:robot-photos .` in the same way; keep them
+out of folders that are synced elsewhere). From PowerShell, in the folder
 that is to hold the copy:
 
 ```powershell
@@ -2437,10 +2563,12 @@ ssh pi "bash ~/robot/scripts/deploy.sh"
 
 The tests need no API key and make no network calls: a fake client scripts the
 model's replies, and recorded API replies are replayed through the real SDK.
-There are about 2,000 of them. Some need what only the Pi has (bash, curses,
+There are about 2,800 of them, a minute and a quarter on the desktop and a
+minute and a half on the Pi 4. Some need what only the Pi has (bash, curses,
 tmux, real process groups) and are skipped on Windows, so the suite is run
-on the Pi as well after a deploy. Those of YOLOE's looks, and those of the
-head's measuring program, need the packages of `requirements-yoloe.txt`
+on the Pi as well after a deploy. Those of YOLOE's looks, those of the
+head's measuring program, and those of finding a conversation by its
+meaning need the packages of `requirements-yoloe.txt`
 (`.venv\Scripts\python.exe -m pip install -r requirements-yoloe.txt`) and
 are skipped without them.
 
@@ -2484,7 +2612,7 @@ PowerShell only, the laptop also Git Bash. How they were set up is in
 - `robot/main.py`: the command line.
 - `robot/agent.py`: the run loop. `robot/api.py`: the model call and its retries.
 - `robot/console.py`: everything printed and typed, and Ctrl-C handling.
-- `robot/tools.py`: the Pi's own tools. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/light.py`: the two lights, the listening light and the busy light. `robot/head.py`: the head's two servos on their driver board, the `head.sh` commands, the tools that turn it, and what the watch turns it with. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API), and the head's following of whoever it sees. `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself, which also says where in the photo the person is. `robot/turns.py`: how the watch asks a robot that is listening for the webcam's microphone, for a photo where the board needs that and for a turn of the head. `robot/single.py`: the two locks that let only one `JustChat` conversation run, and only one conversation listen, at a time. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
+- `robot/tools.py`: the Pi's own tools. `robot/image_edit.py`: what `edit_image` does to an image file. `robot/hearing.py`: recording through the microphone and having the speech in it turned into text. `robot/handsfree.py`: listening for a spoken message while the robot waits for one. `robot/light.py`: the two lights, the listening light and the busy light. `robot/head.py`: the head's two servos on their driver board, the `head.sh` commands, the tools that turn it, and what the watch turns it with. `robot/speaking.py`: having a text turned into speech, and playing it. `robot/power.py`: switching the Pi off after a spoken goodbye. `robot/watch.py`: the watch, a look through the camera every twenty seconds (every minute with the API), and the head's following of whoever it sees. `robot/yoloe.py`: the watch's other way to look, YOLOE on the Pi itself, which also says where in the photo the person is. `robot/turns.py`: how the watch asks a robot that is listening for the webcam's microphone, for a photo where the board needs that and for a turn of the head. `robot/single.py`: the two locks that let only one `JustChat` conversation run, and only one conversation listen, at a time. `robot/meta.py`, `robot/spawn.py`: the Meta tools and child runs.
 - `robot/instructions.py`, `robot/skills.py`: the library and the skills.
 - `robot/memory.py`: what the robot remembers from one run to the next, the
   call that does the remembering, and the `python -m robot.memory` commands.
@@ -2520,8 +2648,9 @@ The robot as it stands:
 | Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi. |
 | Network | Wi-Fi. The Pi is `robot.local`, and its address comes from the router. |
 
-Every run is a program of 80 to 95 MB. On the boards before this one, with
-512 MB, memory was what limited the robot; the program still runs on such a
+Every run is a program of 80 to 95 MB, and some 80 MB more once the robot has
+looked something up in its earlier conversations. On the boards before this
+one, with 512 MB, memory was what limited the robot; the program still runs on such a
 board.
 
 - Checkout at `~/robot`, venv at `~/robot/.venv` (created with `--system-site-packages`).
@@ -2607,7 +2736,7 @@ two in it.
 On 2026-11-22 the SD card went from the Pi Zero 2 W into a Pi 3 Model A+ as
 it was, and started there as the same machine, on the Wi-Fi by itself. On
 2026-12-07 it went on into a Pi 4 Model B in the same way; the swap grew to
-2 GB by itself with the memory. Three things to know when the card moves:
+2 GB by itself with the memory. What to know when the card moves:
 
 - The router gives the other board another address, so `ssh pi` times out on
   the PCs. `ssh pi-local` still works: `hostname -I` there prints the new
@@ -2619,6 +2748,9 @@ it was, and started there as the same machine, on the Wi-Fi by itself. On
   line of `/boot/firmware/cmdline.txt` for the webcam to work with the
   watch (see "Watching"). It is on the card since 2026-12-17, when the card
   was in a Pi 3 A+ again, and does no harm in a Pi 4.
+- On a board with 512 MB of memory the robot finds its earlier conversations
+  by word only: the small model that finds by meaning is not loaded with less
+  than 400 MB free. Nothing has to be set for that, or set back for a Pi 4.
 - Two texts tell the robot about its board, and neither follows the card by
   itself. The first sentence of the system prompt names the Pi it runs on
   (`robot/prompts.py`: a change in the repo, then a deploy). And the

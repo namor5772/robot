@@ -154,7 +154,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   sentence 103 where it was 90. On Sonnet about a tenth of a cent for a
   conversation's first call, next to nothing for each later one. What a
   search gives back comes on top: five passages were 3,000 to 3,500
-  characters.
+  characters, some 1,200 to 1,350 tokens at the 2.6 characters a token
+  that were measured for a memory's text (see "Memory").
 - When a conversation is over, the run starts a program of its own that
   brings the index up to date and ends (`Agent._index_chats`, the last
   step of `_end_run`; `recall.index_in_background`): `python -m
@@ -188,9 +189,15 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     real index, five searches for each of the five instructions that have
     a memory: of the 91 chats found none was another instruction's. A
     check's made-up chats are named after the instruction that runs.
-  - Not seen yet: a conversation of the owner's in which the robot uses
-    it. Its chat's `.txt` then has a line `[tool: search_chats: ...]`. In
-    a spoken conversation a search costs one more call of the model's,
+  - Seen the same day in the owner's own conversation of 12:28, a spoken
+    `JustChat` that the watch had started: the robot searched twice, by
+    word and by meaning, and got three passages each time, all of
+    `JustChat`'s. When it was over, the conversation itself was in the
+    index, its ten passages with their numbers, and `indexing.lock` was
+    there: the program that starts at a conversation's end had done its
+    work. A chat's `.txt` shows a search as `[tool: search_chats: ...]`;
+    what came back is in its `.json`.
+  - In a spoken conversation a search costs one more call of the model's,
     which is some seconds of silence before the answer.
   - A first try ran both models on one memory, and the second run then
     answered from what the first had been remembered to have looked up
@@ -256,9 +263,8 @@ conversation. One core, at the lowest priority.
   minutes.
 - Twenty questions about one conversation whose content the session knew,
   the owner's of that morning: ten things it holds, each asked once in its
-  own words ("air horn", "double-sided tape webcam") and once in other
-  words ("the loud thing he sounded at midnight on New Year's Eve", "what
-  holds the lights on top of the camera"). Counted: whether that
+  own words (as "double-sided tape webcam") and once in other words (as
+  "what holds the lights on top of the camera"). Counted: whether that
   conversation is among the five best passages of `JustChat`'s chats.
 
   | | In its own words | In other words |

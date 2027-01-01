@@ -1693,4 +1693,25 @@ Read from the Pi that morning, and from the code.
   so in one changed phrase. The whole of it is in "Finding earlier
   conversations", the point "Which chats". 2,753 tests on the desktop
   (205 skipped), 2,789 in a scratch copy on the Pi (4 skipped); five
-  faults put in on purpose against the rule were each noticed.
+  faults put in on purpose against the rule were each noticed. Deployed
+  at 12:10 (`5c1057f`), with nothing running, and the 2,789 once more in
+  the checkout.
+- 2027-01-01, about 12:45, on the desktop: the documents gone through in
+  detail, at the owner's asking, with no change to the code. README and
+  `TOOLS_REFERENCE.txt` were read from start to end and held against the
+  code, by a script of the session's as well: every tool with its inputs
+  and choices, every "see ...", every setting, every module and script,
+  and the figures that are constants in the code.
+  - New in the README: the memory and the earlier conversations side by
+    side, what a search looks like, what a memory costs in every call,
+    which parts of the data folder need no backup, the `locks` folder,
+    the names in the code that are not the owner's to set.
+  - Put right, where the program had moved on: a second conversation that
+    would listen does not begin (README still had it try for 15 seconds);
+    about 2,800 tests, not 2,000; 134 MB of data, not "a few"; the
+    160,000 characters `manage_memories` takes; the head's ranges in the
+    reference; when two instructions share the prompt cache.
+  - In that hour the owner's conversation of 12:28 was the first to look
+    something up with `search_chats` and the first to be remembered at the
+    new budgets (see "Finding earlier conversations" and "Memory"). Still
+    not seen: one that the watch ends.

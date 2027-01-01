@@ -876,8 +876,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
     pasted into a session. It asks for a plan first and has three
     parts: these budgets, a tool to search the old chats, and a
     comparison with what Anthropic offers. Only the first is in this
-    change. The other two were planned and answered in the session, and
-    nothing of them is built. Its three figures were right.
+    change. Its three figures were right. The second was built later that
+    day, and the third answered with nothing to build: both are in
+    "Finding earlier conversations" (`recall.md`).
   - Why at once. The `JustChat` memory stood at 6,034 words, past the
     6,000 of that morning. The conversation of 07:37 had ended with "The
     memory is 6034 words, past 6000: shortening it..." and then "The
@@ -967,6 +968,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
       7,000 words is about 15,700 tokens out: a minute and a half and
       about 21 cents, due when the memory has grown by some 5,000
       words, where it was 2,600.
-    - Not seen yet: a conversation of the owner's remembered under
-      these figures. Its chat's last lines will show "Remembered, by
-      ..." with no "shortening" until the memory passes 12,000 words.
+    - Seen the same day: the owner's conversation of 12:28 was
+      remembered in one call ("Remembered, by claude-sonnet-5-6", 17,751
+      tokens in and 1,569 out, $0.051), with no shortening. The memory
+      then held 6,096 words: past the 6,000 of the morning, and half of
+      what it may hold now.

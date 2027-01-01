@@ -21,6 +21,27 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   PowerShell, `> FILE 2>&1` in bash) and read the summary from there. The
   laptop's own speed varies a lot: the same suite took 58 to 186 s that
   evening, and the fastest run was the loaded one.
+- The whole suite in parts that run side by side (2027-01-01). The test
+  files do not depend on one another: each passes in a program of its own,
+  and in another order than `discover`'s. Those that start a real tmux
+  (`test_spawn`) name its socket by their own process.
+  - One program for each file is no gain on the Pi: 114 s with three at a
+    time, against 92 s for the suite in one, because every program loads
+    Anthropic's library again (4 s there).
+  - What helps is a few programs that each load the suite once, as
+    `discover` does, and then take one file after another until none is
+    left (a file each of them makes in a temp folder, with `O_EXCL`, says
+    which are taken), the longest files first (`test_tui_terminal`,
+    `test_spawn`, `test_watch`, `test_handsfree`). On the desktop eight of
+    them: 26 s against 74. On the Pi 4 three: 46 s against 92, at 54
+    degrees at the end. Not four there: the fourth core is for the watch's
+    looks and whatever else runs.
+  - Hold the number of tests run against the number `discover` finds, or a
+    part that fell out goes unseen. A file that skips itself as it is
+    loaded (`test_head_measure` without numpy) is one test of the loader's
+    own, named for the file; asked for by name (`python -m unittest
+    tests.test_head_measure`) it is an error instead.
+  - The script was the session's own and is not in the repo.
 - On the desktop the Bash tool does not work (see "The two PCs") and the
   PowerShell tool does its job. What was tried there on 2026-11-22, with
   PowerShell 7.7:
@@ -173,6 +194,12 @@ Moved here from `CLAUDE.md`, "Running and testing", on 2026-12-11.
   listens (`robot/single.py`), so in the owner's data folder it would keep
   the owner's own conversations, the watch's `JustChat` among them, from
   starting at all. The locks are per data folder, like the records.
+- A check of `search_chats` in a real run (2027-01-01; see "Finding
+  earlier conversations") has a data folder of its own: made-up chats in
+  its `saved_chats`, named after the instruction that runs (its search
+  space is its name), the model's two files copied into its `recall`, and
+  a memory that is empty, or the run answers from that. Nothing of the
+  owner's conversations is then read, sent or printed.
 - To check that two runs share the prompt cache, start them within five
   minutes of each other: the second one's first `call 1:` line should show a
   large `cache_read` and a small `cache_write`.

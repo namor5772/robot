@@ -78,7 +78,10 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - At the end (`_end_run`, every step best-effort): before a power-off the
   line that says one is coming (`_note_power_off`, since 2026-12-28: see
   "Hands-free", the goodbye), the remembering where memory is on, cost-log
-  line, in-progress record removed, result file, chat saved. Only then is
+  line, in-progress record removed, result file, chat saved, and the chat
+  handed to the index that `search_chats` looks through (`_index_chats`,
+  since 2027-01-01: it starts a program of its own and waits for
+  nothing). Only then is
   the Pi powered off (`Agent._powers_off` decides both the line and the
   power-off), and the chat's `.txt` is closed last (`_close_record`,
   since 2026-12-28; before, at the end of `_end_run`): so the record
@@ -281,11 +284,14 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - What a request weighs, measured on the Pi on 2026-11-28 from the first
   call's cache write: 13,756 tokens with Meta on, 9,803 with Meta off,
   6,815 with Meta off and five tools blocked (see "State on 2026-11-28"
-  for the costs).
+  for the costs). Since then `web_fetch` has added about 500, the head's
+  two 568, and `search_chats` 394 (counted on 2027-01-01 with the API's
+  token counting, which is free: `client.messages.count_tokens` with the
+  definition and without it, beside one other tool in both).
 - `TOOLS_REFERENCE.txt` in the repo's root (2026-12-13, at the owner's
   request: "describes every tool available to the robot (analagous to that
   for MyAgent)") describes all of them for the owner (eighteen then,
-  twenty since the head's two): inputs, results, when offered, cost,
+  twenty-one now): inputs, results, when offered, cost,
   limits. It follows the layout of MyAgent's file of
   that name and takes no facts from it (MyAgent's is a snapshot of an
   early version). A tool that is added or changed is changed there in the
@@ -588,7 +594,11 @@ server browser").
   for ever: one from a look killed at 06:40 on 2026-12-09 was removed by hand
   the next day. Tried on the Pi with real processes in a scratch folder.
 - Every run saves `saved_chats/<Instruction or Agent>_<timestamp>.json` and a
-  live `.txt`. Chats are never loaded back.
+  live `.txt`. Chats are never loaded back. Passages of them come back
+  since 2027-01-01 where a run looks something up with `search_chats`
+  (see "Finding earlier conversations"). It goes by a chat's file name,
+  which begins with the instruction's (`chats.new_chat_name`): a change
+  to how chats are named is a change to what an instruction finds.
 - Two runs of one instruction started in the same second get different
   names since 2026-11-28 (`chats.claim_chat_stem`): the second is
   `<name>_<pid>`, and a third from the same program `<name>_<pid>_2`.

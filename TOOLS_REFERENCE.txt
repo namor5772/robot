@@ -342,7 +342,9 @@ Notes       : The head moves smoothly, about 60 degrees a second, and the
               Written on 2026-12-21 and on the Pi since 2026-12-23. Both
               servos of the Pi's head were tuned on 2026-12-25 (pan -95 to
               76, tilt -18 to 70 there), and asked to on Haiku that day the
-              robot turned its head with this tool, and back.
+              robot turned its head with this tool, and back. Tuned again on
+              2026-12-26, with the mount fixed to the robot's base: pan -86
+              to 84, tilt -75 to 76 since.
               With the watch on and YOLOE looking, the watch turns the head
               as well, by itself: to the face of whoever its looks see, and
               back to its home once nobody has been seen for a minute:
@@ -467,15 +469,18 @@ Returns     : The passages that fit best, the best first. Each has the name
               "robot: ...", about 110 words, cut after 700 characters. Of
               one conversation at most two passages. A first line says which
               instruction's conversations were looked through and where the
-              whole ones are; a last line says so when the search was by word only, or
-              when some newer passages cannot be found by meaning yet.
-              "Nothing was found ..." when nothing fits.
+              whole ones are; a last line says so when the search was by
+              word only, or when some newer passages cannot be found by
+              meaning yet. "Nothing was found ..." when nothing fits.
 Available   : Only when the instruction has a memory (the Memory box in the
               Instruction Editor is not "off"). With Memory off a run is not
               to know of the runs before it.
 Parallel    : No
-Cost        : None. Nothing is sent anywhere: the index and the small model
-              that finds by meaning are files on the Pi.
+Cost        : None of its own. Nothing is sent anywhere for the search: the
+              index and the small model that finds by meaning are files on
+              the Pi. What comes back stays in the conversation like any
+              tool's result (five passages are 3,000 to 3,500 characters,
+              some 1,300 tokens).
 Time        : On a Pi 4 about a second for the first search of a program
               (the model is loaded then), and a tenth of a second after
               that. Two seconds more while passages it looks through are
@@ -484,6 +489,11 @@ Scope       : Each instruction has a search space of its own: the earlier
               conversations of the run's own instruction, by the name their
               files begin with, and no other instruction's, also where two
               share a memory. The conversation the run is in is left out.
+              This is the rule of this tool only: run_shell_command can open
+              any file, every chat among them.
+Errors      : A query that is empty, a day that is not YYYY-MM-DD and a limit
+              that is no whole number are refused. A limit past 10 is taken
+              as 10. A damaged index is made anew before the answer.
 Notes       : What is looked through is what was said: the messages of the
               person and of the robot. A run's task (its first message, the
               same in every run of an instruction) is not, and neither are
@@ -588,7 +598,8 @@ Inputs      : action ("list" / "read" / "create" / "update" / "delete")
               fast_mode (boolean)
               upgrade_target (object: model, level, fast)
               blocked_tools (array of tool names)
-              skill_modes (object: skill name to mode)
+              skill_modes (object: skill name to mode, "disabled" /
+                           "enabled" / "on_demand")
 Returns     : Action-specific text
 Parallel    : No
 Notes       : The instruction that is running can be read and updated; the
@@ -639,7 +650,8 @@ Inputs      : action ("list" / "read" / "remember" / "edit" / "copy")
               text (string - for remember: one or two sentences, at most
                     1,000 characters)
               content (string - for edit: the whole memory as it should
-                       read, at most 80,000 characters)
+                       read, at most 160,000 characters; 80,000 until
+                       2027-01-01)
               new_name (string - for copy)
 Returns     : list: each memory, its size, its diary's length and the
               instructions that use it.
@@ -804,8 +816,9 @@ Everything else is sequential on purpose. The shell changes the machine.
 speak and microphone_listen share one set of speakers and one microphone, and
 on the main thread Ctrl-C and STOP end them at once. move_head and
 head_position share one head, and a move is stopped the same way.
-user_prompt needs the person. The other Meta tools write files that the next
-call may read.
+user_prompt needs the person. search_chats brings its index up to date
+before it looks. The other Meta tools write files that the next call may
+read.
 
 The two server-side tools are not part of this: Anthropic runs them while the
 model is still replying.
@@ -827,8 +840,11 @@ Things the robot does that have no tool of their own:
     conversation. The program does both itself (see 2.5 and 2.6).
   * Remembering a conversation. The program does it when a run with memory
     ends, with a model call of its own that has no tools.
-  * Switching the Pi off. A conversation ended by a spoken "bye" or "shut
-    down" does that; the model has no tool for it (though the shell could).
+  * Taking a conversation into the index that search_chats looks through. A
+    program of its own does it when a run with memory has ended.
+  * Switching the Pi off. A conversation ended by a spoken "bye", "shut
+    down" or "power off" does that; the model has no tool for it (though the
+    shell could).
   * The watch. A timer on the Pi looks through the camera; it is not a tool
     of any run.
 

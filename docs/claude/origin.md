@@ -22,6 +22,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   Mode, where the focus starts). MyAgent's sections in the instruction list,
   its Apply of an unsaved draft, images, the Mike button that dictates a
   reply, and window colours are not there.
+- `robot/recall.py`, the search of the earlier conversations (2027-01-01),
+  is new code too: nothing in it was taken from MyAgent.
 - MyAgent's ways of running unattended, and what they are here:
   `MyAgent.py -l NAME --headless` is `ui.sh -l NAME --headless` (see "A
   headless interface"), and also `python -m robot.main -l NAME --headless`,
