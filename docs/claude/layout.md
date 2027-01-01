@@ -146,7 +146,7 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   `deploy.sh` installs it. Since 2026-12-26 the head's measuring program
   uses its numpy and Pillow as well, and since 2027-01-01 `recall.py`
   its numpy and onnxruntime, to find by meaning. Without it a PC skips
-  11 of the detector's tests, 7 of `tests/test_recall.py`, and the 37 of
+  11 of the detector's tests, 12 of `tests/test_recall.py`, and the 37 of
   `tests/test_head_measure.py` as one: the laptop's
   `.venv` has it, the desktop's goes without, at the owner's word
   (2026-12-10). Do not install it there unasked.

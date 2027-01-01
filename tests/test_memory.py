@@ -1317,7 +1317,10 @@ class AgentTest(StoreCase):
             "=== x ===\nyou> Hi\nrobot> Hello.\nyou> The bees are mine.\nrobot> Good.\n",
             encoding="utf-8")
         asked = tool_use("search_chats", {"query": "Who keeps bees?"}, "s")
-        agent = self.make([reply(asked), reply(text_block("Your neighbour does."))], name="Otto")
+        # It speaks of bees itself before it looks, so that its own chat
+        # would be found if it were looked through.
+        agent = self.make([reply(text_block("Bees? Let me look."), asked),
+                           reply(text_block("Your neighbour does."))], name="Otto")
         self.assertEqual(agent.run(), "completed")
         result = agent.messages[2]["content"][0]["content"]
         self.assertIn("1 passage from earlier conversations of 'Otto'", result)
@@ -1325,6 +1328,8 @@ class AgentTest(StoreCase):
         self.assertIn("you: My neighbour keeps bees.", result)
         self.assertNotIn("Somebody Else", result)
         self.assertNotIn(agent.chat_stem, result)
+        own = (chats / f"{agent.chat_stem}.txt").read_text(encoding="utf-8")
+        self.assertLess(own.index("robot> Bees? Let me look."), own.index("[tool: search_chats"))
         self.assertIn("[tool: search_chats:", self.out.getvalue())
 
     def test_when_it_is_over_the_conversation_is_handed_to_the_index(self):

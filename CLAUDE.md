@@ -480,7 +480,7 @@ What each module and each script is, file by file, is in
 - `requirements-yoloe.txt` is for the watch's detector, and the head's
   measuring program uses its numpy and Pillow. The search of the saved
   chats uses its numpy and onnxruntime to find by meaning, and finds by
-  word without them. Without it a PC skips 18 tests and
+  word without them. Without it a PC skips 23 tests and
   `tests/test_head_measure.py` whole: the laptop's `.venv` has it, the
   desktop's goes without, at the owner's word (2026-12-10). Do not
   install it there unasked.

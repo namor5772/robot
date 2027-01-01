@@ -1676,4 +1676,10 @@ Read from the Pi that morning, and from the code.
   real runs on Haiku and on Sonnet that had to look something up, for
   four cents, and the index at its real size, at no cost. The whole of
   it is in "Finding earlier conversations", "The tool". 2,752 tests on
-  the desktop (205 skipped), 2,788 on the Pi (4 skipped).
+  the desktop (205 skipped), 2,788 on the Pi (4 skipped). Deployed at
+  11:25 (`65b3e18`), with nothing running: the same 2,788 in the
+  checkout, and a real run with the deployed code, on Haiku and in a
+  data folder of its own, looked up both things it was asked and had
+  them right, for a cent. 22 faults put in on purpose were each noticed,
+  one of them only after its test had been made stricter. Not seen yet:
+  a conversation of the owner's in which the robot looks something up.

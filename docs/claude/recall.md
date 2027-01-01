@@ -107,7 +107,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `numpy` and `onnxruntime` are imported by `Embedder` alone, when a
   passage or a question is turned into numbers; the rest of the module is
   the standard library. On a PC without them (the desktop) the search is
-  by word, and seven tests are skipped.
+  by word, and twelve tests are skipped: a change to the search by meaning
+  is tested on the Pi or the laptop.
 
 ## The tool
 
@@ -164,7 +165,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   "oven"; Sonnet answered it rightly from the passages its first search
   had brought. After each run the index held every passage with its
   numbers, the run's own conversation among them, and the background
-  program had gone. Four cents, in the checks' own cost logs.
+  program had gone. Four cents, in the checks' own cost logs. Once more
+  with the deployed code, on Haiku, for a cent: it searched for each of
+  the two and had both right, the kiln as well.
+  - Not seen yet: a conversation of the owner's in which the robot uses
+    it. Its chat's `.txt` then has a line `[tool: search_chats: ...]`. In
+    a spoken conversation a search costs one more call of the model's,
+    which is some seconds of silence before the answer.
   - A first try ran both models on one memory, and the second run then
     answered from what the first had been remembered to have looked up
     ("no lookup needed"): the memory at work, and no test of the tool. A
