@@ -17,7 +17,7 @@ import time
 
 from robot import (
     api, chats, costs, head, hearing, history, light, memory, meta, models, power, prompts,
-    speaking, system_prompts)
+    recall, speaking, system_prompts)
 from robot.console import INTERRUPTED, LABEL, convo_end_word
 from robot.tools import Tool, available_tools
 
@@ -335,9 +335,20 @@ class Agent:
             registry["get_skill"] = Tool(
                 definition=get_skill_tool(on_demand), run=self._do_get_skill,
                 is_available=lambda: True, parallel_safe=True)
+        if self.settings.memory:
+            # A run with a memory can look into the conversations that were
+            # held with it (robot/recall.py). One without has none to find.
+            registry["search_chats"] = Tool(
+                definition=recall.SEARCH_CHATS_TOOL, run=self._do_search_chats,
+                is_available=lambda: True)
         if self.settings.meta:
             registry.update(meta.meta_tools(self))
         return registry
+
+    def _do_search_chats(self, tool_input) -> str:
+        """The search_chats tool: passages of earlier conversations of this
+        run's memory. Its own conversation is left out."""
+        return recall.search_tool(self.datadir, self.settings, tool_input or {}, self.chat_stem)
 
     def do_conversation_cost(self, tool_input=None) -> str:
         """The conversation_cost tool: what this run has cost up to now.
@@ -469,7 +480,10 @@ class Agent:
         if self.memory is not None:
             # What the robot remembers differs from run to run as well, so it
             # travels in the same block, after the part that runs share.
-            self.run_facts = self.memory.prompt_block() + "\n\n" + self.run_facts
+            # It names the tool that looks into the earlier conversations
+            # where this run has it, and the shell where it has not.
+            told = self.memory.prompt_block(search="search_chats" in self.tools)
+            self.run_facts = told + "\n\n" + self.run_facts
 
     def _mode_label(self) -> str:
         return models.mode_label(self.model, self.thinking_mode,
@@ -1321,7 +1335,8 @@ class Agent:
         # chat's file. Remembering comes before the cost: what it costs belongs
         # on the run's line.
         steps = (self._note_power_off, self._fall_asleep, self._log_cost, self._clear_progress,
-                 self._restore_upgrade, self._write_result_file, self._save_chat)
+                 self._restore_upgrade, self._write_result_file, self._save_chat,
+                 self._index_chats)
         for step in steps:
             try:
                 step()
@@ -1330,6 +1345,16 @@ class Agent:
                     console.activity(f"{step.__name__} failed: {error}")
                 except Exception:
                     pass
+
+    def _index_chats(self):
+        """Have this conversation taken into what search_chats looks through,
+        by a program of its own that nothing waits for (robot/recall.py). Not
+        before a power-off, and not where the program is being closed: the
+        next conversation's end, or the next search, makes up for it."""
+        if "search_chats" not in self.tools or self._powers_off() \
+                or self.console.interrupts.stop.is_set():
+            return
+        recall.index_in_background(self.datadir)
 
     def _close_record(self):
         """Close the chat's .txt: the last thing a run does (see run). What

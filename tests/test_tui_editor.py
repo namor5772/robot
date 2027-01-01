@@ -264,7 +264,11 @@ class SmallWindows(EditorCase):
             "[-] manage_instructions  (needs Meta)", "[-] manage_skills  (needs Meta)",
             "[x] run_shell_command", "[x] microphone_listen", "[x] move_head",
             "[x] head_position", "[x] get_skill",
-            "[x] web_search", "[x] web_fetch", "[-] needs the Meta box ticked."),
+            "[x] web_search", "[x] web_fetch",
+            # Report has no memory either: no conversations of its own to
+            # look into (since 2027-01-01).
+            "[-] search_chats  (needs Memory)",
+            "[-] needs the Meta box ticked or a memory chosen."),
             self.lacks("[x] manage_skills", "A cleared tool is blocked."),
             "end", self.shows("[-] upgrade_model  (needs Meta)",
                               "[-] run_instruction  (needs Meta)"),
@@ -276,11 +280,23 @@ class SmallWindows(EditorCase):
         # Zebra has Meta on. run_instruction and upgrade_model, the last rows,
         # are below the fold until End.
         self.editor("down", "down", "alt+l", self.shows(
-            "[x] manage_instructions", "[x] manage_skills", "A cleared tool is blocked."),
-            self.lacks("(needs Meta)", "[-]"),
+            "[x] manage_instructions", "[x] manage_skills",
+            "[-] search_chats  (needs Memory)", "[-] needs a memory chosen."),
+            self.lacks("(needs Meta)"),
             "end", self.shows("[x] upgrade_model", "[x] run_instruction"),
             " ", self.shows("[ ] upgrade_model"), "alt+o", "alt+s")
         self.assertEqual(self.saved("Zebra")["blocked_tools"], ["upgrade_model"])
+
+    def test_with_a_memory_the_tool_that_looks_into_its_conversations_can_be_blocked(self):
+        # Guard has a memory and Meta: nothing is switched off, and
+        # search_chats is a tool like any other.
+        self.library(Guard={"text": "x", "meta": True, "memory": True,
+                            "memory_name": "night watch"})
+        self.editor("g", "alt+l", self.shows("[x] search_chats", "A cleared tool is blocked."),
+                    self.lacks("(needs Memory)", "(needs Meta)", "[-]"),
+                    # The letter goes to speak first, then on to this one.
+                    "s", "s", " ", self.shows("[ ] search_chats"), "alt+o", "alt+s")
+        self.assertEqual(self.saved("Guard")["blocked_tools"], ["search_chats"])
 
     def test_the_tools_window_goes_by_the_meta_box_as_it_is_on_the_form(self):
         # Ticked, not yet saved: the four can be used by what would be saved.

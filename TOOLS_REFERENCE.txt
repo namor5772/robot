@@ -3,7 +3,7 @@ Robot - Complete Tool Reference
 ================================================================================
 
 Written on 2026-12-13 from the code as it was that day. The head's two tools
-(2.8 and 2.9) were added on 2026-12-21.
+(2.8 and 2.9) were added on 2026-12-21, and search_chats (4.2) on 2027-01-01.
 
 This document describes every tool the robot's agent can be offered: what it
 does, what it takes, what comes back, when it is offered, and what it costs.
@@ -17,26 +17,29 @@ whether a run is offered a tool is:
     head that has been tuned)
   * the instruction's Meta switch
   * whether any skill is "on demand" for the run
+  * whether the instruction has a memory
   * the instruction's list of blocked tools (blocked_tools)
 
 Where the tools are defined (the code is the authority, not this file):
 
   robot/tools.py ........ the Pi's own tools (ALL_TOOLS)
   robot/agent.py ........ user_prompt, conversation_cost, get_skill
+  robot/recall.py ....... search_chats
   robot/meta.py ......... the six Meta tools
   robot/models.py ....... the two tools Anthropic's servers run
-  robot/tui/editor.py ... TOOL_NAMES: all twenty, in the order used here
+  robot/tui/editor.py ... TOOL_NAMES: all twenty-one, in the order used here
 
 Tool counts at a glance:
 
   The Pi's own tools .......... 9   (shell, clock, pictures, hearing, speech,
                                      the head)
   Tools of the run ............ 2   (user_prompt, conversation_cost)
-  Dynamic tools ............... 1   (get_skill - when a skill is on demand)
+  Dynamic tools ............... 2   (get_skill - when a skill is on demand;
+                                     search_chats - when the run has a memory)
   Server-side tools ........... 2   (web_search, web_fetch)
   Meta tools .................. 6   (gated by the Meta switch)
                                ----
-  Total possible .............. 20
+  Total possible .............. 21
 
 A tool changes: this file changes with it, in the same commit.
 
@@ -72,6 +75,7 @@ Windows PC for development (unit tests, --dry-run).
                            |           |         |
   DYNAMIC TOOLS            |           |         |
     get_skill              | Cond      | Cond    | a skill is on demand
+    search_chats           | Cond      | Cond    | the instruction has a memory
                            |           |         |
   SERVER-SIDE TOOLS        |           |         |
     web_search             | Yes       | Yes     | none
@@ -421,6 +425,9 @@ Notes       : The figure runs up to and including the call that asked for
 SECTION 4 - DYNAMIC TOOLS
 ================================================================================
 
+Two tools that a run is offered when something about the run calls for them:
+a skill that is on demand, or a memory.
+
 --------------------------------------------------------------------------------
 4.1  get_skill
 --------------------------------------------------------------------------------
@@ -441,6 +448,58 @@ Skill modes :
                 and the text is fetched with get_skill when it is needed
               An instruction may carry a map of its own (skill_modes); every
               skill the map does not name is then disabled for its runs.
+
+--------------------------------------------------------------------------------
+4.2  search_chats
+--------------------------------------------------------------------------------
+Description : Find passages of earlier conversations: by the words of a
+              question, and by its meaning.
+Inputs      : query  (string, required - what to look for, in plain words)
+              after  (string - only conversations from this day on,
+                               YYYY-MM-DD)
+              before (string - only conversations up to and including this
+                               day, YYYY-MM-DD)
+              limit  (integer - how many passages, 1 to 10; 5 when left out)
+Returns     : The passages that fit best, the best first. Each has the name
+              of its conversation (the chat's file name without .txt), its
+              day and time, the line of the chat's .txt at which it begins,
+              and its text: a few messages in a row, "you: ..." and
+              "robot: ...", about 110 words, cut after 700 characters. Of
+              one conversation at most two passages. A first line says whose
+              conversations were looked through and where the whole ones
+              are; a last line says so when the search was by word only, or
+              when some newer passages cannot be found by meaning yet.
+              "Nothing was found ..." when nothing fits.
+Available   : Only when the instruction has a memory (the Memory box in the
+              Instruction Editor is not "off"). A run without a memory has
+              no conversations of its own to look into.
+Parallel    : No
+Cost        : None. Nothing is sent anywhere: the index and the small model
+              that finds by meaning are files on the Pi.
+Time        : On a Pi 4 about a second for the first search of a program
+              (the model is loaded then), and a tenth of a second after
+              that. Two seconds more while passages it looks through are
+              still to be taken in by meaning.
+Scope       : The conversations of the instructions that use the run's
+              memory, and no other memory's. The conversation the run is in
+              is left out.
+Notes       : What is looked through is what was said: the messages of the
+              person and of the robot. A run's task (its first message, the
+              same in every run of an instruction) is not, and neither are
+              tool calls, costs or the program's own lines.
+              By word: SQLite's full-text index, with word stems, so that
+              "firecracker" finds "firecrackers". By meaning: the sentence
+              model all-MiniLM-L6-v2 (23 MB, fetched once with
+              "python -m robot.recall fetch"), which needs numpy and
+              onnxruntime (requirements-yoloe.txt) and 400 MB of free
+              memory. Without any of those the search is by word, and its
+              result says why.
+              The index (robot-data/recall/index.sqlite) is brought up to
+              date by each search, and by a program of its own that a run
+              starts when its conversation is over (at the lowest priority;
+              not before a power-off). "python -m robot.recall status" shows
+              what is in it.
+              See docs/claude/recall.md for how it was measured.
 
 
 ================================================================================
@@ -706,16 +765,21 @@ An instruction's blocked_tools is a hard blocklist for its runs:
     name.
   * The Meta tools are offered or not by the Meta switch. With Meta on, a
     single one of them can still be blocked by name.
+  * search_chats is offered or not by the instruction's memory, and with a
+    memory it can be blocked by name. A run it is blocked for is told, as
+    runs were before there was such a tool, to look through the files of
+    its earlier conversations with the shell.
 
 The list is set in the interface's Instruction Editor, or with
 manage_instructions (where an update replaces the whole list).
 
 What a request weighed, measured on the Pi on 2026-11-28: 13,756 tokens with
 Meta on, 9,803 with Meta off, 6,815 with Meta off and five tools blocked.
-Six tools have come since and are not in those figures: conversation_cost,
+Seven tools have come since and are not in those figures: conversation_cost,
 manage_system_prompts, edit_image, web_fetch (about 500 tokens, measured on
-2026-12-12), and move_head and head_position (about 400 tokens together, an
-estimate; offered only where there is a head).
+2026-12-12), move_head and head_position (568 tokens together, measured on
+2026-12-25; offered only where there is a head), and search_chats (394
+tokens, counted on 2027-01-01; offered only with a memory).
 
 
 ================================================================================

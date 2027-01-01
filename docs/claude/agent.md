@@ -238,12 +238,19 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   head", "Tuned through the camera").
 - `get_skill` when a skill is on demand. Its result adds the skill's folder
   path when the skill has bundled files, so they can be run with the shell.
+- `search_chats` when the instruction has a memory (since 2027-01-01):
+  passages of the earlier conversations of that memory, by word and by
+  meaning. It is `recall.py`'s, and `Agent.tool_registry` only gives it
+  the run's settings and the name of its own chat (`_do_search_chats`).
+  See "Finding earlier conversations" (`recall.md`). Not parallel-safe.
+  When the run is over, `Agent._index_chats`, the last step of `_end_run`,
+  has the conversation taken into the index by a program of its own.
 - With Meta on: `manage_instructions`, `manage_skills`, `manage_memories`
   (see "Memory"), `manage_system_prompts` (since 2026-11-30, see "System
   prompts"), `run_instruction`, `upgrade_model` (about 3,500 more tokens
-  when they were five). Twenty tools in all since the head's two
-  (eighteen from `web_fetch` until then), in the order of
-  `editor.TOOL_NAMES`.
+  when they were five). Twenty-one tools in all since `search_chats`
+  (twenty from the head's two, eighteen from `web_fetch` until then), in
+  the order of `editor.TOOL_NAMES`.
 - `conversation_cost` (always offered, since 2026-11-29, at the owner's
   request: "so that the AI (Otto) could tell me the current total costs of
   a conversation ... not just the speech costs"). It is in `agent.py`

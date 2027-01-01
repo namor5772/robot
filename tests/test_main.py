@@ -150,6 +150,17 @@ class SkillsAndTools(MainCase):
         self.assertEqual(main.offered_tool_names(settings, store)[-1], "conversation_cost")
         self.assertNotIn("get_skill", main.offered_tool_names(instructions.RunSettings(), None))
 
+    def test_a_run_with_a_memory_is_offered_the_search_of_its_conversations(self):
+        store = self.skills()
+        names = main.offered_tool_names(instructions.RunSettings(memory=True, meta=True), store)
+        # Where the agent declares it: after the run's own tools, before Meta's.
+        self.assertEqual(names[names.index("get_skill") + 1], "search_chats")
+        self.assertEqual(names[names.index("search_chats") + 1], "manage_instructions")
+        self.assertNotIn("search_chats",
+                         main.offered_tool_names(instructions.RunSettings(meta=True), store))
+        blocked = instructions.RunSettings(memory=True, blocked_tools=["search_chats"])
+        self.assertNotIn("search_chats", main.offered_tool_names(blocked, store))
+
 
 class Listings(MainCase):
     def test_list_shows_the_library_and_creates_the_default(self):

@@ -1666,3 +1666,14 @@ Read from the Pi that morning, and from the code.
   find 10 of 10 in its own words and 5 of 10 in other words, both ways
   10 and 8. In this commit nothing a run does changes: the tool that
   offers it to a run waits for the owner to see its wording.
+- 2027-01-01, about 11:20, on the desktop: that search is a tool of
+  every run with a memory, `search_chats`, and the memory's block names
+  it where it named grep. The owner was shown both texts beforehand and
+  had them put in as they were. When a conversation is over, a small
+  program of its own takes it into the index. Before that (`fb16eca`)
+  the index was made to mend itself after a power cut and to serve two
+  programs at once. Tried in a scratch copy on the Pi before the push:
+  real runs on Haiku and on Sonnet that had to look something up, for
+  four cents, and the index at its real size, at no cost. The whole of
+  it is in "Finding earlier conversations", "The tool". 2,752 tests on
+  the desktop (205 skipped), 2,788 on the Pi (4 skipped).

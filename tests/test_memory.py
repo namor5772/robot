@@ -12,7 +12,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from robot import costs, memory, models, prompts
+from robot import costs, memory, models, prompts, recall
 from robot.agent import GONE, Agent
 from robot.datastore import DataDir, load_store
 from robot.instructions import (
@@ -247,6 +247,25 @@ class PromptBlockTest(StoreCase):
         self.assertNotIn("talk number 1.", block)
         self.assertIn("talk number 2.", block)
         self.assertIn(f"talk number {memory.DIARY_SHOWN + 1}.", block)
+
+    def test_where_the_run_can_search_its_conversations_the_block_names_that_tool(self):
+        # Since 2027-01-01 (robot/recall.py). A run that does not have the
+        # tool is told of the shell, word for word as before.
+        block = self.store.prompt_block(LATER)
+        self.assertTrue(block.endswith(
+            "When you are asked for a detail you do not remember, search those files with "
+            "the shell tool (grep, for example) before you say that you do not know."))
+        self.assertNotIn("search_chats", block)
+        told = self.store.prompt_block(LATER, search=True)
+        self.assertTrue(told.endswith(
+            "When you are asked for a detail you do not remember, look for it with the "
+            "search_chats tool before you say that you do not know. A conversation it names "
+            "can be read whole with the shell tool."))
+        self.assertNotIn("grep", told)
+        # Up to that sentence the two are the same.
+        cut = "When you are asked for a detail"
+        self.assertEqual(block.split(cut)[0], told.split(cut)[0])
+        self.assertIn(str(self.datadir.chats_dir), told)
 
 
 class DoubledHeadingTest(StoreCase):
@@ -1263,6 +1282,77 @@ class AgentTest(StoreCase):
         self.assertEqual(len(self.client.requests), 1)
         self.assertNotIn("Your memory.", self.system_text(self.client.requests[0]))
         self.assertFalse(self.store.folder.exists())
+        # And it has no conversations of its own to look into.
+        self.assertNotIn("search_chats", self.tool_names(self.client.requests[0]))
+
+    # -- looking into the earlier conversations (robot/recall.py) --------------
+
+    def tool_names(self, request):
+        return [tool["name"] for tool in request.get("tools", [])]
+
+    def test_a_run_with_memory_can_search_its_conversations_and_is_told_so(self):
+        self.make([reply(text_block("Hello."))]).run()
+        request = self.client.requests[0]
+        names = self.tool_names(request)
+        self.assertIn("search_chats", names)
+        self.assertLess(names.index("conversation_cost"), names.index("search_chats"))
+        told = self.system_text(request)
+        self.assertIn("look for it with the search_chats tool", told)
+        self.assertNotIn("grep", told)
+
+    def test_blocked_it_is_not_offered_and_the_run_is_told_of_the_shell_as_before(self):
+        self.make([reply(text_block("Hello."))], blocked_tools=["search_chats"]).run()
+        request = self.client.requests[0]
+        self.assertNotIn("search_chats", self.tool_names(request))
+        told = self.system_text(request)
+        self.assertIn("search those files with the shell tool (grep, for example)", told)
+        self.assertNotIn("search_chats", told)
+
+    def test_the_tool_finds_a_conversation_of_this_memory_and_not_the_one_it_is_in(self):
+        chats = self.datadir.chats_dir
+        (chats / "Otto_2026-12-30_101500.txt").write_text(
+            "=== x ===\nyou> Hi Otto\nrobot> Hello.\nyou> My neighbour keeps bees.\n"
+            "robot> A lively garden.\n", encoding="utf-8")
+        (chats / "Somebody Else_2026-12-30_111500.txt").write_text(
+            "=== x ===\nyou> Hi\nrobot> Hello.\nyou> The bees are mine.\nrobot> Good.\n",
+            encoding="utf-8")
+        asked = tool_use("search_chats", {"query": "Who keeps bees?"}, "s")
+        agent = self.make([reply(asked), reply(text_block("Your neighbour does."))], name="Otto")
+        self.assertEqual(agent.run(), "completed")
+        result = agent.messages[2]["content"][0]["content"]
+        self.assertIn("1 passage from earlier conversations of 'Otto'", result)
+        self.assertIn("1. Otto_2026-12-30_101500 (Wednesday 30 December 2026, 10:15)", result)
+        self.assertIn("you: My neighbour keeps bees.", result)
+        self.assertNotIn("Somebody Else", result)
+        self.assertNotIn(agent.chat_stem, result)
+        self.assertIn("[tool: search_chats:", self.out.getvalue())
+
+    def test_when_it_is_over_the_conversation_is_handed_to_the_index(self):
+        with mock.patch.object(recall, "index_in_background") as handed:
+            self.make([reply(text_block("Hello."))]).run()
+        handed.assert_called_once_with(self.datadir)
+
+    def test_not_handed_over_where_there_is_nothing_to_or_no_time_for_it(self):
+        with mock.patch.object(recall, "index_in_background") as handed:
+            # The tool is blocked: nothing looks into the index.
+            self.make([reply(text_block("Hello."))], blocked_tools=["search_chats"]).run()
+            # No memory: no conversations of its own.
+            self.make([reply(text_block("Hello."))], memory=False, conversational=False).run()
+            # The program is being closed.
+            interrupts = NoWaitInterrupts()
+
+            def closing(_request):
+                interrupts.stop.set()
+                return reply(text_block("Hello."))
+
+            self.make([closing], interrupts=interrupts).run()
+            # The Pi is about to be powered off.
+            going = self.make([reply(text_block("Hello."))])
+            going._powers_off = lambda: True
+            going._rest_head = lambda: None
+            with mock.patch("robot.agent.power.power_off"):
+                going.run()
+        handed.assert_not_called()
 
     def test_the_run_is_told_its_memory_in_the_block_that_is_not_cached(self):
         self.store.write("Roman likes tea.", "We talked about tea.", NOON, NOON)

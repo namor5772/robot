@@ -25,7 +25,9 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   tests: nothing a run does changes with it. The second offers it to a
   run as the tool `search_chats` and has the memory's block name it. Both
   of those are text the model reads, and the plan had said that the owner
-  would be shown them before they go in (see "The tool").
+  would be shown them before they go in (see "The tool"). They were shown
+  that same morning, whole, and the owner had both put in as they were:
+  a change to either is shown first, like any change to the prompt.
 
 ## How it works
 
@@ -133,6 +135,12 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - With the tool, the last sentence of the memory's block names it
   (`memory._RECORDS_SEARCH`, `Store.prompt_block(search=True)`); a run
   that does not have it is told of the shell, word for word as before.
+- Its weight, by the API's token counting (free) on 2027-01-01: the
+  definition 394 tokens, on Sonnet 5.6 as on Haiku 5.5, and the block's
+  sentence 103 where it was 90. On Sonnet about a tenth of a cent for a
+  conversation's first call, next to nothing for each later one. What a
+  search gives back comes on top: five passages were 3,000 to 3,500
+  characters.
 - When a conversation is over, the run starts a program of its own that
   brings the index up to date and ends (`Agent._index_chats`, the last
   step of `_end_run`; `recall.index_in_background`): `python -m

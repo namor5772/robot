@@ -25,13 +25,18 @@ PROMPT_EDIT = "write prompts..."
 META_TOOL_NAMES = ("manage_instructions", "manage_skills", "manage_memories",
                    "manage_system_prompts", "run_instruction", "upgrade_model")
 
+# The tools that only a run with a memory is offered: without one there are no
+# conversations of its own to look into (robot/recall.py).
+MEMORY_TOOL_NAMES = ("search_chats",)
+
 # Every tool a run can be offered, for the list of tools an instruction may use.
 TOOL_NAMES = (
     "run_shell_command", "get_current_datetime", "view_image", "edit_image",
     "microphone_listen", "speak",
     "voice_settings", "move_head", "head_position",
-    "user_prompt", "conversation_cost", "get_skill", "web_search",
-    "web_fetch",
+    "user_prompt", "conversation_cost", "get_skill",
+) + MEMORY_TOOL_NAMES + (
+    "web_search", "web_fetch",
 ) + META_TOOL_NAMES
 
 SKILL_MARKS = {"enabled": "[ON]", "on_demand": "[OD]", "disabled": "[  ]"}
@@ -428,13 +433,21 @@ class InstructionEditor(Window):
         # whether each is blocked is kept as it is for when Meta is ticked.
         without_meta = [index for index, name in enumerate(names)
                         if name in META_TOOL_NAMES and not self.meta.value]
-        labels = [f"{name}  (needs Meta)" if index in without_meta else name
+        # The same for the tool that looks into a memory's conversations,
+        # while Memory is off.
+        without_memory = [index for index, name in enumerate(names)
+                          if name in MEMORY_TOOL_NAMES and self.memory.value == MEMORY_OFF]
+        labels = [f"{name}  (needs Meta)" if index in without_meta
+                  else f"{name}  (needs Memory)" if index in without_memory else name
                   for index, name in enumerate(names)]
-        hint = ("Space ticks or clears. [-] needs the Meta box ticked." if without_meta
+        needs = " or ".join(what for what, rows in (("the Meta box ticked", without_meta),
+                                                    ("a memory chosen", without_memory)) if rows)
+        hint = (f"Space ticks or clears. [-] needs {needs}." if needs
                 else "Space ticks or clears. A cleared tool is blocked.")
         ticks = self.app.run_modal(ChecklistDialog(
             self.app, "Tools this instruction may use", labels,
-            [name not in self.blocked for name in names], hint=hint, locked=without_meta))
+            [name not in self.blocked for name in names], hint=hint,
+            locked=without_meta + without_memory))
         if ticks is not None:
             self.blocked = sorted(name for name, allowed in zip(names, ticks) if not allowed)
             self._refresh_summary()

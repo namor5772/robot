@@ -290,8 +290,10 @@ class Store:
 
     # -- what a run is told ---------------------------------------------------
 
-    def prompt_block(self, now=None) -> str:
-        """The memory as a part of the system prompt. Wording shown to the owner."""
+    def prompt_block(self, now=None, search=False) -> str:
+        """The memory as a part of the system prompt. Wording shown to the owner.
+        `search` says that the run has the search_chats tool: the block's last
+        sentence then names it, where it otherwise names the shell."""
         now = now or datetime.datetime.now()
         memory, diary = self.memory(), self.diary()[-DIARY_SHOWN:]
         parts = [_INTRODUCTION]
@@ -310,7 +312,7 @@ class Store:
                 parts.append("--- Your diary of the most recent conversations ---\n"
                              + "\n\n".join(diary))
             parts.append("--- End of your memory ---")
-        parts.append(_RECORDS.format(folder=self.chats_dir))
+        parts.append((_RECORDS_SEARCH if search else _RECORDS).format(folder=self.chats_dir))
         return "\n\n".join(parts)
 
     # -- writing --------------------------------------------------------------
@@ -410,6 +412,14 @@ _RECORDS = (
     "(one file per conversation, named after its instruction, date and time). When you "
     "are asked for a detail you do not remember, search those files with the shell tool "
     "(grep, for example) before you say that you do not know.")
+# The same for a run that has the search_chats tool (robot/recall.py), since
+# 2027-01-01: its first sentence as it was, the second naming the tool.
+_RECORDS_SEARCH = (
+    "Every past conversation is also kept word for word, as text files in {folder} "
+    "(one file per conversation, named after its instruction, date and time). When you "
+    "are asked for a detail you do not remember, look for it with the search_chats tool "
+    "before you say that you do not know. A conversation it names can be read whole "
+    "with the shell tool.")
 
 # What the model that does the remembering is told. It gives the changes to
 # the memory, not the memory: writing a long memory out whole took about two

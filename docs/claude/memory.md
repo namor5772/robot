@@ -25,6 +25,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   ...", the memory, the newest 7 diary entries, and where the saved chats
   are, with the advice to search them with the shell tool. It is fixed for
   the run like the rest of the prompt.
+  - Since 2027-01-01 that last sentence has two forms. A run that has the
+    `search_chats` tool is told to look with it, and that a conversation
+    it names can be read whole with the shell (`memory._RECORDS_SEARCH`,
+    `prompt_block(search=True)`); a run that does not have it (the tool
+    blocked) is told of the shell and grep, word for word as before
+    (`_RECORDS`). See "Finding earlier conversations" (`recall.md`). The
+    owner saw the new sentence before it went in.
 - That block and the keeper's prompt (below) are model-facing text. They
   were written with the feature and shown to the owner afterwards, with
   the feature, not before: the owner had asked for the build with all

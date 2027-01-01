@@ -178,6 +178,8 @@ def offered_tool_names(settings, skills) -> list:
     names = list(available_tools()) + ["user_prompt", "conversation_cost"]
     if skills is not None and skills.on_demand_names():
         names.append("get_skill")
+    if settings.memory:
+        names.append("search_chats")
     if settings.meta:
         names += ["manage_instructions", "manage_skills", "manage_memories",
                   "manage_system_prompts", "run_instruction", "upgrade_model"]

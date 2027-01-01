@@ -209,6 +209,11 @@ interface").
   a block, and the tools would then stay blocked after Meta is ticked. A
   block already set on one of them is kept as it is. The dialog goes by the
   box as it is on the form, saved or not.
+  - The same holds since 2027-01-01 for the one tool that only a run with
+    a memory is offered (`editor.MEMORY_TOOL_NAMES`, `search_chats`):
+    while the form's Memory list says "off" it shows as `[-] search_chats
+    (needs Memory)` and is locked. The hint under the list then says what
+    the `[-]` rows need: the Meta box ticked, a memory chosen, or both.
 
 ## Starting by itself
 

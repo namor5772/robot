@@ -32,7 +32,8 @@ What it can do, in short:
 - **Hands-free.** It listens whenever it waits for you, answers aloud if told
   to, and switches itself off at a spoken "bye", "shut down" or "power off".
 - **Memory.** An instruction with Memory on wakes up knowing what the robot
-  remembers of earlier conversations.
+  remembers of earlier conversations, and can look up the rest in what was
+  said in them, by word and by meaning.
 - **Starting by itself.** Switched on, the Pi can come up running an
   instruction and listening, with no screen and no keyboard.
 - **Watching.** Switched on, it looks through its camera every twenty seconds
@@ -1195,7 +1196,7 @@ the order the model reads it:
 |---|---|---|
 | 1 | The tool definitions | Every tool this run is offered: its name, a description and its inputs. Meta adds six; the instruction's blocked tools are left out. It is the largest part: the web search definition alone is about 6,000 tokens, and web fetch adds about 500 more. |
 | 2 | System block 1 | The system prompt (the built-in one, or the instruction's own), then the full text of every skill that is ON, each under a heading `## Skill: name`, then the list of OD skills under `## On-Demand Skills`, one line each with its name and description. |
-| 3 | System block 2 | The memory, if Memory is on: an introduction, when the robot was last awake and what time it is now, what it remembers, the newest seven entries of its diary, and where the full transcripts are. Then "About this run": which instruction and which model. |
+| 3 | System block 2 | The memory, if Memory is on: an introduction, when the robot was last awake and what time it is now, what it remembers, the newest seven entries of its diary, and where the full transcripts are and how to look into them (`search_chats`). Then "About this run": which instruction and which model. |
 | 4 | The first message | The instruction's text, as if you had typed it. With no text (Default has none) it is what you type or say first. A child run's parent can add text before and after it. |
 
 Sent beside these, as settings and not as text: the model, the thinking
@@ -1339,6 +1340,7 @@ the cost log.
 | `user_prompt` | always | Asks you a question and waits for the answer. |
 | `conversation_cost` | always | Says what this conversation has cost so far: the model's calls, and an estimate for hearing and speaking. |
 | `get_skill` | if a skill is on demand | Fetches an on-demand skill's text. |
+| `search_chats` | if the instruction has a memory | Finds passages of the earlier conversations of that memory, by the words of a question and by its meaning, and gives each with the name and the date of its conversation (see "Finding an earlier conversation"). |
 | `web_search` | always | Searches the web on Anthropic's servers, up to 5 searches per request. |
 | `web_fetch` | always | Reads the whole text of a web page or a PDF on Anthropic's servers. Only an address that has already come up in the conversation: one you gave, one a search found, or one in a tool's result (not one in the memory or in a skill that is ON: those travel in the system prompt). It runs no JavaScript and cannot reach addresses on your own network. |
 | `manage_instructions` | Meta on | Lists, reads, creates, updates and deletes instructions. |
@@ -1352,10 +1354,10 @@ Meta is the only group of tools. It is one switch on an instruction, and it
 turns the last six on together: the tools with which the robot works on its
 own setup. Their descriptions added about 3,500 tokens to every request when
 they were five. The
-first fourteen are not grouped: each is offered on its own, whenever it can work.
+first fifteen are not grouped: each is offered on its own, whenever it can work.
 The start banner of every run lists the tools that run has.
 
-`TOOLS_REFERENCE.txt`, beside this file, describes each of the twenty in
+`TOOLS_REFERENCE.txt`, beside this file, describes each of the twenty-one in
 full: every input, what comes back, when the tool is offered, what it costs
 and its limits.
 
@@ -1890,7 +1892,7 @@ speaking, so it does not hear itself.
 
 ### Switching tools off for one instruction
 
-Any of the sixteen can be switched off for one instruction. In the Instruction
+Any of the twenty-one can be switched off for one instruction. In the Instruction
 Editor the Tools button shows this list, in this order, with a tick beside
 each tool the instruction may use. A cleared tool is blocked for that
 instruction only (`blocked_tools` in the file), and a Meta tool needs both
@@ -1898,6 +1900,8 @@ the Meta switch and its tick. While the instruction's Meta box is not ticked,
 the six Meta tools show `[-]` and "(needs Meta)" there in place of a box and
 cannot be ticked or cleared: no run would get them either way. A block set on
 one of them earlier is kept, and shows again once Meta is ticked.
+`search_chats` shows "(needs Memory)" the same way while the instruction has
+no memory.
 
 ### The shell tool has no restrictions
 
@@ -1954,7 +1958,8 @@ do. The top row of the interface then says `memory`, or `memory: NAME`.
   memory (a text of up to about 12,000 words, in its own words), its diary of
   the last 7 conversations, and when it was last awake and what time it is
   now. It is also told where the word-for-word record of every conversation
-  is (`saved_chats`), so that it can look up a detail it no longer remembers.
+  is (`saved_chats`), and to look there with its `search_chats` tool for a
+  detail it no longer remembers (see "Finding an earlier conversation").
 - **Falling asleep.** When the run ends, however it ends, the program says
   `Remembering this conversation...` and makes one more call, to a model of
   its own (Sonnet 5.6): it reads the conversation and the memory as it was,
@@ -1997,6 +2002,52 @@ do. The top row of the interface then says `memory`, or `memory: NAME`.
 - Deleting or copying an instruction leaves its memory as it is.
 - It works the same however the run was started: interface, chat, headless
   or as a child.
+
+### Finding an earlier conversation
+
+The memory holds what was worth keeping. The conversations themselves are all
+kept too, word for word, in `saved_chats`, and an instruction with a memory
+has a tool for looking into them: `search_chats`. Asked for something its
+memory does not hold ("what was the name of the neighbour's dog?"), the robot
+searches its earlier conversations and gets back the few passages that fit
+best, each with the name and the date of its conversation.
+
+- It finds **by word and by meaning**. By word: a passage that has the
+  words of the question, whatever their endings ("firecracker" finds
+  "firecrackers"). By meaning: a passage that says the same in other words
+  ("the loud thing he sounded at midnight" finds the conversation about an
+  air horn). A small model on the Pi does that (all-MiniLM-L6-v2, 23 MB).
+  Nothing is sent anywhere for a search, and it costs nothing.
+- It looks through **the conversations of its own memory** only: those of
+  the instructions that use the memory the run has. Another memory's
+  conversations are not found, and neither is the conversation the question
+  comes from.
+- What it looks through is what was said, by you and by the robot: not the
+  task a run was started with, its tool calls or its costs.
+- The index is `~/robot-data/recall/index.sqlite`. It is brought up to date
+  by each search, and after every conversation by a small program that runs
+  at the lowest priority. Nothing waits for it, and it is not started before
+  a power-off.
+- On the Pi 4, on 1 January 2027: 847 conversations are 2,761 passages. A
+  search takes a tenth of a second (the first one of a program about a
+  second: the model is loaded then, and takes some 80 MB). Taking
+  everything in for the first time took ten minutes of one core; a
+  conversation's passages are taken in at about 4.5 a second.
+- By meaning it needs the model's two files, fetched once into
+  `~/robot-data/recall`, and numpy and onnxruntime, which the watch's YOLOE
+  has brought to the Pi. Without them, or with less than 400 MB of memory
+  free (a Pi 3 A+), the search is by word alone, and the robot is told so.
+
+```bash
+.venv/bin/python -m robot.recall status      # what is indexed, and whether the model is there
+.venv/bin/python -m robot.recall fetch       # the model's two files, once (23 MB)
+.venv/bin/python -m robot.recall index       # bring the index up to date
+.venv/bin/python -m robot.recall search "air horn" --for JustChat    # try a search
+```
+
+With `search_chats` blocked for an instruction (see "Switching tools off for
+one instruction"), its robot is told to look through the files with the
+shell instead, as it was before there was such a tool.
 
 ### Remember this, forget that
 
@@ -2171,6 +2222,7 @@ On the Pi, outside this repository, in `~/robot-data`:
 | `APICostLog_<host>.txt` | One line per run: time, model, cost, tokens (see "What it costs"). On this Pi `APICostLog_robot.txt`. |
 | `tui_state.json` | What the windowed interface remembers: the instruction in use and the boxes of the bottom row (Hands-free among them). An interface started with `--session 2` has `tui_state_2.json`. |
 | `memory/` | What the robot remembers from one run to the next: `memory.md`, `diary.md`, earlier versions, and a folder per named memory (see "Memory"). `memory/settings.json`, if there, names the model that does the remembering. |
+| `recall/` | What `search_chats` looks through (see "Finding an earlier conversation"): `index.sqlite`, the passages of the saved chats with their words and their numbers, and the two files of the small model that finds by meaning, `model.onnx` and `vocab.txt`, fetched once. Everything in the index is made from `saved_chats`: deleted, it is made again by `python -m robot.recall index`. An index that a power cut damaged is put aside as `index.sqlite.damaged` and made anew by itself. |
 | `agent_prompts/` | The named system prompts, one `<Name>.md` each, and in `versions/` the texts they had before (see "A system prompt of its own"). There once the first prompt is written. |
 | `voice_settings.json` | The voice and the speed `speak` uses, once one has been chosen. |
 | `head_calibration.json`, `head_position.json` | What `head.sh tune` found for each servo of the head (its centre, its limits, its scale), and the pulse each servo was last sent. There once a servo has been tuned or moved (see "Turning the head"). |
@@ -2434,6 +2486,9 @@ PowerShell only, the laptop also Git Bash. How they were set up is in
 - `robot/instructions.py`, `robot/skills.py`: the library and the skills.
 - `robot/memory.py`: what the robot remembers from one run to the next, the
   call that does the remembering, and the `python -m robot.memory` commands.
+- `robot/recall.py`: finding a passage of an earlier conversation by word
+  and by meaning, the `search_chats` tool, and the `python -m robot.recall`
+  commands.
 - `robot/prompts.py`: the built-in system prompt's wording.
   `robot/system_prompts.py`: the named system prompts, their tool, and the
   `python -m robot.system_prompts` commands.
@@ -2443,7 +2498,7 @@ PowerShell only, the laptop also Git Bash. How they were set up is in
 - `TOOLS_REFERENCE.txt`: every tool the robot can be offered, described in full.
 - `docs/header-pins.svg`: the picture of the Pi's header and what is on each pin (see "The header's pins").
 - `tests/`: the test suite. `CLAUDE.md`: the rules and the layout for Claude Code sessions; `docs/claude/`: their detailed notes, one file per topic.
-- `requirements.txt`: the two packages the program needs beyond Python itself, `anthropic` and `python-dotenv`, each pinned to one version. `requirements-yoloe.txt`: numpy, Pillow and onnxruntime, for the watch's YOLOE, and the first two for the head's measuring program as well. `.gitattributes`: Unix line endings for the scripts.
+- `requirements.txt`: the two packages the program needs beyond Python itself, `anthropic` and `python-dotenv`, each pinned to one version. `requirements-yoloe.txt`: numpy, Pillow and onnxruntime, for the watch's YOLOE, the first two for the head's measuring program as well, and the first and the last for finding earlier conversations by meaning. `.gitattributes`: Unix line endings for the scripts.
 
 ## Setup on the Pi
 
@@ -2480,6 +2535,11 @@ board.
 - The Pi's user is in the `video` group (for the webcam). Nothing else is
   installed for photos or sound: `v4l2-ctl`, `arecord` and `aplay` come with
   the system.
+- For finding earlier conversations by meaning, once in a data folder:
+  `.venv/bin/python -m robot.recall fetch` (the small model's two files, 23
+  MB, into `~/robot-data/recall`), then `.venv/bin/python -m robot.recall
+  index` (ten minutes for 850 conversations). `deploy.sh` does neither.
+  Without them the robot still finds by word.
 - The Pi's user lingers (`loginctl show-user $USER -p Linger` says `yes`):
   its own systemd runs from the Pi's start and does not end when the user
   logs out. That is what lets the conversation the watch starts have a

@@ -7,7 +7,8 @@ has two faces: the line-by-line chat (`python -m robot.main`) and a
 windowed interface drawn with curses (`python -m robot.tui`). The robot
 sees (a webcam, `view_image`), hears speech and talks (`microphone_listen`
 and `speak`, through xAI's speech services), can listen hands-free,
-remembers from one run to the next, and turns the head its webcam sits on
+remembers from one run to the next, looks things up in its earlier
+conversations (`search_chats`), and turns the head its webcam sits on
 (`move_head`). A watch looks through the camera, starts a conversation
 with whoever comes into view and turns the head to them. The robot can
 start with the Pi, and can run an instruction in an interface nobody
