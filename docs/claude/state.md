@@ -1683,3 +1683,14 @@ Read from the Pi that morning, and from the code.
   them right, for a cent. 22 faults put in on purpose were each noticed,
   one of them only after its test had been made stricter. Not seen yet:
   a conversation of the owner's in which the robot looks something up.
+- 2027-01-01, about 12:10, on the desktop: "each Instruction to have its
+  own 'search space'", the owner's answer to whether `JustChat` should
+  also find other instructions' older chats. `search_chats` now finds the
+  chats of the run's own instruction and of no other
+  (`recall.search_space`). In the hour before, a run found those of every
+  instruction that uses its memory, and so `SelfChatPI` and
+  `HeadlessAgentTest2` found each other's. The tool's description says
+  so in one changed phrase. The whole of it is in "Finding earlier
+  conversations", the point "Which chats". 2,753 tests on the desktop
+  (205 skipped), 2,789 in a scratch copy on the Pi (4 skipped); five
+  faults put in on purpose against the rule were each noticed.

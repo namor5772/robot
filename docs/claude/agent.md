@@ -239,8 +239,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `get_skill` when a skill is on demand. Its result adds the skill's folder
   path when the skill has bundled files, so they can be run with the shell.
 - `search_chats` when the instruction has a memory (since 2027-01-01):
-  passages of the earlier conversations of that memory, by word and by
-  meaning. It is `recall.py`'s, and `Agent.tool_registry` only gives it
+  passages of the earlier conversations of that instruction, and of no
+  other (the owner's word, the same day), by word and by meaning. It is `recall.py`'s, and `Agent.tool_registry` only gives it
   the run's settings and the name of its own chat (`_do_search_chats`).
   See "Finding earlier conversations" (`recall.md`). Not parallel-safe.
   When the run is over, `Agent._index_chats`, the last step of `_end_run`,

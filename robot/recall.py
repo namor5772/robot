@@ -692,7 +692,7 @@ SEARCH_CHATS_TOOL = {
         "an earlier conversation that your memory does not hold, or when a detail has to be "
         "right: what exactly was said, and when. Ask in plain words, as you would ask a "
         "person: \"the name of the neighbour's dog\", \"what we said about the garden shed "
-        "in December\". Only conversations held with this memory are looked through, and "
+        "in December\". Only conversations of this same instruction are looked through, and "
         "not the one you are in. It costs nothing and takes about a second."
     ),
     "input_schema": {
@@ -722,28 +722,25 @@ SEARCH_CHATS_TOOL = {
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
 
 
-def searched_instructions(datadir, run_settings) -> list:
-    """Whose chats a run may find: those of the instructions that use its
-    memory, its own among them, as their names stand in file names. No other
-    memory's: the default of the plan the owner had built, and not a rule
-    they gave."""
-    from robot import memory
+def search_space(run_settings) -> str:
+    """Whose chats a run may find: those of its own instruction and no
+    others, also where several instructions share one memory. The owner's
+    word, 2027-01-01: "each Instruction to have its own 'search space'".
+
+    It is the instruction's name as its chats' files begin with it, made the
+    way a chat's file is named, so that it is the same for a run as for the
+    chats before it. Runs without an instruction have theirs too: 'Agent'."""
     from robot.chats import new_chat_name
 
-    names = set(memory.users(datadir, getattr(run_settings, "memory_name", "") or memory.SHARED))
-    # The run's own, also where its instruction is not saved with this memory
-    # (a chat without an instruction: its files are named as new_chat_name
-    # names them).
-    names.add(getattr(run_settings, "name", "") or "")
-    return sorted({chat_parts(new_chat_name(name))[0] for name in names})
+    return chat_parts(new_chat_name(getattr(run_settings, "name", "") or ""))[0]
 
 
 def search_tool(datadir, run_settings, params, current="") -> str:
     """The search_chats tool. `current` is the name of the calling run's own
     chat, which is not searched: the run has it in front of it."""
     if not getattr(run_settings, "memory", False):
-        return ("Error: this run has no memory, and only the conversations of a memory can "
-                "be searched.")
+        return ("Error: this run has no memory, and only a run that has one can look into its "
+                "earlier conversations.")
     query = params.get("query")
     if not isinstance(query, str) or not query.strip():
         return "Error: 'query' must say what to look for."
@@ -762,7 +759,7 @@ def search_tool(datadir, run_settings, params, current="") -> str:
 
     index = Index(datadir)
     own = {current} if current else ()
-    names = searched_instructions(datadir, run_settings)
+    space = search_space(run_settings)
     try:
         for attempt in (1, 2):
             try:
@@ -770,10 +767,10 @@ def search_tool(datadir, run_settings, params, current="") -> str:
                 model, why = embedder(index.folder)
                 if model is not None:
                     # Only those that this search looks through.
-                    index.embed(model, seconds=SEARCH_CATCH_UP, instructions=names)
-                found = index.search(query, instructions=names, limit=limit, model=model,
+                    index.embed(model, seconds=SEARCH_CATCH_UP, instructions=[space])
+                found = index.search(query, instructions=[space], limit=limit, model=model,
                                      exclude=own, **days)
-                left = index.without_numbers(names)
+                left = index.without_numbers([space])
                 break
             except sqlite3.Error as error:
                 if attempt == 2 or not damaged(error):
@@ -789,11 +786,10 @@ def search_tool(datadir, run_settings, params, current="") -> str:
     elif left:
         notes.append(f"{left} passage{'s' if left != 1 else ''} of these conversations could be "
                      "found by their words only: they have not been taken in by meaning yet.")
-    where = ", ".join(f"'{name}'" for name in names)
     if not found:
-        return "\n".join([f"Nothing was found for that in the conversations of {where}."] + notes)
+        return "\n".join([f"Nothing was found for that in the conversations of '{space}'."] + notes)
     lines = [f"{len(found)} passage{'s' if len(found) != 1 else ''} from earlier conversations "
-             f"of {where}, the best fit first. Each conversation is whole in "
+             f"of '{space}', the best fit first. Each conversation is whole in "
              f"{index.chats_dir / 'NAME.txt'}.", "", shown(found)]
     if notes:
         lines += [""] + notes

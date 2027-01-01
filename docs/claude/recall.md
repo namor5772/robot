@@ -20,14 +20,17 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   is: this is for the details it does not hold.
 - Until then a run with memory was told to search the chats' files "with
   the shell tool (grep, for example)" (`memory._RECORDS`). That finds a
-  word, in every memory's chats alike, and gives back lines.
+  word, in every instruction's chats alike, and gives back lines.
 - In two commits. The first has the module, its command line and its
   tests: nothing a run does changes with it. The second offers it to a
   run as the tool `search_chats` and has the memory's block name it. Both
   of those are text the model reads, and the plan had said that the owner
   would be shown them before they go in (see "The tool"). They were shown
   that same morning, whole, and the owner had both put in as they were:
-  a change to either is shown first, like any change to the prompt.
+  a change to either is shown first, like any change to the prompt. One
+  phrase of the description followed the owner's word on the search space
+  an hour later ("Only conversations held with this memory" became "Only
+  conversations of this same instruction"), and they were told of it.
 
 ## How it works
 
@@ -90,17 +93,26 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   (`Index.search`: one over 60 plus the place, added up), so a passage that
   both ways find comes first. Of one conversation at most two passages are
   given, and five in all unless asked otherwise (ten at most).
-- Which chats: `instructions` names the instructions whose chats may be
-  found, as their names stand in file names. For a run that is the
-  instructions that use its memory (`searched_instructions`, from
-  `memory.users`): a memory finds its own conversations and no other
-  memory's. That is the plan's default and not a rule of the owner's: the
-  plan asked whether `JustChat`'s memory should also find the chats of
-  `HandsFreeChatAgent`, `SelfChatPI` and `Agent`, said that it would take
-  no for the answer unless told otherwise, and the owner had it built
-  without answering that question. It is one function to change.
-  A chat is its instruction's by its file name, so one whose instruction
-  changes its memory later goes with it.
+- Which chats: each instruction has a search space of its own. A run finds
+  the chats of its own instruction and no others, also where two
+  instructions share one memory, as `SelfChatPI` and `HeadlessAgentTest2`
+  do (`recall.search_space`). The owner's word of 2027-01-01: "each
+  Instruction to have its own 'search space'". Do not widen it unasked.
+  - It was their answer to whether `JustChat` should also find the older
+    chats of `HandsFreeChatAgent`, `SelfChatPI` and `Agent`. Until then,
+    from 11:25 that day, the space was the memory's: the chats of every
+    instruction that uses it.
+  - A chat is its instruction's by its file name, which begins with the
+    instruction's name (`chat_parts`). So an instruction saved under a new
+    name starts with nothing to find, and `JustChat_TEXT` is another one
+    than `JustChat`. Two names that differ only in what a file name cannot
+    hold would share a space.
+  - Runs without an instruction have a space too, `Agent`.
+  - The index holds every instruction's chats, and the search keeps to
+    one. The command line looks through them all unless `--for` names an
+    instruction: that is for the owner and a session, not for a run.
+  - The shell is not bound by it. The memory's block says where all the
+    chats are, and a run can read any of those files if it sets out to.
 - Nothing leaves the machine: the model runs on the Pi and the index is a
   file there. What a search gives back goes to Anthropic in the
   conversation, as what grep gave back did.
@@ -117,16 +129,17 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   YYYY-MM-DD) and `limit` (1 to 10). It brings the index up to date
   (`refresh`: the words of new chats, at once), gives the passages it is
   to look through their numbers where they have none, for two seconds at
-  most (`SEARCH_CATCH_UP`), searches the chats of the run's memory, and
-  answers with the passages, each under its conversation's name, date and
-  line, and with where the whole conversations are. It says when it
+  most (`SEARCH_CATCH_UP`), searches the chats of the run's instruction,
+  and answers with the passages, each under its conversation's name, date
+  and line, and with where the whole conversations are. It says when it
   looked by word only, and why, and how many of those passages have no
   numbers yet.
 - The conversation it is asked from is not searched: its chat is left out
   when the index is brought up to date and again in the search, since the
   program that indexes after another conversation may have taken it in.
-- Offered to a run that has a memory, and to no other: a run without one
-  has no conversations of its own. `blocked_tools` takes it away like any
+- Offered to a run that has a memory, and to no other: with Memory off a
+  run is not to know of the runs before it. The memory decides whether a
+  run may look, and the instruction what it finds. `blocked_tools` takes it away like any
   tool, and the Instruction Editor's Tools list shows it switched off,
   "(needs Memory)", while Memory is off, as Meta's tools are without Meta.
   In the list it stands after the run's own tools and before Meta's. The
@@ -168,6 +181,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   program had gone. Four cents, in the checks' own cost logs. Once more
   with the deployed code, on Haiku, for a cent: it searched for each of
   the two and had both right, the kiln as well.
+  - The search space, tried the same way on Haiku, for a cent: two made-up
+    instructions with one memory, the other's chats holding wrong answers
+    in words that fit the questions better. The run found its own chats,
+    had both answers right, and nothing of the other's came in. And on the
+    real index, five searches for each of the five instructions that have
+    a memory: of the 91 chats found none was another instruction's. A
+    check's made-up chats are named after the instruction that runs.
   - Not seen yet: a conversation of the owner's in which the robot uses
     it. Its chat's `.txt` then has a line `[tool: search_chats: ...]`. In
     a spoken conversation a search costs one more call of the model's,

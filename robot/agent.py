@@ -336,8 +336,9 @@ class Agent:
                 definition=get_skill_tool(on_demand), run=self._do_get_skill,
                 is_available=lambda: True, parallel_safe=True)
         if self.settings.memory:
-            # A run with a memory can look into the conversations that were
-            # held with it (robot/recall.py). One without has none to find.
+            # A run with a memory can look into the earlier conversations of
+            # its instruction (robot/recall.py). One without a memory is not
+            # to know of the runs before it, and has no such tool.
             registry["search_chats"] = Tool(
                 definition=recall.SEARCH_CHATS_TOOL, run=self._do_search_chats,
                 is_available=lambda: True)
@@ -347,7 +348,7 @@ class Agent:
 
     def _do_search_chats(self, tool_input) -> str:
         """The search_chats tool: passages of earlier conversations of this
-        run's memory. Its own conversation is left out."""
+        run's instruction, and of no other. Its own conversation is left out."""
         return recall.search_tool(self.datadir, self.settings, tool_input or {}, self.chat_stem)
 
     def do_conversation_cost(self, tool_input=None) -> str:

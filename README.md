@@ -1340,7 +1340,7 @@ the cost log.
 | `user_prompt` | always | Asks you a question and waits for the answer. |
 | `conversation_cost` | always | Says what this conversation has cost so far: the model's calls, and an estimate for hearing and speaking. |
 | `get_skill` | if a skill is on demand | Fetches an on-demand skill's text. |
-| `search_chats` | if the instruction has a memory | Finds passages of the earlier conversations of that memory, by the words of a question and by its meaning, and gives each with the name and the date of its conversation (see "Finding an earlier conversation"). |
+| `search_chats` | if the instruction has a memory | Finds passages of the earlier conversations of that instruction, by the words of a question and by its meaning, and gives each with the name and the date of its conversation (see "Finding an earlier conversation"). |
 | `web_search` | always | Searches the web on Anthropic's servers, up to 5 searches per request. |
 | `web_fetch` | always | Reads the whole text of a web page or a PDF on Anthropic's servers. Only an address that has already come up in the conversation: one you gave, one a search found, or one in a tool's result (not one in the memory or in a skill that is ON: those travel in the system prompt). It runs no JavaScript and cannot reach addresses on your own network. |
 | `manage_instructions` | Meta on | Lists, reads, creates, updates and deletes instructions. |
@@ -2018,10 +2018,12 @@ best, each with the name and the date of its conversation.
   ("the loud thing he sounded at midnight" finds the conversation about an
   air horn). A small model on the Pi does that (all-MiniLM-L6-v2, 23 MB).
   Nothing is sent anywhere for a search, and it costs nothing.
-- It looks through **the conversations of its own memory** only: those of
-  the instructions that use the memory the run has. Another memory's
-  conversations are not found, and neither is the conversation the question
-  comes from.
+- **Each instruction has a search space of its own.** A run finds the
+  earlier conversations of its own instruction and of no other, also where
+  two instructions share a memory. The conversation the question comes from
+  is not found either. What counts is the instruction's name, with which a
+  chat's file begins: an instruction saved under a new name starts with
+  nothing to find.
 - What it looks through is what was said, by you and by the robot: not the
   task a run was started with, its tool calls or its costs.
 - The index is `~/robot-data/recall/index.sqlite`. It is brought up to date

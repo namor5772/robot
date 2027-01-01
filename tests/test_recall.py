@@ -587,11 +587,9 @@ class TheTool(DataCase):
     def call(self, settings=None, current="", **params):
         return recall.search_tool(self.datadir, settings or self.talk, params, current)
 
-    def test_a_run_finds_the_chats_of_its_own_memory_and_no_others(self):
-        self.assertEqual(recall.searched_instructions(self.datadir, self.talk),
-                         ["Second Talk", "Talk"])
+    def test_a_run_finds_the_chats_of_its_own_instruction(self):
         told = self.call(query="the bees")
-        self.assertIn("1 passage from earlier conversations of 'Second Talk', 'Talk'", told)
+        self.assertIn("1 passage from earlier conversations of 'Talk', the best fit first.", told)
         self.assertIn("1. Talk_2026-12-30_101500 (Wednesday 30 December 2026, 10:15), "
                       "from line 3:", told)
         self.assertIn("   you: My neighbour keeps bees, and his dog is called Bracken.", told)
@@ -600,20 +598,38 @@ class TheTool(DataCase):
         night = RunSettings(name="Night Watch", memory=True, memory_name="night")
         self.assertIn("1. Night Watch_2026-12-31_230000", self.call(night, query="the bees"))
 
+    def test_each_instruction_has_a_search_space_of_its_own(self):
+        # The owner's word, 2027-01-01. Second Talk shares Talk's memory, and
+        # Talk_TEXT's name begins as Talk's does: neither finds the other's,
+        # and each finds its own.
+        stems = {"Talk": "Talk_2026-12-30_101500",
+                 "Second Talk": "Second Talk_2026-12-30_120000",
+                 "Talk_TEXT": "Talk_TEXT_2026-12-30_130000"}
+        for stem in stems.values():
+            self.chat(stem, TALK)
+        for name, stem in stems.items():
+            settings = RunSettings(name=name, memory=True, memory_name="otto")
+            self.assertEqual(recall.search_space(settings), name)
+            told = self.call(settings, query="the bees", limit=10)
+            self.assertIn(f"1 passage from earlier conversations of '{name}', ", told)
+            self.assertIn(f"1. {stem} (", told)
+
     def test_a_run_of_an_instruction_that_is_not_saved_still_finds_its_own(self):
         adhoc = RunSettings(name="Night Watch", memory=True, memory_name="somewhere else")
-        self.assertEqual(recall.searched_instructions(self.datadir, adhoc), ["Night Watch"])
+        self.assertIn("1. Night Watch_2026-12-31_230000", self.call(adhoc, query="the bees"))
 
-    def test_the_names_are_as_the_chats_files_have_them(self):
+    def test_the_space_is_named_as_the_chats_files_are(self):
         # A chat without an instruction is named Agent_..., and a name that
         # no file could have is written as the chat's file writes it.
         plain = RunSettings(name="", memory=True, memory_name="otto")
-        self.assertEqual(recall.searched_instructions(self.datadir, plain),
-                         ["Agent", "Second Talk", "Talk"])
+        self.assertEqual(recall.search_space(plain), "Agent")
+        self.chat("Agent_2026-12-30_140000", TALK)
+        self.assertIn("1. Agent_2026-12-30_140000", self.call(plain, query="the bees"))
         odd = RunSettings(name="  Tea / time ", memory=True, memory_name="solo")
-        (name,) = recall.searched_instructions(self.datadir, odd)
-        self.assertEqual(name, recall.chat_parts(chats.new_chat_name("Tea / time"))[0])
-        self.assertNotIn("/", name)
+        stem = chats.new_chat_name(odd.name, now=datetime(2026, 12, 30, 15, 0, 0))
+        self.assertNotIn("/", stem)
+        self.chat(stem, TALK)
+        self.assertIn(f"1. {stem} (", self.call(odd, query="the bees"))
 
     def test_a_damaged_index_is_made_anew_and_the_question_answered(self):
         self.index.close()
@@ -657,7 +673,7 @@ class TheTool(DataCase):
     def test_nothing_found_is_said_plainly(self):
         told = self.call(query="a submarine")
         self.assertTrue(told.startswith(
-            "Nothing was found for that in the conversations of 'Second Talk', 'Talk'."), told)
+            "Nothing was found for that in the conversations of 'Talk'."), told)
 
     def test_the_conversation_it_is_asked_from_is_not_searched(self):
         # Not even where another program has taken its chat in meanwhile (the
@@ -716,7 +732,7 @@ class TheToolByMeaning(DataCase):
         told = self.call(query="fireworks")
         self.assertIn("1. Talk_2026-12-31_090000", told)
         self.assertNotIn("words only", told)
-        # Those it looked through: not the third, another memory's.
+        # Those it looked through: not the third, another instruction's.
         self.assertEqual(self.index.without_numbers(["Talk"]), 0)
         self.assertEqual(self.index.without_numbers(["Night Watch"]), 1)
 

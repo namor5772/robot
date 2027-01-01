@@ -1282,7 +1282,7 @@ class AgentTest(StoreCase):
         self.assertEqual(len(self.client.requests), 1)
         self.assertNotIn("Your memory.", self.system_text(self.client.requests[0]))
         self.assertFalse(self.store.folder.exists())
-        # And it has no conversations of its own to look into.
+        # And it is not to know of the runs before it: no search of them.
         self.assertNotIn("search_chats", self.tool_names(self.client.requests[0]))
 
     # -- looking into the earlier conversations (robot/recall.py) --------------
@@ -1341,7 +1341,7 @@ class AgentTest(StoreCase):
         with mock.patch.object(recall, "index_in_background") as handed:
             # The tool is blocked: nothing looks into the index.
             self.make([reply(text_block("Hello."))], blocked_tools=["search_chats"]).run()
-            # No memory: no conversations of its own.
+            # No memory: it has no such tool.
             self.make([reply(text_block("Hello."))], memory=False, conversational=False).run()
             # The program is being closed.
             interrupts = NoWaitInterrupts()

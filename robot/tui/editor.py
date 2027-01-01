@@ -25,8 +25,8 @@ PROMPT_EDIT = "write prompts..."
 META_TOOL_NAMES = ("manage_instructions", "manage_skills", "manage_memories",
                    "manage_system_prompts", "run_instruction", "upgrade_model")
 
-# The tools that only a run with a memory is offered: without one there are no
-# conversations of its own to look into (robot/recall.py).
+# The tools that only a run with a memory is offered: one without is not to
+# know of its instruction's earlier conversations (robot/recall.py).
 MEMORY_TOOL_NAMES = ("search_chats",)
 
 # Every tool a run can be offered, for the list of tools an instruction may use.
@@ -433,8 +433,8 @@ class InstructionEditor(Window):
         # whether each is blocked is kept as it is for when Meta is ticked.
         without_meta = [index for index, name in enumerate(names)
                         if name in META_TOOL_NAMES and not self.meta.value]
-        # The same for the tool that looks into a memory's conversations,
-        # while Memory is off.
+        # The same for the tool that looks into earlier conversations, while
+        # Memory is off.
         without_memory = [index for index, name in enumerate(names)
                           if name in MEMORY_TOOL_NAMES and self.memory.value == MEMORY_OFF]
         labels = [f"{name}  (needs Meta)" if index in without_meta

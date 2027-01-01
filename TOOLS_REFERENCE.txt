@@ -465,14 +465,14 @@ Returns     : The passages that fit best, the best first. Each has the name
               day and time, the line of the chat's .txt at which it begins,
               and its text: a few messages in a row, "you: ..." and
               "robot: ...", about 110 words, cut after 700 characters. Of
-              one conversation at most two passages. A first line says whose
-              conversations were looked through and where the whole ones
-              are; a last line says so when the search was by word only, or
+              one conversation at most two passages. A first line says which
+              instruction's conversations were looked through and where the
+              whole ones are; a last line says so when the search was by word only, or
               when some newer passages cannot be found by meaning yet.
               "Nothing was found ..." when nothing fits.
 Available   : Only when the instruction has a memory (the Memory box in the
-              Instruction Editor is not "off"). A run without a memory has
-              no conversations of its own to look into.
+              Instruction Editor is not "off"). With Memory off a run is not
+              to know of the runs before it.
 Parallel    : No
 Cost        : None. Nothing is sent anywhere: the index and the small model
               that finds by meaning are files on the Pi.
@@ -480,9 +480,10 @@ Time        : On a Pi 4 about a second for the first search of a program
               (the model is loaded then), and a tenth of a second after
               that. Two seconds more while passages it looks through are
               still to be taken in by meaning.
-Scope       : The conversations of the instructions that use the run's
-              memory, and no other memory's. The conversation the run is in
-              is left out.
+Scope       : Each instruction has a search space of its own: the earlier
+              conversations of the run's own instruction, by the name their
+              files begin with, and no other instruction's, also where two
+              share a memory. The conversation the run is in is left out.
 Notes       : What is looked through is what was said: the messages of the
               person and of the robot. A run's task (its first message, the
               same in every run of an instruction) is not, and neither are

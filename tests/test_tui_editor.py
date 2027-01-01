@@ -265,8 +265,8 @@ class SmallWindows(EditorCase):
             "[x] run_shell_command", "[x] microphone_listen", "[x] move_head",
             "[x] head_position", "[x] get_skill",
             "[x] web_search", "[x] web_fetch",
-            # Report has no memory either: no conversations of its own to
-            # look into (since 2027-01-01).
+            # Report has no memory either, and so no search of its earlier
+            # conversations (since 2027-01-01).
             "[-] search_chats  (needs Memory)",
             "[-] needs the Meta box ticked or a memory chosen."),
             self.lacks("[x] manage_skills", "A cleared tool is blocked."),

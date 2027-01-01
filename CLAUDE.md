@@ -526,6 +526,10 @@ topic's file.
   owner's word, 2026-12-29; `Agent._rest_head`).
 - `manage_memories` has no `delete` and no `roll_back`, at the owner's
   word. Do not add the two actions unasked.
+- `search_chats` finds the earlier chats of the run's own instruction and
+  of no other, also where two instructions share a memory: the owner's
+  word of 2027-01-01 ("each Instruction to have its own 'search space'",
+  `recall.search_space`). Do not widen it unasked.
 - An instruction's named system prompt replaces the WHOLE built-in prompt,
   as in MyAgent, at the owner's word (2026-11-30). The built-in prompt is
   not a file: neither the window nor `manage_system_prompts` can change or
