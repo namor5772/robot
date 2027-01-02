@@ -17,6 +17,11 @@ into words, and whenever there is no recorder.
 In a conversation that shows its work with the busy light (robot.agent), the
 ear lights that one for as long as what was said is being turned into words:
 the listening light goes out and the busy light comes on in the same moment.
+
+In a conversation that is told of the voices it hears (robot.voicetag), the
+ear also has each message's voice judged: whose it is, and how it was spoken.
+That is worked out beside the request for the words, from the same sound, and
+handed over with them.
 """
 
 import array
@@ -192,6 +197,14 @@ class Segmenter:
             self.floor = max(self.floor, typical / 2.0)
 
 
+class Said(str):
+    """The words of a spoken message, as take() gives them: a string like any
+    other. `voice` is what the ear made of the voice that said them (a
+    voicetag.Voice), None where nothing was made of it."""
+
+    voice = None
+
+
 class Ear:
     """Listens on a thread while the robot waits, and holds what was said.
 
@@ -201,11 +214,14 @@ class Ear:
     that ends by itself, or a microphone that cannot be opened when listening
     begins, is tried again (see REOPEN_AFTER); `note` then says so, once.
     `busy` is for the ear of a run that shows its work with the busy light:
-    such an ear lights it while it turns what was said into words.
+    such an ear lights it while it turns what was said into words. `voices`
+    is for the ear of a run that is told whose voice a message was and how it
+    was spoken (a voicetag.Conversation): the words then come with that.
     """
 
-    def __init__(self, transcribe=hearing.transcribe, busy=False):
+    def __init__(self, transcribe=hearing.transcribe, busy=False, voices=None):
         self._transcribe = transcribe
+        self._voices = voices
         self._heard = queue.Queue()
         self._process = None
         self._lock = threading.Lock()  # the recorder is swapped while stop() may run
@@ -240,6 +256,11 @@ class Ear:
             self.problem = (f"there is no microphone recorder here, or {hearing.KEY_ENV} "
                             "is not set")
             return False
+        if self._voices is not None:
+            try:
+                self._voices.warm()  # the model, before the first message needs it
+            except Exception:
+                pass
         if turns.camera_wanted():
             # A photo is being taken: the thread opens the microphone after it.
             self._camera_first = True
@@ -391,6 +412,9 @@ class Ear:
                                 else LISTENING if segmenter.ready else OPENING)
                 continue
             self._set_state(WORKING)
+            # Whose voice it is, is worked out beside the request for the
+            # words: the sound is here, and the request waits on the network.
+            whose = self._begin_voice(sound)
             try:
                 text = self._transcribe(hearing.wav_file(sound))
             except RuntimeError as error:
@@ -399,11 +423,32 @@ class Ear:
             if self._stopping.is_set():
                 return
             if text:
+                said = Said(text)
+                said.voice = self._voice(whose, text, segmenter)
                 self._handed = True
-                self._heard.put(text)
+                self._heard.put(said)
             else:
                 segmenter.not_speech()
             self._set_state(LISTENING)
+
+    def _begin_voice(self, sound):
+        """Start on whose voice this sound is, where the run is told of
+        voices. Whatever goes wrong there, the words are still heard."""
+        if self._voices is None:
+            return None
+        try:
+            return self._voices.begin(sound)
+        except Exception:
+            return None
+
+    def _voice(self, whose, text, segmenter):
+        """What to tell of the voice that said these words, or None."""
+        if self._voices is None:
+            return None
+        try:
+            return self._voices.judge(whose, text, segmenter.last_levels, segmenter.floor)
+        except Exception:
+            return None
 
     def _reopen(self, tries):
         """Start the recorder again, after a pause, and again while starting

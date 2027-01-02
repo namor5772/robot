@@ -31,6 +31,10 @@ What it can do, in short:
   and tools with which it manages its own instructions, skills and memories.
 - **Hands-free.** It listens whenever it waits for you, answers aloud if told
   to, and switches itself off at a spoken "bye", "shut down" or "power off".
+- **Whose voice, and how.** In a hands-free conversation it is told whose
+  voice a message was taken for, once it has learnt that voice, and whether
+  it was spoken fast, slowly, with long pauses, or louder or quieter than
+  before. All of that is worked out on the Pi itself.
 - **Memory.** An instruction with Memory on wakes up knowing what the robot
   remembers of earlier conversations, and can look up the rest in what was
   said in them, by word and by meaning.
@@ -56,7 +60,9 @@ What it can do, in short:
   system prompt of an instruction's own
 - [Models and thinking levels](#models-and-thinking-levels)
 - [Tools](#tools): how a tool works, seeing, sound, hearing, speaking,
-  turning the head, hands-free, child runs
+  turning the head, hands-free,
+  [whose voice and how it was spoken](#whose-voice-and-how-it-was-spoken),
+  child runs
 - [Memory](#memory): waking up and falling asleep, finding an earlier
   conversation, the Memories window
 - [What you see](#what-you-see) and [What it costs](#what-it-costs)
@@ -69,9 +75,9 @@ What it can do, in short:
   [picture of the header's pins](#the-headers-pins)
 
 Commands are shown in full, as `bash ~/robot/scripts/chat.sh`. At the Pi's
-own prompt the six scripts typed by hand can be started by name from any
+own prompt the seven scripts typed by hand can be started by name from any
 folder (`chat.sh`, `ui.sh`, `autostart.sh`, `watch.sh`, `head.sh`,
-`deploy.sh`; see "Setup on the Pi").
+`voiceprint.sh`, `deploy.sh`; see "Setup on the Pi").
 
 ## Starting a chat
 
@@ -1152,6 +1158,7 @@ It is sent in two blocks.
 | "About this run": which instruction the robot's chat terminal is running (or that it was started on `Default`'s settings) and the model the terminal is on. The model is spoken of as the terminal's, not the robot's own. | Always |
 | A sentence saying that after `upgrade_model` the terminal is on the model the tool's result names | Only when the run has that tool (Meta on) |
 | That this is a hands-free run, that the program says each reply aloud as written, and not to use `speak` for a reply | Only in a conversation that starts with Hands-free on |
+| What the line is that the program puts in front of a spoken message (whose voice it was taken for, and how it was spoken), that it is a guess, and how to take it (see "Whose voice, and how it was spoken") | Only in a conversation that starts with Hands-free on, on a machine that can hear |
 | What the robot remembers, its diary of the last conversations, when it was last awake, and where its conversations are kept word for word, with the advice to look there with `search_chats` before it says that it does not know | Only with Memory on (see "Memory") |
 
 So what differs between two instructions is small: the Convo paragraph, the
@@ -1931,6 +1938,71 @@ speaking, so it does not hear itself.
   piped run, a headless run of the chat program and a child run never
   listen this way.
 
+### Whose voice, and how it was spoken
+
+Claude takes no sound: it gets the words you said and nothing of your voice.
+So in a conversation (Convo on) that STARTS with hands-free on, the program
+tells it two things about each spoken message, in a line of its own in front
+of the words:
+
+```
+<heard speaker="Anna" match="likely" manner="fast, quieter than before"/>
+```
+
+- **How it was spoken**, where something stood out: `fast` or `slow`, `long
+  pauses`, `louder than before` or `quieter than before`. An ordinary message
+  gets no word. This needs nothing new and costs nothing: the speech service
+  sends the time of every word back with the words, and the robot measures
+  how loud each tenth of a second is anyway, to find speech at all.
+  - Pace is only said of a message of eight words or more. Loudness is held
+    against the same voice's earlier messages in the conversation, because
+    the level at the microphone changes with where you stand.
+  - No feeling is named. Whether somebody who speaks fast is excited or only
+    in a hurry is for the robot to judge from the words as well.
+- **Whose voice it was**, once the robot has learnt that voice: the name with
+  `likely` or `possibly`, `unknown` for a voice it has not learnt (a visitor,
+  the radio, or somebody it failed to recognise), or `unclear` where a word
+  or two was too little to tell. A small model on the Pi does this (30 MB,
+  fetched once); nothing leaves the Pi for it.
+- **It is a guess, and the robot is told so.** On a short remark across a
+  room a model like this is wrong about one time in ten to twenty, more
+  often with a television on. The robot is told to go by what people say
+  about who they are, to ask where it matters, and not to read the line out
+  or remark on how somebody sounded unless asked. You see the same under the
+  message on the screen and in the saved chat, for example "The ear took
+  that for Anna's voice (likely)."; with Activity on, the measurements
+  follow (words, seconds, syllables a second, the level, and how alike the
+  voice was to each one the robot knows).
+- **A voice match is no lock.** A recording of somebody passes as them. It
+  is for names and for what the robot remembers of whom. The spoken "bye"
+  powers the Pi off whoever says it, as before.
+
+To have the robot learn a voice, on the Pi, with no conversation listening
+(say "stop" to one first, not "bye"):
+
+```bash
+bash ~/robot/scripts/voiceprint.sh enrol Anna    # read five sentences, half a minute
+bash ~/robot/scripts/voiceprint.sh list          # whose voices are kept
+bash ~/robot/scripts/voiceprint.sh listen        # say something: whose voice is it taken for
+bash ~/robot/scripts/voiceprint.sh forget Anna   # remove one
+```
+
+- `enrol` shows one sentence at a time. Read it aloud in your usual voice,
+  from where you usually talk to the robot, once "Now:" is shown (the green
+  light is on then). At the end it says how alike your readings were to one
+  another: that is what your voice scores against itself in your room.
+- What is kept is a list of 512 numbers for each person, in
+  `~/robot-data/voiceprints/people.json`. No recording is kept, and nothing
+  is kept of a voice the robot does not know. Only somebody who wants it
+  should have their voice learnt.
+- A voice is taken for somebody's from a likeness of 0.50, and for possibly
+  theirs from 0.35. `listen` shows the figures for whatever you say, and
+  `ROBOT_VOICE_LIKELY` and `ROBOT_VOICE_POSSIBLY` in `~/robot/.env` set the
+  two. `ROBOT_VOICE_TAGS=no` there switches the whole line off.
+- Until somebody's voice has been learnt, a message gets a line only for how
+  it was spoken. A run that is typed, a single task, and a run whose
+  Hands-free box was ticked after it started get none.
+
 ### Switching tools off for one instruction
 
 Any of the twenty-one can be switched off for one instruction. In the Instruction
@@ -2338,6 +2410,7 @@ On the Pi, outside this repository, in `~/robot-data`:
 | `recall/` | What `search_chats` looks through (see "Finding an earlier conversation"): `index.sqlite`, the passages of the saved chats with their words and their numbers, and the two files of the small model that finds by meaning, `model.onnx` and `vocab.txt`, fetched once. Everything in the index is made from `saved_chats`: deleted, it is made again by `python -m robot.recall index`. An index that a power cut damaged is put aside as `index.sqlite.damaged` and made anew by itself. `indexing.lock` has only one program at a time take new conversations in. |
 | `agent_prompts/` | The named system prompts, one `<Name>.md` each, and in `versions/` the texts they had before (see "A system prompt of its own"). There once the first prompt is written. |
 | `voice_settings.json` | The voice and the speed `speak` uses, once one has been chosen. |
+| `voiceprints/` | The voices the robot knows (see "Whose voice, and how it was spoken"): `people.json`, a list of numbers for each person whose voice it has learnt, never a recording, and `model.onnx`, the small model that tells voices apart, fetched once. |
 | `head_calibration.json`, `head_position.json` | What `head.sh tune` found for each servo of the head (its centre, its limits, its scale), and the pulse each servo was last sent. There once a servo has been tuned or moved (see "Turning the head"). |
 | `autostart_on` | An empty file: the switch of `autostart.sh`. There while the Pi is to start the interface by itself. |
 | `watch_on`, `watch_state.json` | The switch of `watch.sh`, there while the watch is on, and what the watch saw last. What it saw before the Pi was last started does not count. |
@@ -2386,6 +2459,9 @@ one `NAME=value` to a line; the others are for a single command, as in
 | `ROBOT_CHILD_SOCKET` | The tmux a child run's window goes to, in place of the one the run is in. |
 | `ROBOT_LISTEN_LIGHT_PIN` | The GPIO number of the listening light, in place of 24; `none` for no light. |
 | `ROBOT_BUSY_LIGHT_PIN` | The GPIO number of the busy light, in place of 25; `none` for no light. |
+| `ROBOT_VOICE_TAGS` | `no`: no conversation is told whose voice a message was or how it was spoken. In `.env`. |
+| `ROBOT_VOICE_LIKELY`, `ROBOT_VOICE_POSSIBLY` | How alike a voice must be to one the robot has learnt to be taken for that person's, in place of 0.50, and for possibly theirs, in place of 0.35 (1 is the same voice). In `.env`. |
+| `ROBOT_VOICEPRINTS` | `none`: no voice is told apart, and the model for it is never loaded. How a message was spoken is still told. |
 | `ROBOT_HEAD_BUS`, `ROBOT_HEAD_ADDRESS` | The I2C bus the head's servo board is on, in place of 1 (`none` for no head), and the board's address, in place of 0x40. In `.env`. |
 | `ROBOT_HEAD_HOME` | The head's home: where the watch takes it back to once nobody is in view, and where `head.sh home` sends it. Pan and tilt in degrees, as `0,15`; without the line it is `0,25`, straight ahead and 25 degrees up. An angle past a servo's limit is held to the limit. In `.env`, which every look reads. |
 | `ROBOT_HEAD_REST_FILE` | The file that says the head was taken home before a power-off and is to be left there, in place of `robot-head-at-rest` in `/tmp`; `none` for no such file. It counts for two minutes, and is gone with the power. |
@@ -2619,16 +2695,20 @@ PowerShell only, the laptop also Git Bash. How they were set up is in
 - `robot/recall.py`: finding a passage of an earlier conversation by word
   and by meaning, the `search_chats` tool, and the `python -m robot.recall`
   commands.
+- `robot/manner.py`: how a message was spoken, from its words' times and
+  its loudness. `robot/voiceprint.py`: whose voice, with a small speaker
+  model, the voices kept, and the `voiceprint.sh` commands.
+  `robot/voicetag.py`: the line that tells the model both.
 - `robot/prompts.py`: the built-in system prompt's wording.
   `robot/system_prompts.py`: the named system prompts, their tool, and the
   `python -m robot.system_prompts` commands.
 - `robot/models.py`: model and price tables. `robot/costs.py`, `robot/chats.py`, `robot/history.py`, `robot/datastore.py`, `robot/relay.py`: supporting parts.
 - `robot/tui/`: the windowed interface. `app.py`: the main window and how a run and the screen work side by side. `editor.py`, `skillsui.py`, `memoryui.py`, `promptsui.py`: the Instruction Editor, the Skills Manager, the Memories window and the System Prompts window. `widgets.py`, `dialogs.py`: buttons, lists, text boxes and small windows. `screen.py`: the screen and the keyboard (curses). `text.py`: wrapping and editing text.
-- `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`: the tmux launchers for the chat and the windowed interface. `scripts/child-window.sh`: what a child run's window runs (started by `run_instruction`, not by hand). `scripts/deploy.sh`: run on the Pi to update it. `scripts/wifi-reconnect.sh`: the `robot-wifi` service, which puts the Pi back on the Wi-Fi. `scripts/autostart.sh`: the switch for starting the interface and its run when the Pi starts, and what the `robot-autostart` service runs. `scripts/watch.sh`: the switch of the watch, and what its timer runs. `scripts/head.sh`: trying and tuning the head's servos by hand. `scripts/pi_photo.py`: run on a PC, fetches a photo from the Pi and opens it. `scripts/pi_sound.py`: the same for a sound recording, which it plays. `scripts/yoloe_export.py`: run on a PC with the yoloe project's Python, makes the model YOLOE's looks use and copies it to the Pi. `scripts/head_measure.py`: run on the Pi, measures the head's two servos through the webcam that sits on them (see "Turning the head").
+- `scripts/chat.sh`, `scripts/ui.sh`, `scripts/tmux.conf`: the tmux launchers for the chat and the windowed interface. `scripts/child-window.sh`: what a child run's window runs (started by `run_instruction`, not by hand). `scripts/deploy.sh`: run on the Pi to update it. `scripts/wifi-reconnect.sh`: the `robot-wifi` service, which puts the Pi back on the Wi-Fi. `scripts/autostart.sh`: the switch for starting the interface and its run when the Pi starts, and what the `robot-autostart` service runs. `scripts/watch.sh`: the switch of the watch, and what its timer runs. `scripts/head.sh`: trying and tuning the head's servos by hand. `scripts/voiceprint.sh`: having the robot learn a voice, and the voices it knows. `scripts/pi_photo.py`: run on a PC, fetches a photo from the Pi and opens it. `scripts/pi_sound.py`: the same for a sound recording, which it plays. `scripts/yoloe_export.py`: run on a PC with the yoloe project's Python, makes the model YOLOE's looks use and copies it to the Pi. `scripts/head_measure.py`: run on the Pi, measures the head's two servos through the webcam that sits on them (see "Turning the head").
 - `TOOLS_REFERENCE.txt`: every tool the robot can be offered, described in full.
 - `docs/header-pins.svg`: the picture of the Pi's header and what is on each pin (see "The header's pins").
 - `tests/`: the test suite. `CLAUDE.md`: the rules and the layout for Claude Code sessions; `docs/claude/`: their detailed notes, one file per topic.
-- `requirements.txt`: the two packages the program needs beyond Python itself, `anthropic` and `python-dotenv`, each pinned to one version. `requirements-yoloe.txt`: numpy, Pillow and onnxruntime, for the watch's YOLOE, the first two for the head's measuring program as well, and the first and the last for finding earlier conversations by meaning. `.gitattributes`: Unix line endings for the scripts.
+- `requirements.txt`: the two packages the program needs beyond Python itself, `anthropic` and `python-dotenv`, each pinned to one version. `requirements-yoloe.txt`: numpy, Pillow and onnxruntime, for the watch's YOLOE, the first two for the head's measuring program as well, and the first and the last for finding earlier conversations by meaning and for telling voices apart. `.gitattributes`: Unix line endings for the scripts.
 
 ## Setup on the Pi
 
@@ -2648,8 +2728,9 @@ The robot as it stands:
 | Screen | Optional: a text console of 240 columns by 67 rows. No keyboard is needed at the Pi. |
 | Network | Wi-Fi. The Pi is `robot.local`, and its address comes from the router. |
 
-Every run is a program of 80 to 95 MB, and some 80 MB more once the robot has
-looked something up in its earlier conversations. On the boards before this
+Every run is a program of 80 to 95 MB, some 80 MB more once the robot has
+looked something up in its earlier conversations, and some 100 MB more in a
+conversation that listens once it has a voice to tell apart. On the boards before this
 one, with 512 MB, memory was what limited the robot; the program still runs on such a
 board.
 
@@ -2671,6 +2752,10 @@ board.
   MB, into `~/robot-data/recall`), then `.venv/bin/python -m robot.recall
   index` (ten minutes for 850 conversations). `deploy.sh` does neither.
   Without them the robot still finds by word.
+- For telling voices apart, once in a data folder: `.venv/bin/python -m
+  robot.voiceprint fetch` (the speaker model, 30 MB, into
+  `~/robot-data/voiceprints`). `deploy.sh` does not do it; `voiceprint.sh
+  enrol` does when the file is not there.
 - The Pi's user lingers (`loginctl show-user $USER -p Linger` says `yes`):
   its own systemd runs from the Pi's start and does not end when the user
   logs out. That is what lets the conversation the watch starts have a
@@ -2679,7 +2764,7 @@ board.
   own programs, and the look's line says why. On a freshly set up Pi,
   `sudo loginctl enable-linger $USER` switches it on.
 - The scripts typed by hand (`chat.sh`, `ui.sh`, `autostart.sh`, `watch.sh`,
-  `head.sh`, `deploy.sh`)
+  `head.sh`, `voiceprint.sh`, `deploy.sh`)
   can be started by name from any folder, as in `chat.sh -l "Name"`, since
   2026-11-28: the last line of `~/.bashrc` on the Pi puts `~/robot/scripts`
   on the shell's search path. That line was added by hand, not by

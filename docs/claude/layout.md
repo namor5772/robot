@@ -19,6 +19,20 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `robot/handsfree.py`: `Segmenter` (cuts what was said out of the
   microphone's sound) and `Ear` (the thread that listens while the robot
   waits). See "Hands-free". Standard library only.
+- `robot/manner.py`: how a message was spoken (its pace, its pauses, how
+  loud against the same voice before), from the words' times and the
+  levels the ear measures (see "Voices"). Standard library only.
+- `robot/voiceprint.py`: whose voice (see "Voices"): the speaker model and
+  what it is fed, the voices that are kept, judging a voice against them,
+  learning one, and a command line (`scripts/voiceprint.sh` calls it).
+  Since 2027-01-02. Standard library only but for its `Model` and
+  `Features`, which alone import numpy and onnxruntime, when a voiceprint
+  is made.
+- `robot/voicetag.py`: the line the program puts in front of a spoken
+  message (`Voice.tag`, `<heard .../>`), the same in words for the screen
+  and the record, and `Conversation`, what a run keeps of the voices it
+  hears and the judging of each message against it. Standard library
+  only.
 - `robot/light.py`: the two lights, each a GPIO pin set with the Pi's
   `pinctrl` (`light.LISTENING` and `light.BUSY`; see "Hands-free", "The
   listening light" and "The busy light"). Only the ear switches the
@@ -74,10 +88,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   Since that evening the conversation it starts runs in a unit of its
   own, a scope of the user's systemd (`in_own_unit`).
   `scripts/watch.sh` calls it.
-- `robot/yoloe.py`: the watch's YOLOE detector, with onnxruntime. Only it
-  and `recall.py`'s `Embedder` (since 2027-01-01) import numpy or
-  onnxruntime; Pillow it shares with `image_edit.py`. Its one line says
-  where the person is as well, for the head.
+- `robot/yoloe.py`: the watch's YOLOE detector, with onnxruntime. Only it,
+  `recall.py`'s `Embedder` (since 2027-01-01) and `voiceprint.py`'s
+  `Model` (since 2027-01-02) import numpy or onnxruntime; Pillow it shares
+  with `image_edit.py`. Its one line says where the person is as well, for
+  the head.
 - `robot/image_edit.py`: the `edit_image` tool's work, with Pillow,
   imported only when an edit runs (see "Editing a picture" in
   `pictures.md`).
@@ -116,7 +131,8 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   child runs"), `scripts/autostart.sh` (the interface and its run when the Pi starts, see
   "Starting by itself"), `scripts/head.sh` (trying and tuning the head's
   servos, see "The head"; 755 in git, to be typed by name at the Pi's
-  prompt).
+  prompt), `scripts/voiceprint.sh` (having the robot learn a voice, and
+  the voices it knows, see "Voices"; 755 in git as well).
 - `scripts/pi_photo.py` runs on a PC, not on the Pi: it fetches a photo from
   the Pi and opens it in the PC's viewer (see "Pictures").
   `scripts/pi_sound.py` does the same for a sound recording and plays it
@@ -144,9 +160,11 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   parameter, sends the key as a Bearer token, and is built on `httpx2`.
   `requirements-yoloe.txt`: numpy, Pillow, onnxruntime, for that detector;
   `deploy.sh` installs it. Since 2026-12-26 the head's measuring program
-  uses its numpy and Pillow as well, and since 2027-01-01 `recall.py`
-  its numpy and onnxruntime, to find by meaning. Without it a PC skips
-  11 of the detector's tests, 12 of `tests/test_recall.py`, and the 37 of
+  uses its numpy and Pillow as well, since 2027-01-01 `recall.py`
+  its numpy and onnxruntime, to find by meaning, and since 2027-01-02
+  `voiceprint.py` the same two, to tell voices apart. Without it a PC skips
+  11 of the detector's tests, 12 of `tests/test_recall.py`, 7 of
+  `tests/test_voiceprint.py`, and the 37 of
   `tests/test_head_measure.py` as one: the laptop's
   `.venv` has it, the desktop's goes without, at the owner's word
   (2026-12-10). Do not install it there unasked.

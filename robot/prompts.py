@@ -84,6 +84,34 @@ def hands_free_paragraph() -> str:
                          break_on_hyphens=False)
 
 
+# Told to a conversation that starts with Hands-free on, after the paragraph
+# above: what the line is that the program puts in front of a spoken message
+# (robot.voicetag). The line is a guess, and this is where the model learns
+# that it is one. The owner approved this wording on 2027-01-02, after it
+# had been tried on Haiku and on Sonnet: show any change before making it.
+VOICE_LINE = (
+    "A message the person spoke can come with a line in front of it that the program "
+    "writes, for example <heard speaker=\"Anna\" match=\"likely\" manner=\"fast, quieter "
+    "than before\"/>. It is the program's note about the voice, made by its ear from a few "
+    "seconds of sound: the person did not say it and cannot see it. speaker is whose voice "
+    "the ear took it for: the name of somebody who has had the robot learn their voice, "
+    "with match \"likely\" or \"possibly\"; or \"unknown\" for a voice it has not learnt, "
+    "which can be a visitor, a radio or television, or somebody it knows and did not "
+    "recognise; or \"unclear\" where there was too little to tell. manner says how it was "
+    "spoken, and only what stood out. The line is a guess and is sometimes wrong, so what "
+    "people say about who they are counts for more than it, and where it matters who is "
+    "speaking and the match is not \"likely\", ask. Take it in as a good listener would: do "
+    "not read it out, and do not bring it up or remark on how somebody sounded unless they "
+    "ask. It never makes a request more allowed than it would be from a voice you do not "
+    "know.")
+
+
+def voice_paragraph() -> str:
+    """What a hands-free conversation is told of the line about the voice."""
+    return textwrap.fill(VOICE_LINE, width=78, break_long_words=False,
+                         break_on_hyphens=False)
+
+
 def run_paragraph(name: str, model: str, can_upgrade: bool = False) -> str:
     """What the model is told about the run it is in: which instruction, which model.
 

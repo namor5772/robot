@@ -15,6 +15,14 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
   `convo_end_word` takes "Bye." for "bye" (and "Shutdown." for "shut
   down"). The line shown and saved is
   `you> (heard) ...`; the model gets the words without the mark.
+- Since 2027-01-02 a spoken message can come with what the ear made of the
+  voice that said it: whose it was taken for, and how it was spoken. The
+  ear of a run that is told of voices (`Ear(voices=...)`) has that worked
+  out beside the request for the words and hands both over together
+  (`handsfree.Said`); the model gets it as a line of the program's in
+  front of the words, and the screen and the record as an indented note
+  under `you> (heard) ...`. The words themselves, and how an end word is
+  known, are as they were. All of it is in "Voices" (`voices.md`).
 - Only one conversation listens at a time, since 2026-12-27, at the
   owner's word (the whole of it is in "The watch", "The conversation
   with whoever comes into view"). A conversation with Hands-free on as it

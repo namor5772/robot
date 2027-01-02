@@ -1,10 +1,10 @@
 """Hearing: a few seconds through the Pi's microphone, turned into text.
 
 Claude takes no sound, so a recording goes to a speech-to-text service (xAI's
-Grok Speech to Text) and only the words come back. Recording is done by
-`arecord`, which the Pi has; the upload is a plain HTTPS request made with the
-standard library. Nothing is written to disk: the recording lives in memory
-for the length of one call.
+Grok Speech to Text) and only the words come back, with the time at which
+each was said. Recording is done by `arecord`, which the Pi has; the upload is
+a plain HTTPS request made with the standard library. Nothing is written to
+disk: the recording lives in memory for the length of one call.
 """
 
 import array
@@ -34,7 +34,8 @@ STT_DOLLARS_PER_SECOND = 0.10 / 3600  # xAI bills by the hour of audio
 STT_TIMEOUT = 90
 
 RATE = 16000  # samples a second, mono, 16 bit: what speech models are fed
-_WAV_HEADER_BYTES = 44
+WAV_HEADER_BYTES = 44  # of a file wav_file() makes: its sound begins after them
+_WAV_HEADER_BYTES = WAV_HEADER_BYTES
 
 # What this program has had transcribed since it started: seconds of sound
 # and the number of requests. Hands-free and the tool both come through
@@ -172,8 +173,41 @@ def _form(model: str, wav: bytes):
     return f"multipart/form-data; boundary={boundary}", b"".join(parts)
 
 
+class Words(str):
+    """What was said, as the speech-to-text service wrote it: a string like
+    any other, which also knows when each word was said. `times` is a list of
+    (word, start, end), in seconds from the start of the sound, and empty
+    where the service sent none. `seconds` is how long the service found the
+    sound to be. How fast somebody spoke is worked out from these
+    (robot.manner)."""
+
+    times = ()
+    seconds = 0.0
+
+
+def _number(value):
+    """A figure of the service's as a float, None where it is none."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value) if value == value and abs(value) != float("inf") else None
+
+
+def _times(words) -> list:
+    """(word, start, end) of each word the service timed, as it sent them.
+    Whatever is not a word with two times in order is left out."""
+    found = []
+    for entry in words if isinstance(words, list) else ():
+        if not isinstance(entry, dict) or not isinstance(entry.get("text"), str):
+            continue
+        start, end = _number(entry.get("start")), _number(entry.get("end"))
+        if start is not None and end is not None and end >= start >= 0:
+            found.append((entry["text"], start, end))
+    return found
+
+
 def transcribe(wav: bytes) -> str:
-    """Send a WAV file to the speech-to-text service and return the words.
+    """Send a WAV file to the speech-to-text service and return the words, as
+    a `Words`: a string that also holds when each word was said.
 
     An empty answer is a real one: the service heard no speech.
     """
@@ -202,10 +236,15 @@ def transcribe(wav: bytes) -> str:
         _spent[0] += max(0, len(wav) - _WAV_HEADER_BYTES) / (RATE * 2)
         _spent[1] += 1
     try:
-        text = json.loads(answer).get("text")
+        answer = json.loads(answer)
+        text = answer.get("text")
     except (ValueError, AttributeError):
         raise RuntimeError("xAI speech-to-text sent an answer that could not be read") from None
-    return (text or "").strip()
+    said = Words(text.strip() if isinstance(text, str) else "")
+    # The service sends the time of every word with the words, unasked.
+    said.times = _times(answer.get("words"))
+    said.seconds = _number(answer.get("duration")) or 0.0
+    return said
 
 
 def listen(tool_input: dict) -> str:

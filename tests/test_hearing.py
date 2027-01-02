@@ -251,6 +251,41 @@ class Transcribing(WithKey):
         with self.assertRaisesRegex(RuntimeError, "could not be read"):
             self.send(b"<html>busy</html>")
 
+    def test_the_words_know_when_each_was_said(self):
+        # What the service really answers (seen on 2027-01-02): the time of
+        # every word comes with the words, unasked.
+        said = self.send(json.dumps({
+            "text": "What time is it?", "language": "en", "duration": 0.95,
+            "words": [{"text": "What", "start": 0.101, "end": 0.202},
+                      {"text": "time", "start": 0.243, "end": 0.505},
+                      {"text": "is", "start": 0.526, "end": 0.606},
+                      {"text": "it?", "start": 0.667, "end": 0.788}]}).encode())
+        self.assertEqual(said, "What time is it?")
+        self.assertIsInstance(said, str)
+        self.assertEqual(said.times, [("What", 0.101, 0.202), ("time", 0.243, 0.505),
+                                      ("is", 0.526, 0.606), ("it?", 0.667, 0.788)])
+        self.assertEqual(said.seconds, 0.95)
+
+    def test_words_without_times_are_words_all_the_same(self):
+        for answer in ({"text": "Hello."}, {"text": "Hello.", "words": "none"},
+                       {"text": "Hello.", "words": None, "duration": "long"}):
+            said = self.send(json.dumps(answer).encode())
+            self.assertEqual(said, "Hello.")
+            self.assertEqual(list(said.times), [])
+            self.assertEqual(said.seconds, 0.0)
+
+    def test_a_word_that_has_not_two_times_in_order_is_left_out(self):
+        said = self.send(json.dumps({"text": "a b c d e f g h", "words": [
+            {"text": "a", "start": 0.0, "end": 0.1}, {"text": "b", "start": 0.5, "end": 0.4},
+            {"text": "c", "start": "0.6", "end": 0.7}, {"text": 7, "start": 0.8, "end": 0.9},
+            "e", {"text": "f", "start": True, "end": 2}, {"text": "g", "start": -1, "end": 2},
+            {"text": "h", "start": 1, "end": 1}]}).encode())
+        self.assertEqual(said.times, [("a", 0.0, 0.1), ("h", 1.0, 1.0)])
+
+    def test_a_text_that_is_none_is_no_words(self):
+        self.assertEqual(self.send(b'{"text": ["not", "a", "string"]}'), "")
+        self.assertEqual(self.send(b'{"text": null}'), "")
+
 
 class Listening(WithKey):
     def listen(self, recorded, said="", tool_input=None):

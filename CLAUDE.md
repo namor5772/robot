@@ -9,7 +9,8 @@ sees (a webcam, `view_image`), hears speech and talks (`microphone_listen`
 and `speak`, through xAI's speech services), can listen hands-free,
 remembers from one run to the next, looks things up in its earlier
 conversations (`search_chats`), and turns the head its webcam sits on
-(`move_head`). A watch looks through the camera, starts a conversation
+(`move_head`). In a hands-free conversation it is told whose voice a
+message was taken for and how it was spoken (`<heard .../>`). A watch looks through the camera, starts a conversation
 with whoever comes into view and turns the head to them. The robot can
 start with the Pi, and can run an instruction in an interface nobody
 watches (`ui.sh --headless`).
@@ -74,6 +75,11 @@ which file has it.
 - `handsfree.md`: "Hands-free": the segmenter, the ear (and how it starts
   a recorder again), the spoken goodbye and the power-off, the replies
   the program says, "The listening light", "The busy light".
+- `voices.md`: "Voices": the line in front of a spoken message that says
+  whose voice it was taken for and how it was spoken (`voicetag.py`), the
+  pace, pauses and loudness behind it (`manner.py`), the speaker model and
+  the voices kept (`voiceprint.py`, `voiceprint.sh`), what was measured,
+  and what was not built.
 - `head.md`: "The head": the servos and their board, the wiring and the
   power, `robot/head.py`, `scripts/head.sh`, the tuning of both servos
   through the webcam's own pictures ("Fixed to the base, and tuned
@@ -96,7 +102,8 @@ which file has it.
   the header's pins, wiring and code, saved for the owner (not built).
 - `docs/speech-tagging-research.md` (not in `docs/claude/` either): the
   research of 2027-01-02 on telling who speaks and how, from xAI, other
-  services or the Pi itself, with its sources. Saved for the owner.
+  services or the Pi itself, with its sources. Saved for the owner; what
+  was built from it is in `voices.md`.
 
 Keeping it that way:
 
@@ -309,14 +316,15 @@ The details, and what happened behind these rules, are in
   code on the Pi in a scratch copy BEFORE pushing it (how is in
   `testing.md`). When the Pi cannot be reached, the commit and the notes
   say that it is untried.
-- `tests/__init__.py` sets six variables for every test:
+- `tests/__init__.py` sets seven variables for every test:
   `ROBOT_POWEROFF_COMMAND=true` (no test can switch off the machine it
   runs on: leave that line alone), `ROBOT_LISTEN_LIGHT_PIN=none` and
   `ROBOT_BUSY_LIGHT_PIN=none` (no test sets a GPIO pin),
   `ROBOT_CAMERA_TURN_FILE=none` (no ear under test closes its microphone
   for the real watch's photo), `ROBOT_HEAD_BUS=none` (no test opens the
-  I2C bus or moves a servo) and `ROBOT_HEAD_REST_FILE=none` (no test has
-  the real watch leave the head alone). A script that imports from
+  I2C bus or moves a servo), `ROBOT_HEAD_REST_FILE=none` (no test has
+  the real watch leave the head alone) and `ROBOT_VOICEPRINTS=none` (no
+  test loads the speaker model or reads the voices kept). A script that imports from
   `tests` gets them too, and one that is to try a light must undo that
   light's after the import.
 - Some tests start real processes (`test_spawn`, `test_costs`). If a test
@@ -486,7 +494,8 @@ What each module and each script is, file by file, is in
 - `requirements-yoloe.txt` is for the watch's detector, and the head's
   measuring program uses its numpy and Pillow. The search of the saved
   chats uses its numpy and onnxruntime to find by meaning, and finds by
-  word without them. Without it a PC skips 23 tests and
+  word without them; the speaker model (`voiceprint.py`) uses the same
+  two. Without it a PC skips 30 tests and
   `tests/test_head_measure.py` whole: the laptop's `.venv` has it, the
   desktop's goes without, at the owner's word (2026-12-10). Do not
   install it there unasked.
@@ -513,9 +522,17 @@ topic's file.
   owner: show any proposed change before implementing it. Its first
   paragraph is the owner's own text, kept as given, spelling and line
   breaks included. The same goes for the memory's block and the keeper's
-  prompt in `robot/memory.py`, and for the sentence a hands-free
-  conversation is told (`prompts.HANDS_FREE_RUN`). Tool descriptions are
-  model-facing text too: treat changes with care.
+  prompt in `robot/memory.py`, for the sentence a hands-free
+  conversation is told (`prompts.HANDS_FREE_RUN`), and for the paragraph
+  about the line in front of a spoken message (`prompts.VOICE_LINE`) with
+  that line's own form. Tool descriptions are model-facing text too: treat
+  changes with care.
+- The line about a voice (`<heard .../>`, see "Voices") describes and
+  guesses. It names no feeling, and a voice match guards nothing: tie
+  neither the power-off nor a tool nor what the robot may say to it
+  unasked, and add nothing that names feelings unasked (the owner chose
+  two of the plan's three steps, 2027-01-02). Voiceprints are personal:
+  in the data folder only, and no tool has the robot learn one.
 - The shell tool has NO guardrails by the owner's explicit choice
   (2026-11-15): no confirmation, no allowlist, no blocked commands. Do not
   add any unasked.
@@ -574,9 +591,10 @@ topic's file.
   the whole tree), the owner's figure. A child is always headless and
   always its parent's own process: `show_window` only shows what it
   writes. Do not have tmux start the child.
-- `hearing.py`, `handsfree.py`, `light.py`, `turns.py`, `head.py` and
-  `speaking.py` use the standard library only, and `head.py` imports
-  `fcntl` only where it opens the bus (as `curses`, above).
+- `hearing.py`, `handsfree.py`, `light.py`, `turns.py`, `head.py`,
+  `speaking.py`, `manner.py` and `voicetag.py` use the standard library
+  only, and `head.py` imports `fcntl` only where it opens the bus (as
+  `curses`, above).
 - xAI's costs are stated in the tools' results and are not in the cost
   log, which is for Anthropic's calls.
 - Every pulse of a move in `head.py` is held inside that servo's tuned
@@ -617,13 +635,14 @@ which file formats match is in `docs/claude/origin.md`.
   pinned packages; Pillow, where it is installed (with
   `requirements-yoloe.txt`), is imported by `yoloe.py` and
   `image_edit.py` alone, when they run, and numpy and onnxruntime by
-  `yoloe.py` and by `recall.py`'s `Embedder` alone. A model's file is
-  no package: it is fetched once into the data folder, never committed.
+  `yoloe.py`, by `recall.py`'s `Embedder` and by `voiceprint.py`'s
+  `Model` alone. A model's file is no package: it is fetched once into
+  the data folder, never committed.
 - For any Anthropic API change, load the `claude-api` skill first; model IDs
   and request shapes change often. Test what the API accepts with a paid check
   on Haiku before relying on it.
-- Photos and sound recordings are personal: never put one in the repo,
-  and on a PC keep them out of folders that OneDrive copies (on the
+- Photos, sound recordings and voiceprints are personal: never put one in
+  the repo, and on a PC keep them out of folders that OneDrive copies (on the
   laptop Pictures is one). Two scripts run on a PC, not on the Pi:
   `scripts/pi_photo.py` fetches a photo to `~/RobotPhotos`, and
   `scripts/pi_sound.py` a recording to `~/RobotSound`, and plays it.

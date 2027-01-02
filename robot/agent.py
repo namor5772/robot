@@ -17,7 +17,7 @@ import time
 
 from robot import (
     api, chats, costs, head, hearing, history, light, memory, meta, models, power, prompts,
-    recall, speaking, system_prompts)
+    recall, speaking, system_prompts, voicetag)
 from robot.console import INTERRUPTED, LABEL, convo_end_word
 from robot.tools import Tool, available_tools
 
@@ -271,6 +271,10 @@ class Agent:
         # model has spoken with its tool since the person's last message.
         self.speaks_replies = False
         self._spoke_this_turn = False
+        # Whether this run is told whose voice a spoken message was and how
+        # it was spoken, in a line the program puts in front of the message
+        # (a conversation that started with Hands-free on, see _freeze_run).
+        self.voice_tags = False
         # Whether this run shows its work with the busy light (a conversation
         # that starts with Hands-free on, see run), and whether the light is on.
         self.shows_busy = False
@@ -478,6 +482,16 @@ class Agent:
             and speaking.available())
         if self.speaks_replies:
             self.run_facts += "\n\n" + prompts.hands_free_paragraph()
+        # Such a conversation is also told whose voice a spoken message was
+        # and how it was spoken: the program puts a line in front of the
+        # message (robot.voicetag), and the run is told here what that line
+        # is, and that it is a guess. Decided once as well: a run that was
+        # not told gets no such line, whatever is ticked later.
+        self.voice_tags = bool(
+            self.settings.conversational and getattr(self.console, "hands_free", False)
+            and hearing.available() and voicetag.wanted())
+        if self.voice_tags:
+            self.run_facts += "\n\n" + prompts.voice_paragraph()
         if self.memory is not None:
             # What the robot remembers differs from run to run as well, so it
             # travels in the same block, after the part that runs share.
@@ -573,6 +587,9 @@ class Agent:
             if self.dry_run:
                 console.note(self.describe_request())
                 return self.status
+            # What the ear of each wait asks about the voices it hears, in a
+            # run that is told of them: kept for the length of the run.
+            console.voices = voicetag.Conversation() if self.voice_tags else None
             self._start_chat_files()
             # The record is there from the run's first moment, before any
             # call: the watch reads in it that a conversation listens, and
@@ -597,6 +614,7 @@ class Agent:
                     # is powered off: nothing puts a light out after that.
                     self._busy(False)
                     console.shows_busy = False
+                    console.voices = None
                 if self._powers_off():
                     # After the cost is logged and the chat saved, never before.
                     # The head once more: at its home when the power goes.
@@ -850,10 +868,26 @@ class Agent:
                 break
             if getattr(console, "last_reply_heard", False):
                 self._heard_now()
-            self.messages.append({"role": "user", "content": reply})
+            self.messages.append({"role": "user", "content": self._with_voice(reply)})
             return True
         console.activity("Conversation ended.")
         return False
+
+    def _with_voice(self, reply):
+        """A message as the model gets it. A spoken one, in a run that is
+        told of voices, has the program's line about the voice in front of
+        it: whose it was taken for, and how it was spoken (robot.voicetag).
+        The line is a block of its own, so that the person's words stay
+        theirs alone; a message with nothing to tell of is its words and
+        nothing else, as a typed one always is."""
+        console = self.console
+        if not (self.voice_tags and getattr(console, "last_reply_heard", False)):
+            return reply
+        voice = getattr(console, "last_voice", None)
+        line = voice.tag() if voice is not None else ""
+        if not line:
+            return reply
+        return [{"type": "text", "text": line}, {"type": "text", "text": reply}]
 
     def _own_farewell(self, word):
         """Have the model choose the goodbye: one more call, in the conversation.

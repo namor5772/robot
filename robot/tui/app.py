@@ -301,6 +301,8 @@ class UiConsole(Console):
             self.bridge.events.put(("ask_done",))
         self._line(prompt + (HEARD_MARK if heard else "") + reply)
         self.last_reply_heard = heard
+        self.last_voice = getattr(reply, "voice", None) if heard else None
+        self.voice_note(self.last_voice)
         return reply.strip()
 
 

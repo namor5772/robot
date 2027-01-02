@@ -13,14 +13,14 @@ import unittest
 from unittest import mock
 
 from robot import agent as agent_module
-from robot import costs, handsfree, hearing, speaking
+from robot import costs, handsfree, hearing, speaking, voicetag
 from robot import main as command_line
 from robot.console import Console
 from robot.handsfree import (
     CHUNK_BYTES, END_QUIET_CHUNKS, LEAD_IN_CHUNKS, MAX_CHUNKS, PRE_ROLL_CHUNKS, TAIL_CHUNKS,
     Ear, Segmenter)
-from tests.fakes import (InterruptDuring, NoWaitInterrupts, TerminalConsole, reply, text_block,
-                         thinking_block, tool_use)
+from tests.fakes import (InterruptDuring, NoWaitInterrupts, TerminalConsole, piped_console,
+                         reply, text_block, thinking_block, tool_use)
 from tests.test_agent import LoopCase, _tool
 from tests.fakes import FakeClient
 from tests.test_tui_app import MainCase, said
@@ -189,13 +189,41 @@ def until(condition, seconds=10.0):
     return False
 
 
+class FakeVoices:
+    """Stands in for what a run keeps of the voices it hears (a
+    voicetag.Conversation). `fails` names the step that breaks."""
+
+    def __init__(self, voice="what was made of the voice", fails=""):
+        self.voice, self.fails = voice, fails
+        self.begun, self.judged, self.warmed = [], [], 0
+
+    def _or_break(self, step):
+        if self.fails == step:
+            raise RuntimeError(f"{step} broke")
+
+    def warm(self):
+        self.warmed += 1
+        self._or_break("warm")
+
+    def begin(self, sound):
+        self._or_break("begin")
+        self.begun.append(sound)
+        return "the voiceprint being made"
+
+    def judge(self, pending, words, levels, floor):
+        self._or_break("judge")
+        self.judged.append((pending, words, list(levels), floor))
+        return self.voice
+
+
 class TheEar(unittest.TestCase):
-    def ear(self, recorder, transcribe, available=True, pause=0.01, busy=False):
+    def ear(self, recorder, transcribe, available=True, pause=0.01, busy=False, voices=None):
         """An ear on stand-ins. `recorder` is the recorder, or a list of the
         recorders that each start of one gives in turn. A recorder that ends
         by itself is started again after `pause` seconds. `busy`: the ear of
-        a run that shows its work with the busy light."""
-        ear = Ear(transcribe=transcribe, busy=busy)
+        a run that shows its work with the busy light. `voices`: of a run
+        that is told whose voice a message was."""
+        ear = Ear(transcribe=transcribe, busy=busy, voices=voices)
         given = ({"side_effect": list(recorder)} if isinstance(recorder, list)
                  else {"return_value": recorder})
         patches = [
@@ -390,6 +418,88 @@ class TheEar(unittest.TestCase):
         self.assertFalse(ear._thread.is_alive())
         self.assertEqual(ear.problem, "")
         self.popen.assert_not_called()
+
+
+class TheVoiceThatSaidIt(unittest.TestCase):
+    """The ear of a run that is told of voices has each message's voice
+    judged, beside the request for its words, and hands both over together."""
+
+    ear = TheEar.ear
+
+    def heard(self, voices, transcribe=None):
+        ear = self.ear(FakeRecorder(SAID), transcribe or (lambda wav: "Hello robot."),
+                       voices=voices)
+        self.assertTrue(ear.start())
+        found = []
+        self.assertTrue(until(lambda: found.append(ear.take()) or found[-1]))
+        return found[-1]
+
+    def test_the_words_come_with_what_was_made_of_the_voice(self):
+        voices = FakeVoices()
+        said = self.heard(voices)
+        self.assertEqual(said, "Hello robot.")
+        self.assertIsInstance(said, handsfree.Said)
+        self.assertEqual(said.voice, "what was made of the voice")
+
+    def test_the_voice_is_judged_from_the_sound_of_the_message_alone(self):
+        voices = FakeVoices()
+        self.heard(voices)
+        self.assertEqual([len(sound) for sound in voices.begun],
+                         [(PRE_ROLL_CHUNKS + 10 + TAIL_CHUNKS) * CHUNK_BYTES])
+
+    def test_it_is_told_the_words_the_levels_and_the_rooms_own_level(self):
+        voices = FakeVoices()
+        self.heard(voices)
+        (pending, words, levels, floor), = voices.judged
+        self.assertEqual((pending, words), ("the voiceprint being made", "Hello robot."))
+        self.assertAlmostEqual(max(levels), VOICE, delta=1)
+        self.assertAlmostEqual(min(levels), ROOM, delta=1)
+        self.assertAlmostEqual(floor, ROOM, delta=5)
+
+    def test_the_voiceprint_is_begun_before_the_words_are_asked_for(self):
+        order = []
+        voices = FakeVoices()
+        begin = voices.begin
+        voices.begin = lambda sound: order.append("the voice") or begin(sound)
+        self.heard(voices, lambda wav: order.append("the words") or "Hello robot.")
+        self.assertEqual(order, ["the voice", "the words"])
+
+    def test_the_model_is_warmed_as_the_ear_starts(self):
+        voices = FakeVoices()
+        ear = self.ear(FakeRecorder(), lambda wav: "", voices=voices)
+        ear.start()
+        self.assertEqual(voices.warmed, 1)
+
+    def test_without_it_the_words_have_no_voice(self):
+        said = self.heard(None)
+        self.assertEqual(said, "Hello robot.")
+        self.assertIsNone(said.voice)
+
+    def test_whatever_goes_wrong_with_the_voice_the_words_are_heard(self):
+        for step in ("warm", "begin", "judge"):
+            with self.subTest(step=step):
+                voices = FakeVoices(fails=step)
+                said = self.heard(voices)
+                self.assertEqual(said, "Hello robot.")
+                if step == "judge":
+                    self.assertIsNone(said.voice)
+                else:
+                    # What can still be told is told: how it was spoken needs
+                    # no voiceprint.
+                    self.assertEqual(said.voice, "what was made of the voice")
+                if step == "begin":
+                    self.assertIsNone(voices.judged[0][0])
+
+    def test_sound_without_words_has_no_voice_to_tell_of(self):
+        answers = iter(["", "Second try."])
+        voices = FakeVoices()
+        recorder = FakeRecorder(SAID)
+        ear = self.ear(recorder, lambda wav: next(answers), voices=voices)
+        ear.start()
+        recorder.give([chunk(9000)] * 10 + [chunk(ROOM)] * END_QUIET_CHUNKS)
+        self.assertTrue(until(lambda: ear.take() == "Second try."))
+        self.assertEqual(len(voices.begun), 2)
+        self.assertEqual([words for _, words, _, _ in voices.judged], ["Second try."])
 
 
 class TheListeningLight(unittest.TestCase):
@@ -624,9 +734,10 @@ class FakeEar:
     starts = True
     opened = []
 
-    def __init__(self, busy=False):
+    def __init__(self, busy=False, voices=None):
         self.state, self.problem, self.trouble, self.note = handsfree.LISTENING, "", "", ""
         self.busy = busy
+        self.voices = voices
         self.stopped = False
         self.words = FakeEar.script.pop(0) if FakeEar.script else None
         FakeEar.opened.append(self)
@@ -667,6 +778,51 @@ def fake_ears(case, *script, starts=True):
     patch = mock.patch.object(handsfree, "Ear", FakeEar)
     patch.start()
     case.addCleanup(patch.stop)
+
+
+def spoken(words, voice):
+    """What an ear hands over for a message whose voice it has had judged."""
+    said = handsfree.Said(words)
+    said.voice = voice
+    return said
+
+
+class WhatTheEarMadeOfAVoiceIsShown(unittest.TestCase):
+    def console(self, **flags):
+        self.out = io.StringIO()
+        console = Console(stdin=io.StringIO(""), stdout=self.out, interrupts=NoWaitInterrupts(),
+                          **flags)
+        self.saved = io.StringIO()
+        console.set_transcript(self.saved)
+        return console
+
+    def test_as_a_note_of_the_programs_with_the_measurements_under_it(self):
+        self.console().voice_note(voicetag.Voice("Anna", "likely", ["fast"], "10 words in 2.0 s"))
+        self.assertEqual(self.out.getvalue(),
+                         "  The ear took that for Anna's voice (likely). How it was spoken: "
+                         "fast.\n  heard: 10 words in 2.0 s\n")
+        self.assertEqual(self.saved.getvalue(), self.out.getvalue())
+
+    def test_with_activity_off_the_note_stays_and_the_measurements_go(self):
+        # The chat's record is what the memory is made from: it says who a
+        # line was taken to be from, whatever is switched off on the screen.
+        self.console(activity=False).voice_note(
+            voicetag.Voice("unknown", figures="3 words in 1.0 s"))
+        self.assertEqual(self.saved.getvalue(),
+                         "  The ear took that for a voice it does not know.\n")
+
+    def test_where_nothing_was_made_of_the_voice_only_the_measurements_are_shown(self):
+        console = self.console()
+        console.voice_note(None)
+        self.assertEqual(self.out.getvalue(), "")
+        console.voice_note(voicetag.Voice(figures="3 words in 1.0 s"))
+        self.assertEqual(self.out.getvalue(), "  heard: 3 words in 1.0 s\n")
+
+    def test_every_ask_forgets_the_voice_of_the_reply_before(self):
+        console, _ = piped_console("typed\n")
+        console.last_voice = "the voice of a spoken message before"
+        self.assertEqual(console.ask(), "typed")
+        self.assertIsNone(console.last_voice)
 
 
 @unittest.skipUnless(os.name == "posix", "waiting on the keyboard and the ear needs select()")
@@ -718,6 +874,37 @@ class AtTheChatsPrompt(unittest.TestCase):
         console.set_transcript(saved)
         console.ask()
         self.assertIn("you> (heard) Hello.\n", saved.getvalue())
+
+    def test_what_the_ear_made_of_the_voice_is_kept_and_shown_under_the_message(self):
+        voice = voicetag.Voice("Anna", "likely")
+        fake_ears(self, spoken("Hello.", voice))
+        console = self.console()
+        saved = io.StringIO()
+        console.set_transcript(saved)
+        reply_ = console.ask()
+        self.assertEqual(reply_, "Hello.")
+        self.assertIs(type(reply_), str)  # the words alone: the voice is the console's to keep
+        self.assertIs(console.last_voice, voice)
+        wanted = "you> (heard) Hello.\n  The ear took that for Anna's voice (likely).\n"
+        self.assertTrue(self.out.getvalue().endswith(wanted), self.out.getvalue())
+        self.assertIn(wanted, saved.getvalue())
+
+    def test_a_typed_reply_has_no_voice(self):
+        fake_ears(self, spoken("Hello.", voicetag.Voice("Anna", "likely")))
+        console = self.console()
+        console.ask()
+        fake_ears(self, None)
+        console = self.console(typed="typed\n")
+        console.last_voice = "left over"
+        self.assertEqual(console.ask(), "typed")
+        self.assertIsNone(console.last_voice)
+
+    def test_the_ear_of_a_run_that_is_told_of_voices_is_given_them(self):
+        fake_ears(self, "Hello.")
+        console = self.console()
+        console.voices = "the run's voices"
+        console.ask()
+        self.assertEqual(FakeEar.opened[0].voices, "the run's voices")
 
     def test_an_ear_that_cannot_start_is_said_once_and_typing_is_used(self):
         fake_ears(self, starts=False)
@@ -887,6 +1074,206 @@ class TheProgramSaysTheReplies(LoopCase):
                 mock.patch.object(speaking, "say") as said:
             self.assertEqual(made.run(), "completed")
         self.assertEqual([call.args[0] for call in said.call_args_list], ["Hi.", "See you."])
+
+
+class VoicedConsole(HeardConsole):
+    """A terminal console whose spoken replies come with what the ear made of
+    the voice: `voicings` gives it for each of them."""
+
+    voicings = {}
+
+    def ask(self, **how):
+        reply = super().ask(**how)
+        self.last_voice = self.voicings.get(reply) if self.last_reply_heard else None
+        return reply
+
+
+class ForgetfulConsole(VoicedConsole):
+    """One that leaves the voice of a spoken message standing at the typed
+    one after it, which the real consoles do not."""
+
+    def ask(self, **how):
+        before = self.last_voice
+        reply = super().ask(**how)
+        if not self.last_reply_heard:
+            self.last_voice = before
+        return reply
+
+
+ANNA_LIKELY = '<heard speaker="Anna" match="likely"/>'
+
+
+class TheLineAboutTheVoice(LoopCase):
+    """A conversation that starts with Hands-free on is told whose voice a
+    spoken message was and how it was spoken: a line of the program's in
+    front of the message, and a paragraph that says what the line is."""
+
+    def talk(self, script, replies=("stop",), voicings=None, hands_free=True, can_hear=True,
+             can_speak=False, environment=None, console_class=VoicedConsole, **settings):
+        console = console_class(list(replies))
+        console.voicings = dict(voicings or {})
+        console.spoken = tuple(console.voicings)
+        console.hands_free = hands_free
+        settings.setdefault("conversational", True)
+        made = self.made = self.make(script, console=console, **settings)
+        with mock.patch.object(hearing, "available", return_value=can_hear), \
+                mock.patch.object(speaking, "available", return_value=can_speak), \
+                mock.patch.object(speaking, "say"), \
+                mock.patch.dict(os.environ, environment or {}):
+            self.status = made.run()
+        return console.out.getvalue()
+
+    def sent(self, call=1):
+        """The last message of a request, as it went out: the text of each of
+        its blocks (a message that is its words alone goes out as one)."""
+        content = self.client.requests[call]["messages"][-1]["content"]
+        return [content] if isinstance(content, str) else [block["text"] for block in content]
+
+    TWO = [reply(text_block("Hi.")), reply(text_block("It is noon."))]
+
+    def test_the_run_is_told_what_the_line_is_in_the_block_that_differs(self):
+        self.talk([reply(text_block("Hi."))])
+        self.assertTrue(self.made.voice_tags)
+        told = " ".join(self.made.run_facts.split())
+        self.assertIn("About this run:", told)
+        self.assertTrue(told.endswith(agent_module.prompts.VOICE_LINE))
+        # Not in the part that runs share and that is written to the cache.
+        self.assertNotIn("<heard", self.made.system_prompt)
+
+    def test_it_comes_after_what_a_run_is_told_of_its_replies_being_spoken(self):
+        self.talk([reply(text_block("Hi."))], can_speak=True)
+        told = " ".join(self.made.run_facts.split())
+        self.assertTrue(told.endswith(agent_module.prompts.HANDS_FREE_RUN + " "
+                                      + agent_module.prompts.VOICE_LINE))
+
+    def test_it_says_that_the_line_is_a_guess_and_grants_nothing(self):
+        line = agent_module.prompts.VOICE_LINE
+        for part in ('<heard speaker="Anna" match="likely"', "the person did not say it",
+                     '"unknown"', '"unclear"', "is a guess and is sometimes wrong",
+                     "do not read it out", "never makes a request more allowed"):
+            self.assertIn(part, line)
+
+    def test_a_typed_conversation_is_told_nothing(self):
+        self.talk([reply(text_block("Hi."))], hands_free=False)
+        self.assertFalse(self.made.voice_tags)
+        self.assertNotIn("<heard", self.made.run_facts)
+
+    def test_nor_is_a_single_task(self):
+        self.talk([reply(text_block("Done."))], conversational=False)
+        self.assertFalse(self.made.voice_tags)
+        self.assertNotIn("<heard", self.made.run_facts)
+
+    def test_nor_a_run_on_a_machine_that_cannot_hear(self):
+        self.talk([reply(text_block("Hi."))], can_hear=False)
+        self.assertFalse(self.made.voice_tags)
+        self.assertNotIn("<heard", self.made.run_facts)
+
+    def test_nor_any_run_where_the_line_is_switched_off(self):
+        self.talk([reply(text_block("Hi."))], environment={voicetag.OFF_ENV: "no"})
+        self.assertFalse(self.made.voice_tags)
+        self.assertNotIn("<heard", self.made.run_facts)
+
+    def test_a_spoken_message_goes_out_as_the_line_and_then_its_words(self):
+        self.talk(self.TWO, replies=("What time is it?", "stop"),
+                  voicings={"What time is it?": voicetag.Voice("Anna", "likely")})
+        self.assertEqual(self.sent(), [ANNA_LIKELY, "What time is it?"])
+        # Two blocks: the person's words are a block of their own.
+        kept = self.made.messages[2]["content"]
+        self.assertEqual(kept, [{"type": "text", "text": ANNA_LIKELY},
+                                {"type": "text", "text": "What time is it?"}])
+
+    def test_how_it_was_spoken_is_in_the_line_too(self):
+        voice = voicetag.Voice("unknown", manner=["fast", "louder than before"])
+        self.talk(self.TWO, replies=("Hello?", "stop"), voicings={"Hello?": voice})
+        self.assertEqual(self.sent(), ['<heard speaker="unknown" manner="fast, louder than '
+                                       'before"/>', "Hello?"])
+
+    def test_a_message_with_nothing_to_tell_of_is_its_words_alone(self):
+        for voice in (voicetag.Voice(), voicetag.Voice(figures="3 words in 1.0 s"), None):
+            self.talk(self.TWO, replies=("What time is it?", "stop"),
+                      voicings={"What time is it?": voice})
+            self.assertEqual(self.sent(), ["What time is it?"])
+            self.assertEqual(self.made.messages[2]["content"], "What time is it?")
+
+    def test_a_typed_message_is_its_words_alone_in_such_a_run_too(self):
+        console_voice = voicetag.Voice("Anna", "likely")
+        self.talk(self.TWO, replies=("What time is it?", "stop"))
+        self.assertTrue(self.made.voice_tags)
+        self.assertEqual(self.sent(), ["What time is it?"])
+        # Even with a voice left standing at the console from a spoken one before.
+        self.talk([reply(text_block("Hi.")), reply(text_block("Yes.")), reply(text_block("Noon."))],
+                  replies=("Hello.", "What time is it?", "stop"),
+                  voicings={"Hello.": console_voice}, console_class=ForgetfulConsole)
+        self.assertIs(self.console.last_voice, console_voice)
+        self.assertEqual(self.sent(1), [ANNA_LIKELY, "Hello."])
+        self.assertEqual(self.sent(2), ["What time is it?"])
+
+    def test_a_run_that_was_not_told_of_the_line_gets_none(self):
+        self.talk(self.TWO, replies=("What time is it?", "stop"), can_hear=False,
+                  voicings={"What time is it?": voicetag.Voice("Anna", "likely")})
+        self.assertEqual(self.sent(), ["What time is it?"])
+
+    def test_an_end_word_is_known_by_the_bare_words(self):
+        for word, plain in (("Bye.", "bye"), ("Stop.", "")):
+            with self.subTest(word=word), \
+                    mock.patch.object(agent_module.power, "power_off") as off:
+                self.talk([reply(text_block("Hi.")), reply(text_block("Powering off, goodbye."))],
+                          replies=(word,),
+                          voicings={word: voicetag.Voice("unknown", manner=["fast"])})
+                self.assertEqual(self.status, "completed")
+                self.assertEqual(self.made.ending, f"the person's word '{word.lower().strip('.')}'")
+                self.assertEqual([call.args[1] for call in off.call_args_list],
+                                 [plain] if plain else [])
+                # The goodbye was asked for in the usual words: no line went with it.
+                asked, = self.sent()
+                self.assertTrue(asked.startswith("[System: The person has just said"), asked)
+
+    def test_the_run_keeps_the_voices_of_its_conversation_for_its_ears(self):
+        seen = []
+
+        def answer(request):
+            seen.append(self.console.voices)
+            return reply(text_block("Hi."))
+
+        self.talk([answer])
+        self.assertIsInstance(seen[0], voicetag.Conversation)
+        self.assertIsNone(self.console.voices)  # and not a moment longer
+
+    def test_a_run_that_is_not_told_keeps_none(self):
+        seen = []
+
+        def answer(request):
+            seen.append(self.console.voices)
+            return reply(text_block("Hi."))
+
+        self.talk([answer], hands_free=False)
+        self.assertEqual(seen, [None])
+
+    def test_the_saved_chat_holds_the_message_as_it_was_sent(self):
+        self.talk(self.TWO, replies=("What time is it?", "stop"),
+                  voicings={"What time is it?": voicetag.Voice("Anna", "likely")})
+        saved, = self.datadir.chats_dir.glob("*.json")
+        text = saved.read_text(encoding="utf-8")
+        self.assertIn('<heard speaker=\\"Anna\\" match=\\"likely\\"/>', text)
+        self.assertIn("What time is it?", text)
+
+    def test_a_dry_run_shows_the_paragraph_as_it_would_be_sent(self):
+        console = VoicedConsole([])
+        console.hands_free = True
+        made = ScriptedDry(self, console)
+        with mock.patch.object(hearing, "available", return_value=True):
+            made.run()
+        shown = " ".join(console.out.getvalue().replace("\\n", " ").split())
+        self.assertIn("never makes a request more allowed", shown)
+
+
+def ScriptedDry(case, console):
+    """A conversation that only shows what it would send."""
+    from robot.agent import Agent
+    from robot.instructions import RunSettings
+
+    return Agent(settings=RunSettings(text="Hi", conversational=True), console=console,
+                 datadir=case.datadir, get_client=lambda: None, dry_run=True)
 
 
 class TheBusyLight(LoopCase):
@@ -1844,6 +2231,25 @@ class InTheInterface(MainCase):
         self.assertTrue(given.hands_free and given.no_power_off)
         plain = parser.parse_args([])
         self.assertFalse(plain.hands_free or plain.no_power_off)
+
+    def test_a_spoken_message_goes_out_with_the_line_about_its_voice(self):
+        voice = voicetag.Voice("Anna", "likely", ["fast"], "9 words in 1.2 s")
+        fake_ears(self, spoken("What time is it?", voice))
+        with mock.patch.object(hearing, "available", return_value=True):
+            client = self.run_with(
+                "Talk", self.TALK, "alt+h", "f2",
+                Until(lambda: self.screen.find("It is noon.") is not None,
+                      "the answer to the spoken message"),
+                self.asked(),
+                self.shows("you> (heard) What time is it?",
+                           "The ear took that for Anna's voice (likely). How it was spoken: fast.",
+                           "heard: 9 words in 1.2 s"))
+        content = client.requests[1]["messages"][-1]["content"]
+        self.assertEqual([block["text"] for block in content],
+                         ['<heard speaker="Anna" match="likely" manner="fast"/>',
+                          "What time is it?"])
+        # The run's ears were given its voices to ask.
+        self.assertIsInstance(FakeEar.opened[0].voices, voicetag.Conversation)
 
     def test_started_with_hands_free_it_listens_and_remembers_nothing_of_it(self):
         fake_ears(self, "What time is it?")

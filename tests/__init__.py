@@ -21,6 +21,11 @@ os.environ["ROBOT_HEAD_BUS"] = "none"
 # A test that needs the file names one of its own.
 os.environ["ROBOT_HEAD_REST_FILE"] = "none"
 
+# Nor does a test tell whose voice something is (robot.voiceprint): on the Pi
+# that would load the speaker model and read the voices its owner has had the
+# robot learn. The tests of it put stand-ins where the model and the folder are.
+os.environ["ROBOT_VOICEPRINTS"] = "none"
+
 # Nor does a test take part in the turns of the webcam's camera and microphone
 # (robot.turns): on the Pi a real watch asks for the camera several times a
 # minute, and an ear under test must not close its stand-in microphone for it.

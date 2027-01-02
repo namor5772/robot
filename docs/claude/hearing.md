@@ -70,3 +70,13 @@ Part of the notes for Claude Code sessions. The index is in `CLAUDE.md`.
 - `tests/test_hearing.py` (40 tests, on every machine) gives it stand-ins
   for `arecord` and for the service. The Instruction Editor's Tools dialog
   lists the tool, so an instruction can block it.
+- Since 2027-01-02 the words know when each was said. The service's answer
+  was looked at whole that day (a sentence made by xAI's own voice, sent
+  from the Pi): its keys are `duration`, `language`, `text` and `words`,
+  and each word has `text`, `start` and `end` in seconds, unasked. No
+  confidence, though the announcement of the model promises one.
+  `hearing.transcribe` gives a `hearing.Words`: the text, a string as
+  before, with `.times` and `.seconds`. The request is as it was, and so
+  is the tool's result. What is made of the times is in "Voices"
+  (`voices.md`): how fast somebody spoke. A request took 0.45 to 1.1 s
+  for a message of one to five seconds. 44 tests now.

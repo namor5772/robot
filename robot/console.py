@@ -223,7 +223,14 @@ class Console:
         # ear of each of its waits then lights it while it works out what was
         # said (robot.handsfree).
         self.shows_busy = False
+        # Set by a run that is told whose voice a spoken message was and how
+        # it was spoken (Agent._freeze_run): a voicetag.Conversation, which
+        # the ear of each of its waits asks about what it hears.
+        self.voices = None
         self.last_reply_heard = False  # the reply ask() gave last was spoken, not typed
+        # What the ear made of the voice that spoke it (a voicetag.Voice), or
+        # None: the reply was typed, or nothing was made of it.
+        self.last_voice = None
         self._ear_note = ""  # the last trouble with it that was shown
         self._startup_input_dropped = False
 
@@ -379,6 +386,7 @@ class Console:
         if question:
             self._line(ASK_LABEL + question.strip())
         self.last_reply_heard = False
+        self.last_voice = None
         started = time.monotonic()
         try:
             return self._read_reply(question, preface, prompt)
@@ -424,7 +432,9 @@ class Console:
                 if heard:
                     self._after_heard(prompt, line)
                     self.last_reply_heard = True
-                    return line
+                    self.last_voice = getattr(line, "voice", None)
+                    self.voice_note(self.last_voice)
+                    return str(line)
                 self._after_terminal_line(prompt, line)
                 if only_terminal_replies(line):
                     # Nobody typed this. It is not an answer of any kind, not
@@ -449,7 +459,7 @@ class Console:
                 # Another conversation listens, and this one may not beside it.
                 self._ear_trouble(f"Hands-free is not listening: {refused}. Type instead.")
                 return None
-        ear = handsfree.Ear(busy=self.shows_busy)
+        ear = handsfree.Ear(busy=self.shows_busy, voices=self.voices)
         if ear.start():
             return ear
         self._ear_trouble(f"Hands-free is not listening: {ear.problem}. Type instead.")
@@ -495,6 +505,20 @@ class Console:
                 return text, True
             if not self._ear_alive(ear):
                 return input(prompt), False
+
+    def voice_note(self, voice):
+        """Under a spoken message: what the ear made of the voice that spoke
+        it. The sentence is a note of the program's, indented like its others,
+        and is there whatever is switched off: the chat's record is what the
+        memory is made from, and it should say who a line was taken to be
+        from. The measurements behind it are shown with Activity on."""
+        if voice is None:
+            return
+        note = voice.note()
+        if note:
+            self._line("  " + note, dim=True)
+        if voice.figures:
+            self.activity("heard: " + voice.figures)
 
     def _after_heard(self, prompt, text):
         """Show a spoken message at the prompt, as typing would have shown it."""
