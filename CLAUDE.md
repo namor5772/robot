@@ -94,6 +94,9 @@ which file has it.
   desktop, a push from the desktop that is refused at the first try.
 - `docs/rgb-led-plan.md` (not in `docs/claude/`): a plan for an RGB LED on
   the header's pins, wiring and code, saved for the owner (not built).
+- `docs/speech-tagging-research.md` (not in `docs/claude/` either): the
+  research of 2027-01-02 on telling who speaks and how, from xAI, other
+  services or the Pi itself, with its sources. Saved for the owner.
 
 Keeping it that way:
 
