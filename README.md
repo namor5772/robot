@@ -1981,7 +1981,7 @@ To have the robot learn a voice, on the Pi, with no conversation listening
 (say "stop" to one first, not "bye"):
 
 ```bash
-bash ~/robot/scripts/voiceprint.sh enrol Anna    # read five sentences, half a minute
+bash ~/robot/scripts/voiceprint.sh enrol Anna    # read five sentences, about a minute
 bash ~/robot/scripts/voiceprint.sh list          # whose voices are kept
 bash ~/robot/scripts/voiceprint.sh listen        # say something: whose voice is it taken for
 bash ~/robot/scripts/voiceprint.sh forget Anna   # remove one
