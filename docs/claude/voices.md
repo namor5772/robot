@@ -13,7 +13,7 @@ This is about the voices the robot HEARS. Its own voice is in
   three steps, and the owner chose the first two ("Do 2"):
   1. How a message was spoken, from what the Pi has anyway. Built.
   2. Whose voice it was, with a small model on the Pi. Built. The owner's
-     own voice is theirs to teach it: see "Owed".
+     own voice was learnt that evening: see "The owner's voice".
   3. A trial of tone (a cloud service or a model that names feelings). NOT
      chosen and not built: do not build it unasked.
 - No feeling is named anywhere, on purpose. The line describes a voice
@@ -278,8 +278,8 @@ Standard library only: it runs on every board and both PCs.
 ## What was tried on the Pi 4 on 2027-01-02
 
 The owner's own voice was in none of it: a session cannot speak. xAI's
-voices stood in for people, and what these figures say of a real voice at a
-metre is not known.
+voices stood in for people. What a real voice at the robot showed, later
+that evening, is in "The owner's voice".
 
 - xAI's voices from files, no sound played (`ara`, `aurora`, `altair`,
   `atlas`; five sentences each and "What time is it?"), learnt from three
@@ -379,21 +379,51 @@ metre is not known.
   in `handsfree.md`, with a console whose `ask` hands over (words, voice)
   and sets `last_reply_heard` and `last_voice`.
 
-## Owed
+## The owner's voice
 
-- The owner's own voice. It is theirs to teach the robot (`voiceprint.sh
-  enrol NAME`), and the figures it prints (how alike the readings are) and
-  the measurement lines of their first conversations are what the two
-  thresholds are to be set from. Until somebody's voice is learnt, a
-  message gets a line only for how it was spoken.
 - The model's file is in the Pi's `~/robot-data/voiceprints` since the
   deploy: a copy of the one the program's `fetch` had brought into the
   trial's folder, held against the SHA-256 in the code before it got its
-  name. So `enrol` there starts at once. No voice is kept yet.
-- Not seen yet: a conversation of the owner's with a line in it, and what
-  "fast" and "slow" make of a person's speech. Those two figures were set
-  from xAI's voices and from what studies of conversation give, not from
-  anybody in the room.
+  name.
+- Learnt on 2027-01-02 at 19:51, at the owner's asking ("Could you start
+  the teaching its my voice on the robot please"), as Roman, the name the
+  robot knows them by. All five sentences were heard at the first reading
+  (5.3 to 7.0 s each, 30 s in all), and the readings are 0.83 to 0.90
+  alike to one another. That is as alike as xAI's voices were to
+  themselves from files (0.80 to 0.91), and more than one of those through
+  the speaker (0.77 to 0.79).
+- In the minute's try-out after it (`listen`), two remarks in ordinary
+  talk, of 9 and 15 s, scored 0.79 each: "likely", well above the 0.50. So
+  the two thresholds stay as they are. What was said in them is nobody's
+  business and is not written down.
+- How a session starts it for somebody who has to read from a screen:
+  - On the Pi, a tmux of its own (never the owner's sockets): `tmux -L
+    zz-voice new-session -d -s voice "cd ~/robot && bash
+    scripts/voiceprint.sh enrol NAME; sleep 180"`, from a script fed over
+    stdin. The `sleep` leaves the result to be read.
+  - On the PC, a window that shows it: `Start-Process` of a PowerShell
+    with `ssh -t pi 'tmux -L zz-voice attach -t voice'`. It closes by
+    itself when the session ends.
+  - The five sentences in the session's own message as well, before it
+    starts, for an owner who is at the robot and not at that PC: the
+    green light is the cue.
+  - The pane read with `capture-pane -p -J` once it has ended. A try-out
+    after the learning: `timeout --foreground -s INT 60 bash
+    scripts/voiceprint.sh listen`, which ends it as Ctrl-C would.
+- While a voice is learnt, and while `listen` runs, the watch starts no
+  conversation, and an arrival in that time is used up (its rule for any
+  listener that is not its own). That evening the owner was in view
+  throughout ("person, as before"): no conversation starts by itself
+  then until they have been out of view and come back.
+
+## Owed
+
+- Not seen yet: a conversation of the owner's with a line in it; what a
+  remark of a few words scores for the owner (for xAI's voice a four-word
+  question had about two thirds of a sentence's score); anybody else's
+  voice against the owner's; and what "fast" and "slow" make of a
+  person's speech. Those two figures were set from xAI's voices and from
+  what studies of conversation give, not from anybody in the room.
 
 ## Tests
 

@@ -1754,6 +1754,12 @@ Read from the Pi that morning, and from the code.
     Pi's data folder. A conversation started from then on has the new
     code, and gets a line only for how something was spoken until a
     voice has been learnt.
-  - Owed: the owner's own voice, which is theirs to teach it, and the two
-    thresholds set from what that shows. Not seen yet: a conversation of
-    the owner's with a line in it.
+  - At 19:51 the owner's own voice was learnt, at their asking ("Could
+    you start the teaching its my voice on the robot please"). The
+    session started it in a tmux of its own on the Pi, with a window on
+    the PC that showed it and the five sentences in its message. All
+    five were heard at the first reading, 0.83 to 0.90 alike to one
+    another, and two remarks in the try-out after it scored 0.79 each:
+    the two thresholds stay as they are (see "Voices", "The owner's
+    voice"). Not seen yet: a conversation of the owner's with a line in
+    it.
