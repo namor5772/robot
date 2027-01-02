@@ -221,8 +221,11 @@ Standard library only: it runs on every board and both PCs.
   6 seconds of a message at most, from its middle (`MAX_SECONDS`), on two
   threads (`THREADS`, with spinning off, so that they use no core between
   two messages): half a second, which is what the request for the words
-  takes (0.45 to 1.1 s). A message does not wait for its voiceprint: in
-  the trial with one thread it waited 0 to 0.3 s more. Less than 0.8 s of
+  takes (0.45 to 1.2 s). A message does not wait for its voiceprint: in
+  the trial with one thread it waited 0 to 0.3 s more, and with two, in
+  the deployed code, no longer at all (a voiceprint took 0.2 to 0.6 s;
+  the wait for a sentence's words was 0.7 to 1.2 s with voices and 0.75
+  to 1.35 s without). Less than 0.8 s of
   sound is too little (`MIN_SECONDS`). Loading the model took 0.7 s; the
   trial's whole program stood at 175 MB at its peak, 118 MB right after
   the load.
@@ -322,10 +325,20 @@ metre is not known.
   - Asked outright who is speaking and how they sound: said what it had,
     and that it was a guess.
   - No line, and "unclear" on "Yes.": nothing odd.
-- What it cost: the 15 conversations above, 11.6 cents at Anthropic (in the
-  checks' own cost logs, which went with their folders); at xAI some fifty
-  sentences spoken and as many transcribed, a few cents. No servo, no
-  photo; the speaker's level and both lights were left alone.
+- After the deploy (19:01, `6adf1ac`), from the checkout, with nothing of
+  the owner's running and still in a data folder of the check's own: the
+  chain without sound once more, with the figures as they are now. Who
+  spoke came out as before. No ordinary sentence was called fast (5.7 to
+  6.6 syllables a second), the one at 1.5 times the pace was (8.5), the
+  one at seven tenths was not called slow (4.2), and the one with the gap
+  got "long pauses" (1.4 s in pauses). Then three of the paid
+  conversations again, on Haiku (half a cent): the wrong name, the
+  manner, and no line.
+- What it cost: 18 conversations, 12.1 cents at Anthropic (in the checks'
+  own cost logs, which went with their folders); at xAI some fifty
+  sentences spoken and about a hundred transcribed, a few cents. No servo,
+  no photo; the speaker's level and both lights were left alone. The
+  checks' folders on the Pi's RAM disk were removed at the end.
 
 ## Rules
 
@@ -373,6 +386,14 @@ metre is not known.
   the measurement lines of their first conversations are what the two
   thresholds are to be set from. Until somebody's voice is learnt, a
   message gets a line only for how it was spoken.
+- The model's file is in the Pi's `~/robot-data/voiceprints` since the
+  deploy: a copy of the one the program's `fetch` had brought into the
+  trial's folder, held against the SHA-256 in the code before it got its
+  name. So `enrol` there starts at once. No voice is kept yet.
+- Not seen yet: a conversation of the owner's with a line in it, and what
+  "fast" and "slow" make of a person's speech. Those two figures were set
+  from xAI's voices and from what studies of conversation give, not from
+  anybody in the room.
 
 ## Tests
 
@@ -385,12 +406,11 @@ metre is not known.
   told, the two blocks, the end words, the saved chat, the dry run) and
   one in `InTheInterface`. The stand-in ear of the console's tests
   (`FakeEar`) takes `voices` now.
-- 2,900 tests on the desktop (218 skipped) and 2,935 in a scratch copy on
-  the Pi 4 (4 skipped, 49 s with three side by side), the latter before
-  the last adjustments of that day (the two figures for "fast" and
-  "slow", the second thread): after them the five files above were run
-  there again, and the whole suite not, a conversation of the owner's
-  being in progress.
+- 2,900 tests on the desktop (218 skipped). On the Pi 4: 2,935 in a
+  scratch copy before the last adjustments of that day (the figures for
+  "fast", "slow" and "long pauses", the second thread), and after the
+  deploy 2,936 in the checkout (4 skipped, 47 s with three side by side,
+  66.7 degrees after it, nothing of the owner's running).
 - 46 faults were put into scratch copies on purpose, one at a time, and
   each was noticed: 37 on the desktop (a typed message given the line, a
   run told where it must not be, the words put before the line, the ear

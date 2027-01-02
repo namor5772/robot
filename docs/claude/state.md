@@ -1715,3 +1715,45 @@ Read from the Pi that morning, and from the code.
     something up with `search_chats` and the first to be remembered at the
     new budgets (see "Finding earlier conversations" and "Memory"). Still
     not seen: one that the watch ends.
+- 2027-01-01, about 18:00, on the desktop: a plan for an RGB LED on the
+  header's pins, its wiring and its code, saved at the owner's word as
+  `docs/rgb-led-plan.md` (`6af8c5e`). Not built, and not to be built
+  until they say so.
+- 2027-01-02, afternoon and evening, on the desktop: who spoke, and how.
+  The owner had asked for research and a plan first ("Do NO coding just
+  comprehensive research and planning"): whether the hands-free
+  transcription could "identify and tag features of the speech, eg. the
+  person, tone, speed etc." The report was saved at their word
+  (`docs/speech-tagging-research.md`, `ae4d4e2`), and of the plan's three
+  steps they chose two ("Do 2").
+  - Built: a line of the program's in front of a spoken message, such as
+    `<heard speaker="Anna" match="likely" manner="fast"/>`, for a
+    conversation that starts with Hands-free on. How it was spoken comes
+    from the times of the words, which xAI sends anyway, and from the
+    levels the ear measures (`manner.py`). Whose voice comes from a
+    speaker model on the Pi (`voiceprint.py`: CAM++, 30 MB, on the
+    onnxruntime and numpy that are there, so no new package), once
+    somebody has had the robot learn their voice with `voiceprint.sh
+    enrol NAME`. The run is told what the line is and that it is a guess
+    (`prompts.VOICE_LINE`, which the owner approved as written that
+    evening). No feeling is named, and a voice match guards nothing. All
+    of it is in "Voices" (`voices.md`).
+  - Not built: the plan's third step (a trial of tone), pitch, and each
+    person's own usual pace kept from one conversation to the next.
+  - 2,900 tests on the desktop (218 skipped); 46 faults put in on purpose
+    were each noticed. On the Pi, in scratch copies and in data folders
+    of the checks' own: the model timed, the whole chain without sound
+    with xAI's voices standing in for people, six sentences through the
+    robot's own speaker and microphone, and 15 paid conversations on
+    Haiku and Sonnet on what the robot makes of a right, a wrong and a
+    missing line.
+  - Deployed at 19:01 (`6adf1ac`), after two conversations of the owner's
+    that evening and with nothing running: 2,936 in the checkout (4
+    skipped), the chain without sound once more from the checkout, and
+    three of the paid conversations again. The model's file is in the
+    Pi's data folder. A conversation started from then on has the new
+    code, and gets a line only for how something was spoken until a
+    voice has been learnt.
+  - Owed: the owner's own voice, which is theirs to teach it, and the two
+    thresholds set from what that shows. Not seen yet: a conversation of
+    the owner's with a line in it.
